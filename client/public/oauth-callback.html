@@ -13,14 +13,17 @@
       // 仅传流程通知；服务端 Cookie 会话由原页面自行确认。
       const params = new URLSearchParams(window.location.search);
       const attempt = params.get("attempt");
-      const failed = params.has("error");
+      const error = params.get("error")?.toLowerCase();
+      const outcome = error === "access_denied" || error === "oauth_cancelled"
+        ? "cancelled"
+        : params.has("error") ? "failed" : "completed";
       window.history.replaceState(null, "", window.location.pathname);
       if (attempt) {
         const channel = new BroadcastChannel(`nubbi:oauth:${attempt}`);
         channel.postMessage({
           type: "nubbi:oauth-complete",
           attempt,
-          failed,
+          outcome,
         });
         channel.close();
       } else {

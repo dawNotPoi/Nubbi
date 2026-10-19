@@ -1,7 +1,7 @@
 import { atomWithQuery } from "jotai-tanstack-query";
 import { atom } from "jotai";
-import { requireAccountScope } from "@/features/auth/model/account-scope";
-import { noteKeys } from "@/features/note/model/keys";
+import { requireAccountScope } from "@/lib/auth/account-scope";
+import { noteKeys } from "@/lib/note/keys";
 import { getAllNotes, getRecentNotes } from "../../../api/note";
 import { queryClient } from "../../../utils/queryClient";
 

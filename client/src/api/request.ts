@@ -1,4 +1,4 @@
-import { authorizedFetch } from "@/features/auth/model/authorized-fetch";
+import { authorizedFetch } from "@/lib/auth/authorized-fetch";
 
 /** Nubbi JSON API 的统一响应结构。 */
 export type ApiResponse<T> = {

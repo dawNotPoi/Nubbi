@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Button as BaseButton } from "@base-ui/react/button";
-import { Slot } from "@radix-ui/react-slot";
+import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -36,6 +36,7 @@ const buttonVariants = cva(
   },
 );
 
+/** 共享按钮属性，保留链接组合与加载期间的禁用行为。 */
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
@@ -44,30 +45,33 @@ export interface ButtonProps
   icon?: React.ReactNode;
 }
 
+/**
+ * 统一按钮样式与交互，链接组合复用 Base UI 的属性、事件和 ref 合并能力。
+ * @param props 按钮外观、状态和原生属性。
+ * @param ref 按钮或组合子元素的引用。
+ * @returns 按钮或保留原生语义的子元素。
+ */
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { className, variant, size, asChild = false, loading = false, icon, children, disabled, type, ...props },
   ref,
 ) {
   const classes = cn(buttonVariants({ variant, size, className }));
   const unavailable = disabled || loading;
-
-  if (asChild) {
-    const slotProps: React.ButtonHTMLAttributes<HTMLButtonElement> = {
+  const child = asChild ? React.Children.only(children) : undefined;
+  const renderedChild = useRender({
+    enabled: asChild,
+    render: React.isValidElement(child) ? child : undefined,
+    ref,
+    props: {
       ...props,
       disabled: unavailable,
       type,
-    };
-    return (
-      <Slot
-        {...slotProps}
-        ref={ref}
-        className={classes}
-        aria-busy={loading || undefined}
-      >
-        {children}
-      </Slot>
-    );
-  }
+      className: classes,
+      "aria-busy": loading || undefined,
+    },
+  });
+
+  if (asChild) return renderedChild;
 
   return (
     <BaseButton

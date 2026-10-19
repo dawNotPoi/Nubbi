@@ -1,4 +1,4 @@
-import Image from "@/component/UI/Image";
+import Image from "@/components/ui/image";
 import { SendHorizontal } from "lucide-react";
 import type { ReactElement } from "react";
 import {

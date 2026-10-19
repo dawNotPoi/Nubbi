@@ -1,5 +1,5 @@
 import { NotePathItem } from "@/api/note";
-import { normalizeNoteTitle } from "@/features/note/model/hierarchy";
+import { normalizeNoteTitle } from "@/lib/note/hierarchy";
 import { routes } from "@/utils/routes";
 import clsx from "clsx";
 import { Fragment, ReactNode, useMemo } from "react";

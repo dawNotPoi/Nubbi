@@ -1,16 +1,16 @@
-import TiptapEditor from "@/component/editor/Tiptap";
-import HeadingTOC from "@/component/editor/Tiptap/HeadingTOC";
-import { Header } from "@/component/Header";
+import TiptapEditor from "@/components/editor/tiptap";
+import HeadingTOC from "./components/heading-toc";
+import { Header } from "@/components/layout/Header";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { Editor } from "@tiptap/react";
-import { useNoteEditorDraft } from "@/features/note/hooks/useNoteEditorDraft";
-import type { NoteSaveStatus } from "@/features/note/model/types";
-import { noteKeys } from "@/features/note/model/keys";
+import { useNoteEditorDraft } from "./hooks/useNoteEditorDraft";
+import type { NoteSaveStatus } from "@/lib/note/types";
+import { noteKeys } from "@/lib/note/keys";
 import { getNoteAncestors, getNoteDetail } from "@/api/note";
 import { routes } from "@/utils/routes";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import { requireOwnerId } from "@/features/auth/model/account-scope";
+import { requireOwnerId } from "@/lib/auth/account-scope";
 import { Switch } from "@/components/ui/switch";
 import {
   AlertCircle,
@@ -25,7 +25,6 @@ import {
   Tag,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import "react-markdown-editor-lite/lib/index.css";
 import { useNavigate, useParams } from "react-router-dom";
 import "./index.css";
 import MobileNoteDetailSheet, { type MobileNoteDisplayMode } from "./MobileNoteDetailSheet";

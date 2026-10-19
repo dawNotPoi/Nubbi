@@ -2,7 +2,7 @@ import { collectPages } from "./collect-pages";
 import type { ApiResponse } from "./request";
 import request, { Get } from "./request";
 import type { PaginatedResult } from "./pagination";
-import { accountQueryKey } from "@/features/auth/model/account-scope";
+import { accountQueryKey } from "@/lib/auth/account-scope";
 
 export type FileItemKind = "file" | "folder";
 export type FileCategory =

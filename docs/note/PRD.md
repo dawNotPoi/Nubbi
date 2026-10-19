@@ -1,5 +1,9 @@
 # 笔记模块 PRD（重构版）
 
+## 客户端目录归属（2026-10-19）
+
+笔记库入口、列表、工具栏和页面 controller 归入 `views/note-library/`；回收站归入 `views/note-trash/`；编辑页私有草稿 Hook、目录和封面上传归入 `views/note/`。多个入口使用的目标选择器归入 `components/note/target-picker/`，共享编辑器归入 `components/editor/tiptap/`。Sidebar 专用笔记树和新建笔记 Hook 留在 Sidebar 内部；缓存、查询 key、层级规则等共享非 UI 能力归入 `lib/note/`。详见[目录整理方案](../infrastructure/client-directory-plan.md)，业务行为不变。
+
 ## 2026-09-28 列表分页
 
 本轮列表参数、返回结构与调用方迁移以[分页方案](../infrastructure/list-pagination-plan.md)为准，覆盖下文冲突的历史数组返回约定；权限与 UI 样式不变。
@@ -331,13 +335,13 @@ z.object({
 ### 类型层
 | 文件 | 变更 |
 |------|------|
-| `client/src/features/note/model/types.ts` | `NotePropertiesInput` 更新；`UpdateNotePropertiesVariables` 更新 |
+| `client/src/lib/note/types.ts` | `NotePropertiesInput` 更新；`UpdateNotePropertiesVariables` 更新 |
 
 ### 编辑器
 | 文件 | 变更 |
 |------|------|
-| `client/src/component/editor/Tiptap/index.tsx` | 接入 Markdown serializer；保存时输出 MD，加载时解析 MD；保留现有 extension |
-| `client/src/component/editor/Tiptap/extensions/*` | 不变（image/slash-command/code-block 兼容） |
+| `client/src/components/editor/tiptap/index.tsx` | 接入 Markdown serializer；保存时输出 MD，加载时解析 MD；保留现有 extension |
+| `client/src/components/editor/tiptap/extensions/*` | 不变（image/slash-command/code-block 兼容） |
 
 ### Meta 面板（完全重写）
 | 文件 | 变更 |
@@ -348,29 +352,29 @@ z.object({
 | 文件 | 变更 |
 |------|------|
 | `client/src/views/note/index.tsx` | 适配新 Note 接口；published 开关位置 |
-| `client/src/features/note/components/NoteLibraryRow.tsx` | 列表行显示 status badge、tags、published 标记 |
+| `client/src/views/note-library/components/NoteLibraryRow.tsx` | 列表行显示 status badge、tags、published 标记 |
 | `client/src/views/note/NoteBreadcrumb.tsx` | 适配新接口 |
-| `client/src/views/NoteLibrary.tsx` | 新增 status/published 过滤；适配新 Note 类型 |
-| `client/src/features/note/components/NoteLibraryTable.tsx` | 列定义更新 |
-| `client/src/features/note/components/NoteLibraryToolbar.tsx` | 新增 status 过滤下拉；published 过滤 checkbox |
-| `client/src/features/note/model/library.ts` | 适配新类型 |
-| `client/src/features/note/hooks/useNoteLibraryController.ts` | 适配新接口 |
+| `client/src/views/note-library/index.tsx` | 新增 status/published 过滤；适配新 Note 类型 |
+| `client/src/views/note-library/components/NoteLibraryTable.tsx` | 列定义更新 |
+| `client/src/views/note-library/components/NoteLibraryToolbar.tsx` | 新增 status 过滤下拉；published 过滤 checkbox |
+| `client/src/lib/note/library.ts` | 适配新类型 |
+| `client/src/views/note-library/hooks/useNoteLibraryController.ts` | 适配新接口 |
 
 ### 侧边栏
 | 文件 | 变更 |
 |------|------|
-| `client/src/component/SideBar/NoteMenu/NoteTree.tsx` | 展开时按 `parentId` 查询直属子节点并递归渲染；删除当前笔记或其祖先成功后返回主页 |
-| `client/src/component/SideBar/NoteMenu/index.tsx` | 只查询根节点并处理树根的加载、错误和空状态 |
+| `client/src/components/layout/sidebar/NoteMenu/NoteTree.tsx` | 展开时按 `parentId` 查询直属子节点并递归渲染；删除当前笔记或其祖先成功后返回主页 |
+| `client/src/components/layout/sidebar/NoteMenu/index.tsx` | 只查询根节点并处理树根的加载、错误和空状态 |
 
 ### 状态管理
 | 文件 | 变更 |
 |------|------|
 | `client/src/store/atom/note/noteAtom.ts` | Jotai 保留展开节点等 UI 状态；`allNotesAtom` 仅服务笔记库和按需目标选择器 |
 | `client/src/store/atom/note/noteMutationAtom.ts` | 创建、移动、删除只乐观更新来源和目标树列表，成功后刷新活跃树分支 |
-| `client/src/features/note/model/cache.ts` | 详情缓存与指定父节点的树列表按职责更新；最近、全部列表和祖先路径通过失效刷新 |
-| `client/src/features/note/model/keys.ts` | 根节点和直属子节点使用统一 tree Query Key 前缀；Note Query Key 不包含用户 ID |
-| `client/src/features/note/model/hierarchy.ts` | 仅处理标题、排序和已加载节点的移动目标校验，不保存完整树副本 |
-| `client/src/features/note/hooks/useDeleteNote.ts` | 统一侧边栏菜单与拖入回收站的删除后导航 |
+| `client/src/lib/note/cache.ts` | 详情缓存与指定父节点的树列表按职责更新；最近、全部列表和祖先路径通过失效刷新 |
+| `client/src/lib/note/keys.ts` | 根节点和直属子节点使用统一 tree Query Key 前缀；Note Query Key 不包含用户 ID |
+| `client/src/lib/note/hierarchy.ts` | 仅处理标题、排序和已加载节点的移动目标校验，不保存完整树副本 |
+| `client/src/components/layout/sidebar/hooks/useDeleteNote.ts` | 统一侧边栏菜单与拖入回收站的删除后导航 |
 
 ---
 
@@ -531,16 +535,16 @@ await Note.updateMany({}, { $set: { date: null } });
 
 ### 第 5 步：Meta 面板
 12. `client/src/views/note/NoteMeta.tsx` — 重写
-13. `client/src/features/note/components/NoteLibraryRow.tsx` — 适配
+13. `client/src/views/note-library/components/NoteLibraryRow.tsx` — 适配
 14. `client/src/views/note/index.tsx` — 适配
 
 ### 第 6 步：侧边栏
 15. `NoteTree.tsx` — hasChildren 适配
-16. `client/src/component/SideBar/NoteMenu/index.tsx` — 适配
+16. `client/src/components/layout/sidebar/NoteMenu/index.tsx` — 适配
 
 ### 第 7 步：笔记库
 17. `NoteLibrary.tsx` + 子组件 — status/published 过滤
-18. `features/note/` 相关文件 — 类型 + 逻辑适配
+18. `lib/note/` 与对应页面内部文件 — 类型 + 逻辑适配
 
 ### 第 8 步：状态管理 + 缓存
 19. `noteAtom.ts` + `cache.ts` — 适配

@@ -11,7 +11,7 @@ import {
   accountQueryKey,
   isAccountScopeCurrent,
   requireAccountScope,
-} from "@/features/auth/model/account-scope";
+} from "@/lib/auth/account-scope";
 
 /** @param ownerId 当前账号 ID。@returns 当前账号近期会议 key。 */
 export const recentMeetingQueryKey = (ownerId: string) =>

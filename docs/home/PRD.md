@@ -1,5 +1,9 @@
 # 首页模块 PRD
 
+## 客户端目录归属（2026-10-19）
+
+首页动作 Hook 放在 `views/home/hooks/`；共享 Header、创建会议及上传组件分别引用 `components/layout/`、`components/meeting/`、`components/upload/`，共享笔记数据规则引用 `lib/note/`。详见[目录整理方案](../infrastructure/client-directory-plan.md)，本次不增加快捷动作或改变交互。
+
 ## 概述
 
 登录后默认首页，展示最近笔记和近期会议。
@@ -18,14 +22,14 @@
 ## 数据来源
 
 - 笔记：`GET /note/recent`
-- 会议：`component/MeetingList/RecentMeeting`
+- 会议：`components/meeting/RecentMeeting`
 
 ## 使用组件
 
 | 组件 | 来源 |
 |------|------|
-| Header | `component/Header.tsx` |
-| RecentMeeting | `component/MeetingList/RecentMeeting` |
+| Header | `components/layout/Header.tsx` |
+| RecentMeeting | `components/meeting/RecentMeeting` |
 
 ## 如何扩展
 

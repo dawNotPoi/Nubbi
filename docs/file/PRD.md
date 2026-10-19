@@ -1,5 +1,9 @@
 # 文件管理模块 PRD
 
+## 客户端目录归属（2026-10-19）
+
+文件列表、移动弹窗、移动端呈现、controller 与页面模型统一在 `views/file-manage/{components,hooks,model}/`。首页和文件页共享的上传 UI 归入 `components/upload/`，共享上传 Hook 归入 `hooks/upload/`，分片调度、哈希及断点会话归入 `lib/upload/`。详见[目录整理方案](../infrastructure/client-directory-plan.md)，不改变上传、预览、分享或删除契约。
+
 ## 2026-09-28 列表分页
 
 本轮列表参数、返回结构与调用方迁移以[分页方案](../infrastructure/list-pagination-plan.md)为准，覆盖下文冲突的历史数组返回约定；权限与 UI 样式不变。
@@ -9,7 +13,7 @@
 完整的文件管理系统，支持大文件分片断点续传、文件夹层级管理、文件预览和分享。
 
 **服务端**: `server/app/routes/file/` + `server/app/controller/file/` + `server/app/services/fileManagement/` + `server/app/services/fileAccess/`
-**客户端**: `client/src/views/file-manage/` + `client/src/features/file/` + `client/src/component/upload/`
+**客户端**: `client/src/views/file-manage/` + `client/src/components/upload/` + `client/src/hooks/upload/` + `client/src/lib/upload/`
 
 ---
 
@@ -140,8 +144,8 @@
 
 ### 文件管理 `/file/*`
 - `client/src/views/file-manage/index.tsx` — 页面编排
-- `client/src/features/file/hooks/` — 查询、分页和文件操作控制器
-- `client/src/features/file/components/` — 工具栏、路径、文件列表、批量操作和移动面板
+- `client/src/views/file-manage/hooks/` — 查询、分页和文件操作控制器
+- `client/src/views/file-manage/components/` — 工具栏、路径、文件列表、批量操作和移动面板
 - `client/src/views/file-manage/components/FilePreviewModal.tsx` — 文件预览弹窗
 
 ---
@@ -150,11 +154,11 @@
 
 | 组件 | 路径 | 用途 |
 |------|------|------|
-| UploadListWrapper | `component/upload/UploadListWrapper` | 上传任务列表 UI |
-| UploadItem | `component/upload/UploadItem` | 单个上传项（进度条） |
-| GlobalUpload | `component/upload/hooks/GlobalUpload.ts` | 全局上传管理 hook |
-| ImgToGitupload | `component/upload/ImgToGitupload` | 图片上传到 GitHub 图床 |
-| MarkdownUpload | `component/upload/MarkdownUpload` | Markdown 文件导入 |
+| UploadListWrapper | `components/upload/UploadListWrapper` | 上传任务列表 UI |
+| UploadItem | `components/upload/UploadItem` | 单个上传项（进度条） |
+| GlobalUpload | `hooks/upload/useGlobalUpload.ts` | 全局上传管理 hook |
+| ImgToGitupload | `views/note/components/note-cover-upload.tsx` | 笔记页面内部的封面图片上传 |
+| MarkdownUpload | `components/upload/MarkdownUpload` | Markdown 文件导入 |
 
 ---
 

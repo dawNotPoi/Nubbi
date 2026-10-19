@@ -1,9 +1,9 @@
-import { Header } from "@/component/Header";
-import MobileSecondaryHeader from "@/component/MobileSecondaryHeader";
-import { TrashBatchBar } from "@/features/note-trash/components/TrashBatchBar";
-import { TrashNoteList } from "@/features/note-trash/components/TrashNoteList";
-import { TrashToolbar } from "@/features/note-trash/components/TrashToolbar";
-import { useNoteTrashController } from "@/features/note-trash/hooks/useNoteTrashController";
+import { Header } from "@/components/layout/Header";
+import MobileSecondaryHeader from "@/components/layout/MobileSecondaryHeader";
+import { TrashBatchBar } from "./components/TrashBatchBar";
+import { TrashNoteList } from "./components/TrashNoteList";
+import { TrashToolbar } from "./components/TrashToolbar";
+import { useNoteTrashController } from "./hooks/useNoteTrashController";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { Trash2 } from "lucide-react";
 

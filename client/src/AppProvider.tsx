@@ -5,12 +5,10 @@ import { useHydrateAtoms } from "jotai/utils";
 import { useEffect, type PropsWithChildren, type ReactElement } from "react";
 import { ConfirmDialogHost } from "@/components/ui/confirm-dialog";
 import { Toaster } from "@/components/ui/toast";
-import UploadLifecycle from "./component/upload/UploadLifecycle";
-import {
-  authSessionCoordinator,
-  useAuthSessionSnapshot,
-} from "./features/auth/model/session-coordinator";
-import { authLifecycleRegistry } from "./features/auth/model/auth-lifecycle";
+import UploadLifecycle from "@/components/upload/UploadLifecycle";
+import { authSessionCoordinator } from "@/lib/auth/session-coordinator";
+import { useAuthSessionSnapshot } from "@/hooks/useAuthSessionSnapshot";
+import { authLifecycleRegistry } from "@/lib/auth/auth-lifecycle";
 import {
   expandedNodesAtom,
   libraryExpandedNodesAtom,

@@ -1,5 +1,9 @@
 # 会议模块 PRD
 
+## 客户端目录归属（2026-10-19）
+
+会议管理与日历的私有组件、Hook 和模型归入 `views/meetings/`；只服务房间的 P2P 连接 Hook 与辅助文件归入 `views/meeting-room/hooks/`。多入口使用的创建会议、近期会议及邀请组件归入 `components/meeting/`，邀请模型仍位于组件内部。详见[目录整理方案](../infrastructure/client-directory-plan.md)，权限、会议确认及媒体资源生命周期不变。
+
 ## 2026-09-28 列表分页
 
 本轮列表参数、返回结构与调用方迁移以[分页方案](../infrastructure/list-pagination-plan.md)为准，覆盖下文冲突的历史数组返回约定；权限与 UI 样式不变。
@@ -75,7 +79,7 @@
 ### 会议列表 `/meetings`
 - `client/src/views/meetings/` — 会议列表、创建会议
 - 页面采用统一的蓝灰主题：顶部展示页面标题、说明和创建会议主操作，下面依次展示近期会议与会议管理。
-- 使用组件：`component/MeetingList/`（Meetingmanage, RecentMeeting, CreateMeetingModal, MeetingSchedule, addMeeting）
+- 使用组件：`components/meeting/`（Meetingmanage, RecentMeeting, CreateMeetingModal, MeetingSchedule, addMeeting）
 - 创建会议表单契约（`CreateMeetingModal`；`addMeeting` 仅作入口转发）：标题必填；开始时间使用本地 `datetime-local` 输入，`min` 取「当前时间 − 5 分钟」，提交前按同一宽限再校验一次，不得创建早于当前时间的会议；提交时把本地时间转成 `startTime` 毫秒时间戳；时长用受控下拉（30/45/60/120 分钟）；密码可选，不参与时间校验。
 - 5 分钟宽限的理由：弹窗打开时默认填入当前时刻，用户填写标题后默认值已略早于提交时刻；若选择器下限与提交校验都用严格的 `now`，会拦掉合法默认值。两处必须共用同一宽限值，避免口径不一致。
 - 旧 `DatePicker minDate={dayjs()}` 是这项约束的来源；换成原生输入后必须同时保留 `min` 与提交校验，不能只保留其一。
@@ -173,7 +177,7 @@ TURN 用户名为 `到期秒数:用户ID`，密码为共享密钥计算的 HMAC-
 | Hook | 路径 | 用途 |
 |------|------|------|
 | `useLocalMedia` | `views/meeting-room/hooks/` | 准备页和会议室共享本地媒体，按需申请和统一释放 |
-| `useP2PConnection` | `client/src/hooks/useP2PConnection.ts` | 管理 WebRTC peer 连接与断线重入 |
+| `useP2PConnection` | `client/src/views/meeting-room/hooks/useP2PConnection.ts` | 管理 WebRTC peer 连接与断线重入 |
 
 ---
 
@@ -181,11 +185,11 @@ TURN 用户名为 `到期秒数:用户ID`，密码为共享密钥计算的 HMAC-
 
 | 组件 | 路径 | 用途 |
 |------|------|------|
-| Meetingmanage | `component/MeetingList/` | 会议管理列表 |
-| RecentMeeting | `component/MeetingList/` | 最近会议卡片 |
-| CreateMeetingModal | `component/MeetingList/` | 会议页与首页共用的创建会议弹窗 |
-| MeetingSchedule | `component/MeetingList/` | 会议时间表 |
-| addMeeting | `component/MeetingList/` | 创建会议入口，仅转发 `CreateMeetingModal` |
+| Meetingmanage | `views/meetings/components/meeting-manage/` | 会议管理列表，Hook 与模型在会议页内部 |
+| RecentMeeting | `components/meeting/RecentMeeting.tsx` | 首页与会议页共享的最近会议卡片 |
+| CreateMeetingModal | `components/meeting/create-meeting-modal.tsx` | 会议页与首页共用的创建会议弹窗 |
+| MeetingSchedule | `views/meetings/components/calendar/MeetingSchedule.tsx` | 会议日历内部的时间表 |
+| addMeeting | `components/meeting/addMeeting.tsx` | 创建会议入口，仅转发 `CreateMeetingModal` |
 
 ---
 

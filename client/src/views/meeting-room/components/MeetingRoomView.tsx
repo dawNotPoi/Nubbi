@@ -14,13 +14,13 @@ import ParticipantSidebar from "./ParticipantSidebar";
 import VideoControls from "./VideoControls";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { MeetingInvitationButton } from "@/features/meeting/meeting-invitation";
+import { MeetingInvitationButton } from "@/components/meeting/invitation";
 import { RemoteAudio } from "./remote-audio";
 import type { MeetingConnectionStatus } from "../hooks/use-meeting-session";
 import type { MediaSnapshot } from "../media/media-state";
 import { ConnectionDiagnostics } from "./connection-diagnostics";
-import type { PeerStatusMap } from "@/hooks/meeting/p2p/connection-types";
-import type { RoomUserMap } from "@/hooks/meeting/p2p/types";
+import type { PeerStatusMap } from "../hooks/p2p/connection-types";
+import type { RoomUserMap } from "../hooks/p2p/types";
 import type { MeetingChat } from "../hooks/use-meeting-chat";
 import type { MeetingStage } from "../hooks/use-meeting-stage";
 

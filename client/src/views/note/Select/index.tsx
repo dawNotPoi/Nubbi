@@ -1,4 +1,4 @@
-import Popover from "@/component/UI/Popover";
+import Popover from "@/components/ui/popover";
 import clsx from "clsx";
 import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";

@@ -3,28 +3,28 @@ import {
   isAccountScopeCurrent,
   requireAccountScope,
   type AccountScope,
-} from "@/features/auth/model/account-scope";
+} from "@/lib/auth/account-scope";
 import {
   applyOptimisticNoteContentUpdate,
   applySuccessfulNoteContentUpdate,
   patchNoteAcrossCaches,
   patchNoteDetailCache,
   replaceNoteInTreeCache,
-} from "@/features/note/model/cache";
-import { noteKeys } from "@/features/note/model/keys";
+} from "@/lib/note/cache";
+import { noteKeys } from "@/lib/note/keys";
 import {
   applyOptimisticNotePropertiesUpdate,
   optimisticPrependNoteToList,
   optimisticRemoveNoteFromList,
   rollbackNoteListSnapshot,
   rollbackOptimisticNotePropertiesUpdate,
-} from "@/features/note/model/optimisticCache";
+} from "@/lib/note/optimisticCache";
 import type {
   CreateNoteVariables,
   DeleteNoteVariables,
   UpdateNoteContentVariables,
   UpdateNotePropertiesVariables,
-} from "@/features/note/model/types";
+} from "@/lib/note/types";
 import {
   createNote,
   deleteNote,

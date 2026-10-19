@@ -1,7 +1,5 @@
-import {
-  authSessionCoordinator,
-  useAuthSessionSnapshot,
-} from "@/features/auth/model/session-coordinator";
+import { authSessionCoordinator } from "@/lib/auth/session-coordinator";
+import { useAuthSessionSnapshot } from "./useAuthSessionSnapshot";
 import {
   deleteAccountWithCode,
   registerWithCode,
@@ -11,14 +9,14 @@ import {
   signInWithGoogle,
   signOut,
   updateAuthAvatar,
-} from "@/features/auth/model/auth-actions";
+} from "@/lib/auth/auth-actions";
 import { useCallback } from "react";
 import type {
   AuthOperation,
   AuthSessionSnapshot,
   AuthSessionStatus,
   AuthUser,
-} from "@/features/auth/model/types";
+} from "@/lib/auth/types";
 
 /** 认证组件可消费的统一状态与动作门面。 */
 export interface UseAuthResult {

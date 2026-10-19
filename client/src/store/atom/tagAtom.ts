@@ -1,12 +1,12 @@
 import { atomWithMutation, atomWithQuery } from "jotai-tanstack-query";
-import { noteKeys } from "@/features/note/model/keys";
+import { noteKeys } from "@/lib/note/keys";
 import { createTag, deleteTag, getTags } from "../../api/tag";
 import { queryClient } from "../../utils/queryClient";
 import {
   accountQueryKey,
   isAccountScopeCurrent,
   requireAccountScope,
-} from "@/features/auth/model/account-scope";
+} from "@/lib/auth/account-scope";
 
 /** @param ownerId 当前账号 ID。@returns 当前账号的标签列表 key。 */
 export const tagListQueryKey = (ownerId: string) =>

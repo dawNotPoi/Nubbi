@@ -1,0 +1,60 @@
+# 客户端目录职责整理
+
+## 目标与范围（2026-10-19，用户已确认）
+
+统一 `client/src` 的归属规则，移除顶层 `component/` 和 `features/`。按真实调用范围放置文件：页面专属内容留在页面内部，组件专属内容留在组件内部，跨页面共享能力才上提。仅调整职责归属、导入路径和入口组合，不改变 API、会话、权限、确认、上传、保存及 Desktop / Mobile 交互语义，不引入依赖或测试。
+
+## 目录边界
+
+| 位置 | 职责 |
+| --- | --- |
+| `views/<page>/` | 路由页面及其私有组件、Hook、模型、工具、样式；路由只导入页面入口 |
+| `components/ui/` | 唯一无业务基础控件；继续使用 Base UI 与现有 Token |
+| `components/brand/` | 已确认的固定品牌资产组合 |
+| `components/layout/` | 应用壳、Sidebar、导航与共享 Header，保留自身私有组件和 Hook |
+| `components/<domain>/` | 多个入口使用的业务组件；组件私有 Hook、类型与工具就近放置 |
+| `hooks/` | 跨页面复用的 React Hook；按需按领域分组 |
+| `lib/<domain>/` | 跨页面共享的非 UI 能力，包括认证协调、上传引擎、笔记缓存及数据规则 |
+| `api/`、`store/`、`utils/` | 分别保留接口请求、全局状态、无业务通用工具的既有职责 |
+
+共享组件和 `lib` 不反向依赖页面内部实现；页面之间不通过导入对方内部组件实现共享。文件拆分本身不构成上提理由，禁止为删除一个旧目录再造同义的业务总目录。
+
+## 迁移归属
+
+| 原内容 | 目标位置与边界 |
+| --- | --- |
+| 认证页面 UI、表单 Hook、校验及样式 | `views/login/{components,hooks,model,styles}/`，独立重置入口为 `views/login/reset-password.tsx`，仍使用 `/reset-password` |
+| 全局认证协调与请求能力 | `lib/auth/`；React 会话订阅放在 `hooks/`，继续通过 `useAuth` 提供门面 |
+| 笔记库页面与列表组件 | `views/note-library/`；编辑器页面自己的草稿 Hook、目录和封面上传放回 `views/note/` |
+| 笔记目标选择器 | `components/note/target-picker/`，供笔记库与 Sidebar 新建笔记入口使用；页面自己的浮层包装保留本地 |
+| 笔记树与新建笔记 Hook | Sidebar 内部；跨入口使用的笔记规则、缓存、查询 key 放 `lib/note/` |
+| 文件管理组件、controller、模型 | `views/file-manage/` 内部；首页和文件页共用上传按钮放 `components/upload/` |
+| 回收站组件与 controller | `views/note-trash/` 内部 |
+| 会议管理、月历、房间连接逻辑 | 分别归入 `views/meetings/`、`views/meeting-room/`；创建会议、近期会议与邀请组件保留在 `components/meeting/` |
+| API Token 弹窗及子组件 | `components/api-token/`，Hook 和类型属于此弹窗内部 |
+| 账号相关弹窗 | `components/account/`，供 Sidebar 与移动端更多入口使用 |
+| 上传任务 UI 与引擎 | UI 在 `components/upload/`；共享上传 Hook 在 `hooks/upload/`；非 UI 引擎与断点会话在 `lib/upload/` |
+| 共享 Tiptap 编辑器 | `components/editor/tiptap/`，插件与内部 Hook 仍放在编辑器内部 |
+| 旧 `component/UI/` | 引用直接指向 `components/ui`；Image 原样迁入，删除无调用的旧转导出、重复 Card 和 Divider，不保留兼容壳 |
+
+## 执行与验收
+
+1. 先更新方案、模块索引和受影响 PRD，再迁移源码与引用；保留工作区已有改动。
+2. 路由只引用 LoginPage / ResetPasswordPage，由页面自己组合内部 AuthShell；其他路由 URL 和守卫不变。
+3. 对迁移前后进行导入解析、相对路径、循环依赖及实现内容比对；检查 CSS、Worker、动态导入等路径。
+4. 对比迁移前后的 ESLint 与 TypeScript 诊断，已有问题单独记录；构建并检查实际浏览器渲染。禁止将构建通过等同于全业务或视觉验收通过。
+5. 同步活跃规范和 PRD 的目录引用；历史 changes 与已完成阶段记录保留其历史上下文。
+
+## 已知基线
+
+- 默认类型检查存在三个既有 `Array.at` / ES2020 lib 不匹配，分别在文件 controller、文件路径与评论滚动逻辑；目录整理不修改其行为或 tsconfig。
+- 完整 ESLint 存在既有 React Hooks 规则诊断，需以迁移前后诊断对比判断是否引入回归。
+- 真实数据库、SMTP、OAuth 和有权限的业务操作不通过此次目录调整重新触发；浏览器证据需明确实际覆盖范围。
+- `lib` 与 `utils` 仍有历史交叉：`lib/utils.ts` 的 `cn`、`utils/auth.ts` 的混合转导出 / Hook、`utils/file.ts` 的上传转导出，以及 QueryClient、环境配置和上传 Worker 待进一步按职责归位。用户本轮要求先提交已完成改动，此项留到后续，不计为已完成。
+
+## 本轮验证结果
+
+- 已迁移 192 个文件，清理 9 个旧 UI 转导出 / 无调用重复实现；额外将 React 会话订阅独立到共享 Hook，页面入口自行组合内部认证布局。
+- TypeScript 导入解析未发现失效路径；不存在共享组件 / Hook / lib 反向引用页面实现，也没有跨页面引用私有文件。迁移前后的实现内容比对仅出现认证布局组合与会话 Hook 提取这两类预期变化，未新增循环依赖；原有三个循环关系保留。
+- 生产构建通过。使用 ES2022 类型库检查通过；默认类型检查仍为上述三个既有错误。完整源码 ESLint 与迁移前同为 82 个错误、5 个警告，没有新增诊断。
+- 本地生产预览已检查桌面登录、登录 / 注册 / 找回密码空表单校验与步骤切换、390px 手机布局、独立重置页邮箱 / 验证码预填；未出现浏览器运行时异常。未执行真实登录、邮件发送、密码重置提交或 OAuth 授权，未将此结果扩展为有权限业务页面的完整验收。

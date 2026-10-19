@@ -1,4 +1,4 @@
-import { getAuthSessionSnapshot } from "@/features/auth/model/session-coordinator";
+import { getAuthSessionSnapshot } from "@/lib/auth/session-coordinator";
 import type { PaginatedResult, PaginationParams } from "./pagination";
 import type { ApiResponse } from "./request";
 

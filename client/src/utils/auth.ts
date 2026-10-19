@@ -1,20 +1,18 @@
-import {
-  authSessionCoordinator,
-  useAuthSessionSnapshot,
-} from "@/features/auth/model/session-coordinator";
+import { authSessionCoordinator } from "@/lib/auth/session-coordinator";
+import { useAuthSessionSnapshot } from "@/hooks/useAuthSessionSnapshot";
 import { isSafeInternalPath, routes } from "./routes";
 
-export { authClient } from "@/features/auth/model/auth-client";
+export { authClient } from "@/lib/auth/auth-client";
 export {
   authSessionCoordinator,
   createAuthSessionCoordinator,
   getAuthSessionSnapshot,
   subscribeAuthSession,
-  useAuthSessionSnapshot,
-} from "@/features/auth/model/session-coordinator";
-export * from "@/features/auth/model/auth-actions";
-export * from "@/features/auth/model/authorized-fetch";
-export type * from "@/features/auth/model/types";
+} from "@/lib/auth/session-coordinator";
+export { useAuthSessionSnapshot } from "@/hooks/useAuthSessionSnapshot";
+export * from "@/lib/auth/auth-actions";
+export * from "@/lib/auth/authorized-fetch";
+export type * from "@/lib/auth/types";
 
 const AUTH_ENTRY_PATHS = new Set([routes.login, "/reset-password"]);
 
@@ -91,11 +89,21 @@ export const getAuthCallbackErrorMessage = (search: string): string | null => {
     params.get("error");
   if (!rawError) return null;
   const normalized = rawError.toLowerCase();
-  if (normalized.includes("access_denied")) return "第三方登录已取消，请重新尝试。";
+  if (isAuthCallbackCancelled(search)) return null;
   if (normalized.includes("state")) return "第三方登录状态校验失败，请重新发起登录。";
   if (normalized.includes("callback")) return "第三方登录回调失败，请检查回调地址配置。";
   if (normalized.includes("account")) return "账号关联失败，请先使用已绑定方式登录。";
   if (normalized.includes("email")) return "第三方账号未返回可用邮箱，暂时无法登录。";
   if (normalized.includes("oauth")) return "第三方登录失败，请检查 OAuth 配置。";
   return rawError;
+};
+
+/**
+ * 通过提供方的明确错误码识别用户取消，供整页回跳与弹窗共用。
+ * @param search OAuth 回跳查询字符串。
+ * @returns 是否为用户主动取消授权。
+ */
+export const isAuthCallbackCancelled = (search: string): boolean => {
+  const code = new URLSearchParams(search).get("error")?.toLowerCase();
+  return code === "access_denied" || code === "oauth_cancelled";
 };

@@ -2,10 +2,10 @@ import { newNote } from "@/api/note";
 import {
   isAccountScopeCurrent,
   requireAccountScope,
-} from "@/features/auth/model/account-scope";
-import { Header } from "@/component/Header";
-import Image from "@/component/UI/Image";
-import { CreateMeetingModal } from "@/component/MeetingList/create-meeting-modal";
+} from "@/lib/auth/account-scope";
+import { Header } from "@/components/layout/Header";
+import Image from "@/components/ui/image";
+import { CreateMeetingModal } from "@/components/meeting/create-meeting-modal";
 import {
   Sheet,
   SheetContent,
@@ -14,8 +14,8 @@ import {
   SheetRow,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { formatNoteEditedTime } from "@/features/note/model/library";
-import { normalizeNoteTitle } from "@/features/note/model/hierarchy";
+import { formatNoteEditedTime } from "@/lib/note/library";
+import { normalizeNoteTitle } from "@/lib/note/hierarchy";
 import { MeetingAtom } from "@/store/atom/meetingAtom";
 import { recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { createNoteAtom } from "@/store/atom/note/noteMutationAtom";

@@ -1,15 +1,15 @@
-import { Header } from "@/component/Header";
-import RecentMeeting from "@/component/MeetingList/RecentMeeting";
-import { CreateMeetingModal } from "@/component/MeetingList/create-meeting-modal";
-import UploadListWrapper from "@/component/upload/UploadListWrapper";
+import { Header } from "@/components/layout/Header";
+import RecentMeeting from "@/components/meeting/RecentMeeting";
+import { CreateMeetingModal } from "@/components/meeting/create-meeting-modal";
+import UploadListWrapper from "@/components/upload/UploadListWrapper";
 import { Button } from "@/components/ui/button";
-import { FileUploadButton } from "@/features/file/components/FileUploadButton";
+import { FileUploadButton } from "@/components/upload/FileUploadButton";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { CalendarDays, ChevronRight, Plus } from "lucide-react";
 import type { ReactElement } from "react";
 import MobileHome from "./MobileHome";
 import RecentNoteList from "./RecentNoteList";
-import { useHomeActions } from "./useHomeActions";
+import { useHomeActions } from "./hooks/useHomeActions";
 
 /**
  * 桌面首页以内容书架承载最近笔记，工具栏复用真实业务入口。

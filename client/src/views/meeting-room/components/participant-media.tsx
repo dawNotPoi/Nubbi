@@ -1,4 +1,4 @@
-import Image from "@/component/UI/Image";
+import Image from "@/components/ui/image";
 import { Mic, MicOff, Monitor } from "lucide-react";
 import { useEffect, useRef, type MutableRefObject, type ReactElement } from "react";
 import { useAudioLevel } from "../hooks/use-audio-level";

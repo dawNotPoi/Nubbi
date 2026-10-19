@@ -1,11 +1,11 @@
-export { Uploader } from "@/features/upload/Uploader";
+export { Uploader } from "@/lib/upload/Uploader";
 export {
   ChunkStatus,
   UploadStatus,
   isActiveUploadStatus,
-} from "@/features/upload/model";
+} from "@/lib/upload/model";
 export type {
   UploadCallbacks,
   UploadSession,
   UploadSnapshot,
-} from "@/features/upload/model";
+} from "@/lib/upload/model";

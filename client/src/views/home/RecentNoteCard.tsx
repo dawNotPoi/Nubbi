@@ -1,12 +1,12 @@
 import { getNoteDetail, type Note } from "@/api/note";
 import { useQuery } from "@tanstack/react-query";
-import { noteKeys } from "@/features/note/model/keys";
+import { noteKeys } from "@/lib/note/keys";
 import { useAuth } from "@/hooks/useAuth";
 import clsx from "clsx";
 import { noteExcerpt } from "./noteExcerpt";
-import Image from "@/component/UI/Image";
-import { normalizeNoteTitle } from "@/features/note/model/hierarchy";
-import { formatNoteEditedTime } from "@/features/note/model/library";
+import Image from "@/components/ui/image";
+import { normalizeNoteTitle } from "@/lib/note/hierarchy";
+import { formatNoteEditedTime } from "@/lib/note/library";
 import { routes } from "@/utils/routes";
 import type { ReactElement } from "react";
 import { useNavigate } from "react-router-dom";

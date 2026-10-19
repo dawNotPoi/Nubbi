@@ -1,6 +1,6 @@
-import SideBar from "@/component/SideBar";
-import MobileErrorBoundary from "@/component/MobileErrorBoundary";
-import MobileNavigation from "@/component/MobileNavigation";
+import SideBar from "@/components/layout/sidebar";
+import MobileErrorBoundary from "@/components/layout/MobileErrorBoundary";
+import MobileNavigation from "@/components/layout/MobileNavigation";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { resolveAuthReturnTo } from "@/utils/auth";
@@ -18,12 +18,11 @@ import Note from "./views/note";
 import FileManager from "./views/file-manage";
 import Home from "./views/home";
 import { LoginPage } from "./views/login";
-import { AuthShell } from "./views/login/AuthShell";
 import MeetingAccessGuard from "./views/meeting-room/MeetingAccessGuard";
 import Meetings from "./views/meetings";
-import NoteLibrary from "./views/NoteLibrary";
+import NoteLibrary from "@/views/note-library";
 import NoteTrash from "./views/note-trash";
-import { ResetPasswordPage } from "./views/reset-password";
+import { ResetPasswordPage } from "@/views/login/reset-password";
 
 const DesktopUserLayout = () => (
   <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-canvas text-text-primary">
@@ -156,19 +155,13 @@ export const RouteWrapper = (): ReactElement => {
             path={routes.login}
             element={
               <PublicOnlyRoute>
-                <AuthShell>
-                  <LoginPage />
-                </AuthShell>
+                <LoginPage />
               </PublicOnlyRoute>
             }
           />
           <Route
             path="/reset-password"
-            element={
-              <AuthShell>
-                <ResetPasswordPage />
-              </AuthShell>
-            }
+            element={<ResetPasswordPage />}
           />
           <Route path="/meeting/:roomId" element={<MeetingAccessGuard />} />
           <Route

@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
-import type { PeerStatusMap } from "@/hooks/meeting/p2p/connection-types";
-import type { RoomUserMap } from "@/hooks/meeting/p2p/types";
+import type { PeerStatusMap } from "../hooks/p2p/connection-types";
+import type { RoomUserMap } from "../hooks/p2p/types";
 
 type ConnectionDiagnosticsProps = {
   statuses: PeerStatusMap;

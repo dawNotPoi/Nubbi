@@ -1,5 +1,5 @@
 import type { NoteWithContent } from "@/api/note";
-import ImgToGitupload from "@/component/upload/ImgToGitupload";
+import ImgToGitupload from "./components/note-cover-upload";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";

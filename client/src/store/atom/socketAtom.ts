@@ -1,12 +1,12 @@
 import { getSocketBaseUrl } from "@/utils/env";
 import { atom } from "jotai";
 import { Socket, io } from "socket.io-client";
-import { authSessionCoordinator } from "@/features/auth/model/session-coordinator";
+import { authSessionCoordinator } from "@/lib/auth/session-coordinator";
 import {
   isAccountScopeCurrent,
   requireAccountScope,
-} from "@/features/auth/model/account-scope";
-import { authLifecycleRegistry } from "@/features/auth/model/auth-lifecycle";
+} from "@/lib/auth/account-scope";
+import { authLifecycleRegistry } from "@/lib/auth/auth-lifecycle";
 const url = getSocketBaseUrl();
 // socket 实例的 atom
 

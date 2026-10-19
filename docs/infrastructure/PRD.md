@@ -1,5 +1,9 @@
 # 基础设施模块 PRD
 
+## 客户端目录职责整理（2026-10-19）
+
+本轮以[客户端目录职责整理方案](./client-directory-plan.md)为准：移除顶层 `component/` 和 `features/`；页面专属内容归入 `views/<page>/`，共享组件、React Hook 和非 UI 能力分别归属 `components/`、`hooks/`、`lib/`。现有请求与状态职责保持在 `api/`、`store/`，不改变产品交互和业务契约。
+
 ## 2026-09-28 列表分页
 
 本轮列表参数、返回结构与调用方迁移以[分页方案](../infrastructure/list-pagination-plan.md)为准，覆盖下文冲突的历史数组返回约定；权限与 UI 样式不变。
@@ -8,7 +12,13 @@
 
 项目的基础设施层，包含中间件、共享组件、状态管理、API 层、实时通信。所有业务模块都依赖此层。
 
-**涵盖**: 服务端中间件/common/lib/socket + 客户端 store/api/hooks/component（共享部分）
+**涵盖**: 服务端中间件/common/lib/socket + 客户端 store/api/hooks/components/lib（共享部分）
+
+## 依赖清单与维护入口
+
+- [依赖用途清单](./dependencies.md)：按根目录及四个 workspace 记录直接依赖的分类、真实用途、关联升级约束和待核查项。新增、移除依赖或改变用途时同步更新。
+- [依赖管理](./dependency-management.md)：维护 pnpm 安装方式、工作区边界、类型解析约束及历史升级验证记录。
+- 具体版本与解析结果分别以各 `package.json`、根 `pnpm-lock.yaml` 为准；workspace 全局约束以 `pnpm-workspace.yaml` 为准，清单不重复维护版本表。
 
 ---
 
@@ -89,13 +99,13 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 
 | 组件 | 路径 | 用途 |
 |------|------|------|
-| Header | `component/Header.tsx` | 页面顶部栏（侧边栏按钮 + 面包屑插槽） |
-| SideBar | `component/SideBar/` | 左侧导航（头像、菜单、笔记树、可拖拽宽度） |
-| Tree | `component/SideBar/components/Tree` | 通用树形组件 |
+| Header | `components/layout/Header.tsx` | 页面顶部栏（侧边栏按钮 + 面包屑插槽） |
+| SideBar | `components/layout/sidebar/` | 左侧导航（头像、菜单、笔记树、可拖拽宽度） |
+| Tree | `components/layout/sidebar/components/Tree` | 通用树形组件 |
 | Dialog | `components/ui/dialog.tsx` | 弹窗（`Modal`，桌面 Dialog / 移动 Sheet） |
 | Popover | `components/ui/popover.tsx` | 非模态浮层 |
-| Image | `component/UI/Image/` | 图片（含 fallback）；待收拢进 `components/ui` |
-| Divider | `component/UI/Divider/` | 分割线；与 `components/ui/separator` 概念重叠，待收拢 |
+| Image | `components/ui/image.tsx` | 图片（含 fallback），沿用既有行为 |
+| Separator | `components/ui/separator.tsx` | 统一分隔线；无调用的旧 Divider 已清理 |
 
 ### 路由系统
 
@@ -142,8 +152,8 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 ### 添加共享组件
 1. 新的无业务基础控件统一放在 `client/src/components/ui/`。
 2. 交互底座使用 `@base-ui/react`，采用 shadcn 风格的项目自有源码封装，适配 Tailwind 4.3。
-3. 业务组件放在对应 `features/<module>/components/`，不把领域逻辑放进 UI 基础目录。
-4. `component/UI/*` 除 Divider、Image 外均为纯转导出 shim，不得新增实现；新代码直接引用 `components/ui`。
+3. 页面专属组件放在 `views/<page>/components/`；跨入口共享业务组件放在 `components/<domain>/`，自身私有 Hook 与工具就近放置。
+4. 旧 `component/UI/` 已清理；直接引用 `components/ui`，不新增兼容转导出目录。
 5. 不得重新引入 Ant Design 或任何第三方组件库；复杂表单、树和表格保留业务控制器，用共享控件重组。
 
 ### 全系统圆角规范（2026-09-20）
@@ -219,6 +229,9 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 
 ### 统一 UI 源码层（2026-09-21）
 
+- 基础控件唯一交互依赖为 `@base-ui/react`，源码统一放在 `client/src/components/ui/`；Label 使用原生 `label`，Separator 使用 Base UI，Button 的 `asChild` 通过 Base UI `useRender` 组合子元素，保留链接导航、事件和 ref 透传。
+- 不保留 Radix、Tippy 或旧 Markdown 编辑器作为平行控件依赖；清理其无调用方的包与样式。笔记继续使用 Tiptap、自有 Markdown 文本输入和现有浮层实现，不改变保存与编辑契约。
+- 客户端依赖只保留真实调用、构建工具或必需的 peer dependency；移除未接入的 `@xyflow/react`、`@tiptap/cli`、`@tiptap/extension-file-handler` 和 `@tanstack/query-sync-storage-persister`。`@tanstack/query-core` 与 `@better-auth/utils` 分别由 Jotai Query 集成和 Better-Auth 插件要求，不能仅因源码未直接导入而删除。
 - `Modal` 提供可选 `fixedHeader`，启用时固定标题与关闭入口，仅正文滚动；默认布局保持原有行为。移动端通过 `SheetContent.header` 插槽将标题置于滚动正文之外，保留安全区和键盘适配。
 - 主客户端全量迁移到 `components/ui`，不再依赖 AntD 控件、静态消息、图标或 CSS-in-JS Provider。
 - 采用 shadcn/ui 的 Base UI 源码模式，手动接入 `client/components.json`（base-nova），保留现有主题与别名；没有运行 init 覆盖主题，也不将项目定制接口宣称为官方原样组件。

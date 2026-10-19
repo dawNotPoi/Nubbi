@@ -520,4 +520,4 @@ Phase 0 Brand
 | 4 | Popover `onClickOutside` 语义过宽 | Escape、触发按钮收起、点击外部都会触发 `onClickOutside`，调用端无法区分 | 确有需要时再拆分关闭原因 | `antd-removal-plan.md` 共享接口 |
 | 5 | OAuth 弹窗超时强关窗口 | 3 分钟超时会 `close()` 弹窗，用户正在 GitHub 输入凭据时会被打断（有 toast 说明） | 评估改为只提示超时、不关窗 | `docs/auth/PRD.md` |
 | 6 | Tabs 函数式 className 被丢弃 | `tabs.tsx` 仅在 `className` 为字符串时透传，函数形式静默失效 | 需要时支持函数形式 | `antd-removal-plan.md` 共享接口 |
-| 7 | Divider / Image 未收拢 | `component/UI/Divider`（94 行）与 `component/UI/Image`（17 行）仍是真实实现，与 `components/ui/separator` 概念重叠，共 5 处调用 | 收拢到 `components/ui`，旧路径降为转导出 | `.agent/skills/style.md`、`docs/infrastructure/PRD.md` |
+| 7 | Divider / Image 已收拢（2026-10-19） | Image 原样迁至 `components/ui/image.tsx`；无调用的 Divider、重复 Card 及旧 UI 转导出已清理 | 调用端直接引用 `components/ui`，不保留旧路径壳；目录边界见基础设施目录整理方案 | `.agent/skills/style.md`、`docs/infrastructure/client-directory-plan.md` |

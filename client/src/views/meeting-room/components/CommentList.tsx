@@ -1,4 +1,4 @@
-import Image from "@/component/UI/Image";
+import Image from "@/components/ui/image";
 import type { ReactElement } from "react";
 import { formatCommentTime } from "../helpers/comment-panel";
 import type { MeetingComment } from "../types";

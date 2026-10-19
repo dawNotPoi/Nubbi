@@ -3,7 +3,7 @@ import { DeviceCapture } from "../media/device-capture";
 import { MediaState, type MediaSnapshot } from "../media/media-state";
 import { ScreenCapture } from "../media/screen-capture";
 import type { MediaDevices, MediaToggleKind } from "../types";
-import { authLifecycleRegistry } from "@/features/auth/model/auth-lifecycle";
+import { authLifecycleRegistry } from "@/lib/auth/auth-lifecycle";
 
 /** 本地媒体 Hook 的公共接口。 */
 export type LocalMedia = MediaSnapshot & {

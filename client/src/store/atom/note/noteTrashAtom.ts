@@ -5,13 +5,13 @@ import {
   type Note,
 } from "@/api/note";
 import { queryClient } from "@/utils/queryClient";
-import { noteKeys } from "@/features/note/model/keys";
+import { noteKeys } from "@/lib/note/keys";
 import { atomWithMutation, atomWithQuery } from "jotai-tanstack-query";
 import {
   isAccountScopeCurrent,
   requireAccountScope,
   type AccountScope,
-} from "@/features/auth/model/account-scope";
+} from "@/lib/auth/account-scope";
 
 /** @param ownerId 当前账号 ID。@returns 当前账号的回收站 key。 */
 const trashQueryKey = (ownerId: string) =>

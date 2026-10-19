@@ -73,7 +73,7 @@ Image {
 在 Tiptap 编辑器中，图片粘贴/拖拽时通过 `ImgToGitupload` 组件调用此 API：
 
 ```
-component/upload/ImgToGitupload → client/src/api/fileAccess.ts → POST /image/github
+components/upload/ImgToGitupload → client/src/api/fileAccess.ts → POST /image/github
 ```
 
 ---

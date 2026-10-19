@@ -38,6 +38,8 @@ import { env } from '@/lib/env';
 
 ## 客户端
 
+**目录职责** — 页面专属内容放在 `views/<page>/` 内，按需设 `components/`、`hooks/`、`model/` 等子目录；组件的私有 Hook 和工具留在组件内部。跨页面共享组件放 `components/<domain>/`，共享 React Hook 放 `hooks/`，共享非 UI 业务能力放 `lib/<domain>/`；请求和全局状态分别归属 `api/`、`store/`。不再创建顶层 `component/`、`features/` 或旧路径转导出壳，禁止共享层反向引用页面内部文件。详细边界见 `docs/infrastructure/client-directory-plan.md`。
+
 **服务端状态** → TanStack Query
 ```ts
 const { data } = useQuery({ queryKey: ['note', id], queryFn: () => Get('/note', { id }) });

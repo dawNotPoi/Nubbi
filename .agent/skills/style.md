@@ -120,7 +120,7 @@ feature / page components
 - 组件组织采用 shadcn 风格的项目自有源码模式；不要声称当前已经完成 canonical shadcn CLI 迁移，也不要重新 `shadcn init` 覆盖现有主题。
 - Base UI 负责低层交互原语；feature 页面不得绕过共享层再包装一套 Button / Input / Menu / Sheet。
 - Ant Design 已从依赖和源码中移除：新控件不得重新引入 AntD、`@ant-design/*` 或第二套组件库，也不得仿制 AntD API。
-- `component/UI/*` 只是指向 `components/ui` 的纯转导出 shim，不得在其中新增实现；新调用端直接引用 `components/ui`。`component/UI/Divider`、`component/UI/Image` 仍未收拢，见 `docs/ui/rebuild-plan.md` 第 10 节。
+- 直接引用 `components/ui`；旧 `component/UI/` 已清理，不新增兼容转导出目录。页面私有组件放在 `views/<page>/components/`，共享业务组件放在 `components/<domain>/`，不再使用顶层 `features/`。
 
 ## 基础视觉组件 Contract
 

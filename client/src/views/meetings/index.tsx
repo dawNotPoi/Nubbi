@@ -1,8 +1,8 @@
-import { Header } from "@/component/Header";
-import MobileSecondaryHeader from "@/component/MobileSecondaryHeader";
-import Meetingmanage from "@/component/MeetingList/Meetingmanage";
-import RecentMeetings from "@/component/MeetingList/RecentMeeting";
-import { CreateMeetingModal } from "@/component/MeetingList/create-meeting-modal";
+import { Header } from "@/components/layout/Header";
+import MobileSecondaryHeader from "@/components/layout/MobileSecondaryHeader";
+import Meetingmanage from "./components/meeting-manage";
+import RecentMeetings from "@/components/meeting/RecentMeeting";
+import { CreateMeetingModal } from "@/components/meeting/create-meeting-modal";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { Plus, Presentation } from "lucide-react";
