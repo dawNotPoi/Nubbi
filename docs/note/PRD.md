@@ -2,6 +2,8 @@
 
 ## 客户端目录归属（2026-10-19）
 
+路由加载优化：笔记页与 Sidebar 新建笔记弹窗中的编辑器按需加载；弹窗内显示真实加载提示，标题、草稿 controller 和存放位置继续由原组件持有。切换屏幕尺寸不重挂载笔记页，不改变保存、冲突处理或关闭语义。
+
 笔记库入口、列表、工具栏和页面 controller 归入 `views/note-library/`；回收站归入 `views/note-trash/`；编辑页私有草稿 Hook、目录和封面上传归入 `views/note/`。多个入口使用的目标选择器归入 `components/note/target-picker/`，共享编辑器归入 `components/editor/tiptap/`。Sidebar 专用笔记树和新建笔记 Hook 留在 Sidebar 内部；缓存、查询 key、层级规则等共享非 UI 能力归入 `lib/note/`。详见[目录整理方案](../infrastructure/client-directory-plan.md)，业务行为不变。
 
 ## 2026-09-28 列表分页

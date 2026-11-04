@@ -1,7 +1,6 @@
 import { type Note } from "@/api/note";
 import { Modal } from "@/components/ui/dialog";
 import Popover from "@/components/ui/popover";
-import TiptapEditor from "@/components/editor/tiptap";
 import { NoteTargetPickerPanel } from "@/components/note/target-picker/NoteTargetPicker";
 import { useCreateNoteDraft } from "./hooks/useCreateNoteDraft";
 import { getRecentTargetNotes } from "@/lib/note/library";
@@ -9,10 +8,11 @@ import { allNotesAtom, recentNoteAtom } from "@/store/atom/note/noteAtom";
 import clsx from "clsx";
 import { useAtomValue } from "jotai";
 import { Expand, FileText, Plus } from "lucide-react";
-import { cloneElement, useMemo, useState } from "react";
+import { cloneElement, lazy, Suspense, useMemo, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 
 const DEFAULT_TITLE = "未命名文档";
+const TiptapEditor = lazy(() => import("@/components/editor/tiptap"));
 
 type WritingModalProps = {
   parent: Note;
@@ -62,11 +62,10 @@ function LazyTargetPicker({
 /**
  * 新建笔记弹窗。
  * 点击触发元素后在弹窗内编辑标题和内容，支持选择存放位置。
- * @param parent 默认存放的父级笔记。
- * @param onTrigger 触发时额外回调。
- * @param trigger 自定义触发元素，默认显示 Plus 图标。
+ * @param props 默认父级笔记、触发回调与可选触发元素。
+ * @returns 保留草稿与存放位置的新建笔记入口和弹窗。
  */
-export const WrittingModal = ({ parent, onTrigger, trigger }: WritingModalProps) => {
+export const WrittingModal = ({ parent, onTrigger, trigger }: WritingModalProps): ReactElement => {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const draft = useCreateNoteDraft({ parent });
@@ -195,11 +194,15 @@ export const WrittingModal = ({ parent, onTrigger, trigger }: WritingModalProps)
                   value={draft.title}
                 />
               </header>
-              <TiptapEditor
-                className="min-h-[420px]"
-                defaultValue={draft.content}
-                onChange={draft.syncContent}
-              />
+              {open ? (
+                <Suspense fallback={<div className="min-h-[420px] py-4 text-text-muted" role="status">正在加载编辑器…</div>}>
+                  <TiptapEditor
+                    className="min-h-[420px]"
+                    defaultValue={draft.content}
+                    onChange={draft.syncContent}
+                  />
+                </Suspense>
+              ) : null}
             </div>
           </section>
         </main>

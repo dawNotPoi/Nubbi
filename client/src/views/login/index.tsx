@@ -1,7 +1,6 @@
 import type { ReactElement } from "react";
 import { AuthShell } from "./components/auth-shell";
 import { AuthCardHeader } from "./components/auth-card-header";
-import { AuthSessionNotice } from "./components/auth-session-notice";
 import { EmailVerificationForm } from "./components/email-verification-form";
 import { LoginForm } from "./components/login-form";
 import { PasswordResetForm } from "./components/password-reset-form";
@@ -19,9 +18,6 @@ export function LoginPage(): ReactElement {
     description,
     callbackURL,
     formRef,
-    sessionUnavailable,
-    refreshingSession,
-    retrySession,
     handleKeyDown,
     showLogin,
     showRegister,
@@ -33,9 +29,6 @@ export function LoginPage(): ReactElement {
   return (
     <AuthShell>
       <div className="auth-form" ref={formRef} onKeyDown={handleKeyDown}>
-        {sessionUnavailable ? (
-          <AuthSessionNotice loading={refreshingSession} onRetry={retrySession} />
-        ) : null}
         <AuthCardHeader title={title} description={description} />
         <div className="auth-card-body">
           {step.kind === "login" ? (

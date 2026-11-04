@@ -7,6 +7,7 @@ import { useAuthTask } from "./use-auth-task";
 
 /** 验证码用途，避免不同流程共用错误的冷却时间。 */
 export type CodePurpose = "register" | "verify" | "reset";
+// 冷却记录仅在当前页面运行环境内共享；进行中的请求仍由各 Hook 实例独立加锁。
 const deadlines = new Map<string, number>();
 const listeners = new Set<() => void>();
 
@@ -17,11 +18,14 @@ const listeners = new Set<() => void>();
  */
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /**
- * 按邮箱和用途复用发码请求、服务端冷却与后台恢复校时。
+ * 按邮箱和用途共享内存冷却记录，统一发码行为与后台恢复校时。
+ * 不持久化冷却或合并跨实例请求，实际限流以服务端响应为准。
  * @param email 当前邮箱。
  * @param purpose 验证码用途。
  * @param send 既有发码动作。
@@ -67,19 +71,30 @@ export function useVerificationCode<T extends VerificationCodeMetadata>(
    * @param options 是否由调用方处理无冷却的业务失败。
    * @returns 服务端结果，冷却或重复请求时不再发起操作。
    */
-  const request = useCallback((options?: { silentFailure?: boolean }) => run(async (isCurrent) => {
-    if ((deadlines.get(key) ?? 0) > Date.now()) return undefined;
-    const result = await send(email.trim().toLowerCase());
-    const seconds = result.success ? result.data?.cooldownSeconds ?? 60 : result.data?.remainingSeconds ?? 0;
-    if (result.success || seconds > 0) {
-      deadlines.set(key, Date.now() + seconds * 1000);
-      listeners.forEach(listener => listener());
-    }
-    if (!isCurrent()) return undefined;
-    if (result.success) toast.success("已请求发送验证码，请查收邮箱。");
-    else if (seconds > 0) toast.info("近期已请求发送，请查收邮箱或稍后重试。");
-    else if (!options?.silentFailure) toast.error(getAuthErrorText(result.error, "验证码发送失败，请稍后重试。"));
-    return result;
-  }), [key, email, send, run]);
+  const request = useCallback(
+    (options?: { silentFailure?: boolean }) => run(async isMounted => {
+      if ((deadlines.get(key) ?? 0) > Date.now()) return undefined;
+      const result = await send(email.trim().toLowerCase());
+      const seconds = result.success
+        ? result.data?.cooldownSeconds ?? 60
+        : result.data?.remainingSeconds ?? 0;
+      if (result.success || seconds > 0) {
+        deadlines.set(key, Date.now() + seconds * 1000);
+        listeners.forEach(listener => listener());
+      }
+      if (!isMounted()) return undefined;
+
+      if (result.success) {
+        toast.success("已请求发送验证码，请查收邮箱。");
+      } else if (seconds > 0) {
+        toast.info("近期已请求发送，请查收邮箱或稍后重试。");
+      } else if (!options?.silentFailure) {
+        toast.error(getAuthErrorText(result.error, "验证码发送失败，请稍后重试。"));
+      }
+      return result;
+    }),
+    [key, email, send, run],
+  );
+
   return { busy, requested: deadline > 0, remaining, request };
 }

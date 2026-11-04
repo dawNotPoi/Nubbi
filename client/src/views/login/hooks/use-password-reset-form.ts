@@ -7,7 +7,12 @@ import { useAuthTask } from "./use-auth-task";
 import { useVerificationCode } from "./use-verification-code";
 
 /** 两处密码重置入口共用的字段。 */
-export interface ResetFields { email: string; code: string; password: string; confirmation: string }
+export interface ResetFields {
+  email: string;
+  code: string;
+  password: string;
+  confirmation: string;
+}
 
 /** 密码重置呈现层的统一契约。 */
 interface PasswordResetFormModel {
@@ -18,6 +23,7 @@ interface PasswordResetFormModel {
   send: () => Promise<void>;
   submit: (event: FormEvent) => Promise<void>;
   busy: boolean;
+  isSubmitting: boolean;
 }
 
 /**
@@ -26,11 +32,20 @@ interface PasswordResetFormModel {
  * @param onDone 密码明确重置成功后的回调。
  * @returns 字段、错误、发码与提交状态。
  */
-export function usePasswordResetForm(initial: { email?: string; code?: string }, onDone: (email: string) => void): PasswordResetFormModel {
-  const [fields, setFields] = useState<ResetFields>({ email: initial.email ?? "", code: initial.code ?? "", password: "", confirmation: "" });
+export function usePasswordResetForm(
+  initial: { email?: string; code?: string },
+  onDone: (email: string) => void,
+): PasswordResetFormModel {
+  const [fields, setFields] = useState<ResetFields>({
+    email: initial.email ?? "",
+    code: initial.code ?? "",
+    password: "",
+    confirmation: "",
+  });
   const [errors, setErrors] = useState<Partial<ResetFields>>({});
   const task = useAuthTask();
   const code = useVerificationCode(fields.email, "reset", requestPasswordReset);
+  const busy = task.busy || code.busy;
 
   /**
    * 清除被修改字段的错误，变更邮箱后不沿用旧邮箱验证码。
@@ -39,7 +54,11 @@ export function usePasswordResetForm(initial: { email?: string; code?: string },
    * @returns 无返回值。
    */
   const change = (field: keyof ResetFields, value: string): void => {
-    setFields(previous => ({ ...previous, [field]: value, ...(field === "email" ? { code: "" } : {}) }));
+    setFields(previous => ({
+      ...previous,
+      [field]: value,
+      ...(field === "email" ? { code: "" } : {}),
+    }));
     setErrors(previous => ({ ...previous, [field]: undefined }));
   };
 
@@ -65,14 +84,30 @@ export function usePasswordResetForm(initial: { email?: string; code?: string },
     };
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
-    await task.run(async isCurrent => {
-      const result = await resetPasswordWithCode(fields.email.trim(), fields.code, fields.password);
-      if (!isCurrent()) return;
+    await task.run(async isMounted => {
+      const result = await resetPasswordWithCode(
+        fields.email.trim(),
+        fields.code,
+        fields.password,
+      );
+      if (!isMounted()) return;
       if (result.success) {
         toast.success("密码重置成功，请使用新密码登录。");
         onDone(fields.email.trim());
-      } else toast.error(getAuthErrorText(result.error, "重置密码失败，请稍后重试。"));
+      } else {
+        toast.error(getAuthErrorText(result.error, "重置密码失败，请稍后重试。"));
+      }
     });
   };
-  return { fields, errors, change, code, send, submit, busy: task.busy };
+
+  return {
+    fields,
+    errors,
+    change,
+    code,
+    send,
+    submit,
+    busy,
+    isSubmitting: task.busy,
+  };
 }

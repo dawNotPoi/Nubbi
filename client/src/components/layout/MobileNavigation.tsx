@@ -1,9 +1,10 @@
 import { activeUploadCountAtom } from "@/store/atom/FileAtom";
 import { mobileBottomNavHiddenAtom } from "@/store/atom/common";
 import { routes } from "@/utils/routes";
+import { getMobilePrimaryRoute } from "@/lib/routing/mobile-routes";
 import { useAtomValue } from "jotai";
 import { Ellipsis, FileText, FolderTree, House } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import clsx from "clsx";
 import MobileMoreSheet from "@/components/layout/MobileMoreSheet";
@@ -16,7 +17,12 @@ type NavItemProps = {
   onClick: () => void;
 };
 
-function NavItem({ active, activeIconClass, icon, label, onClick }: NavItemProps) {
+/**
+ * 呈现一级导航入口，保持触控热区与图标视觉尺寸分离。
+ * @param props 当前状态、图标与导航动作。
+ * @returns 可访问的导航按钮。
+ */
+function NavItem({ active, activeIconClass, icon, label, onClick }: NavItemProps): ReactElement {
   return (
     <button
       aria-current={active ? "page" : undefined}
@@ -40,12 +46,14 @@ function NavItem({ active, activeIconClass, icon, label, onClick }: NavItemProps
   );
 }
 
-export default function MobileNavigation() {
+/** @returns 按实际路由匹配选中态的移动端主导航和更多面板。 */
+export default function MobileNavigation(): ReactElement | null {
   const location = useLocation();
   const navigate = useNavigate();
   const activeUploads = useAtomValue(activeUploadCountAtom);
   const hidden = useAtomValue(mobileBottomNavHiddenAtom);
   const [moreOpen, setMoreOpen] = useState(false);
+  const activeRoute = getMobilePrimaryRoute(location.pathname);
 
   if (hidden) return null;
 
@@ -56,21 +64,21 @@ export default function MobileNavigation() {
         className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(68px+env(safe-area-inset-bottom))] items-start border-t border-border-row bg-white/96 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-lg md:hidden"
       >
         <NavItem
-          active={location.pathname === routes.home}
+          active={activeRoute === "home"}
           activeIconClass="bg-[var(--brand-soft)] text-[var(--brand)]"
           icon={<House />}
           label="首页"
           onClick={() => navigate(routes.home)}
         />
         <NavItem
-          active={location.pathname === routes.noteLib}
+          active={activeRoute === "notes"}
           activeIconClass="bg-[var(--entity-note-soft)] text-[var(--entity-note)]"
           icon={<FileText />}
           label="笔记"
           onClick={() => navigate(routes.noteLib)}
         />
         <NavItem
-          active={location.pathname.startsWith(routes.file)}
+          active={activeRoute === "files"}
           activeIconClass="bg-[var(--entity-file-soft)] text-[var(--entity-file)]"
           icon={
             <span className="relative grid size-[21px] place-items-center">

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "@/components/ui/toast";
-import { useAuth, type UseAuthResult } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useAuth";
 import { getAuthCallbackErrorMessage, resolveAuthReturnTo } from "@/utils/auth";
 import { routes } from "@/utils/routes";
 import { getAuthErrorText } from "../model/auth-error";
+
+const SESSION_NOTICE_ID = "auth-session-unavailable";
 
 /** 当前步骤仅保存跨表单必须保留的上下文，密码只用于紧接着的邮箱验证。 */
 type AuthStep =
@@ -20,9 +22,6 @@ interface LoginPageModel {
   description: string;
   callbackURL: string;
   formRef: RefObject<HTMLDivElement | null>;
-  sessionUnavailable: boolean;
-  refreshingSession: boolean;
-  retrySession: UseAuthResult["retrySession"];
   handleKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   showLogin: (email: string, notice?: string) => void;
   showRegister: () => void;
@@ -79,6 +78,27 @@ export function useLoginPage(): LoginPageModel {
       hash: location.hash,
     }, { replace: true, state: location.state });
   }, [location.search, location.pathname, location.hash, location.state, navigate]);
+
+  useEffect(() => {
+    if (status !== "unavailable") {
+      toast.dismiss(SESSION_NOTICE_ID);
+      return;
+    }
+    toast.add({
+      id: SESSION_NOTICE_ID,
+      type: "info",
+      title: "连接暂时中断，原页面已保留。",
+      timeout: 0,
+      actionProps: {
+        children: operation === "refreshing" ? "正在确认…" : "重新确认",
+        className: "min-h-11 px-2",
+        disabled: operation !== "idle",
+        onClick: () => { void retrySession(); },
+      },
+    });
+  }, [status, operation, retrySession]);
+
+  useEffect(() => () => toast.dismiss(SESSION_NOTICE_ID), []);
 
   useEffect(() => {
     if (operation !== "signOutFailed") return;
@@ -146,9 +166,6 @@ export function useLoginPage(): LoginPageModel {
     description,
     callbackURL: `${window.location.origin}${returnTo}`,
     formRef,
-    sessionUnavailable: status === "unavailable",
-    refreshingSession: operation === "refreshing",
-    retrySession,
     handleKeyDown,
     showLogin,
     showRegister,

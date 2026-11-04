@@ -1,39 +1,47 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** 表单请求的同步锁与当前步骤存活检查。 */
+/** 当前 Hook 实例内的同步防重入与组件挂载检查。 */
 interface AuthTask {
   busy: boolean;
-  run<T>(work: (isCurrent: () => boolean) => Promise<T>): Promise<T | undefined>;
+  run<T>(work: (isMounted: () => boolean) => Promise<T>): Promise<T | undefined>;
 }
 
 /**
- * 同步阻止重复请求；卸载后不再更新表单或触发旧步骤的跳转。
+ * 同步阻止当前实例重复执行，由调用方检查挂载状态后提交结果。
+ * 不提供请求排队、网络取消、跨实例互斥或请求参数版本检查。
  * @returns 请求状态与执行入口。
  */
 export function useAuthTask(): AuthTask {
-  const active = useRef(true);
+  const mounted = useRef(true);
   const locked = useRef(false);
   const [busy, setBusy] = useState(false);
+
   useEffect(() => {
-    active.current = true;
-    return () => { active.current = false; };
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
   /**
-   * 在当前表单实例内串行执行操作，回调自行决定是否提交晚到结果。
-   * @param work 接收表单存活检查的异步操作。
-   * @returns 操作结果，重复调用或已离开表单时为空。
+   * 当前实例忙碌时忽略新调用，异步操作自行决定是否提交卸载后的结果。
+   * @param work 接收组件挂载检查的异步操作。
+   * @returns 操作结果；调用开始时已卸载或已有操作在执行则返回空。
    */
-  const run = useCallback(async <T,>(work: (isCurrent: () => boolean) => Promise<T>): Promise<T | undefined> => {
-    if (locked.current || !active.current) return undefined;
+  const run = useCallback(async <T,>(
+    work: (isMounted: () => boolean) => Promise<T>,
+  ): Promise<T | undefined> => {
+    if (locked.current || !mounted.current) return undefined;
     locked.current = true;
     setBusy(true);
+
     try {
-      return await work(() => active.current);
+      return await work(() => mounted.current);
     } finally {
       locked.current = false;
-      if (active.current) setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }, []);
+
   return { busy, run };
 }
