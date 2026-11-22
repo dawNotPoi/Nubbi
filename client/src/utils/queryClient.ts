@@ -1,11 +1,4 @@
 import { QueryClient } from "@tanstack/react-query";
-import { authLifecycleRegistry } from "@/lib/auth/auth-lifecycle";
 
-/** 应用唯一 TanStack Query 客户端。 */
+/** 当前文档唯一的查询缓存；身份变化后随整页导航重新创建。 */
 export const queryClient = new QueryClient();
-
-authLifecycleRegistry.register({
-  id: "query-client",
-  cancel: () => queryClient.cancelQueries(),
-  clear: () => queryClient.clear(),
-});

@@ -1,9 +1,6 @@
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { Modal } from "@/components/ui/dialog";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-} from "@/lib/auth/account-scope";
-import { useAuth } from "@/hooks/useAuth";
+import { authClient } from "@/lib/auth/auth-client";
 import { createMeetingAtom } from "@/store/atom/meetingAtom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,7 +38,8 @@ export const CreateMeetingModal = ({
   open,
   onClose,
 }: CreateMeetingModalProps): ReactElement => {
-  const { user } = useAuth();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
   const defaultTitle = `${user?.name || "我"}的会议`;
   const createMeetingMutation = useAtomValue(createMeetingAtom);
   const [createdMeeting, setCreatedMeeting] = useState<MeetingType | null>(null);
@@ -77,18 +75,18 @@ export const CreateMeetingModal = ({
     if (!formData.startTime || !startTime.isValid()) { message.warning("请选择有效的开始时间"); return; }
     // 保留旧 DatePicker 的 minDate 约束：本地时间输入没有选择器限制，提交前再校验一次。
     if (startTime.isBefore(dayjs().subtract(START_TIME_GRACE_MINUTES, "minute"))) { message.warning("开始时间不能早于当前时间"); return; }
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     submittingRef.current = true; setCreating(true);
     try {
       const response = await createMeetingMutation.mutateAsync({ ...formData, startTime: startTime.valueOf(), title: formData.title.trim() });
-      if (!isAccountScopeCurrent(scope)) return;
+      if (!isCurrentSession(authSession)) return;
       if (response.code !== 1) { message.error(response.message || "创建会议失败"); return; }
       setCreatedMeeting(response.data); message.success("创建会议成功，可以邀请参会了"); onClose();
     } catch {
-      if (!isAccountScopeCurrent(scope)) return;
+      if (!isCurrentSession(authSession)) return;
       message.error("创建结果未确认，表单已保留。请先检查会议列表，避免重复创建。");
     } finally {
-      if (isAccountScopeCurrent(scope)) {
+      if (isCurrentSession(authSession)) {
         submittingRef.current = false;
         setCreating(false);
       }

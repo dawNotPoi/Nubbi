@@ -130,8 +130,8 @@
 | `@better-auth/api-key` | 认证插件 | `app/lib/auth-plugins.ts`、凭据解析与 API Key 管理 | 核对 Better-Auth Core、Utils 等 peer 范围 |
 | `@better-auth/utils` | 必需 peer | 认证插件的配套工具依赖 | 服务端声明需满足实际插件要求，不能用客户端不兼容的范围直接替换 |
 | `jose` | 签名与令牌 | 会议访问令牌与认证 JWT 校验 | 保留签名算法、有效期、受众及 issuer 校验语义 |
-| `fs-extra` | 文件系统 | 上传、文件交付和存储清理服务 | 与文件操作及失败清理语义共同验证 |
-| `multer` | 上传解析 | `routes/file/upload.ts`、`routes/image/index.ts` | 核对文件大小限制、临时文件处理和错误映射；关注升级兼容性 |
+| `@aws-sdk/client-s3`、`@aws-sdk/s3-request-presigner` | 对象存储 | 私有 Bucket、分片生命周期、预签名直传及读取 | Compose 默认部署 RustFS，分别验证内网操作与浏览器签名地址 |
+| `multer` | 上传解析 | `routes/image/index.ts` | 核对文件大小限制、临时文件处理和错误映射；关注升级兼容性 |
 | `nodemailer` | 邮件 | `app/lib/email.ts` 的验证码与认证邮件 | 核对运行时、SMTP 行为及类型声明兼容性 |
 | `socket.io` | 实时通信 | `app/socket/` 的会议与用户连接 | 与客户端信令协议、重连认证和 ack 契约共同验证 |
 | `winston` | 日志 | `app/common/logger.ts` | 保留脱敏、日志级别与生产输出规则 |
@@ -145,7 +145,7 @@
 | `nodemon` | 开发重启 | `dev` 脚本中监视源码并调用 tsx | 仅开发期需要 |
 | `ts-node` | 另一 TS 执行工具，待核查 | `tsconfig.json` 仍保留其配置，但当前启动脚本使用 tsx | 删除前核查外部运维命令及配置，不能只删除包而保留无效配置 |
 | `@types/express`、`@types/node` | 类型 | HTTP 与 Node 环境声明 | 与 Express、Node 环境配套 |
-| `@types/fs-extra`、`@types/multer`、`@types/nodemailer` | 类型 | 文件操作、上传与邮件接口声明 | 随对应运行包核对类型兼容性 |
+| `@types/multer`、`@types/nodemailer` | 类型 | 图床上传与邮件接口声明 | 随对应运行包核对类型兼容性 |
 | `@types/body-parser` | 类型，待核查直接声明 | 当前声明存在；Express 类型链也涉及 body-parser | 未发现独立 body-parser 调用，需区分传递类型需求和直接声明必要性 |
 
 ## MCP（`mcp/package.json`）

@@ -57,7 +57,6 @@ export const sendRegisterCode = async (
 
 /** 注册邮箱输入参数 */
 export type RegisterEmailInput = {
-  username: string;
   email: string;
   password: string;
   code: string;
@@ -67,7 +66,12 @@ type RegisterEmailResult = Awaited<
   ReturnType<typeof signUpVerifiedEmailWithPassword>
 >;
 
-/** 完成邮箱注册：校验验证码后调用 Better Auth 创建已认证账号 */
+/**
+ * 校验验证码后创建账号，初始显示名称由邮箱前缀生成。
+ * @param input 已经路由校验和标准化的注册字段。
+ * @param headers 原请求头，用于认证上下文。
+ * @returns Better Auth 的注册结果。
+ */
 export const registerEmail = async (
   input: RegisterEmailInput,
   headers: HeadersInit,
@@ -85,7 +89,8 @@ export const registerEmail = async (
   const result = await signUpVerifiedEmailWithPassword({
     email: input.email,
     password: input.password,
-    name: input.username,
+    // 显示名称取邮箱前缀；身份与资源隔离仍使用用户 ID，不要求名称唯一。
+    name: input.email.split("@")[0],
     headers,
   });
 

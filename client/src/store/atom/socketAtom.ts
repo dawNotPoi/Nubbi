@@ -1,12 +1,8 @@
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { getSocketBaseUrl } from "@/utils/env";
 import { atom } from "jotai";
 import { Socket, io } from "socket.io-client";
-import { authSessionCoordinator } from "@/lib/auth/session-coordinator";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-} from "@/lib/auth/account-scope";
-import { authLifecycleRegistry } from "@/lib/auth/auth-lifecycle";
+import { ensureAuthCredential } from "@/lib/auth/authorized-fetch";
 const url = getSocketBaseUrl();
 // socket 实例的 atom
 
@@ -15,7 +11,7 @@ interface SocketState {
   instance: Socket | null;
   connected: boolean;
   ownerId: string | null;
-  generation: number | null;
+  sessionId: string | null;
 }
 
 /** 当前 Socket 实例及连接状态 */
@@ -23,10 +19,9 @@ export const socketAtom = atom<SocketState>({
   instance: null,
   connected: false,
   ownerId: null,
-  generation: null,
+  sessionId: null,
 });
 
-let unregisterSocketLifecycle: (() => void) | null = null;
 
 /**
  * 彻底解绑 Socket 监听器、关闭自动重连并断开实例。
@@ -45,22 +40,21 @@ const destroySocket = (socket: Socket): void => {
  * 连接成功后建立 connect/disconnect 监听，返回清理函数用于断开。
  */
 export const initSocketAtom = atom(null, (get, set) => {
-  const scope = requireAccountScope();
+  const authSession = requireSession();
   const previous = get(socketAtom);
   if (previous.instance) destroySocket(previous.instance);
-  unregisterSocketLifecycle?.();
 
   const socket = io(url, {
     autoConnect: false,
     withCredentials: true,
     auth: (callback) => {
-      void authSessionCoordinator.ensureCredential()
+      void ensureAuthCredential()
         .then((credential) => {
           const valid =
             credential &&
-            isAccountScopeCurrent(scope) &&
-            credential.userId === scope.ownerId &&
-            credential.generation === scope.generation;
+            isCurrentSession(authSession) &&
+            credential.authSession.user.id === authSession.user.id &&
+            credential.authSession.session.id === authSession.session.id;
           callback(valid ? { token: credential.token } : {});
         })
         .catch(() => callback({}));
@@ -80,8 +74,8 @@ export const initSocketAtom = atom(null, (get, set) => {
   set(socketAtom, {
     instance: socket,
     connected: socket.connected,
-    ownerId: scope.ownerId,
-    generation: scope.generation,
+    ownerId: authSession.user.id,
+    sessionId: authSession.session.id,
   });
 
   const cleanup = (): void => {
@@ -91,21 +85,13 @@ export const initSocketAtom = atom(null, (get, set) => {
         instance: null,
         connected: false,
         ownerId: null,
-        generation: null,
+        sessionId: null,
       });
     }
   };
-  const unregisterLifecycle = authLifecycleRegistry.register({
-    id: "global-socket",
-    disconnect: cleanup,
-  });
-  unregisterSocketLifecycle = unregisterLifecycle;
-
+  window.addEventListener("pagehide", cleanup, { once: true });
   return () => {
-    unregisterLifecycle();
-    if (unregisterSocketLifecycle === unregisterLifecycle) {
-      unregisterSocketLifecycle = null;
-    }
+    window.removeEventListener("pagehide", cleanup);
     cleanup();
   };
 });

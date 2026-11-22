@@ -19,12 +19,16 @@
 
 共享组件和 `lib` 不反向依赖页面内部实现；页面之间不通过导入对方内部组件实现共享。文件拆分本身不构成上提理由，禁止为删除一个旧目录再造同义的业务总目录。
 
+登录模块补充（2026-11-06）：组件文件使用 PascalCase，独立 Hook、工具与样式文件使用 camelCase，保留 index.tsx 入口。index.tsx 提供 AuthLayout（PublicOnlyRoute → AuthShell → Outlet），路由直接引用 pages/ 下的独立 Page；Page 组合 AuthCard 和表单并管理自身流程；AuthCard 管理标题、焦点与输入法处理。四个表单的私有 Hook 仍留在各自组件内，OAuth 回调 Hook 留在 LoginPage；独立 hooks 目录保留 useAuthTask、useVerificationCode；页面直接导航，不跨页共享邮箱，移除 useLoginPage 与 useAuthNavigation。范围限定在 views/login，不改变其他模块命名、样式类名或认证协议。
+
+登录组件按职责使用二级目录：layout 放 AuthShell / AuthCard；login、register、resetPassword 放对应 Form，verification 放内部验证 Content 与 Form；三个公开页面集中在 pages/；shared 放 AuthFields / AuthFeedback。同一流程就近维护，私有 Hook、第三方按钮和品牌子组件继续留在所属组件内。直接导入实际文件，不增加转导出 index 或旧路径兼容壳。
+
 ## 迁移归属
 
 | 原内容 | 目标位置与边界 |
 | --- | --- |
-| 认证页面 UI、表单 Hook、校验及样式 | `views/login/{components,hooks,model,styles}/`，独立重置入口为 `views/login/reset-password.tsx`，仍使用 `/reset-password` |
-| 全局认证协调与请求能力 | `lib/auth/`；React 会话订阅放在 `hooks/`，继续通过 `useAuth` 提供门面 |
+| 认证页面 UI、表单 Hook、校验及样式 | `views/login/{pages,components,hooks,model,styles}/`，三个页面共用 `views/login/index.tsx` 中的 AuthLayout |
+| 全局认证与请求能力 | `lib/auth/` 创建原生客户端、管理 JWT 请求和身份整页导航；页面直接使用 `authClient.useSession()`，不设置认证 Hook 门面 |
 | 笔记库页面与列表组件 | `views/note-library/`；编辑器页面自己的草稿 Hook、目录和封面上传放回 `views/note/` |
 | 笔记目标选择器 | `components/note/target-picker/`，供笔记库与 Sidebar 新建笔记入口使用；页面自己的浮层包装保留本地 |
 | 笔记树与新建笔记 Hook | Sidebar 内部；跨入口使用的笔记规则、缓存、查询 key 放 `lib/note/` |
@@ -40,7 +44,7 @@
 ## 执行与验收
 
 1. 先更新方案、模块索引和受影响 PRD，再迁移源码与引用；保留工作区已有改动。
-2. 路由只引用 LoginPage / ResetPasswordPage，由页面自己组合内部 AuthShell；其他路由 URL 和守卫不变。
+2. 路由通过 AuthLayout 共享守卫与 AuthShell，并直接挂载 LoginPage、RegisterPage、ResetPasswordPage；页面只组合卡片和对应表单，不再次选择页面类型。
 3. 对迁移前后进行导入解析、相对路径、循环依赖及实现内容比对；检查 CSS、Worker、动态导入等路径。
 4. 对比迁移前后的 ESLint 与 TypeScript 诊断，已有问题单独记录；构建并检查实际浏览器渲染。禁止将构建通过等同于全业务或视觉验收通过。
 5. 同步活跃规范和 PRD 的目录引用；历史 changes 与已完成阶段记录保留其历史上下文。

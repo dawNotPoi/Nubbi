@@ -1,58 +1,19 @@
 import type { ReactElement } from "react";
-import { AuthShell } from "./components/auth-shell";
-import { AuthCardHeader } from "./components/auth-card-header";
-import { EmailVerificationForm } from "./components/email-verification-form";
-import { LoginForm } from "./components/login-form";
-import { PasswordResetForm } from "./components/password-reset-form";
-import { RegisterForm } from "./components/register-form";
-import { useLoginPage } from "./hooks/use-login-page";
+import { Outlet } from "react-router-dom";
+import { PublicOnlyRoute } from "@/components/routing/auth-guards";
+import { AuthShell } from "./components/layout/AuthShell";
+import "./styles/authShell.css";
 
 /**
- * 组合内部布局与认证步骤，流程与副作用由页面私有 Hook 持有。
- * @returns 登录路由中的认证内容。
+ * 为认证子路由共享会话守卫和品牌布局，具体页面由路由选择。
+ * @returns 认证守卫、共用布局及当前子路由页面。
  */
-export function LoginPage(): ReactElement {
-  const {
-    step,
-    title,
-    description,
-    callbackURL,
-    formRef,
-    handleKeyDown,
-    showLogin,
-    showRegister,
-    showVerification,
-    showPasswordReset,
-    completePasswordReset,
-  } = useLoginPage();
-
+export default function AuthLayout(): ReactElement {
   return (
-    <AuthShell>
-      <div className="auth-form" ref={formRef} onKeyDown={handleKeyDown}>
-        <AuthCardHeader title={title} description={description} />
-        <div className="auth-card-body">
-          {step.kind === "login" ? (
-            <LoginForm
-              email={step.email}
-              notice={step.notice}
-              callbackURL={callbackURL}
-              onVerify={showVerification}
-              onForgot={showPasswordReset}
-              onRegister={showRegister}
-            />
-          ) : step.kind === "register" ? (
-            <RegisterForm onLogin={showLogin} onVerify={showVerification} />
-          ) : step.kind === "verify" ? (
-            <EmailVerificationForm email={step.email} password={step.password} onLogin={showLogin} />
-          ) : (
-            <PasswordResetForm
-              initialEmail={step.email}
-              onBack={showLogin}
-              onDone={completePasswordReset}
-            />
-          )}
-        </div>
-      </div>
-    </AuthShell>
+    <PublicOnlyRoute>
+      <AuthShell>
+        <Outlet />
+      </AuthShell>
+    </PublicOnlyRoute>
   );
 }

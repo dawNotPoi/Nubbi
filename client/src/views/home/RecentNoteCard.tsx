@@ -2,7 +2,7 @@ import { getTagStyle } from "@/lib/note/tag-style";
 import { getNoteDetail, type Note } from "@/api/note";
 import { useQuery } from "@tanstack/react-query";
 import { noteKeys } from "@/lib/note/keys";
-import { useAuth } from "@/hooks/useAuth";
+import { authClient } from "@/lib/auth/auth-client";
 import { noteExcerpt } from "./noteExcerpt";
 import Image from "@/components/ui/image";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
@@ -25,7 +25,8 @@ interface RecentNoteCardProps {
  */
 export function RecentNoteCard({ note, authorName, authorImage }: RecentNoteCardProps): ReactElement {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
   const { data, isPending, isError } = useQuery({
     queryKey: noteKeys.detail(user?.id || "", note._id),
     queryFn: async () => (await getNoteDetail(note._id)).data,

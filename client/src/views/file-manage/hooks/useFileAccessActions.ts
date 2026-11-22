@@ -1,9 +1,9 @@
 import {
-  fetchFileDownloadBlob,
+  fetchFileDownloadUrl,
   fetchFileShareDownloadUrl,
   type FileListItem,
 } from "@/api/file";
-import { getErrorMessage, saveBlobAsFile } from "../model/file";
+import { downloadFromUrl, getErrorMessage } from "../model/file";
 import { isArchivePreviewBlocked } from "../components/filePreviewUtils";
 import { toast } from "@/components/ui/toast";
 import type { Dispatch, SetStateAction } from "react";
@@ -18,8 +18,8 @@ export function useFileAccessActions({
   const download = async (item: FileListItem) => {
     if (item.kind !== "file") return;
     try {
-      const { blob } = await fetchFileDownloadBlob(item._id);
-      saveBlobAsFile(blob, item.name || "download");
+      const { url } = await fetchFileDownloadUrl(item._id);
+      downloadFromUrl(url, item.name || "download");
     } catch (error) {
       toast.error(getErrorMessage(error, "文件下载失败"));
     }

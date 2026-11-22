@@ -1,5 +1,11 @@
 # 认证模块 PRD
 
+## 原生客户端迁移（2026-11-12）
+
+当前客户端实现以 [原生会话与整页重建](./native-client-plan.md) 为准：页面直接使用 Better Auth `useSession()`，JWT 由官方插件提供；登录身份变化整页导航。删除自建协调器、认证 Hook 和业务清理注册表。正常续期与资料更新不重建应用。
+
+客户端 auth 目录只保留 client、actions、navigation、authorized-fetch 四个职责文件。删除自定义 AccountScope，异步任务直接引用原生 Session，业务模块自行定义账号缓存 key。浏览器 OAuth 授权窗口是 actions 的私有流程；站内登录 Dialog 继续放在组件目录。
+
 ## 模块概述
 
 用户认证系统，支持邮箱密码登录、第三方 OAuth、验证码机制、密码重置、账号注销。
@@ -14,7 +20,7 @@
 - 详细目标见 [认证、会话与资源隔离重构设计](./auth-session-isolation-design.md) 和 [流程图](./auth-session-isolation.excalidraw)。用户已批准执行，阶段 0 升级实施中；下文现有 Hook/API 描述不代表会话协调层已迁移。
 
 **服务端**: `server/app/routes/auth/` + `server/app/controller/auth/` + `server/app/services/auth/` + `server/app/lib/auth.ts`
-**客户端**: `client/src/views/login/` + `client/src/lib/auth/` + `client/src/hooks/useAuth.ts`
+**客户端**: `client/src/views/login/` + `client/src/lib/auth/`
 
 ---
 
@@ -103,19 +109,16 @@
 阶段 0 的迁移命令、隔离证据、回退边界与真实环境授权清单见
 [`better-auth-upgrade-runbook.md`](./better-auth-upgrade-runbook.md)。阶段 A–D 的本地实现与隔离验证结果见 [`auth-refactor-verification.md`](./auth-refactor-verification.md)；真实数据库尚未迁移。
 
-### 客户端统一会话协调层（阶段 A / Task 1）
+### 客户端会话与业务凭据（2026-11-12）
 
-- `client/src/lib/auth/session-coordinator.ts` 是浏览器进程内唯一可写会话来源；UI 只读取 `status/user/generation/operation/error/initialized`，token 不进入 UI 快照。
-- Session/access token 与 JWT 仅保存在协调器私有内存。每次 Provider 调用捕获发起代次，`set-auth-token` / `set-auth-jwt` 只有在响应代次仍匹配时才能提交；JWT 只是请求凭证，不构成第二份登录状态。
-- `bootstrap`、刷新与 JWT 续期在同一代次共享一个在途请求，认证读取使用 10 秒超时；新鲜 JWT 不额外读取会话，过期 JWT 通过同一恢复入口刷新。
-- 邮箱登录同步取得操作锁，成功后仍通过协调器做一次受控会话确认；OAuth 发起只发布 `redirecting`。只有用户与可用 Session/access token 同时存在时才发布 `authenticated`。
-- 身份变化先提升 generation 并使旧响应失效。退出开始即清空本地身份、发布 `anonymous` 并回到登录页；远端确认前禁止新的登录，失败通过通知与重试入口处理，不恢复旧身份。退出意图保存在当前标签页，刷新后继续退出。
-- 邮箱登录、OAuth、退出和账号注销共用 Cookie mutation 串行门槛；请求超时会先中止底层 fetch、等待其落定并受控确认 Cookie 会话，确认完成前不允许下一次身份 mutation。OAuth 仅接受 `http:` / `https:` 跳转地址，且只在原 generation 仍有效时导航一次。
-- 业务请求收到响应时先核对捕获的 userId/generation；旧账号的晚到 401 抛出 stale-generation 错误，不刷新或失效当前账号。账号注销在途不提供受保护凭证，明确 4xx 与 transport-indeterminate 分别处理。
-- 路由、登录、`useAuth` 与业务请求已正式接入协调器；`client/src/utils/auth.ts` 只保留实际调用的统一导出和派生 `useSession`，不持有第二份身份。零调用兼容包装与无作用 token setter 已删除。
-- 私有查询按账号生成 key；身份切换先取消旧请求，再清空缓存、上传显示状态并断开 Socket/Peer/media。上传持久记录绑定 owner，跨标签只广播无敏感数据的身份变化通知。
-- 普通后台会话刷新暂时失败时，仍新鲜且未被服务端拒绝的 JWT 保留身份；首次恢复与已拒绝凭证无法确认时暂停受保护内容，转到保留 `returnTo` 的正常登录页，通过全局 info 消息提示并提供重新确认入口；退出确认失败仍停留登录页并提供重试。
+- Better Auth 原生会话是唯一身份来源，页面使用 `authClient.useSession()`；不另存用户或 Session 副本。
+- 登录、退出、切换账号、确认会话失效后整页导航，新文档重新建立内存状态；首次恢复、正常续期和资料更新不刷新页面。
+- JWT 由官方插件签发，客户端按需内存复用、合并并发获取；业务请求最多进行一次满足前置拒绝与可重放条件的认证重试。
+- 原生会话标识和导航中止信号隔离旧请求；上传持久记录继续绑定账号，资源归属由服务端验证。
+- Cookie 写操作失败在操作处反馈，网络故障不伪造退出。注销确认、验证码、OAuth 取消和安全 source 回跳保持原有业务约束。
+- 不再使用清理注册表、恢复队列、自建认证状态机；页面卸载和组件 cleanup 释放资源。
 - 服务启动只检查认证索引与 API Key 迁移状态；缺失时停止并提示维护命令，不自动迁移真实数据库。
+
 
 Better Auth 的账号关联配置只声明在 `account.accountLinking`；认证日志同时按
 字段名和字符串内容清理 Cookie、Bearer、JWT、API Key、验证码和密码。
@@ -128,87 +131,146 @@ Better Auth 的账号关联配置只声明在 `account.accountLinking`；认证�
 
 ## 客户端页面
 
+- 认证表单的提交事件统一使用 React 的 `SubmitEvent<HTMLFormElement>`，不使用已弃用的 `FormEvent`；仅收紧事件类型，保持现有校验、聚焦和异步提交行为。
+
 ### 登录页 `/login`
-- 登录表单优化（2026-10-19）：保留现有欢迎便签、品牌资产与左右分栏；按邮箱登录、注册、邮箱验证、密码找回拆分表单及 Hook，页面只编排步骤和安全回跳，登录状态仍由唯一认证协调器维护。
-- 未验证邮箱登录进入验证步骤后，显式调用既有重发接口；仅依据接口接受结果或服务端剩余冷却显示状态，不假设 Better Auth 登录自动发码。公开接口接受请求不代表邮件已送达，提示使用“已请求发送，请查收邮箱”。
+- 邮箱密码登录主线（2026-11-10）：表单只负责输入、校验、提交和错误；认证动作调用原生 SDK，成功后整页安全跳转；`PublicOnlyRoute` 只处理已登录访问认证页。直接访问默认进入首页；受保护页带来的安全 `source` 保留路径、查询与锚点；站外、认证页或无效目标回退首页。已登录访问认证入口遵循同一规则，不重复导航或显示登录成功 Toast。
+- 登录只检查邮箱非空、基本格式与密码非空，不套用新密码长度要求。提交期间禁用字段与入口；`LoginForm` 直接调用认证方法，用一个当前提交渠道状态驱动 loading，并在 finally 中恢复，不再使用 `useAuthTask`、独立同步锁或挂载检查回调；成功后由认证动作整页导航，原生客户端负责会话。接口失败在密码下方、提交按钮上方显示，复用预留的一行反馈空间；长文本自然换行，不裁切。错误凭证统一为“邮箱或密码不正确，请重试”，不标红两个字段；编辑任一凭证即清除旧提交错误，网络失败恢复操作且不自动重试。OAuth 保留原有交互和 Toast。
+- 正常注册校验验证码后创建已验证账号，登录不再切换邮箱验证表单或向其他组件传递密码。若服务端拒绝历史未验证账号，表单提示通过已有“创建账号”入口完成邮箱验证；该入口发码时仍可识别已有未验证账号，不重复注册。历史数据是否存在尚未核实，不修改数据库或放宽服务端验证要求。
+- 代码阅读顺序：`LoginPage` 组合卡片和导航 → `LoginForm` 的私有 `useLoginForm` 校验、提交、显示失败 → lib 的 `signInWithEmail` 调用原生 SDK → 成功后安全整页回跳。页面直接使用原生 `useSession()`。登录动作统一使用 `signInWithEmail`、`signInWithGitHub`、`signInWithGoogle`，页面直接导入认证函数，不保留 login 方法别名；表单按渠道显式分支并直接调用对应方法，不创建临时方法别名，不将未知渠道默认交给 GitHub，未知渠道沿用第三方登录失败提示且不发起认证请求；动作回调使用 `onSignIn`。页面、组件和 `/login` 路由名称保持现有约定。
+- 登录页文案（2026-11-06）：恢复原有品牌、两行主文案、副文案与底部关键词的完整层次。左侧使用「一些想法，一些日常。」、「随手记下，也留着慢慢看。」及「记录 · 整理 · 分享」；右侧使用「欢迎回来」和「从上次停下的地方继续。」。主按钮使用「登录」，底部使用「还没有账号？创建账号」，保留「重置密码」入口。沿用原有间距、品牌资产与桌面 / 移动端布局，不改变认证流程。
+- 页面展示文案统一放在 `views/login/model/authText.ts`，导出配置名为 `authText`，使用 camelCase，不使用下划线命名；AuthCard 通过 text 属性接收文案。集中配置品牌短句、副文案、关键词、各步骤标题 / 说明 / 浏览器标题，以及登录表单标签、占位、按钮和注册引导。配置仅承载文案，组件负责排版，不建立通用国际化框架；校验和接口错误仍由原有业务模块负责。
+- 登录表单优化（2026-10-19）：保留现有欢迎便签、品牌资产与左右分栏；按邮箱登录、注册、邮箱验证、密码找回拆分表单及 Hook，页面只编排步骤和安全回跳，登录状态由 Better Auth 原生会话维护。
+- 注册入口遇到已有未验证邮箱而进入验证步骤后，显式调用既有重发接口；仅依据接口接受结果或服务端剩余冷却显示状态，不假设 Better Auth 登录自动发码。公开接口接受请求不代表邮件已送达，提示使用“已请求发送，请查收邮箱”。
 - 验证码冷却按标准化邮箱和用途（注册 / 验证 / 密码重置）记录截止时间，切换步骤不清空；按当前时间计算剩余秒数，后台恢复时立即校正。冷却期间保留服务器返回的剩余时间，服务端限流始终是最终约束。
-- 注册动作区分注册失败、结果不确定、已注册但登录未完成、已登录。已注册时进入保留邮箱的登录表单；结果不确定时保留输入并提示先尝试登录，不自动重发注册请求，也不宣称账号创建失败。
+- 注册动作区分注册失败、结果不确定、已注册但登录未完成、已登录。已注册时返回登录并显示账号已创建的提示，邮箱重新填写；结果不确定时保留输入并提示先尝试登录，不自动重发注册请求，也不宣称账号创建失败。
 - 公开认证 JSON 请求设置 15 秒超时并中止 fetch；超时、断网或成功响应无法解析均视为结果不确定，不自动重试副作用请求。错误统一中文化，表单内字段错误通过 aria-describedby 与输入关联。
-- 表单请求使用同步在途锁；离开步骤后忽略晚到的 UI 更新与跳转。注册、验证和重置提交期间锁定字段及步骤切换，发码时锁定邮箱；公共验证码输入统一处理六位数字与自动填充。
-- 密码找回与独立重置页共享校验、提交 Hook 和字段组件；独立页保留邮件查询参数预填和完成态，登录页内找回成功后返回登录并保留邮箱。
-- OAuth 回调使用 completed / cancelled / failed 的明确结果，access_denied 与 OAUTH_CANCELLED 均归为取消；关闭弹窗、拒绝授权和整页回跳取消均静默恢复。错误参数清理保留 returnTo，真实会话仍经协调器确认。
+- 注册、验证、重置与发码请求继续使用同步在途锁；离开步骤后忽略晚到的 UI 更新与跳转。上述表单提交期间锁定字段及步骤切换，发码时锁定邮箱；公共验证码输入统一处理六位数字与自动填充。登录表单按上文的直接调用方式实现。
+- 密码重置统一在 `/reset-password` 完成，复用密码重置表单与 Hook；邮件仅提供六位验证码，用户回到同页输入验证码和新密码，明确成功后返回登录并提示密码已更新，邮箱重新填写。
+- OAuth 回调使用 completed / cancelled / failed 的明确结果，access_denied 与 OAUTH_CANCELLED 均归为取消；关闭弹窗、拒绝授权和整页回跳取消均静默恢复。错误参数清理保留 source，真实会话由 Better Auth 原生 refetch 确认。
 - Auth 输入框统一显式使用 48px，主提交按钮 48px、普通操作至少 44px；不再通过后代 input/button 选择器覆盖共享控件尺寸，密码切换尺寸由共享 PasswordInput 自身持有。
-- GitHub 桌面登录使用独立窗口；移动端或弹窗被拦截时沿用整页跳转，Google 保持不变。轻量 `/oauth-callback.html` 只通知流程结果，不传用户或 token；使用随机标记隔离的同源 BroadcastChannel，不依赖跨站跳转后 opener 的存续，原页面校验 origin 与标记，再通过唯一协调器确认会话。取消恢复按钮，失败与超时使用 toast；保留服务端 state/PKCE 和账号关联校验。
-- `client/src/views/login/index.tsx` — 组合内部布局与认证步骤组件，页面流程由内部 `hooks/use-login-page.ts` 管理；标题、字段、表单与 OAuth 按钮统一归属内部 `components/`。
-- OAuth 取消授权按静默返回处理：协调器只返回 `OAUTH_CANCELLED`，不发布可见错误，登录页按该错误码抑制 toast；取消不改变当前登录状态，失败与超时仍提示。禁止把取消改成「未完成」类错误提示，也不要保留两套文案。
-- 登录卡片提供同级的 Google / GitHub 图标加文字按钮，复用现有 `useAuth` 和 Better Auth OAuth 流程，不新增认证 SDK。第三方品牌标识由登录组件内的固定 SVG 呈现，不依赖 Lucide 的品牌图标导出。
+- GitHub 桌面登录使用独立窗口；移动端或弹窗被拦截时沿用整页跳转，Google 保持不变。轻量 `/oauth-callback.html` 只通知流程结果，不传用户或 token；使用随机标记隔离的同源 BroadcastChannel，不依赖跨站跳转后 opener 的存续，原页面校验 origin 与标记，再通过原生 refetch 确认会话并整页回跳。取消恢复按钮，失败与超时使用 toast；保留服务端 state/PKCE 和账号关联校验。
+- `client/src/views/login/index.tsx` — 提供共享 AuthLayout（PublicOnlyRoute → AuthShell → Outlet）；Route.tsx 直接选择 pages/ 下的 LoginPage、RegisterPage、ResetPasswordPage，不再传 kind 或设置强制重建 key。
+- OAuth 取消授权按静默返回处理：认证动作返回 `OAUTH_CANCELLED`，不发布可见错误，登录页按该错误码抑制 toast；取消不改变当前登录状态，失败与超时仍提示。禁止把取消改成「未完成」类错误提示，也不要保留两套文案。
+- 登录卡片提供同级的 Google / GitHub 图标加文字按钮，直接调用 lib 中的 Better Auth OAuth 流程，不新增认证 SDK。第三方品牌标识直接引用 `react-icons` 的 `FcGoogle`（彩色）与 `FiGithub`（线性），不手绘 SVG、不复制路径，也不依赖 Lucide 的品牌图标导出；尺寸继续由共享 Button 管理，图标对辅助技术隐藏。
 - 发起第三方登录时显示对应渠道的等待状态，阻止重复点击和同时提交邮箱登录；失败后用单次浮动提示（toast）说明并恢复重试，不在卡片内追加错误块。
-- 成功回跳沿用校验后的 `returnTo`；用户取消或 OAuth 回调失败沿用现有错误回跳处理，不改变账号关联策略。
+- 成功回跳沿用校验后的 `source`；用户取消或 OAuth 回调失败沿用现有错误回跳处理，不改变账号关联策略。
 - 客户端不保存 OAuth 密钥。服务端配置 `AUTH_GOOGLE_ID`、`AUTH_GOOGLE_SECRET`、`BETTER_AUTH_URL` 和 `CLIENT_URL` 后重启。
 - 本地授权回调为 `http://localhost:4000/api/auth/callback/google`；线上登记实际认证服务的 HTTPS 地址加 `/api/auth/callback/google`，必须与 Google 控制台完全一致。
 - 配置和真实 Google 授权登录需单独验收；按钮接入不代表 OAuth 控制台配置已完成。
 - 认证卡片采用已确认的「欢迎便签」方向：暖白纸面、左对齐欢迎文案与固定便签精灵，精简无功能的折角和短线装饰；桌面保留左侧品牌场景并降低标语重量，移动端在卡片标题区显示 NUBBI 字标。
-- 登录页 Google / GitHub 并排呈现，邮箱为主表单，忘记密码入口与密码标签同排；登录、注册、验证及重置共用标题与卡片样式，沿用认证流程。
-- 短屏通过卡片滚动保留说明和操作；主要按钮至少 44px，输入框 48px，减少动态效果偏好下关闭过渡。
-- OAuth 错误提示位于欢迎区下方、登录入口之前，短屏回跳后无需滚动到卡片底部即可理解失败原因并重试；密码找回保留 44px 热区，不以加高标签行换取点击范围。
+- 登录页 Google / GitHub 并排呈现，邮箱为主表单，重置密码入口与密码标签同排；登录、注册、验证及重置共用标题与卡片样式，沿用认证流程。
+- 认证页至少铺满 `100dvh`，正常尺寸保持无滚动、卡片整体居中和 600px 基准高度；标题从共同起点排列，正文区域保留共同最小高度，底部入口使用剩余空间对齐。普通单行字段错误预留空间，不再随内容高度变化重新居中整组表单。短屏只收紧留白，不按高度改变步骤；内容超出可用高度、字体放大时允许页面自然纵向滚动，卡片不建立内部滚动区，不裁切字段、错误或焦点环。手机键盘遮挡仍需实际设备验证。
+- 登录、注册和重置密码均为单步表单，移除字段分步、上一步和下一步。登录保留邮箱与密码；注册和重置保留邮箱、六位验证码、密码，移除用户名及确认密码输入。密码保留显示 / 隐藏；至少 8 位仅用于注册和重置的新密码，登录只要求非空。提交时一次校验全部字段并聚焦首个错误。
+- 注册和重置将邮箱、验证码合为同一个邮箱验证区域：邮箱占一行，验证码输入与发送按钮同排，验证码始终可见。每个输入有独立可访问名称与错误关联；修改邮箱清空验证码及其旧错误，冷却仍按标准化邮箱和用途隔离。发送按钮明确显示“60 秒后重发”，区域预留一行状态，持续展示“已请求发送，请查收邮箱”；不把接口接受请求表述为邮件已送达。
+- 发码期间仅锁定邮箱、发送按钮与最终提交，允许继续填写验证码 / 密码以及返回登录；提交期间仍锁定整张表单，保持原有同步请求锁和卸载后忽略响应的机制。邮箱验证步骤同样允许发码期间输入验证码和返回登录。
+- 手机及触控环境进入或切换表单不自动聚焦输入框；桌面精细指针环境保留自动聚焦。提交校验失败仍定位首个错误，并允许浏览器将该输入滚动到可见位置。
+- 所有认证入口保持原表单和标题，不展示退出中间界面、退出失败提示区或“重试退出”入口；页面移除 recovery 状态、整卡 inert 及对应样式。实际认证请求期间仍由表单忙碌状态防止重复提交，退出失败状态不算进行中。退出明确成功后整页跳转；失败保留当前页面并由操作入口提示，不另存退出恢复状态。GitHub 授权窗口仍在用户点击时同步打开。
+- 标题统一为桌面 28px / 手机 26px，固定吉祥物缩至 56px；字段标签间距统一为 6px，保持 48px 输入 / 主按钮与 44px 次级操作。重置成功由重置页面提示一次成功 Toast，再返回登录，不在登录卡片重复展示结果。
+- 认证输入框聚焦使用暖灰边框和 2px 淡中性外圈，文字选中使用浅暖灰底与深色文字，避免原有亮蓝边框和实色蓝光圈压过表单内容；错误聚焦保留红边和淡红外圈。默认、悬停、聚焦、选中文字与错误状态仍可区分，只覆盖认证输入框，不改变按钮及其他页面的焦点颜色。颜色数值统一由 theme.css 提供。
+- 注册接口 `/auth/register/email` 只接收 email、password、code；由服务端使用已标准化邮箱的 @ 前缀作为初始显示名称，允许前缀中的点号、加号及短名称，不再使用原用户名 3–20 位字符限制。名称不作为唯一身份，账号隔离和登录继续依赖用户 ID 与邮箱，不修改已有账号名称；本轮不新增个人资料编辑入口。
+- 请求互斥、注册结果不确定时的字段禁用与返回登录、验证码校验和成功回跳保留。输入和主按钮为 48px，次要操作至少 44px；短屏可收起品牌字标及辅助描述，但保留固定 Logo、全部字段和操作，邮箱验证的收件邮箱说明仍展示；减少动态效果偏好下关闭过渡。
+- OAuth 异步失败与回调错误使用全局 Toast 单次提示，授权取消静默恢复；密码重置入口保留 44px 热区，不以加高标签行换取点击范围。
 - 小字号说明和占位文字使用 `theme.css` 的 `--auth-text-secondary`，仅在 AuthShell 内映射次级文字色；其在暖白纸面与白色输入框上的对比度均超过 4.5:1，不修改其他业务页的 Token 映射。
-- 会话首次确认只显示与应用底色一致的细进度提示，不使用品牌插画或独立加载卡片。确认失败不展示独立状态页，也不把未确认会话当成已登出：复用全局 toast 的 info 消息提示连接问题，登录卡片内不追加状态块，也不保留独立的 AuthSessionNotice 组件。消息使用稳定标识避免堆叠，持续显示到用户关闭或会话恢复，保留“重新确认”操作，确认期间禁用该操作；保留登录入口和原始页面地址，确认成功后回到原页面，离开登录页时清理消息。
+- 会话首次确认与路由加载只使用顶部细进度，不增加居中转圈、等待说明或跳转中间页；登录提交期间保留当前表单，成功后直接跳转。加载提示保留辅助技术可读名称。认证页加载失败沿用路由错误边界，以“重新加载”为主操作、“返回登录”为次操作，保留刷新恢复能力。
+- 会话无法确认时保留表单与原始页面地址，不展示连接中断提示或“重试连接”入口；移除页面 connection 状态及无调用方的 retrySession 门面。认证成功后仍回到目标页面，不创建带“重新确认”动作的持续 Toast，也不自动轮询会话。
+- 低频状态与普通表单使用同一标题、文字、图标和控件尺度：结果提示采用无背景的 18px 线性图标配中性文字，不嵌套灰色提示卡；验证邮箱的发送按钮与验证码同行，发送状态常驻，返回登录置于共同底部位置。注册结果不确定时隐藏不可继续提交的表单，显示明确说明、当前邮箱与“前往登录”，不重发注册，也不跨页面预填邮箱。
+- 字段错误仍在字段下方；邮箱密码登录失败使用表单内提示，其余异步操作失败沿用 Toast。按钮等待文案和取消授权后的静默恢复保持不变。低频状态切换聚焦可读标题，触控环境不主动唤起键盘；长邮箱、错误文案和短屏保持可读及操作可达。
 
-### 登录页目录与职责（2026-10-19）
+### 独立认证入口（2026-11-04）
+
+- 登录、注册、重置密码分别使用 `/login`、`/register`、`/reset-password`，不以 `kind` 查询参数决定表单。三个公开入口共用 `AuthShell`、认证卡片、现有表单与原生会话；已有会话沿用 PublicOnlyRoute 的安全回跳规则。
+- 认证布局由 `views/login/index.tsx` 导出的 AuthLayout 统一组合 PublicOnlyRoute、AuthShell 和 Outlet；三个独立页面作为其子路由，首次会话确认显示轻量进度与简短等待说明。
+- AuthLayout 和三个公开 Page 使用具名函数的默认导出，路由直接通过 `lazy(() => import(...))` 按需加载，不再增加具名导出到 default 的转换；内部共享组件继续使用具名导出。
+- URL 决定当前公开页面，入口之间的用户切换写入浏览器历史；刷新、直接访问、前进和后退恢复对应页面。切换不同页面时自然卸载旧表单，释放密码、验证码及验证步骤；同一页面仅清理 OAuth 查询参数等导航不强制重建，保留当前输入。各页面和验证步骤同步更新浏览器标题。
+- 登录回跳仅通过 URL 查询参数 `source` 传递，表示登录前的来源页面（如 `/login?source=%2Fnote-lib`）；不保留旧 returnTo 参数别名，普通守卫与会议入口均不再写入或读取 state.from。`source` 只接受安全站内业务地址，排除上述三个认证入口，包含大小写、URL 编码与尾斜杠变体，避免认证后循环。入口切换保留已校验的目标；未显式提供安全目标时沿用首页。
+- 登录、注册、重置各自管理邮箱，不读取或写入 email 查询参数，不通过路由 state 或 AuthLayout 共享邮箱；切换入口只携带安全 source。注册内部的邮箱验证仍由 RegisterPage 持有 verificationEmail 并传给验证表单。完成结果由原操作页面提示一次 Toast，不通过路由 state 传递 authNotice，登录页面不接收或展示跨页面结果提示。
+- 邮箱验证仅保留为注册入口处理已有未验证账号的临时步骤，不新增外部验证路由；切换入口、离开路由或刷新后释放验证上下文。验证成功返回登录，不保留密码或自动登录分支；已有发码和冷却保持不变。
+- 注册已完成但自动登录未完成、邮箱验证后返回登录以及密码重置成功均导航到 `/login`，保留安全回跳，原页面先提示一次结果 Toast，邮箱重新填写；这些流程完成后的导航替换当前历史项，避免后退到已消费的提交步骤。普通“返回登录”仍作为用户导航保留历史。
+- 移除独立 `views/login/reset-password.tsx` 页面，`/reset-password` 直接对应 `pages/ResetPasswordPage.tsx` 中的完整验证码重置流程；不注册 `/forgot-password` 或保留兼容跳转。表单始终提供手动发码，验证码不从 URL 预填，不保留旧页面的禁止发码分支或独立完成态；服务端 redirectTo 继续指向 `/reset-password`。
+- 不改验证码接口、OAuth、账号关联及认证结果语义，不新增依赖、自动化测试文件或品牌资产。
+
+2026-11-10 路由整理验证：Route.tsx 与认证目录 ESLint 零警告，ES2022 类型库检查、生产构建和 diff 空白检查通过；已静态核对共享守卫、Outlet、页面卸载、OAuth 参数清理和样式加载。现有浏览器连接与 Computer Use 审批阻塞尚未解除，本轮未完成实际浏览器的直达、前进后退及登录跳转验收。
+
+本轮验证：变更范围 ESLint（零警告）、生产构建、客户端 ES2022 类型库检查和服务端类型检查通过；默认客户端类型检查此前已知基线为文件管理和会议评论滚动的三处 `Array.at` / ES2020 报错，本次未修改这些文件。静态审查覆盖公开入口守卫、邮箱预填与安全回跳、临时密码释放、请求互斥和卸载处理，以及单步字段、邮箱变更清空验证码与错误、密码长度校验、服务端邮箱前缀昵称、验证码冷却和可访问标签。浏览器扩展连接不可用，原生 Chrome 检查被权限系统拒绝；本次未实际验收外部直达、刷新、前进后退、真实认证、不同尺寸视觉或软件键盘交互，不将构建通过视为视觉验收。
+
+### 登录页目录与职责（2026-11-10 更新）
 
 ```text
 views/login/
-├─ index.tsx                          登录页面入口，组合布局和认证步骤
-├─ reset-password.tsx                 独立重置入口，路由仍为 /reset-password
-├─ components/                        页面内部布局、品牌展示、标题和字段
-│  ├─ auth-shell.tsx                  登录与独立重置页共用布局
-│  ├─ auth-brand-panel.tsx             桌面品牌内容
-│  ├─ auth-card-header.tsx             认证步骤标题与固定品牌资产
-│  ├─ social-login-buttons.tsx         第三方登录按钮
-│  ├─ login-form.tsx                  邮箱与第三方登录表单
-│  ├─ register-form.tsx               注册表单
-│  ├─ email-verification-form.tsx     邮箱验证表单
-│  └─ …                              内部字段、验证码与重置表单
-├─ hooks/use-login-page.ts            步骤切换、安全回跳、会话消息、回调错误清理与焦点
-├─ hooks/use-*-form.ts                各表单自身字段、校验和请求生命周期
-├─ model/                            页面表单校验与错误文案
-└─ styles/auth-shell.css              认证区域样式
-lib/auth/                            全站会话协调器、动作和协议
-hooks/useAuth.ts                     全站认证状态与动作门面
+├─ index.tsx                          共享 AuthLayout：认证守卫、布局与 Outlet
+├─ pages/                             路由直接引用的独立页面
+│  ├─ LoginPage.tsx                   登录卡片、导航及私有 OAuth 回调 Hook
+│  ├─ RegisterPage.tsx                注册卡片及已有账号验证步骤
+│  └─ ResetPasswordPage.tsx           重置卡片及完成后的返回登录
+├─ components/                        布局、业务表单与共用字段
+│  ├─ layout/                        共用布局、标题、焦点与输入法处理
+│  │  ├─ AuthShell.tsx
+│  │  └─ AuthCard.tsx
+│  ├─ login/                         登录表单及私有表单 Hook
+│  │  └─ LoginForm.tsx
+│  ├─ register/                      注册流程及私有表单 Hook
+│  │  └─ RegisterForm.tsx
+│  ├─ resetPassword/                 重置密码流程及私有表单 Hook
+│  │  └─ PasswordResetForm.tsx
+│  ├─ verification/                  注册入口已有未验证账号的邮箱验证步骤
+│  │  ├─ VerificationContent.tsx
+│  │  └─ EmailVerificationForm.tsx
+│  └─ shared/                        认证表单之间复用的字段和状态提示
+│     ├─ AuthFeedback.tsx
+│     └─ AuthFields.tsx
+├─ hooks/
+│  ├─ useAuthTask.ts                  跨表单使用的请求防重入和卸载检查
+│  └─ useVerificationCode.ts          跨表单使用的发码与冷却
+├─ model/
+│  ├─ authText.ts                     集中维护页面展示文案
+│  ├─ authError.ts                    页面错误文案
+│  └─ formValidation.ts               表单校验
+└─ styles/authShell.css               认证区域样式
+lib/auth/                            原生客户端、JWT、身份导航与项目动作
+hooks/useAuth.ts                     已删除；页面使用原生 authClient.useSession()
 ```
 
-- 登录与独立重置入口都在 `views/login` 内组合私有 AuthShell；路由只引用页面入口。标题、字段、校验、表单 Hook 和样式不因认证步骤之间复用而上提。
+- Route.tsx 用一个无路径父路由挂载 AuthLayout，三个子路由直接引用独立 Page；现有 Content 改名并移动到 pages/，不增加空转发页面。共享布局不读取 location，也不设置 kind 或 location.key；页面状态随对应路由组件卸载而释放。
+- AuthShell 管理背景与品牌，AuthBrandPanel 为其私有组件；AuthCard 管理标题、内容容器、浏览器标题、聚焦及中文输入组合期间不提交，AuthCardHeader 为其私有组件。各 Page 显式组合 AuthCard 和对应表单；仅注册入口按已有账号的验证状态进入 VerificationContent，登录密码只保留在登录表单中。
+- SocialLoginButtons 及其渠道类型继续作为 LoginForm.tsx 内的私有实现，品牌图标直接引用图标库，不另设 Mark 包装组件；跨表单共用字段统一从 AuthFields.tsx 导出。组件在模块顶层声明，保留既有 DOM 类名、文案、样式和表单请求行为，不新增组件注册表或通用流程引擎。
+- 模块内组件文件使用 PascalCase，独立 Hook、工具与样式使用 camelCase。四个仅供单一表单使用的 Hook 与其类型留在对应组件文件中，不导出，也不保留旧路径转发文件；仍按私有 Hook 管理逻辑、组件负责渲染的方式组织。CSS 类名、URL、校验和认证业务行为不随文件整理改变。
 - 全站会话、凭据和请求鉴权归属 `lib/auth`，React 会话订阅归属 `hooks`；API Token 弹窗及其私有组件、Hook、类型统一在 `components/api-token` 内部。
-- 目录整理沿用当前类名、样式、品牌资产和 Desktop / Mobile 布局；不新增基础组件体系或依赖。
-- 页面 Hook 仅承接已有页面流程：保留 returnTo 校验、OAuth 错误参数清理、会话不可确认 info 消息、退出失败 toast、步骤切换聚焦和中文输入组合期间不提交。会话及认证请求仍复用唯一协调器。
-- 邮箱、提示和临时验证密码的跨步骤保留 / 释放规则保持不变；各表单 Hook 的发码、冷却、互斥请求和卸载处理沿用现有实现。
+- components 按 layout、login、register、resetPassword、verification、shared 分组，页面入口放 pages/，表单及其私有 Hook 放对应业务分组；shared 仅存放认证域内复用的字段和提示。直接导入实际文件，不增加目录转导出或旧路径兼容壳。目录整理沿用当前类名、样式、品牌资产和 Desktop / Mobile 布局，不新增基础组件体系或依赖。
+- 删除 useLoginPage 和 useAuthNavigation，各 Page 直接使用 useLocation / useNavigate。utils/auth.ts 的 resolveAuthSource 仅接收候选路径字符串，校验安全性或回退首页；查询参数由 Page 和守卫使用 useSearchParams 读取，withSource 只拼接安全回跳地址；OAuth callbackURL 仅在 LoginForm 私有 Hook 发起第三方登录时，根据当前 URL 的 source 经安全校验后构造，不作为页面到表单的参数传递。普通返回和操作完成使用不同回调，完成时由 Page 提示一次结果 Toast 并显式传 replace: true，不根据提示内容决定历史行为。OAuth 错误提示与参数清理由 LoginPage 内的私有 Hook 处理，错误回调仍进入登录入口；取消静默、保留其他查询参数 / hash / state 的规则不变。会话使用原生客户端，身份变化后整页导航。
+- 入口切换不传递邮箱、密码或结果提示，完成反馈由原页面负责；各表单 Hook 的发码、冷却、互斥请求和卸载处理沿用现有实现。
 
 ### 登录表单封装整理（2026-11-03）
 
-- 保留页面入口、页面流程 Hook、各表单 Hook、页面私有组件与全站认证协调器的职责边界；不新增依赖、通用表单引擎、请求队列或跨实例请求合并。
+- 保留页面入口、流程内容组件、各表单 Hook、页面私有组件与原生客户端及项目认证动作的职责边界；不新增依赖、通用表单引擎、请求队列或跨实例请求合并。
 - 字段变化及对应错误清理由表单 Hook 的业务动作统一处理；登录与邮箱验证组件不再直接调用状态 setter，注册与重置沿用字段 change 动作及变更邮箱清空验证码的规则。
-- 表单 Hook 统一派生界面所需的忙碌、提交中、字段禁用及操作禁用状态；组件只消费状态、绑定动作和呈现文案。保留登录退出失败时的重试入口、注册结果不确定时锁定字段但允许返回登录，以及邮箱已验证后的重复验证保护；发码时不误显示注册、验证或重置提交中。
+- 表单 Hook 统一派生界面所需的忙碌、提交中、字段禁用及操作禁用状态；组件只消费状态、绑定动作和呈现文案。保留注册结果不确定时切换为前往登录的恢复说明，以及邮箱已验证后的重复验证保护；发码时不误显示注册、验证或重置提交中。
 - useAuthTask 只负责当前 Hook 实例内的同步防重入与组件挂载检查：忙碌时忽略新调用，不排队、不取消网络请求，也不承诺校验邮箱或请求版本；回调明确命名为 isMounted。
 - 验证码冷却按用途和标准化邮箱共享于当前页面运行环境，跨表单重新挂载继续沿用；请求锁仍属于各 Hook 实例。刷新、跨标签及服务端实际限流不由该内存记录保证，继续以服务端响应为准；对外能力不扩大为共享进行中请求。
 - 整理所改表单与 Hook 的类型、条件分支和 JSX 排版，沿用现有文案、校验、焦点、可访问标识、品牌、样式和桌面/移动端布局；不改认证成功、失败、恢复与回跳语义。
 
 ### 密码重置 `/reset-password`
-- `client/src/views/login/reset-password.tsx` — 邮件验证码重置密码
+
+- 唯一页面入口为 `client/src/views/login/pages/ResetPasswordPage.tsx`；密码重置表单与 Hook 继续放在该目录内部。
+- 登录入口文案为「重置密码」，重置页标题为「重置密码」；输入邮箱、手动请求验证码、读取邮件、填写验证码与新密码均围绕同一页面完成，成功后返回登录。
+- 邮件发送逻辑仅发送六位验证码，没有独立重置链接；服务端仍由 Better Auth 生成底层 token，并通过项目验证码接口完成校验与重置，不改会话撤销、冷却或有效期规则。
 
 ### 登录表单优化验收与已知遗留（2026-10-19）
 
+2026-11-10 主线整理补充：登录目录、useAuth 与路由守卫 ESLint 零警告，生产构建和 ES2022 / DOM / DOM.Iterable 类型库检查通过；默认类型检查仍为下述三处既有 Array.at 报错。静态 review 检查了邮箱登录字段校验、同步互斥、卸载后的反馈抑制、唯一成功跳转、错误文案与可访问关联、已有未验证账号恢复路径；复用现有反馈留白、品牌和触控样式。浏览器连接宿主不可用，原生 Edge 访问未获 Computer Use 自动审批，未完成本轮实际页面、真实账号或移动端视觉验收。历史未验证账号数据仍待核实，本轮不操作真实数据库。
+
 - 已完成改动范围 ESLint 与前端构建；现有 tsconfig 的 ES2020 类型库导致三个非认证文件的 Array.at 报错，临时使用 ES2022 类型库检查通过，未更改无关项目配置。
-- 浏览器已检查登录、注册和找回密码空表单字段错误及 aria-describedby；390px 手机、768px 平板、1440px 桌面布局和 390×460 短屏滚动；access_denied 整页回跳会清理错误参数、保留 returnTo，且不显示错误通知。
+- 浏览器已检查登录、注册和找回密码空表单字段错误及 aria-describedby；390px 手机、768px 平板、1440px 桌面布局和 390×460 短屏滚动；access_denied 整页回跳会清理错误参数、保留当时的 returnTo 参数（历史验收，尚未验证本轮 source 命名），且不显示错误通知。
 - 已知遗留：本轮隔离接口辅助服务的启动被自动审批策略拦截，未实测真实发码、注册后自动登录失败、请求超时及完整 OAuth 弹窗往返。上述分支已静态审查，仍需可用隔离环境进行端到端验收；真实 SMTP、OAuth 和移动端软件键盘不计为本轮通过项。
 
 ---
 
 ## 客户端核心 Hook
 
-### `useAuth`
-- 路径：`client/src/hooks/useAuth.ts`
-- 提供：`isAuthenticated`, `hasAccessToken`, `initialized`, `sessionPending`, `user`
-- 用途：ProtectedRoute 和 PublicOnlyRoute 依赖此 hook 判断登录状态
+### 原生 `useSession`
+- 入口：`client/src/lib/auth/auth-client.ts` 的 `authClient.useSession()`。
+- 提供：`data`（user/session）、`isPending`、`error`、`refetch`。
+- 页面与路由直接订阅；认证动作从 lib 导入，提交状态归属各表单。
 
 ---
 
@@ -216,10 +278,10 @@ hooks/useAuth.ts                     全站认证状态与动作门面
 
 | 组件 | 路径 | 行为 |
 |------|------|------|
-| `ProtectedRoute` | `client/src/components/routing/auth-guards.tsx` | 未登录或会话不可确认 → 保留 `returnTo` 并重定向到 `/login`；确认期间只显示细进度提示，不挂载或加载受保护布局 |
-| `PublicOnlyRoute` | `client/src/components/routing/auth-guards.tsx` | 已登录 → 重定向到 `returnTo` 或 `/home`；会话不可确认时显示正常登录表单 |
+| `ProtectedRoute` | `client/src/components/routing/auth-guards.tsx` | 未登录或会话不可确认 → 保留 `source` 并重定向到 `/login`；确认期间只显示细进度提示，不挂载或加载受保护布局 |
+| `PublicOnlyRoute` | `client/src/components/routing/auth-guards.tsx` | 登录、注册、重置密码入口共用；已登录 → 重定向到 `source` 或 `/home`；会话不可确认时显示对应认证表单 |
 
-2026-10-19 路由审查修复仅提取守卫与加载提示的位置；保留首次会话确认、正在登录 / 回跳期间保留表单、会话不可确认时的恢复能力，以及 query / state 中 returnTo 的既有优先级。重新确认入口现由全局 info 消息提供。登录、重置与会议入口共用路由内容的加载和错误恢复能力，不合并它们不同的鉴权规则。
+2026-10-19 路由审查修复仅提取守卫与加载提示的位置；保留首次会话确认、正在登录 / 回跳期间保留表单，以及 URL source 的安全回跳规则。会话不可确认时保留认证表单与安全回跳地址，不再提供卡片底部连接提示和会话重试入口。登录、注册与重置密码现共用公开认证守卫，会议仍保留自身访问校验；各入口共用路由内容的加载和错误恢复能力。
 
 ---
 
@@ -227,11 +289,12 @@ hooks/useAuth.ts                     全站认证状态与动作门面
 
 | 组件 | 路径 | 用途 |
 |------|------|------|
-| 认证布局 | `client/src/views/login/components/auth-shell.tsx` | 登录与独立重置页共用背景、品牌和卡片布局 |
-| 认证标题 | `client/src/views/login/components/auth-card-header.tsx` | 各步骤标题与固定品牌资产 |
+| 认证布局 | `client/src/views/login/components/layout/AuthShell.tsx` | AuthShell 与私有 AuthBrandPanel，提供共用背景、品牌和卡片布局 |
+| 认证标题与内容容器 | `client/src/views/login/components/layout/AuthCard.tsx` | 共用标题、品牌资产、浏览器标题、焦点与输入法处理 |
 | 登录 / 注册 / 邮箱验证表单 | `client/src/views/login/components/` | 各步骤呈现，与对应表单 Hook 配套 |
-| 验证码输入 | `client/src/views/login/components/verification-code-input.tsx` | 六位数字输入与发码按钮 |
-| 密码重置表单 | `client/src/views/login/components/password-reset-form.tsx` | 登录页找回与独立重置页共用字段和 Hook |
+| 持久认证提示 | `client/src/views/login/components/shared/AuthFeedback.tsx` | 无底色线性图标与持续状态说明 |
+| 共用认证字段 | `client/src/views/login/components/shared/AuthFields.tsx` | 字段标签与错误、六位验证码输入与发码、邮箱验证组合区域 |
+| 密码重置表单 | `client/src/views/login/components/resetPassword/PasswordResetForm.tsx` | 重置密码页面的字段、发码与提交操作 |
 | AccountDeletionModal | `client/src/components/account/AccountDeletionModal.tsx` | 账号注销确认弹窗 |
 
 ---

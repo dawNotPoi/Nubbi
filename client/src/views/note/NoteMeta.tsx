@@ -27,9 +27,9 @@ export default function NoteMeta({
     setTags(data.tags);
   }, [data.tags]);
 
+  /** @param nextTags 选择器返回的完整标签列表。@returns 无返回值。 */
   const handleTagsChange = useCallback(
-    (nextValue: string | string[]) => {
-      const nextTags = Array.isArray(nextValue) ? nextValue : [];
+    (nextTags: string[]): void => {
       setTags(nextTags);
       onUpdate({ tags: nextTags });
     },
@@ -53,7 +53,6 @@ export default function NoteMeta({
             "bg-neutral-100 px-2 text-neutral-500 hover:bg-neutral-200",
         )}
         placeholder="添加标签"
-        mode="multiple"
         creatable
         variant="inline"
         onChange={handleTagsChange}

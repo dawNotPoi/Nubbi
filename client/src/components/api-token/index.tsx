@@ -8,7 +8,7 @@ import { Modal } from "@/components/ui/dialog";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { Copy } from "lucide-react";
 import { useEffect, useRef, type ReactElement } from "react";
-import { useAuth } from "@/hooks/useAuth";
+import { authClient } from "@/lib/auth/auth-client";
 
 type ApiTokenModalProps = {
   open: boolean;
@@ -22,7 +22,8 @@ type ApiTokenModalProps = {
  */
 export default function ApiTokenModal({ open, onClose }: ApiTokenModalProps): ReactElement {
   const manager = useApiTokenManager(open);
-  const { user } = useAuth();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
   const confirmation = useRef<ReturnType<typeof confirmDialog> | null>(null);
   useEffect(() => () => confirmation.current?.destroy(), [user?.id, open]);
 

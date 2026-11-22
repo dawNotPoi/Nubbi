@@ -1,8 +1,9 @@
-import { useAuthSessionSnapshot } from "@/hooks/useAuthSessionSnapshot";
-import { resolveAuthReturnTo } from "@/utils/auth";
+import { authClient } from "@/lib/auth/auth-client";
+import { hasConfirmedSession } from "@/lib/auth/auth-navigation";
+import { resolveAuthSource } from "@/utils/auth";
 import { routes } from "@/utils/routes";
 import type { PropsWithChildren, ReactNode } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { RoutePending } from "./route-pending";
 
 /**
@@ -11,17 +12,16 @@ import { RoutePending } from "./route-pending";
  * @returns 轻量确认提示、登录跳转或受保护内容。
  */
 export function ProtectedRoute({ children }: PropsWithChildren): ReactNode {
-  const { status } = useAuthSessionSnapshot();
+  const { data: session, isPending } = authClient.useSession();
   const location = useLocation();
-  if (status === "checking") return <RoutePending label="正在确认登录状态" />;
-  if (status === "authenticated") return children;
-  const returnTo = encodeURIComponent(
+  if (isPending && !hasConfirmedSession()) return <RoutePending label="正在确认登录状态" />;
+  if (session?.user) return children;
+  const source = encodeURIComponent(
     `${location.pathname}${location.search}${location.hash}`,
   );
   return (
     <Navigate
-      to={`${routes.login}?returnTo=${returnTo}`}
-      state={{ from: location }}
+      to={`${routes.login}?source=${source}`}
       replace
     />
   );
@@ -33,37 +33,15 @@ export function ProtectedRoute({ children }: PropsWithChildren): ReactNode {
  * @returns 轻量确认提示、认证页面或目标页跳转。
  */
 export function PublicOnlyRoute({ children }: PropsWithChildren): ReactNode {
-  const { initialized, operation, status } = useAuthSessionSnapshot();
-  const location = useLocation();
+  const { data: session, isPending } = authClient.useSession();
+  const [searchParams] = useSearchParams();
 
-  if (status === "checking") {
-    const authenticationInProgress =
-      initialized &&
-      (operation === "signingIn" || operation === "redirecting");
-    if (authenticationInProgress) return children;
-    return <RoutePending label="正在确认登录状态" />;
-  }
-  if (status === "anonymous" || status === "unavailable") return children;
-  const queryReturnTo = new URLSearchParams(location.search).get("returnTo");
-  const stateFrom = (
-    location.state as
-      | {
-          from?: {
-            pathname?: string;
-            search?: string;
-            hash?: string;
-          };
-        }
-      | undefined
-  )?.from;
-  const stateReturnTo = stateFrom
-    ? `${stateFrom.pathname || ""}${stateFrom.search || ""}${stateFrom.hash || ""}`
-    : "";
-
+  if (isPending && !hasConfirmedSession()) return <RoutePending label="正在确认登录状态" />;
+  if (!session?.user) return children;
   return (
     <Navigate
       replace
-      to={resolveAuthReturnTo([queryReturnTo, stateReturnTo], routes.home)}
+      to={resolveAuthSource(searchParams.get("source"))}
     />
   );
 }

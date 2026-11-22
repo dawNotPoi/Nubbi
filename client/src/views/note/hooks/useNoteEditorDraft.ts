@@ -1,13 +1,10 @@
+import type { AuthSession } from "@/lib/auth/auth-client";
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import type { NoteWithContent } from "@/api/note";
 import { updateNotePropertiesAtom } from "@/store/atom/note/noteMutationAtom";
 import { patchNoteAcrossCaches } from "@/lib/note/cache";
 import { queryClient } from "@/utils/queryClient";
 import { debounceWithControls } from "@/utils/common";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-  type AccountScope,
-} from "@/lib/auth/account-scope";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { NotePropertiesInput, NoteSaveStatus } from "@/lib/note/types";
@@ -63,9 +60,9 @@ export const useNoteEditorDraft = ({
           nextNoteId: string,
           parentId: string | null | undefined,
           nextTitle: string,
-          scope: AccountScope,
+          authSession: AuthSession,
         ) => {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           setTitleDebouncing(false);
           updatePropertiesRef.current({
             noteId: nextNoteId,
@@ -139,13 +136,13 @@ export const useNoteEditorDraft = ({
       setTitleState(nextTitle);
 
       if (!noteId) return;
-      const scope = requireAccountScope();
+      const authSession = requireSession();
 
       setTitleDebouncing(true);
-      patchNoteAcrossCaches(queryClient, scope.ownerId, data?.parentId, noteId, {
+      patchNoteAcrossCaches(queryClient, authSession.user.id, data?.parentId, noteId, {
         title: nextTitle,
       });
-      debouncedUpdateTitle(noteId, data?.parentId, nextTitle, scope);
+      debouncedUpdateTitle(noteId, data?.parentId, nextTitle, authSession);
     },
     [data?.parentId, debouncedUpdateTitle, noteId],
   );

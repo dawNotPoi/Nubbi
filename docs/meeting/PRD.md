@@ -1,5 +1,13 @@
 # 会议模块 PRD
 
+## 登录回跳（2026-11-10）
+
+会议房间的“前往登录”通过 URL 的 source 查询参数携带当前 pathname、search 和 hash；不再使用路由 state.from。认证入口统一校验目标，登录后返回原会议；切换注册、重置或刷新登录页仍保留目标。不改变会议访问权限与密码验证。
+
+会议入口从 lib/auth/auth-actions 直接导入 `signInWithGitHub`、`signInWithGoogle`，用户状态直接读取原生 `authClient.useSession()`；身份变化后整页重建，重新确认会议访问权限。认证动作保持上述命名，弹窗回调对应 `onGitHubSignIn`、`onGoogleSignIn`；不另设 login 动作别名。打开登录页或弹窗的命名保持不变。
+
+已知遗留：use-meeting-access.ts 中登录后关闭弹窗的 Effect 存在 react-hooks/set-state-in-effect 报错，已对 HEAD 原文件复现；本轮回跳整理不修改该状态逻辑。类型检查（ES2022）和构建通过，实际浏览器回跳尚未验收。
+
 ## 客户端目录归属（2026-10-19）
 
 会议管理与日历的私有组件、Hook 和模型归入 `views/meetings/`；只服务房间的 P2P 连接 Hook 与辅助文件归入 `views/meeting-room/hooks/`。多入口使用的创建会议、近期会议及邀请组件归入 `components/meeting/`，邀请模型仍位于组件内部。详见[目录整理方案](../infrastructure/client-directory-plan.md)，权限、会议确认及媒体资源生命周期不变。

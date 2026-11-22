@@ -1,3 +1,4 @@
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import {
   deleteMeeting,
   getMeetingComments,
@@ -6,16 +7,12 @@ import {
   type MeetingType,
 } from "@/api/meeting";
 import { queryClient } from "@/utils/queryClient";
-import { useAuth } from "@/hooks/useAuth";
+import { authClient } from "@/lib/auth/auth-client";
 import { AllMeetingAtom } from "@/store/atom/meetingAtom";
 import {
   allMeetingQueryKey,
   recentMeetingQueryKey,
 } from "@/store/atom/meetingAtom";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-} from "@/lib/auth/account-scope";
 import { toast as message } from "@/components/ui/toast";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -47,7 +44,8 @@ type MeetingManageState = {
  */
 export const useMeetingManage = (active: boolean): MeetingManageState => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
   const {
     data = [],
     refetch: refetchMeetings,
@@ -69,20 +67,20 @@ export const useMeetingManage = (active: boolean): MeetingManageState => {
   /** 审批会议（同意/拒绝），成功后刷新列表 */
   const vet = useCallback(
     async (id: string, status: MeetingDecision): Promise<void> => {
-      const scope = requireAccountScope();
+      const authSession = requireSession();
       try {
         const response = await vetMeeting(id, status);
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         if (response.code === 1) {
           await queryClient.invalidateQueries({
-            queryKey: allMeetingQueryKey(scope.ownerId),
+            queryKey: allMeetingQueryKey(authSession.user.id),
           });
           message.success("操作成功");
           return;
         }
         message.error(response.message);
       } catch {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         message.error("操作失败，请稍后重试");
       }
     },
@@ -96,23 +94,23 @@ export const useMeetingManage = (active: boolean): MeetingManageState => {
    */
   const remove = useCallback(
     async (id: string): Promise<void> => {
-      const scope = requireAccountScope();
+      const authSession = requireSession();
       try {
         const response = await deleteMeeting(id);
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         if (response.code === 1) {
           await queryClient.invalidateQueries({
-            queryKey: allMeetingQueryKey(scope.ownerId),
+            queryKey: allMeetingQueryKey(authSession.user.id),
           });
           await queryClient.invalidateQueries({
-            queryKey: recentMeetingQueryKey(scope.ownerId),
+            queryKey: recentMeetingQueryKey(authSession.user.id),
           });
           message.success("会议已删除");
           return;
         }
         throw new Error(response.message || "会议删除失败，请稍后重试");
       } catch (error) {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         message.error(error instanceof Error ? error.message : "会议删除失败，请稍后重试");
         throw error;
       }
@@ -134,14 +132,14 @@ export const useMeetingManage = (active: boolean): MeetingManageState => {
    */
   const viewComments = useCallback(
     async (meeting: MeetingType): Promise<void> => {
-      const scope = requireAccountScope();
+      const authSession = requireSession();
       setCommentLoading(true);
       setCommentMeetingTitle(meeting.title || "未命名会议");
       setCommentModalOpen(true);
 
       try {
         const response = await getMeetingComments(meeting._id);
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         if (response.code === 1) {
           setComments(response.data || []);
           return;
@@ -149,11 +147,11 @@ export const useMeetingManage = (active: boolean): MeetingManageState => {
         setComments([]);
         message.error(response.message);
       } catch {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         setComments([]);
         message.error("评论加载失败，请稍后重试");
       } finally {
-        if (isAccountScopeCurrent(scope)) setCommentLoading(false);
+        if (isCurrentSession(authSession)) setCommentLoading(false);
       }
     },
     [],

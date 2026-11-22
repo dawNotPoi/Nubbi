@@ -1,20 +1,10 @@
-import { authSessionCoordinator } from "@/lib/auth/session-coordinator";
-import { useAuthSessionSnapshot } from "@/hooks/useAuthSessionSnapshot";
 import { isSafeInternalPath, routes } from "./routes";
 
-export { authClient } from "@/lib/auth/auth-client";
-export {
-  authSessionCoordinator,
-  createAuthSessionCoordinator,
-  getAuthSessionSnapshot,
-  subscribeAuthSession,
-} from "@/lib/auth/session-coordinator";
-export { useAuthSessionSnapshot } from "@/hooks/useAuthSessionSnapshot";
-export * from "@/lib/auth/auth-actions";
-export * from "@/lib/auth/authorized-fetch";
-export type * from "@/lib/auth/types";
-
-const AUTH_ENTRY_PATHS = new Set([routes.login, "/reset-password"]);
+const AUTH_ENTRY_PATHS = new Set([
+  routes.login,
+  routes.register,
+  routes.resetPassword,
+]);
 
 /**
  * 判断认证完成后的返回地址是否为安全且不会自循环的站内页面。
@@ -28,7 +18,7 @@ export const isSafeAuthReturnPath = (
   try {
     const base = new URL("https://nubbi.invalid");
     const target = new URL(path, base);
-    const normalizedPath = target.pathname.replace(/\/+$/, "") || "/";
+    const normalizedPath = decodeURIComponent(target.pathname).replace(/\/+$/, "").toLowerCase() || "/";
     return (
       target.origin === base.origin && !AUTH_ENTRY_PATHS.has(normalizedPath)
     );
@@ -38,41 +28,32 @@ export const isSafeAuthReturnPath = (
 };
 
 /**
- * 从候选地址中选择首个安全业务页回跳地址。
- * @param candidates 查询参数与路由 state 等候选地址。
- * @param fallback 没有安全候选时的默认页面。
+ * 校验登录回跳目标，无效或缺失时返回首页。
+ * @param source URL 查询参数中的候选路径。
  * @returns 安全的站内业务地址。
  */
-export const resolveAuthReturnTo = (
-  candidates: Array<string | null | undefined>,
-  fallback = routes.home,
-): string => candidates.find(isSafeAuthReturnPath) ?? fallback;
+export const resolveAuthSource = (
+  source?: string | null,
+): string => isSafeAuthReturnPath(source) ? source : routes.home;
 
 /**
- * 为迁移期调用方提供从唯一快照派生的 Better Auth 风格 Hook。
- * @returns 会话数据、加载状态与统一刷新入口。
+ * 切换认证页面时仅携带已校验的业务回跳目标，不传递表单字段。
+ * @param pathname 目标认证页面路径。
+ * @param source 由 resolveAuthSource 得到的安全目标。
+ * @returns 认证页面地址，默认首页无需额外查询参数。
  */
-export const useSession = () => {
-  const snapshot = useAuthSessionSnapshot();
-  return {
-    data: snapshot.user ? { user: snapshot.user } : null,
-    isPending: snapshot.status === "checking",
-    refetch: async () => {
-      const next = await authSessionCoordinator.refresh();
-      return { data: next.user ? { user: next.user } : null };
-    },
-  };
-};
+export const withSource = (pathname: string, source: string): string =>
+  source === routes.home ? pathname : `${pathname}?${new URLSearchParams({ source })}`;
 
 /**
  * 跳转登录页并携带当前站内返回地址。
  * @returns 无返回值。
  */
 export const redirectToLogin = (): void => {
-  const returnTo = encodeURIComponent(
+  const source = encodeURIComponent(
     `${window.location.pathname}${window.location.search}${window.location.hash}`,
   );
-  window.location.href = `${routes.login}?returnTo=${returnTo}`;
+  window.location.href = `${routes.login}?source=${source}`;
 };
 
 /**

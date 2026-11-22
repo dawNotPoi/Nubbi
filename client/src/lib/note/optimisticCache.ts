@@ -1,9 +1,7 @@
+import type { AuthSession } from "@/lib/auth/auth-client";
+import { assertCurrentSession } from "@/lib/auth/auth-navigation";
 import type { Note, NoteWithContent } from "@/api/note";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import {
-  assertAccountScopeCurrent,
-  type AccountScope,
-} from "@/lib/auth/account-scope";
 import { patchNoteDetailCache, patchNoteTreeCache } from "./cache";
 import { noteKeys } from "./keys";
 import type { UpdateNotePropertiesVariables } from "./types";
@@ -54,14 +52,14 @@ const rollbackTreeLists = (
 
 export const optimisticPrependNoteToList = async (
   queryClient: QueryClient,
-  scope: AccountScope,
+  authSession: AuthSession,
   note: NoteWithContent,
 ): Promise<NoteListSnapshot> => {
-  const { ownerId } = scope;
+  const ownerId = authSession.user.id;
   const parentId = note.parentId ?? null;
   const queryKey = noteKeys.tree(ownerId, parentId);
   await queryClient.cancelQueries({ queryKey });
-  assertAccountScopeCurrent(scope);
+  assertCurrentSession(authSession);
   const snapshot = snapshotTreeList(queryClient, ownerId, parentId);
 
   queryClient.setQueryData<Note[]>(queryKey, (old) =>
@@ -72,14 +70,14 @@ export const optimisticPrependNoteToList = async (
 
 export const optimisticRemoveNoteFromList = async (
   queryClient: QueryClient,
-  scope: AccountScope,
+  authSession: AuthSession,
   parentId: string | null | undefined,
   noteId: string,
 ): Promise<NoteListSnapshot> => {
-  const { ownerId } = scope;
+  const ownerId = authSession.user.id;
   const queryKey = noteKeys.tree(ownerId, parentId ?? null);
   await queryClient.cancelQueries({ queryKey });
-  assertAccountScopeCurrent(scope);
+  assertCurrentSession(authSession);
   const snapshot = snapshotTreeList(queryClient, ownerId, parentId);
 
   queryClient.setQueryData<Note[]>(queryKey, (old) =>
@@ -97,10 +95,10 @@ export const rollbackNoteListSnapshot = (
 
 export const applyOptimisticNotePropertiesUpdate = async (
   queryClient: QueryClient,
-  scope: AccountScope,
+  authSession: AuthSession,
   { noteId, parentId, properties }: UpdateNotePropertiesVariables,
 ): Promise<NotePropertiesSnapshot> => {
-  const { ownerId } = scope;
+  const ownerId = authSession.user.id;
   const currentParentId = parentId ?? null;
   const nextParentId = Object.prototype.hasOwnProperty.call(
     properties,
@@ -118,7 +116,7 @@ export const applyOptimisticNotePropertiesUpdate = async (
     ...(moved ? [queryClient.cancelQueries({ queryKey: nextKey })] : []),
     queryClient.cancelQueries({ queryKey: detailKey }),
   ]);
-  assertAccountScopeCurrent(scope);
+  assertCurrentSession(authSession);
 
   const lists = [snapshotTreeList(queryClient, ownerId, currentParentId)];
   if (moved) lists.push(snapshotTreeList(queryClient, ownerId, nextParentId));

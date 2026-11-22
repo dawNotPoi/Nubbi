@@ -19,14 +19,10 @@ export function validateAuthEmail(email: string, checkDomain = true): string {
 }
 
 /**
- * 检查重置与注册共用的密码约束。
+ * 检查注册和重置共用的密码长度，不再要求重复输入密码。
  * @param password 新密码。
- * @param confirmation 确认密码。
- * @returns 对应字段错误。
+ * @returns 密码错误，无错误时为空字符串。
  */
-export function validateNewPassword(password: string, confirmation: string): { password?: string; confirmation?: string } {
-  return {
-    password: password.length < 8 ? "密码至少 8 位" : undefined,
-    confirmation: password !== confirmation ? "两次输入的密码不一致" : undefined,
-  };
+export function validateNewPassword(password: string): string {
+  return password.length < 8 ? "密码至少 8 位" : "";
 }

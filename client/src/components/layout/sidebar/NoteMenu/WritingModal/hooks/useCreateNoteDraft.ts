@@ -1,3 +1,5 @@
+import type { AuthSession } from "@/lib/auth/auth-client";
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { newNote, type Note, type NoteWithContent } from "@/api/note";
 import {
   createNoteAtom,
@@ -7,11 +9,6 @@ import {
 import { patchNoteAcrossCaches } from "@/lib/note/cache";
 import { queryClient } from "@/utils/queryClient";
 import { debounceWithControls } from "@/utils/common";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-  type AccountScope,
-} from "@/lib/auth/account-scope";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -38,7 +35,7 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
   const titleRef = useRef("");
   const contentRef = useRef("");
   const draftNoteRef = useRef<NoteWithContent | null>(null);
-  const draftScopeRef = useRef<AccountScope | null>(null);
+  const draftSessionRef = useRef<AuthSession | null>(null);
   const createdNoteIdsRef = useRef(new Set<string>());
   const pendingContentSaveRef = useRef(new Map<string, string>());
   const pendingTitleSaveRef = useRef(
@@ -74,9 +71,9 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
           noteId: string,
           parentId: string | null | undefined,
           nextTitle: string,
-          scope: AccountScope,
+          authSession: AuthSession,
         ) => {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           if (!createdNoteIdsRef.current.has(noteId)) {
             pendingTitleSaveRef.current.set(noteId, {
               parentId,
@@ -101,9 +98,9 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
       debounceWithControls((
         noteId: string,
         nextContent: string,
-        scope: AccountScope,
+        authSession: AuthSession,
       ) => {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         if (!createdNoteIdsRef.current.has(noteId)) {
           pendingContentSaveRef.current.set(noteId, nextContent);
           return;
@@ -145,7 +142,7 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
     titleRef.current = "";
     contentRef.current = "";
     draftNoteRef.current = null;
-    draftScopeRef.current = null;
+    draftSessionRef.current = null;
     if (currentDraftNoteId) {
       createdNoteIdsRef.current.delete(currentDraftNoteId);
     }
@@ -159,12 +156,12 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
 
   const createDraftNote = useCallback(() => {
     if (draftNoteRef.current) {
-      return draftScopeRef.current && isAccountScopeCurrent(draftScopeRef.current)
+      return draftSessionRef.current && isCurrentSession(draftSessionRef.current)
         ? draftNoteRef.current
         : null;
     }
 
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     const note = newNote({
       content: contentRef.current,
       parentId: resolvedTargetNote?._id,
@@ -172,20 +169,20 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
     });
 
     draftNoteRef.current = note;
-    draftScopeRef.current = scope;
+    draftSessionRef.current = authSession;
     setDraftNote(note);
     createdNoteIdsRef.current.delete(note._id);
     createNoteRef.current(
       { note },
       {
         onError: () => {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           createdNoteIdsRef.current.delete(note._id);
           pendingContentSaveRef.current.delete(note._id);
           pendingTitleSaveRef.current.delete(note._id);
         },
         onSuccess: () => {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           createdNoteIdsRef.current.add(note._id);
 
           const pendingTitle = pendingTitleSaveRef.current.get(note._id);
@@ -219,14 +216,14 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
 
   const selectParent = (nextParent: Note) => {
     const currentNote = draftNoteRef.current;
-    const scope = draftScopeRef.current;
-    if (currentNote && (!scope || !isAccountScopeCurrent(scope))) return;
+    const authSession = draftSessionRef.current;
+    if (currentNote && (!authSession || !isCurrentSession(authSession))) return;
 
     targetChangedByUserRef.current = true;
     setTargetNote(nextParent);
     setTargetPickerOpen(false);
 
-    if (!currentNote || !scope) return;
+    if (!currentNote || !authSession) return;
 
     const nextNote = {
       ...currentNote,
@@ -243,13 +240,13 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
 
   const syncTitle = (nextTitle: string) => {
     const currentNote = draftNoteRef.current;
-    const scope = draftScopeRef.current;
-    if (currentNote && (!scope || !isAccountScopeCurrent(scope))) return;
+    const authSession = draftSessionRef.current;
+    if (currentNote && (!authSession || !isCurrentSession(authSession))) return;
 
     titleRef.current = nextTitle;
     setTitleState(nextTitle);
 
-    if (!currentNote || !scope) return;
+    if (!currentNote || !authSession) return;
 
     const nextDraftTitle = normalizeDraftTitle(nextTitle);
     const nextNote = { ...currentNote, title: nextDraftTitle };
@@ -257,7 +254,7 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
     setDraftNote(nextNote);
     patchNoteAcrossCaches(
       queryClient,
-      scope.ownerId,
+      authSession.user.id,
       currentNote.parentId,
       currentNote._id,
       { title: nextDraftTitle },
@@ -266,32 +263,32 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
       currentNote._id,
       currentNote.parentId,
       nextDraftTitle,
-      scope,
+      authSession,
     );
   };
 
   const syncContent = (nextContent: string) => {
     const currentNote = draftNoteRef.current;
-    const scope = draftScopeRef.current;
-    if (currentNote && (!scope || !isAccountScopeCurrent(scope))) return;
+    const authSession = draftSessionRef.current;
+    if (currentNote && (!authSession || !isCurrentSession(authSession))) return;
 
     contentRef.current = nextContent;
     setContentState(nextContent);
 
-    if (!currentNote || !scope) return;
+    if (!currentNote || !authSession) return;
 
-    debouncedUpdateContent(currentNote._id, nextContent, scope);
+    debouncedUpdateContent(currentNote._id, nextContent, authSession);
   };
 
   const submitDraft = ({ onCreated, onSubmitted }: SubmitDraftOptions = {}) => {
     const note = createDraftNote();
-    const scope = draftScopeRef.current;
-    if (!note || !scope || !isAccountScopeCurrent(scope)) return;
+    const authSession = draftSessionRef.current;
+    if (!note || !authSession || !isCurrentSession(authSession)) return;
 
     debouncedUpdateTitle.flush();
     debouncedUpdateContent.flush();
     onCreated?.(note);
-    if (!isAccountScopeCurrent(scope)) return;
+    if (!isCurrentSession(authSession)) return;
     resetDraft();
     onSubmitted?.();
   };

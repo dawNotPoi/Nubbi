@@ -1,4 +1,4 @@
-import { getAuthSessionSnapshot } from "@/lib/auth/session-coordinator";
+import { requireSession, assertCurrentSession } from "@/lib/auth/auth-navigation";
 import type { PaginatedResult, PaginationParams } from "./pagination";
 import type { ApiResponse } from "./request";
 
@@ -11,15 +11,12 @@ import type { ApiResponse } from "./request";
 export async function collectPages<T>(
   loadPage: (pagination: PaginationParams) => Promise<ApiResponse<PaginatedResult<T>>>,
 ): Promise<ApiResponse<T[]>> {
-  const initial = getAuthSessionSnapshot();
+  const authSession = requireSession();
   const items: T[] = [];
   let offset = 0;
   while (true) {
     const response = await loadPage({ limit: 50, offset });
-    const current = getAuthSessionSnapshot();
-    if (current.generation !== initial.generation || current.user?.id !== initial.user?.id) {
-      throw new Error("账号状态已变化，请重新加载列表");
-    }
+    assertCurrentSession(authSession);
     if (response.code !== 1) throw new Error(response.message || "列表加载失败");
     const page = response.data;
     if (!page || !Array.isArray(page.items) || page.offset !== offset

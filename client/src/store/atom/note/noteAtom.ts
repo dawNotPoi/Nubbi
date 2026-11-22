@@ -1,6 +1,6 @@
+import { requireSession } from "@/lib/auth/auth-navigation";
 import { atomWithQuery } from "jotai-tanstack-query";
 import { atom } from "jotai";
-import { requireAccountScope } from "@/lib/auth/account-scope";
 import { noteKeys } from "@/lib/note/keys";
 import { getAllNotes, getRecentNotes } from "../../../api/note";
 import { queryClient } from "../../../utils/queryClient";
@@ -14,9 +14,9 @@ export const libraryExpandedNodesAtom = atom<string[]>([]);
 /** 全部笔记列表查询 atom，缓存 2 分钟 */
 export const allNotesAtom = atomWithQuery(
   () => {
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     return {
-    queryKey: noteKeys.allLists(scope.ownerId),
+    queryKey: noteKeys.allLists(authSession.user.id),
     queryFn: async () => {
       const response = await getAllNotes();
       return response.data || [];
@@ -30,9 +30,9 @@ export const allNotesAtom = atomWithQuery(
 
 /** 最近编辑笔记列表查询 atom */
 export const recentNoteAtom = atomWithQuery(() => {
-  const scope = requireAccountScope();
+  const authSession = requireSession();
   return {
-  queryKey: noteKeys.recent(scope.ownerId),
+  queryKey: noteKeys.recent(authSession.user.id),
   queryFn: async () => {
     const response = await getRecentNotes();
     return response.data || [];

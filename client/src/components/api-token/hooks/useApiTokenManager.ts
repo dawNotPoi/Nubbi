@@ -1,6 +1,6 @@
+import { isCurrentSession } from "@/lib/auth/auth-navigation";
 import request from "@/api/request";
-import { authClient } from "@/utils/auth";
-import { captureAccountScope, isAccountScopeCurrent } from "@/lib/auth/account-scope";
+import { authClient } from "@/lib/auth/auth-client";
 import { toast as messageApi } from "@/components/ui/toast";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -34,12 +34,12 @@ export function useApiTokenManager(open: boolean) {
 
   /** 加载结果只写回发起请求的账号，旧账号不再弹出全局提示。 */
   const loadTokens = useCallback(async (): Promise<void> => {
-    const scope = captureAccountScope();
-    if (!scope) return;
+    const authSession = authClient.$store.atoms.session.get().data;
+    if (!authSession) return;
     setListLoading(true);
     try {
       const result = await authClient.apiKey.list();
-      if (!isAccountScopeCurrent(scope)) return;
+      if (!isCurrentSession(authSession)) return;
       if (result.error) {
         setListError("无法加载密钥，请稍后重试。");
         return;
@@ -47,9 +47,9 @@ export function useApiTokenManager(open: boolean) {
       setTokens(normalizeApiTokens(result.data));
       setListError(null);
     } catch {
-      if (isAccountScopeCurrent(scope)) setListError("无法加载密钥，请稍后重试。");
+      if (isCurrentSession(authSession)) setListError("无法加载密钥，请稍后重试。");
     } finally {
-      if (isAccountScopeCurrent(scope)) setListLoading(false);
+      if (isCurrentSession(authSession)) setListLoading(false);
     }
   }, []);
 
@@ -68,8 +68,8 @@ export function useApiTokenManager(open: boolean) {
   /** 使用所选用途创建 Token，保留完整密钥直至关闭弹窗。 */
   const createToken = async (): Promise<void> => {
     if (creating) return;
-    const scope = captureAccountScope();
-    if (!scope) return;
+    const authSession = authClient.$store.atoms.session.get().data;
+    if (!authSession) return;
     const name = tokenName.trim();
     if (!name || name.length > 32) {
       messageApi.error(!name ? "请输入 Token 名称" : "Token 名称最长 32 个字符");
@@ -82,7 +82,7 @@ export function useApiTokenManager(open: boolean) {
       let key: string | null = null;
       if (purpose === "mcp") {
         const result = await request<{ key?: string }>("auth/api-key/mcp", body);
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         if (result.code === 0) {
           messageApi.error(result.message || "Token 创建失败");
           return;
@@ -90,7 +90,7 @@ export function useApiTokenManager(open: boolean) {
         key = result.data?.key || null;
       } else {
         const result = await authClient.apiKey.create(body);
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         if (result.error) {
           messageApi.error(result.error.message || "Token 创建失败");
           return;
@@ -102,7 +102,7 @@ export function useApiTokenManager(open: boolean) {
       messageApi.success("Token 创建成功");
       await loadTokens();
     } catch {
-      if (isAccountScopeCurrent(scope)) messageApi.error("Token 创建失败");
+      if (isCurrentSession(authSession)) messageApi.error("Token 创建失败");
     } finally {
       setCreating(false);
     }
@@ -110,19 +110,19 @@ export function useApiTokenManager(open: boolean) {
 
   /** 删除失败继续抛出，由确认框保留现场供用户重试。 */
   const deleteToken = async (token: ApiTokenItem): Promise<void> => {
-    const scope = captureAccountScope();
-    if (!scope) return;
+    const authSession = authClient.$store.atoms.session.get().data;
+    if (!authSession) return;
     setDeletingId(token.id);
     try {
       const result = await authClient.apiKey.delete({ keyId: token.id });
-      if (!isAccountScopeCurrent(scope)) return;
+      if (!isCurrentSession(authSession)) return;
       if (result.error) {
         throw new Error(result.error.message || "Token 删除失败");
       }
       messageApi.success("Token 已删除");
       await loadTokens();
     } catch (error) {
-      if (isAccountScopeCurrent(scope)) messageApi.error(error instanceof Error ? error.message : "Token 删除失败");
+      if (isCurrentSession(authSession)) messageApi.error(error instanceof Error ? error.message : "Token 删除失败");
       throw error;
     } finally {
       setDeletingId(null);

@@ -1,3 +1,4 @@
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import type { NotePathItem } from "@/api/note";
 import { noteKeys } from "@/lib/note/keys";
 import type { DeleteNoteVariables } from "@/lib/note/types";
@@ -7,12 +8,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-  requireOwnerId,
-} from "@/lib/auth/account-scope";
 
 type DeleteNoteCallbacks = {
   onError?: (error: unknown) => void;
@@ -29,12 +24,11 @@ export const useDeleteNote = (): DeleteNoteAction => {
   const { mutate } = useAtomValue(deleteSingleNoteAtom);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const ownerId = requireOwnerId(user?.id);
+  const ownerId = requireSession().user.id;
 
   return useCallback(
     (variables, callbacks) => {
-      const scope = requireAccountScope();
+      const authSession = requireSession();
       const ancestors = activeNoteId
         ? queryClient.getQueryData<NotePathItem[]>(
             noteKeys.ancestors(ownerId, activeNoteId),
@@ -46,13 +40,13 @@ export const useDeleteNote = (): DeleteNoteAction => {
 
       mutate(variables, {
         onError: (error) => {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           callbacks?.onError?.(error);
         },
         onSuccess: () => {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           callbacks?.onSuccess?.();
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           if (shouldReturnHome) {
             navigate(routes.home, { replace: true });
           }

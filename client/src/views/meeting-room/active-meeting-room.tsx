@@ -1,4 +1,4 @@
-import { useAuth } from "@/hooks/useAuth";
+import { authClient } from "@/lib/auth/auth-client";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useRef, type ReactElement } from "react";
 import { useParams } from "react-router-dom";
@@ -17,11 +17,12 @@ import type { MeetingRoomProps } from "./types";
 export function ActiveMeetingRoom({ meetingTitle = "", meetingHostId = "", meetingStartTime, meetingAccessToken, onAccessRejected, media }: MeetingRoomProps & { media: LocalMedia }): ReactElement {
   const { roomId = "" } = useParams();
   const isMobile = useIsMobile();
-  const { user } = useAuth();
+  const { data: authSession } = authClient.useSession();
+  const user = authSession?.user;
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const session = useMeetingSession({ roomId, meetingAccessToken, media, onAccessRejected });
   const panels = useMeetingPanels(session.meetingComments.length);
-  const participants = useMeetingParticipants({ user, roomUsers: session.roomUsers, localPeerId: session.localPeerId,
+  const participants = useMeetingParticipants({ user: user ?? undefined, roomUsers: session.roomUsers, localPeerId: session.localPeerId,
     remoteStreams: session.remoteStreams, mediaStream: media.stream, videoEnabled: media.video.open || media.sharing,
     audioEnabled: media.audio.open, screenSharing: media.sharing });
   const stage = useMeetingStage(participants.participants);

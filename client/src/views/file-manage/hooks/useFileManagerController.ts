@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/auth/auth-navigation";
 import {
   fetchFileStats,
   fileDirectoryQueryKey,
@@ -32,14 +33,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useFileAccessActions } from "./useFileAccessActions";
 import { useFileManagerActions } from "./useFileManagerActions";
-import { useAuth } from "@/hooks/useAuth";
-import { requireOwnerId } from "@/lib/auth/account-scope";
 
 const EMPTY_ITEMS: FileListItem[] = [];
 
 export function useFileManagerController() {
-  const { user } = useAuth();
-  const ownerId = requireOwnerId(user?.id);
+  const ownerId = requireSession().user.id;
   const params = useParams();
   const splat = params["*"] ?? "";
   const parentId = getFolderIdFromSplat(splat);

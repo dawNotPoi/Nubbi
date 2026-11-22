@@ -2,7 +2,7 @@ import { getTagStyle } from "@/lib/note/tag-style";
 import Popover from "@/components/ui/popover";
 import clsx from "clsx";
 import { X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 type SelectOption = {
   value: string;
@@ -10,22 +10,11 @@ type SelectOption = {
   className: string;
 };
 
-type SelectMode = "single" | "multiple";
-
 const createOption = (value: string): SelectOption => ({
   value,
   label: value,
   className: getTagStyle(value),
 });
-
-const normalizeValues = (
-  value: string | string[] | undefined,
-  mode: SelectMode,
-) => {
-  if (mode === "multiple") return Array.isArray(value) ? value : [];
-  if (Array.isArray(value)) return value[0] ? [value[0]] : [];
-  return value ? [value] : [];
-};
 
 const mergeDisplayOptions = (
   defaultOptions: SelectOption[],
@@ -77,9 +66,13 @@ function OptionTag({
   );
 }
 
+/**
+ * 为笔记标签提供多选、新建和删除操作，调用方始终传入标签数组。
+ * @param props 标签值、候选项和更新动作。
+ * @returns 笔记标签选择器。
+ */
 export function Select({
-  value,
-  mode = "multiple",
+  value: selectedValues,
   className,
   onChange,
   options = [],
@@ -89,15 +82,14 @@ export function Select({
   variant = "field",
 }: {
   className?: string;
-  value?: string | string[];
-  mode?: SelectMode;
-  onChange?: (value: string | string[]) => void;
+  value: string[];
+  onChange: (value: string[]) => void;
   options?: string[];
   placeholder?: string;
   creatable?: boolean;
   onDeleteOption?: (value: string) => void;
   variant?: "field" | "inline";
-}) {
+}): ReactElement {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -116,11 +108,6 @@ export function Select({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [open]);
-
-  const selectedValues = useMemo(
-    () => normalizeValues(value, mode),
-    [mode, value],
-  );
 
   const defaultOptions = useMemo(
     () => options.map((item) => createOption(item)),
@@ -143,30 +130,22 @@ export function Select({
     });
   }, [displayOptions, query]);
 
-  const emitChange = (nextValues: string[]) => {
-    if (mode === "multiple") {
-      onChange?.(nextValues);
-      return;
-    }
-    onChange?.(nextValues[0] ?? "");
-  };
-
-  const removeLastValue = () => {
+  /** @returns 移除最后一个已选标签，无返回值。 */
+  const removeLastValue = (): void => {
     if (!selectedValues.length) return;
-    emitChange(selectedValues.slice(0, -1));
+    onChange(selectedValues.slice(0, -1));
   };
 
-  const toggleValue = (nextValue: string) => {
-    if (mode === "multiple") {
-      const nextValues = selectedValues.includes(nextValue)
-        ? selectedValues.filter((item) => item !== nextValue)
-        : [...selectedValues, nextValue];
-      emitChange(nextValues);
-      return;
-    }
-
-    emitChange([nextValue]);
-    setOpen(false);
+  /**
+   * 切换标签选中状态，保留其他标签及其顺序。
+   * @param nextValue 用户点击的标签。
+   * @returns 无返回值。
+   */
+  const toggleValue = (nextValue: string): void => {
+    const nextValues = selectedValues.includes(nextValue)
+      ? selectedValues.filter((item) => item !== nextValue)
+      : [...selectedValues, nextValue];
+    onChange(nextValues);
   };
 
   const createValue = query.trim();
@@ -192,18 +171,13 @@ export function Select({
     highlightedElement?.scrollIntoView({ block: "nearest" });
   }, [highlightedIndex, open]);
 
-  const handleCreate = () => {
+  /** @returns 添加非空且尚未选中的标签，并清空搜索，无返回值。 */
+  const handleCreate = (): void => {
     if (!createValue) return;
-    if (mode === "multiple") {
-      if (!selectedValues.includes(createValue)) {
-        emitChange([...selectedValues, createValue]);
-      }
-      setQuery("");
-      return;
+    if (!selectedValues.includes(createValue)) {
+      onChange([...selectedValues, createValue]);
     }
-
-    emitChange([createValue]);
-    setOpen(false);
+    setQuery("");
   };
 
   const isInline = variant === "inline";
@@ -211,20 +185,14 @@ export function Select({
     <div className={clsx("flex items-center gap-2", isInline ? "min-h-7" : "min-h-9")}>
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
         {selectedValues.map((item) => {
-          const option = displayOptions.find(
-            (candidate) => candidate.value === item,
-          ) ?? {
-            value: item,
-            label: item,
-            className: getTagStyle(item),
-          };
+          const option = createOption(item);
           return (
             <OptionTag
               key={item}
               option={option}
               removable
               onRemove={() => {
-                emitChange(
+                onChange(
                   selectedValues.filter((valueItem) => valueItem !== item),
                 );
               }}
@@ -290,20 +258,14 @@ export function Select({
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
         {selectedValues.length ? (
           selectedValues.map((item) => {
-            const option = displayOptions.find(
-              (candidate) => candidate.value === item,
-            ) ?? {
-              value: item,
-              label: item,
-              className: getTagStyle(item),
-            };
+            const option = createOption(item);
             return (
               <OptionTag
                 key={item}
                 option={option}
                 removable
                 onRemove={() => {
-                  emitChange(
+                  onChange(
                     selectedValues.filter((valueItem) => valueItem !== item),
                   );
                 }}
@@ -347,12 +309,12 @@ export function Select({
       }
     >
       <div className="flex max-h-[var(--popover-available-height)] w-full flex-col rounded-panel border border-stone-200 bg-white p-2 shadow-[0_18px_40px_rgba(15,23,42,0.08)]">
-        {mode === "multiple" && selectedValues.length > 0 ? (
+        {selectedValues.length > 0 ? (
           <div className="mb-2 flex shrink-0 justify-end">
             <button
               type="button"
               onClick={() => {
-                emitChange([]);
+                onChange([]);
                 setOpen(false);
               }}
               className="rounded-compact px-2 py-1 text-sm text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"

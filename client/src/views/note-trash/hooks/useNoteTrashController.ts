@@ -1,9 +1,5 @@
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import type { Note } from "@/api/note";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-} from "@/lib/auth/account-scope";
-import { authLifecycleRegistry } from "@/lib/auth/auth-lifecycle";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
 import {
   canRestoreTrashNotes,
@@ -47,16 +43,7 @@ export function useNoteTrashController() {
     destroy();
   }, []);
 
-  useEffect(() => {
-    const unregister = authLifecycleRegistry.register({
-      id: "note-trash-purge-confirm",
-      clear: destroyPurgeConfirm,
-    });
-    return () => {
-      unregister();
-      destroyPurgeConfirm();
-    };
-  }, [destroyPurgeConfirm]);
+  useEffect(() => () => destroyPurgeConfirm(), [destroyPurgeConfirm]);
 
   const rows = useMemo(
     () => getTrashRows({ filterText, notes, sourceFilter }),
@@ -93,9 +80,9 @@ export function useNoteTrashController() {
   const runOperation = async (
     targets: Note[],
     nextOperation: TrashOperation,
-    scope = requireAccountScope(),
+    authSession = requireSession(),
   ) => {
-    if (!isAccountScopeCurrent(scope)) return;
+    if (!isCurrentSession(authSession)) return;
     const deduplicated = getTrashActionNotes(notes, targets.map((note) => note._id));
     if (nextOperation === "restore" && !canRestoreTrashNotes(deduplicated, notes)) {
       toast.warning("请先选择并恢复仍在回收站中的父级页面");
@@ -109,10 +96,10 @@ export function useNoteTrashController() {
       try {
         const mutation = nextOperation === "restore" ? restoreMutation : purgeMutation;
         await mutation.mutateAsync({ noteId: note._id });
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         successCount += 1;
       } catch {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         failedCount += 1;
       }
     }
@@ -124,13 +111,13 @@ export function useNoteTrashController() {
     if (failedCount > 0) toast.error(`${failedCount} 个项目处理失败，请重试`);
     setSelectedIds([]);
     await trashQuery.refetch();
-    if (!isAccountScopeCurrent(scope)) return;
+    if (!isCurrentSession(authSession)) return;
     setOperation(null);
   };
 
   const restoreNotes = (targets: Note[]) => runOperation(targets, "restore");
   const confirmPurge = (targets: Note[]) => {
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     const deduplicated = getTrashActionNotes(notes, targets.map((note) => note._id));
     const targetDescription = deduplicated.length === 1
       ? `「${normalizeNoteTitle(deduplicated[0].title)}」及其子页面`
@@ -142,7 +129,7 @@ export function useNoteTrashController() {
       okText: "永久删除",
       cancelText: "取消",
       danger: true,
-      onOk: () => runOperation(deduplicated, "purge", scope),
+      onOk: () => runOperation(deduplicated, "purge", authSession),
     });
     purgeConfirmDestroyRef.current = confirm.destroy;
   };

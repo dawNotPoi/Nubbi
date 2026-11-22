@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/auth/auth-navigation";
 import TiptapEditor from "@/components/editor/tiptap";
 import HeadingTOC from "./components/heading-toc";
 import { Header } from "@/components/layout/Header";
@@ -9,8 +10,6 @@ import { noteKeys } from "@/lib/note/keys";
 import { getNoteAncestors, getNoteDetail } from "@/api/note";
 import { routes } from "@/utils/routes";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/hooks/useAuth";
-import { requireOwnerId } from "@/lib/auth/account-scope";
 import { Switch } from "@/components/ui/switch";
 import {
   AlertCircle,
@@ -132,8 +131,7 @@ function SaveIndicator({ compact = false, status }: { compact?: boolean; status:
 
 export default function Note() {
   const { Id } = useParams();
-  const { user } = useAuth();
-  const ownerId = requireOwnerId(user?.id);
+  const ownerId = requireSession().user.id;
   const navigate = useNavigate();
   const { data, isLoading } = useQuery({
     queryKey: noteKeys.detail(ownerId, Id!),

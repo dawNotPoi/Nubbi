@@ -112,14 +112,19 @@ export const getFileMobileMeta = (item: FileListItem) =>
 export const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error && error.message.trim() ? error.message : fallback;
 
-export const saveBlobAsFile = (blob: Blob, fileName: string) => {
-  const objectUrl = URL.createObjectURL(blob);
+/**
+ * 交由浏览器直接下载，避免将大文件缓存在页面内存中。
+ * @param url 带附件响应头的短期对象存储链接。
+ * @param fileName 显示的文件名，跨域下载以服务端响应头为准。
+ * @returns 无返回值。
+ */
+export const downloadFromUrl = (url: string, fileName: string): void => {
   const link = document.createElement("a");
-  link.href = objectUrl;
+  link.href = url;
   link.download = fileName;
+  link.referrerPolicy = "no-referrer";
   link.hidden = true;
   document.body.appendChild(link);
   link.click();
   link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 };

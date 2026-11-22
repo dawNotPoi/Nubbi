@@ -1,8 +1,5 @@
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { newNote } from "@/api/note";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-} from "@/lib/auth/account-scope";
 import { Header } from "@/components/layout/Header";
 import Image from "@/components/ui/image";
 import { CreateMeetingModal } from "@/components/meeting/create-meeting-modal";
@@ -19,7 +16,7 @@ import { normalizeNoteTitle } from "@/lib/note/hierarchy";
 import { MeetingAtom } from "@/store/atom/meetingAtom";
 import { recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { createNoteAtom } from "@/store/atom/note/noteMutationAtom";
-import { useSession } from "@/utils/auth";
+import { authClient } from "@/lib/auth/auth-client";
 import { routes } from "@/utils/routes";
 import dayjs from "dayjs";
 import { useAtomValue } from "jotai";
@@ -36,8 +33,9 @@ const headerActionClass =
  */
 export default function MobileHome() {
   const navigate = useNavigate();
-  const { data: session } = useSession();
-  const owner = session?.user.id ?? "";
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
+  const owner = user?.id ?? "";
   const { data: recentNotes = [], isPending: notesPending } = useAtomValue(recentNoteAtom);
   const { data: meetings = [], isPending: meetingsPending } = useAtomValue(MeetingAtom);
   const createMutation = useAtomValue(createNoteAtom);
@@ -58,14 +56,14 @@ export default function MobileHome() {
 
   const createNote = () => {
     if (!owner || createMutation.isPending) return;
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     const note = newNote();
     setCreateOpen(false);
     createMutation.mutate(
       { note },
       {
         onSuccess: () => {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           navigate(routes.note(note._id));
         },
       },
@@ -123,13 +121,13 @@ export default function MobileHome() {
                   onClick={() => navigate(routes.note(note._id))}
                   type="button"
                 >
-                  <Image className="size-8 shrink-0 rounded-full object-cover" src={session?.user.image || ""} defaultLink="/default.jpg" alt="" />
+                  <Image className="size-8 shrink-0 rounded-full object-cover" src={user?.image || ""} defaultLink="/default.jpg" alt="" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-medium leading-5 text-text-primary">
                       {normalizeNoteTitle(note.title)}
                     </span>
                     <span className="mt-1 block truncate text-[12px] leading-4 text-text-muted">
-                      {session?.user.name || "我"} · {formatNoteEditedTime(note)}
+                      {user?.name || "我"} · {formatNoteEditedTime(note)}
                     </span>
                   </span>
                   <ChevronRight className="size-[17px] shrink-0 text-text-subtle" />

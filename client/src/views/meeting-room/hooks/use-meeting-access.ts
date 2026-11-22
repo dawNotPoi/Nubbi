@@ -3,7 +3,10 @@ import {
   validateMeetingAccess,
   type MeetingType,
 } from "@/api/meeting";
-import { useAuth } from "@/hooks/useAuth";
+import { authClient } from "@/lib/auth/auth-client";
+import { signInWithGitHub, signInWithGoogle } from "@/lib/auth/auth-actions";
+import { withSource, resolveAuthSource } from "@/utils/auth";
+import { routes } from "@/utils/routes";
 import { toast as message } from "@/components/ui/toast";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -26,8 +29,8 @@ export type UseMeetingAccessResult = {
   openLoginModal: () => void;
   closeLoginModal: () => void;
   openLoginPage: () => void;
-  loginWithGitHub: () => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  signInWithGitHub: () => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   submitPassword: () => Promise<void>;
   rejectAccess: () => void;
   returnHome: () => void;
@@ -37,12 +40,10 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
   const { roomId = "" } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const {
-    user,
-    loginWithGitHub,
-    loginWithGoogle,
-    loading: authLoading,
-  } = useAuth();
+  const { data: session, isPending } = authClient.useSession();
+  const user = session?.user;
+  const [signingIn, setSigningIn] = useState(false);
+  const authLoading = isPending || signingIn;
   const userId = user?.id;
   const [meeting, setMeeting] = useState<MeetingType | null>(null);
   const [password, setPassword] = useState("");
@@ -104,8 +105,10 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
     if (userId) setLoginModalOpen(false);
   }, [userId]);
 
+  /** @returns 携带当前会议地址前往登录，刷新登录页后仍可回到原房间。 */
   const openLoginPage = useCallback((): void => {
-    navigate("/login", { state: { from: location } });
+    const source = resolveAuthSource(`${location.pathname}${location.search}${location.hash}`);
+    navigate(withSource(routes.login, source));
   }, [location, navigate]);
 
   const rejectAccess = useCallback((): void => {
@@ -141,19 +144,33 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
     }
   }, [meeting, password, roomId, userId]);
 
-  const handleGitHubLogin = useCallback(async (): Promise<void> => {
-    const result = await loginWithGitHub(window.location.href);
-    if (!result.success) {
-      message.error(result.error?.message || "GitHub 登录失败");
+  /** @returns 发起 GitHub 登录并反馈失败结果。 */
+  const handleGitHubSignIn = useCallback(async (): Promise<void> => {
+    if (signingIn) return;
+    setSigningIn(true);
+    try {
+      const result = await signInWithGitHub(window.location.href);
+      if (!result.success && result.error?.code !== "OAUTH_CANCELLED") {
+        message.error(result.error?.message || "GitHub 登录失败");
+      }
+    } finally {
+      setSigningIn(false);
     }
-  }, [loginWithGitHub]);
+  }, [signingIn]);
 
-  const handleGoogleLogin = useCallback(async (): Promise<void> => {
-    const result = await loginWithGoogle(window.location.href);
-    if (!result.success) {
-      message.error(result.error?.message || "Google 登录失败");
+  /** @returns 发起 Google 登录并反馈失败结果。 */
+  const handleGoogleSignIn = useCallback(async (): Promise<void> => {
+    if (signingIn) return;
+    setSigningIn(true);
+    try {
+      const result = await signInWithGoogle(window.location.href);
+      if (!result.success && result.error?.code !== "OAUTH_CANCELLED") {
+        message.error(result.error?.message || "Google 登录失败");
+      }
+    } finally {
+      setSigningIn(false);
     }
-  }, [loginWithGoogle]);
+  }, [signingIn]);
 
   const returnHome = useCallback((): void => {
     navigate("/home", { replace: true });
@@ -172,8 +189,8 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
     openLoginModal: () => setLoginModalOpen(true),
     closeLoginModal: () => setLoginModalOpen(false),
     openLoginPage,
-    loginWithGitHub: handleGitHubLogin,
-    loginWithGoogle: handleGoogleLogin,
+    signInWithGitHub: handleGitHubSignIn,
+    signInWithGoogle: handleGoogleSignIn,
     submitPassword,
     rejectAccess,
     returnHome,

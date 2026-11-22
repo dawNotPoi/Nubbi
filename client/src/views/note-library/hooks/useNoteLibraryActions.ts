@@ -1,10 +1,6 @@
+import type { AuthSession } from "@/lib/auth/auth-client";
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { newNote, type Note, type NoteWithContent } from "@/api/note";
-import {
-  type AccountScope,
-  isAccountScopeCurrent,
-  requireAccountScope,
-} from "@/lib/auth/account-scope";
-import { authLifecycleRegistry } from "@/lib/auth/auth-lifecycle";
 import { getTopLevelSelectedNotes } from "@/lib/note/library";
 import {
   createNoteAtom,
@@ -52,7 +48,7 @@ export const useNoteLibraryActions = ({
   const { mutateAsync: updateNoteProperties, isPending: moving } =
     useAtomValue(updateNotePropertiesAtom);
   const navigate = useNavigate();
-  const moveScopeRef = useRef<AccountScope | null>(null);
+  const moveSessionRef = useRef<AuthSession | null>(null);
   const deleteConfirmDestroyRef = useRef<
     ReturnType<typeof confirmDialog>["destroy"] | null
   >(null);
@@ -68,16 +64,7 @@ export const useNoteLibraryActions = ({
     destroy();
   }, []);
 
-  useEffect(() => {
-    const unregister = authLifecycleRegistry.register({
-      id: "note-library-delete-confirm",
-      clear: destroyDeleteConfirm,
-    });
-    return () => {
-      unregister();
-      destroyDeleteConfirm();
-    };
-  }, [destroyDeleteConfirm]);
+  useEffect(() => () => destroyDeleteConfirm(), [destroyDeleteConfirm]);
 
   const openNote = (note: Note) => {
     navigate(routes.note(note._id));
@@ -85,7 +72,7 @@ export const useNoteLibraryActions = ({
 
   const createRootNote = async (note?: Partial<NoteWithContent>) => {
     if (!owner) return undefined;
-    const scope = requireAccountScope();
+    const authSession = requireSession();
 
     const createdAt = new Date().toISOString();
     const draft = newNote({
@@ -95,14 +82,14 @@ export const useNoteLibraryActions = ({
       ...note,
     });
     await createNote({ note: draft });
-    if (!isAccountScopeCurrent(scope)) return undefined;
+    if (!isCurrentSession(authSession)) return undefined;
     return draft;
   };
 
   const confirmDelete = (notes: Note[]) => {
     if (notes.length === 0) return;
 
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     const actionNotes = getTopLevelSelectedNotes(notes, allNotes);
 
     destroyDeleteConfirm();
@@ -116,14 +103,14 @@ export const useNoteLibraryActions = ({
       okText: "删除",
       title: notes.length === 1 ? "删除 note" : `删除 ${notes.length} 个 note`,
       onOk: async () => {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         try {
           for (const note of actionNotes) {
             await deleteNote({
               noteId: note._id,
               parentId: note.parentId,
             });
-            if (!isAccountScopeCurrent(scope)) return;
+            if (!isCurrentSession(authSession)) return;
           }
           setSelectedIds((current) =>
             current.filter((id) => !notes.some((note) => note._id === id)),
@@ -131,7 +118,7 @@ export const useNoteLibraryActions = ({
           (messageApi ?? toast).success("删除成功");
           await refetch();
         } catch (error) {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           (messageApi ?? toast).error("删除失败，请稍后重试");
           throw error;
         }
@@ -142,19 +129,19 @@ export const useNoteLibraryActions = ({
 
   const openMoveModal = (notes: Note[]) => {
     if (notes.length === 0) return;
-    moveScopeRef.current = requireAccountScope();
+    moveSessionRef.current = requireSession();
     setMoveCandidates(getTopLevelSelectedNotes(notes, allNotes));
     setMoveOpen(true);
   };
 
   const closeMoveModal = () => {
-    moveScopeRef.current = null;
+    moveSessionRef.current = null;
     setMoveOpen(false);
     setMoveCandidates([]);
   };
 
   const renameNote = async (note: Note, title: string) => {
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     try {
       await updateNoteProperties({
         noteId: note._id,
@@ -162,7 +149,7 @@ export const useNoteLibraryActions = ({
         properties: { title },
       });
     } catch (error) {
-      if (!isAccountScopeCurrent(scope)) return;
+      if (!isCurrentSession(authSession)) return;
       (messageApi ?? toast).error(
         error instanceof Error ? error.message : "重命名失败，请稍后重试",
       );
@@ -170,8 +157,8 @@ export const useNoteLibraryActions = ({
   };
 
   const moveToTarget = async (target: Note) => {
-    const scope = moveScopeRef.current;
-    if (!scope || !isAccountScopeCurrent(scope)) return;
+    const authSession = moveSessionRef.current;
+    if (!authSession || !isCurrentSession(authSession)) return;
     if (blockedMoveTargetIds.has(target._id)) {
       (messageApi ?? toast).warning("不能移动到所选 note 或其子级");
       return;
@@ -184,7 +171,7 @@ export const useNoteLibraryActions = ({
           parentId: note.parentId,
           properties: { parentId: target._id },
         });
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
       }
       setSelectedIds((current) =>
         current.filter((id) => !blockedMoveTargetIds.has(id)),
@@ -193,7 +180,7 @@ export const useNoteLibraryActions = ({
       (messageApi ?? toast).success("移动成功");
       await refetch();
     } catch (error) {
-      if (!isAccountScopeCurrent(scope)) return;
+      if (!isCurrentSession(authSession)) return;
       (messageApi ?? toast).error(
         error instanceof Error
           ? error.message

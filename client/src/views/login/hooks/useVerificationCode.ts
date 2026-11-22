@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import type { AuthActionResult } from "@/lib/auth/types";
+import type { AuthActionResult } from "@/lib/auth/auth-actions";
 import type { VerificationCodeMetadata } from "@/lib/auth/auth-actions";
 import { toast } from "@/components/ui/toast";
-import { getAuthErrorText } from "../model/auth-error";
-import { useAuthTask } from "./use-auth-task";
+import { getAuthErrorText } from "../model/authError";
+import { useAuthTask } from "./useAuthTask";
 
 /** 验证码用途，避免不同流程共用错误的冷却时间。 */
 export type CodePurpose = "register" | "verify" | "reset";

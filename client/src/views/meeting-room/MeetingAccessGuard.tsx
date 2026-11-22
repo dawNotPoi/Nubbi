@@ -26,8 +26,8 @@ const MeetingAccessGuard = (): ReactElement => {
         loading={access.authLoading}
         onClose={access.closeLoginModal}
         onOpenLoginPage={access.openLoginPage}
-        onGitHubLogin={access.loginWithGitHub}
-        onGoogleLogin={access.loginWithGoogle}
+        onGitHubSignIn={access.signInWithGitHub}
+        onGoogleSignIn={access.signInWithGoogle}
       />
       <MeetingAccessCard
         meeting={access.meeting}

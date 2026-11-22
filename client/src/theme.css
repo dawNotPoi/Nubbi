@@ -24,6 +24,10 @@
 
   /* 认证页的小字号说明需在暖白纸面上保持清楚；不改变现有业务页次级文字。 */
   --auth-text-secondary: #706d66;
+  --auth-input-focus-border: var(--text-muted);
+  --auth-input-focus-ring: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  --auth-input-selection: color-mix(in srgb, var(--border-button) 70%, var(--surface));
+  --auth-input-error-ring: color-mix(in srgb, var(--danger-text) 12%, transparent);
 
   /* 内容书架的局部强调色，避免首页方案影响其他业务页。 */
   --workspace-primary: #4c65a8;
@@ -112,6 +116,7 @@
   --danger-hover: #fee2e2;
   --danger-text: #b42332;
   --shadow-popover: 0 10px 30px rgba(55, 53, 47, 0.08), 0 2px 8px rgba(55, 53, 47, 0.05);
+  --shadow-toast: 0 6px 20px rgba(55, 53, 47, 0.065), 0 1px 3px rgba(55, 53, 47, 0.04);
 }
 
 .home-workspace {

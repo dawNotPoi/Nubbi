@@ -43,22 +43,47 @@ export const toast = {
 /** 控制器接收的公共通知接口。 */
 export type NotificationApi = typeof toast;
 const ICONS = { success: CheckCircle2, error: CircleAlert, info: Info, warning: TriangleAlert, loading: LoaderCircle };
-const TONES = { success: "text-[var(--status-active-text)]", error: "text-[var(--danger-text)]", warning: "text-[var(--status-inbox-text)]", info: "text-[var(--brand)]", loading: "text-text-muted" };
 
 /** @returns 自动暂停计时、支持关闭与滑动的通知列表。 */
 function ToastList(): ReactElement {
   const { toasts } = Toast.useToastManager<Record<string, never>>();
-  return <Toast.Portal><Toast.Viewport className="pointer-events-none fixed inset-x-3 top-[max(16px,env(safe-area-inset-top))] z-[1400] mx-auto flex max-w-md flex-col gap-2 outline-none">
-    {toasts.map((item) => {
-      const type: Tone = item.type && item.type in ICONS ? item.type as Tone : "info";
-      const Icon = ICONS[type];
-      return <Toast.Root key={item.id} toast={item} swipeDirection="up" className="pointer-events-auto flex items-start gap-3 rounded-panel border border-border-row bg-surface p-3 text-text-primary shadow-[var(--shadow-popover)] data-limited:hidden data-[ending-style]:opacity-0 transition-opacity motion-reduce:transition-none">
-        <Icon aria-hidden="true" className={cn("mt-0.5 size-5 shrink-0", TONES[type], type === "loading" && "animate-spin motion-reduce:animate-none")} />
-        <Toast.Content className="min-w-0 flex-1"><Toast.Title className="break-words text-sm leading-6" /><Toast.Description className="mt-1 text-xs text-text-muted" />{item.actionProps && <Toast.Action className="mt-2 text-sm underline" />}</Toast.Content>
-        <Toast.Close aria-label="关闭提示" className="grid size-8 shrink-0 place-items-center rounded-control text-text-muted hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"><X aria-hidden="true" className="size-4" /></Toast.Close>
-      </Toast.Root>;
-    })}
-  </Toast.Viewport></Toast.Portal>;
+  return (
+    <Toast.Portal>
+      <Toast.Viewport aria-label="消息通知" className="nubbi-toast-viewport">
+        {toasts.map((item) => {
+          const type: Tone = item.type && Object.prototype.hasOwnProperty.call(ICONS, item.type) ? item.type as Tone : "info";
+          const Icon = ICONS[type];
+          const hasDescription = item.description != null && item.description !== false && item.description !== "";
+          const showClose = type === "error" || item.timeout === 0 || hasDescription || !!item.actionProps;
+          return (
+            <Toast.Root
+              key={item.id}
+              toast={item}
+              swipeDirection="up"
+              data-tone={type}
+              data-description={hasDescription ? "" : undefined}
+              data-closable={showClose ? "" : undefined}
+              className="nubbi-toast"
+            >
+              <span className="nubbi-toast-icon" aria-hidden="true">
+                <Icon className={cn("size-[18px]", type === "loading" && "animate-spin motion-reduce:animate-none")} />
+              </span>
+              <Toast.Content className="nubbi-toast-content">
+                <Toast.Title className="nubbi-toast-title" />
+                {hasDescription && <Toast.Description className="nubbi-toast-description" />}
+                {item.actionProps && <Toast.Action className={cn("nubbi-toast-action", item.actionProps.className)} />}
+              </Toast.Content>
+              {showClose && (
+                <Toast.Close aria-label="关闭提示" className="nubbi-toast-close">
+                  <X aria-hidden="true" className="size-4" />
+                </Toast.Close>
+              )}
+            </Toast.Root>
+          );
+        })}
+      </Toast.Viewport>
+    </Toast.Portal>
+  );
 }
 /** @returns 应用唯一的全局通知出口，不依赖业务组件生命周期。 */
 export function Toaster(): ReactElement {

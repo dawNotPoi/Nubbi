@@ -1,9 +1,6 @@
+import type { AuthSession } from "@/lib/auth/auth-client";
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { atomWithMutation } from "jotai-tanstack-query";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-  type AccountScope,
-} from "@/lib/auth/account-scope";
 import {
   applyOptimisticNoteContentUpdate,
   applySuccessfulNoteContentUpdate,
@@ -35,10 +32,10 @@ import {
 import { queryClient } from "../../../utils/queryClient";
 
 /** 统一失效树列表、全部列表和最近编辑三处缓存 */
-const invalidateTreeLists = (scope: AccountScope): void => {
-  queryClient.invalidateQueries({ queryKey: noteKeys.treeRoot(scope.ownerId) });
-  queryClient.invalidateQueries({ queryKey: noteKeys.allLists(scope.ownerId) });
-  queryClient.invalidateQueries({ queryKey: noteKeys.recent(scope.ownerId) });
+const invalidateTreeLists = (authSession: AuthSession): void => {
+  queryClient.invalidateQueries({ queryKey: noteKeys.treeRoot(authSession.user.id) });
+  queryClient.invalidateQueries({ queryKey: noteKeys.allLists(authSession.user.id) });
+  queryClient.invalidateQueries({ queryKey: noteKeys.recent(authSession.user.id) });
 };
 
 /**
@@ -48,42 +45,42 @@ const invalidateTreeLists = (scope: AccountScope): void => {
 export const createNoteAtom = atomWithMutation(() => ({
   mutationFn: ({ note }: CreateNoteVariables) => createNote(note),
   onMutate: async ({ note }) => {
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     const snapshot = await optimisticPrependNoteToList(
       queryClient,
-      scope,
+      authSession,
       note,
     );
-    return { scope, snapshot };
+    return { authSession, snapshot };
   },
   onError: (error, variables, context) => {
-    if (!context || !isAccountScopeCurrent(context.scope)) return;
+    if (!context || !isCurrentSession(context.authSession)) return;
     rollbackNoteListSnapshot(queryClient, context.snapshot);
     queryClient.removeQueries({
       exact: true,
-      queryKey: noteKeys.detail(context.scope.ownerId, variables.note._id),
+      queryKey: noteKeys.detail(context.authSession.user.id, variables.note._id),
     });
     queryClient.removeQueries({
       exact: true,
-      queryKey: noteKeys.ancestors(context.scope.ownerId, variables.note._id),
+      queryKey: noteKeys.ancestors(context.authSession.user.id, variables.note._id),
     });
-    invalidateTreeLists(context.scope);
+    invalidateTreeLists(context.authSession);
     console.error("create Note error", error);
   },
   onSuccess: (response, variables, context) => {
-    if (!context || !isAccountScopeCurrent(context.scope)) return;
+    if (!context || !isCurrentSession(context.authSession)) return;
     const nextNote = response.data || variables.note;
     replaceNoteInTreeCache(
       queryClient,
-      context.scope.ownerId,
+      context.authSession.user.id,
       nextNote.parentId ?? null,
       nextNote,
     );
-    queryClient.setQueryData(noteKeys.detail(context.scope.ownerId, variables.note._id), {
+    queryClient.setQueryData(noteKeys.detail(context.authSession.user.id, variables.note._id), {
       ...variables.note,
       ...response.data,
     });
-    invalidateTreeLists(context.scope);
+    invalidateTreeLists(context.authSession);
   },
 }));
 
@@ -94,24 +91,24 @@ export const createNoteAtom = atomWithMutation(() => ({
 export const deleteSingleNoteAtom = atomWithMutation(() => ({
   mutationFn: ({ noteId }: DeleteNoteVariables) => deleteNote(noteId),
   onMutate: async ({ noteId, parentId }) => {
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     const snapshot = await optimisticRemoveNoteFromList(
       queryClient,
-      scope,
+      authSession,
       parentId,
       noteId,
     );
-    return { scope, snapshot };
+    return { authSession, snapshot };
   },
   onError: (error, _variables, context) => {
-    if (!context || !isAccountScopeCurrent(context.scope)) return;
+    if (!context || !isCurrentSession(context.authSession)) return;
     rollbackNoteListSnapshot(queryClient, context.snapshot);
-    queryClient.invalidateQueries({ queryKey: noteKeys.treeRoot(context.scope.ownerId) });
+    queryClient.invalidateQueries({ queryKey: noteKeys.treeRoot(context.authSession.user.id) });
     console.error("delete Note error", error);
   },
   onSuccess: (_data, variables, context) => {
-    if (!context || !isAccountScopeCurrent(context.scope)) return;
-    const ownerId = context.scope.ownerId;
+    if (!context || !isCurrentSession(context.authSession)) return;
+    const ownerId = context.authSession.user.id;
     queryClient.removeQueries({
       exact: true,
       queryKey: noteKeys.detail(ownerId, variables.noteId),
@@ -124,7 +121,7 @@ export const deleteSingleNoteAtom = atomWithMutation(() => ({
       exact: true,
       queryKey: noteKeys.tree(ownerId, variables.noteId),
     });
-    invalidateTreeLists(context.scope);
+    invalidateTreeLists(context.authSession);
     queryClient.invalidateQueries({ queryKey: noteKeys.ancestorsRoot(ownerId) });
     queryClient.invalidateQueries({
       queryKey: [...noteKeys.lists(ownerId), "trash"],
@@ -136,19 +133,19 @@ export const deleteSingleNoteAtom = atomWithMutation(() => ({
 export const publishNoteAtom = atomWithMutation(() => ({
   mutationFn: ({ noteId, published }: { noteId: string; published: boolean }) =>
     publishNote(noteId, published),
-  onMutate: () => ({ scope: requireAccountScope() }),
+  onMutate: () => ({ authSession: requireSession() }),
   onSuccess: (response, variables, context) => {
-    if (!context || !isAccountScopeCurrent(context.scope)) return;
+    if (!context || !isCurrentSession(context.authSession)) return;
     if (response.data) {
       patchNoteDetailCache(
         queryClient,
-        context.scope.ownerId,
+        context.authSession.user.id,
         variables.noteId,
         response.data,
       );
     }
-    queryClient.invalidateQueries({ queryKey: noteKeys.allLists(context.scope.ownerId) });
-    queryClient.invalidateQueries({ queryKey: noteKeys.recent(context.scope.ownerId) });
+    queryClient.invalidateQueries({ queryKey: noteKeys.allLists(context.authSession.user.id) });
+    queryClient.invalidateQueries({ queryKey: noteKeys.recent(context.authSession.user.id) });
   },
 }));
 
@@ -169,23 +166,23 @@ export const updateNoteContentAtom = atomWithMutation(() => ({
       content,
     }),
   onMutate: async ({ noteId }) => {
-    const scope = requireAccountScope();
-    await applyOptimisticNoteContentUpdate(queryClient, scope, noteId);
-    return { scope };
+    const authSession = requireSession();
+    await applyOptimisticNoteContentUpdate(queryClient, authSession, noteId);
+    return { authSession };
   },
   onError: (error, variables, context) => {
-    if (!context || !isAccountScopeCurrent(context.scope)) return;
-    queryClient.invalidateQueries({ queryKey: noteKeys.allLists(context.scope.ownerId) });
+    if (!context || !isCurrentSession(context.authSession)) return;
+    queryClient.invalidateQueries({ queryKey: noteKeys.allLists(context.authSession.user.id) });
     queryClient.invalidateQueries({
-      queryKey: noteKeys.detail(context.scope.ownerId, variables.noteId),
+      queryKey: noteKeys.detail(context.authSession.user.id, variables.noteId),
     });
     console.error("update Note content error", error);
   },
   onSuccess: (response, variables, context) => {
-    if (!context || !isAccountScopeCurrent(context.scope)) return;
+    if (!context || !isCurrentSession(context.authSession)) return;
     applySuccessfulNoteContentUpdate(
       queryClient,
-      context.scope.ownerId,
+      context.authSession.user.id,
       variables.noteId,
       response.data,
     );
@@ -200,31 +197,31 @@ export const updateNotePropertiesAtom = atomWithMutation(() => ({
   mutationFn: ({ noteId, properties }: UpdateNotePropertiesVariables) =>
     updateNoteProperties(noteId, properties),
   onMutate: async (variables) => {
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     const snapshot = await applyOptimisticNotePropertiesUpdate(
       queryClient,
-      scope,
+      authSession,
       variables,
     );
-    return { scope, snapshot };
+    return { authSession, snapshot };
   },
   onError: (error, variables, context) => {
-    if (!context || !isAccountScopeCurrent(context.scope)) return;
+    if (!context || !isCurrentSession(context.authSession)) return;
     rollbackOptimisticNotePropertiesUpdate(
       queryClient,
-      context.scope.ownerId,
+      context.authSession.user.id,
       variables.noteId,
       context.snapshot,
     );
-    queryClient.invalidateQueries({ queryKey: noteKeys.treeRoot(context.scope.ownerId) });
+    queryClient.invalidateQueries({ queryKey: noteKeys.treeRoot(context.authSession.user.id) });
     queryClient.invalidateQueries({
-      queryKey: noteKeys.detail(context.scope.ownerId, variables.noteId),
+      queryKey: noteKeys.detail(context.authSession.user.id, variables.noteId),
     });
     console.error("update Note properties error", error);
   },
   onSuccess: (response, variables, context) => {
-    if (!context || !isAccountScopeCurrent(context.scope)) return;
-    const ownerId = context.scope.ownerId;
+    if (!context || !isCurrentSession(context.authSession)) return;
+    const ownerId = context.authSession.user.id;
     if (response.data) {
       patchNoteAcrossCaches(
         queryClient,

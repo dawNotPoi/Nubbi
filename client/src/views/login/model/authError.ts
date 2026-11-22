@@ -1,6 +1,6 @@
 const AUTH_ERROR_TEXT: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "邮箱或密码不正确，请重试",
-  INVALID_PASSWORD: "密码不正确，请重试",
+  INVALID_PASSWORD: "邮箱或密码不正确，请重试",
   USER_NOT_FOUND: "邮箱或密码不正确，请重试",
   EMAIL_NOT_VERIFIED: "请先验证邮箱后再登录",
   INVALID_EMAIL: "请输入有效的邮箱地址",

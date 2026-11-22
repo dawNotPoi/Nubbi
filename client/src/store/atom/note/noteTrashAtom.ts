@@ -1,3 +1,5 @@
+import type { AuthSession } from "@/lib/auth/auth-client";
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import {
   getTrashNotes,
   purgeNote,
@@ -7,11 +9,6 @@ import {
 import { queryClient } from "@/utils/queryClient";
 import { noteKeys } from "@/lib/note/keys";
 import { atomWithMutation, atomWithQuery } from "jotai-tanstack-query";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-  type AccountScope,
-} from "@/lib/auth/account-scope";
 
 /** @param ownerId 当前账号 ID。@returns 当前账号的回收站 key。 */
 const trashQueryKey = (ownerId: string) =>
@@ -22,9 +19,9 @@ const trashQueryKey = (ownerId: string) =>
  * 分页拉取全部回收站笔记，按 _id 去重。
  */
 export const trashNoteAtom = atomWithQuery(() => {
-  const scope = requireAccountScope();
+  const authSession = requireSession();
   return {
-  queryKey: trashQueryKey(scope.ownerId),
+  queryKey: trashQueryKey(authSession.user.id),
   queryFn: async () => {
     const notesById = new Map<string, Note>();
     const pageSize = 50;
@@ -46,19 +43,19 @@ export const trashNoteAtom = atomWithQuery(() => {
 });
 
 /** 恢复/清空后统一失效笔记相关缓存 */
-const invalidateNoteQueries = (scope: AccountScope): void => {
-  queryClient.invalidateQueries({ queryKey: noteKeys.lists(scope.ownerId) });
-  queryClient.invalidateQueries({ queryKey: noteKeys.recent(scope.ownerId) });
-  queryClient.invalidateQueries({ queryKey: trashQueryKey(scope.ownerId) });
+const invalidateNoteQueries = (authSession: AuthSession): void => {
+  queryClient.invalidateQueries({ queryKey: noteKeys.lists(authSession.user.id) });
+  queryClient.invalidateQueries({ queryKey: noteKeys.recent(authSession.user.id) });
+  queryClient.invalidateQueries({ queryKey: trashQueryKey(authSession.user.id) });
 };
 
 /** 恢复回收站笔记 mutation */
 export const restoreNoteAtom = atomWithMutation(() => ({
   mutationFn: ({ noteId }: { noteId: string }) => restoreNote(noteId),
-  onMutate: () => ({ scope: requireAccountScope() }),
+  onMutate: () => ({ authSession: requireSession() }),
   onSuccess: (_response, _variables, context) => {
-    if (context && isAccountScopeCurrent(context.scope)) {
-      invalidateNoteQueries(context.scope);
+    if (context && isCurrentSession(context.authSession)) {
+      invalidateNoteQueries(context.authSession);
     }
   },
 }));
@@ -66,10 +63,10 @@ export const restoreNoteAtom = atomWithMutation(() => ({
 /** 彻底删除回收站笔记 mutation */
 export const purgeNoteAtom = atomWithMutation(() => ({
   mutationFn: ({ noteId }: { noteId: string }) => purgeNote(noteId),
-  onMutate: () => ({ scope: requireAccountScope() }),
+  onMutate: () => ({ authSession: requireSession() }),
   onSuccess: (_response, _variables, context) => {
-    if (context && isAccountScopeCurrent(context.scope)) {
-      invalidateNoteQueries(context.scope);
+    if (context && isCurrentSession(context.authSession)) {
+      invalidateNoteQueries(context.authSession);
     }
   },
 }));

@@ -1,8 +1,7 @@
+import { isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
 import { getSocketBaseUrl } from "@/utils/env";
-import { authSessionCoordinator } from "@/lib/auth/session-coordinator";
-import { useAuthSessionSnapshot } from "@/hooks/useAuthSessionSnapshot";
-import { isAccountScopeCurrent } from "@/lib/auth/account-scope";
-import { authLifecycleRegistry } from "@/lib/auth/auth-lifecycle";
+import { ensureAuthCredential } from "@/lib/auth/authorized-fetch";
+import { authClient } from "@/lib/auth/auth-client";
 import type { MeetingComment } from "../types";
 import {
   useCallback,
@@ -26,7 +25,9 @@ const SOCKET_URL = getSocketBaseUrl();
 
 /** @returns 信令会话、独立媒体状态和会议操作；卸载时统一释放连接。 */
 const useP2PConnection = (): UseP2PConnectionResult => {
-  const authSnapshot = useAuthSessionSnapshot();
+  const { data: session } = authClient.useSession();
+  const ownerId = session?.user.id;
+  const sessionId = session?.session.id;
   const socketRef = useRef<Socket | null>(null);
   const connectedRoomRef = useRef("");
   const [remoteStreams, setRemoteStreams] = useState<RemoteStreamMap>({});
@@ -80,21 +81,18 @@ const useP2PConnection = (): UseP2PConnectionResult => {
   }, []);
 
   useEffect(() => {
-    if (authSnapshot.status !== "authenticated" || !authSnapshot.user) return;
-    const scope = {
-      ownerId: authSnapshot.user.id,
-      generation: authSnapshot.generation,
-    };
+    if (!ownerId || !sessionId) return;
+    const authSession = requireSession();
     const socket = io(SOCKET_URL, {
       withCredentials: true,
       auth: (callback) => {
-        void authSessionCoordinator.ensureCredential()
+        void ensureAuthCredential()
           .then((credential) => {
             const valid =
               credential &&
-              isAccountScopeCurrent(scope) &&
-              credential.userId === scope.ownerId &&
-              credential.generation === scope.generation;
+              isCurrentSession(authSession) &&
+              credential.authSession.user.id === authSession.user.id &&
+              credential.authSession.session.id === authSession.session.id;
             callback(valid ? { token: credential.token } : {});
           })
           .catch(() => callback({}));
@@ -114,19 +112,13 @@ const useP2PConnection = (): UseP2PConnectionResult => {
       onMeetingEnded: handleMeetingEnded,
       onSocketReconnect: handleSocketReconnect,
     });
-    const unregisterLifecycle = authLifecycleRegistry.register({
-      id: `meeting-p2p:${scope.ownerId}:${scope.generation}`,
-      disconnect: cleanupSocket,
-    });
     return () => {
-      unregisterLifecycle();
       cleanupSocket();
       if (socketRef.current === socket) socketRef.current = null;
     };
   }, [
-    authSnapshot.generation,
-    authSnapshot.status,
-    authSnapshot.user,
+    ownerId,
+    sessionId,
     handleMeetingEnded,
     handleSocketReconnect,
     peerManager,

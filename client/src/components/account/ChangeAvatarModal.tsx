@@ -1,9 +1,10 @@
+import { authClient } from "@/lib/auth/auth-client";
+import { isCurrentSession } from "@/lib/auth/auth-navigation";
 import { imgToGitCloud } from "@/api/file";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import { captureAccountScope, isAccountScopeCurrent } from "@/lib/auth/account-scope";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -41,19 +42,19 @@ export default function ChangeAvatarModal({ open, currentImage, onClose, onConfi
   /** 上传结束后只允许原账号继续保存，防止异步上传跨越账号切换。 */
   const handleConfirm = async (): Promise<void> => {
     if (uploading) return;
-    const scope = captureAccountScope();
-    if (!scope) return;
+    const authSession = authClient.$store.atoms.session.get().data;
+    if (!authSession) return;
     setUploading(true);
     try {
       const url = file ? await imgToGitCloud(file) : linkUrl.trim();
-      if (!isAccountScopeCurrent(scope)) return;
+      if (!isCurrentSession(authSession)) return;
       if (!url) { toast.warning("请选择图片或粘贴图片链接"); return; }
       const result = await onConfirm(url);
-      if (!isAccountScopeCurrent(scope)) return;
+      if (!isCurrentSession(authSession)) return;
       if (result.success) { toast.success("头像更换成功"); onClose(); }
       else toast.error(result.error?.message || "头像更换失败");
     } catch {
-      if (isAccountScopeCurrent(scope)) toast.error("头像更换失败，请稍后重试");
+      if (isCurrentSession(authSession)) toast.error("头像更换失败，请稍后重试");
     } finally { setUploading(false); }
   };
 

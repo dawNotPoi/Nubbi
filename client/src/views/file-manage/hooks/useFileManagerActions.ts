@@ -1,3 +1,4 @@
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import {
   createFloder,
   deleteFile,
@@ -14,11 +15,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-} from "@/lib/auth/account-scope";
-import { authLifecycleRegistry } from "@/lib/auth/auth-lifecycle";
 
 interface UseFileManagerActionsOptions {
   items: FileListItem[];
@@ -53,16 +49,7 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
     destroy();
   }, []);
 
-  useEffect(() => {
-    const unregister = authLifecycleRegistry.register({
-      id: "file-manager-delete-confirm",
-      clear: destroyDeleteConfirm,
-    });
-    return () => {
-      unregister();
-      destroyDeleteConfirm();
-    };
-  }, [destroyDeleteConfirm, options.ownerId]);
+  useEffect(() => () => destroyDeleteConfirm(), [destroyDeleteConfirm, options.ownerId]);
   const refreshDirectory = (parentId: string | null | undefined) =>
     queryClient.invalidateQueries({
       queryKey: fileDirectoryQueryKey(options.ownerId, parentId),
@@ -88,12 +75,12 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
   };
 
   const createFolder = async () => {
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     options.resetForCreate();
     setCreating(true);
     try {
       const response = await createFloder("新建文件夹", options.parentId);
-      if (!isAccountScopeCurrent(scope)) return;
+      if (!isCurrentSession(authSession)) return;
       if (response.code !== 1 || !response.data?._id) {
         toast.error(response.message || "新建文件夹失败");
         return;
@@ -101,18 +88,18 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
       await refreshSourceDirectory();
       options.setEditingId(String(response.data._id));
     } catch (error) {
-      if (!isAccountScopeCurrent(scope)) return;
+      if (!isCurrentSession(authSession)) return;
       toast.error(getErrorMessage(error, "新建文件夹失败"));
     } finally {
-      if (isAccountScopeCurrent(scope)) setCreating(false);
+      if (isCurrentSession(authSession)) setCreating(false);
     }
   };
 
   const rename = async (item: FileListItem, name: string) => {
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     try {
       const response = await renameFile(item._id, name, item.kind);
-      if (!isAccountScopeCurrent(scope)) return false;
+      if (!isCurrentSession(authSession)) return false;
       if (response.code !== 1) {
         toast.error(response.message || "重命名失败");
         return false;
@@ -122,7 +109,7 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
       await refreshSourceDirectory();
       return true;
     } catch (error) {
-      if (!isAccountScopeCurrent(scope)) return false;
+      if (!isCurrentSession(authSession)) return false;
       toast.error(getErrorMessage(error, "重命名失败"));
       return false;
     }
@@ -142,7 +129,7 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
   };
 
   const deleteOne = (item: FileListItem) => {
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     destroyDeleteConfirm();
     const confirm = confirmDialog({
       title: item.kind === "folder" ? "删除文件夹" : "删除文件",
@@ -154,15 +141,15 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
       danger: true,
       cancelText: "取消",
       onOk: async () => {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         try {
           const response = await deleteFile(item._id, item.kind);
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           if (response.code !== 1) throw new Error(response.message || "删除失败");
           toast.success("删除成功");
           await afterDelete(1, item.kind === "folder" ? [item._id] : []);
         } catch (error) {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           toast.error(getErrorMessage(error, "删除失败"));
           throw error;
         }
@@ -173,7 +160,7 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
 
   const deleteSelected = () => {
     if (options.selectedItems.length === 0) return;
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     const targets = options.selectedItems.map(({ _id, kind }) => ({ id: _id, kind }));
     destroyDeleteConfirm();
     const confirm = confirmDialog({
@@ -183,10 +170,10 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
       danger: true,
       cancelText: "取消",
       onOk: async () => {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         try {
           const response = await deleteTargetsBatch(targets);
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           if (response.code !== 1) throw new Error(response.message || "批量删除失败");
           const missing = response.data.missingFileIds.length + response.data.missingFolderIds.length;
           if (missing > 0) toast.warning(`已删除 ${response.data.deletedCount} 项，${missing} 项未处理`);
@@ -198,7 +185,7 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
             removedTargets.filter(({ kind }) => kind === "folder").map(({ id }) => id),
           );
         } catch (error) {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           toast.error(getErrorMessage(error, "批量删除失败"));
           throw error;
         }
@@ -224,11 +211,11 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
     targetFolderId: string | null,
   ) => {
     if (targets.length === 0) return false;
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     try {
       const payload = targets.map(({ _id, kind }) => ({ id: _id, kind }));
       const response = await moveFileItemsBatch(payload, targetFolderId);
-      if (!isAccountScopeCurrent(scope)) return false;
+      if (!isCurrentSession(authSession)) return false;
       if (response.code !== 1) throw new Error(response.message || "移动失败");
       const { moved, skipped, failed } = response.data;
       if (failed.length || skipped.length) {
@@ -244,7 +231,7 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions) {
       ]);
       return true;
     } catch (error) {
-      if (!isAccountScopeCurrent(scope)) return false;
+      if (!isCurrentSession(authSession)) return false;
       toast.error(getErrorMessage(error, "移动失败"));
       return false;
     }

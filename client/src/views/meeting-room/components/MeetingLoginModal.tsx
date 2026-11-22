@@ -8,17 +8,22 @@ type MeetingLoginModalProps = {
   loading: boolean;
   onClose: () => void;
   onOpenLoginPage: () => void;
-  onGitHubLogin: () => Promise<void>;
-  onGoogleLogin: () => Promise<void>;
+  onGitHubSignIn: () => Promise<void>;
+  onGoogleSignIn: () => Promise<void>;
 };
 
+/**
+ * 提供会议访问所需的登录入口。
+ * @param props 弹窗状态、关闭动作及各登录渠道回调。
+ * @returns 会议登录弹窗。
+ */
 export default function MeetingLoginModal({
   open,
   loading,
   onClose,
   onOpenLoginPage,
-  onGitHubLogin,
-  onGoogleLogin,
+  onGitHubSignIn,
+  onGoogleSignIn,
 }: MeetingLoginModalProps): ReactElement {
   return (
     <Modal
@@ -43,13 +48,13 @@ export default function MeetingLoginModal({
           </Button>
           <Button variant="outline"
             loading={loading}
-            onClick={() => void onGitHubLogin()}
+            onClick={() => void onGitHubSignIn()}
           >
             使用 GitHub 登录
           </Button>
           <Button variant="outline"
             loading={loading}
-            onClick={() => void onGoogleLogin()}
+            onClick={() => void onGoogleSignIn()}
           >
             使用 Google 登录
           </Button>

@@ -194,6 +194,7 @@ const FilePreviewModal = ({
 
     let revokedObjectUrl: string | null = null;
     let cancelled = false;
+    const controller = new AbortController();
 
     const cleanupObjectUrl = () => {
       if (revokedObjectUrl) {
@@ -235,7 +236,7 @@ const FilePreviewModal = ({
         const initialCategory = getPreviewCategory(record);
 
         if (isStreamPreviewCategory(initialCategory)) {
-          const { url } = await fetchFilePreviewStreamUrl(record._id);
+          const { url } = await fetchFilePreviewStreamUrl(record._id, controller.signal);
           if (!cancelled) {
             setPreviewState({ mode: initialCategory, src: url });
           }
@@ -256,7 +257,7 @@ const FilePreviewModal = ({
           return;
         }
 
-        const { blob, contentType } = await fetchFilePreviewBlob(record._id);
+        const { blob, contentType } = await fetchFilePreviewBlob(record._id, controller.signal);
         const extension = getFileExtension(record.name);
         const resolvedCategory = getPreviewCategory(record, contentType);
         const normalizedBlob = await normalizePreviewBlob(
@@ -275,7 +276,7 @@ const FilePreviewModal = ({
           case "video":
           case "audio":
             {
-              const { url } = await fetchFilePreviewStreamUrl(record._id);
+              const { url } = await fetchFilePreviewStreamUrl(record._id, controller.signal);
               if (!cancelled) {
                 setPreviewState({ mode: resolvedCategory, src: url });
               }
@@ -386,6 +387,7 @@ const FilePreviewModal = ({
 
     return () => {
       cancelled = true;
+      controller.abort();
       cleanupObjectUrl();
     };
   }, [open, record]);

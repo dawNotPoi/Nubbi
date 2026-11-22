@@ -13,15 +13,16 @@ import {
   libraryExpandedNodesAtom,
   recentNoteAtom,
 } from "@/store/atom/note/noteAtom";
-import { useSession } from "@/utils/auth";
+import { authClient } from "@/lib/auth/auth-client";
 import { useAtom, useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
 import { useMarkdownNoteImport } from "./useMarkdownNoteImport";
 import { useNoteLibraryActions } from "./useNoteLibraryActions";
 
 export const useNoteLibraryController = () => {
-  const { data: session } = useSession();
-  const owner = session?.user.id ?? "";
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
+  const owner = user?.id ?? "";
   const {
     data: allNotes = [],
     isError,

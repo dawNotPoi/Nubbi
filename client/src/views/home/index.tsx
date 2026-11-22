@@ -4,7 +4,7 @@ import { Header } from "@/components/layout/Header";
 import RecentMeeting from "@/components/meeting/RecentMeeting";
 import { CreateMeetingModal } from "@/components/meeting/create-meeting-modal";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { useAuth } from "@/hooks/useAuth";
+import { authClient } from "@/lib/auth/auth-client";
 import type { ReactElement } from "react";
 import MobileHome from "./MobileHome";
 import RecentNoteList from "./RecentNoteList";
@@ -16,7 +16,7 @@ import { useHomeActions } from "./hooks/useHomeActions";
  */
 function DesktopHome(): ReactElement {
   const actions = useHomeActions();
-  const { user } = useAuth();
+  const { data: session } = authClient.useSession();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "上午好" : hour < 18 ? "下午好" : "晚上好";
   return (
@@ -25,7 +25,7 @@ function DesktopHome(): ReactElement {
       <main className="mx-auto max-w-[1120px] space-y-10 px-7 pb-14 pt-5 lg:px-10 lg:pt-10">
         <div className="pb-1">
           <div className="min-w-0 max-w-full">
-            <h1 className="break-words text-[26px] font-semibold leading-tight">{greeting}，{user?.name || "欢迎回来"}</h1>
+            <h1 className="break-words text-[26px] font-semibold leading-tight">{greeting}，{session?.user.name || "欢迎回来"}</h1>
             <p className="mt-2 text-sm text-text-muted">从一个想法开始。</p>
           </div>
         </div>

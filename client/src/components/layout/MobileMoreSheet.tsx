@@ -1,4 +1,6 @@
-import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/components/ui/toast";
+import { authClient } from "@/lib/auth/auth-client";
+import { signOut, updateAuthAvatar } from "@/lib/auth/auth-actions";
 import { routes } from "@/utils/routes";
 import {
   Sheet,
@@ -34,7 +36,8 @@ type MobileMoreSheetProps = {
 export default function MobileMoreSheet({ open, onOpenChange }: MobileMoreSheetProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout, updateAvatar } = useAuth();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [apiTokenModalOpen, setApiTokenModalOpen] = useState(false);
   const [deletionModalOpen, setDeletionModalOpen] = useState(false);
@@ -52,7 +55,9 @@ export default function MobileMoreSheet({ open, onOpenChange }: MobileMoreSheetP
 
   const handleLogout = () => {
     onOpenChange(false);
-    void logout();
+    void signOut().then(result => {
+      if (!result.success) toast.error(result.error?.message || "退出失败，请重试。");
+    });
   };
 
   const requestAccountDeletion = () => {
@@ -140,7 +145,7 @@ export default function MobileMoreSheet({ open, onOpenChange }: MobileMoreSheetP
         open={avatarModalOpen}
         currentImage={user?.image || undefined}
         onClose={() => setAvatarModalOpen(false)}
-        onConfirm={updateAvatar}
+        onConfirm={updateAuthAvatar}
       />
       <ApiTokenModal open={apiTokenModalOpen} onClose={() => setApiTokenModalOpen(false)} />
     </>

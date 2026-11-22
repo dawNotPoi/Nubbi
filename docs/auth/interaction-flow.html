@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUBBI · 认证交互流程</title>
+<style>
+:root{color-scheme:light;--canvas:#f6f5f1;--paper:#fffefa;--ink:#292b2e;--muted:#666b72;--line:#dfdfd8;--blue:#345fb0;--blue-bg:#eef3fc;--green:#287057;--green-bg:#edf7ef;--amber:#825d1d;--amber-bg:#fff7e5;--red:#a24942;--red-bg:#fff0ed;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #8eb5fa;outline-offset:4px}
+button:disabled{cursor:default}
+header,main,footer{max-width:1400px;margin:auto;padding-inline:40px}
+header{padding-top:38px;padding-bottom:24px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12px;color:var(--muted)}
+.brand{font-size:14px;font-weight:600;letter-spacing:.13em;color:var(--ink)}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.3;letter-spacing:-.025em;margin:24px 0 10px;font-weight:600}
+.intro{color:var(--muted);margin:0;max-width:800px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:24px;padding:6px;background:#eaeae4;border-radius:12px;width:fit-content}
+nav button{border:0;border-radius:8px;background:transparent;color:var(--muted);padding:10px 18px;min-height:44px;font-weight:500}
+nav button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #0000000a}
+nav button:hover{color:var(--ink)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.board{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:28px;min-width:0}
+.board-head{display:flex;justify-content:space-between;gap:16px;align-items:start;margin-bottom:22px}
+h2{font-size:20px;font-weight:600;margin:0 0 6px}
+.route{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--blue);background:var(--blue-bg);padding:4px 9px;border-radius:5px;white-space:nowrap}
+.description{font-size:13px;color:var(--muted);margin:0;max-width:620px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 28px;color:var(--muted);font-size:12px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.dot.success{background:var(--green)}.dot.warning{background:var(--amber)}.dot.error{background:var(--red)}
+.flow{padding-block:8px}
+.sequence{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:26px}
+.step{position:relative;display:flex;min-width:0}
+.step:not(:last-child)::after{content:"→";position:absolute;left:100%;width:26px;top:50%;transform:translateY(-50%);text-align:center;color:#90978f;font-size:18px}
+.node{width:100%;text-align:left;border:1px solid var(--line);border-radius:8px;background:#fff;padding:16px;min-height:108px;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.node:hover{border-color:#9ca9bb;background:#fbfcff}
+.node[aria-pressed="true"]{outline:2px solid var(--blue);outline-offset:3px}
+.node small{font-size:11px;font-weight:500;color:var(--muted)}
+.node strong{font-size:14px;font-weight:600;line-height:1.5}
+.node span{font-size:12px;line-height:1.6;color:var(--muted)}
+.node.success{background:var(--green-bg);border-color:#c8dfcf}
+.node.warning{background:var(--amber-bg);border-color:#e8d9b9}
+.node.error{background:var(--red-bg);border-color:#ebd2cc}
+.node.primary{background:var(--blue-bg);border-color:#ccd8ee}
+.branch-title{position:relative;text-align:center;margin:0;padding-top:30px;padding-bottom:20px;font-size:12px;color:var(--muted)}
+.branch-title::before{content:"";height:22px;position:absolute;top:0;left:50%;border-left:1px solid #bfc5be}
+.branches{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:16px;padding-top:18px;position:relative}
+.branches::before{content:"";position:absolute;top:0;left:calc(50% / var(--count));right:calc(50% / var(--count));border-top:1px solid #bfc5be}
+.branch{position:relative;min-width:0;display:flex;flex-direction:column}
+.branch::before{content:"";position:absolute;height:18px;top:-18px;left:50%;border-left:1px solid #bfc5be}
+.branch .node{flex:1;min-height:154px}
+.destination{font-size:12px;text-align:center;color:var(--muted);padding-top:12px;overflow-wrap:anywhere}
+.destination::before{content:"↓";display:block;margin-bottom:4px;color:#92998f;font-size:16px}
+.flow-note{font-size:12px;line-height:1.8;color:var(--muted);border-top:1px solid var(--line);padding-top:18px;margin:26px 0 0}
+aside{position:sticky;top:24px;border-top:3px solid var(--blue);padding-top:18px;min-width:0}
+.eyebrow{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:0 0 12px}
+aside h3{font-size:19px;line-height:1.4;font-weight:600;margin:0 0 12px}
+.detail-summary{color:var(--muted);font-size:13px;margin:0 0 20px}
+aside ul{list-style:none;margin:0;padding:0}
+aside li{font-size:13px;line-height:1.85;padding:12px 0;border-top:1px solid var(--line)}
+.jump{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--blue);font-size:13px;min-height:44px;padding:8px 14px;margin-top:20px}
+.shared{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
+.shared h2{font-size:17px;margin-bottom:16px}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.rule strong{font-size:13px;font-weight:600}.rule p{font-size:12px;color:var(--muted);line-height:1.85;margin:7px 0}
+footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:28px;padding-bottom:32px;font-size:12px;color:var(--muted)}
+footer a{color:var(--muted);text-underline-offset:4px}
+noscript{display:block;margin:24px;padding:20px;background:var(--amber-bg)}
+@media(min-width:1450px){header{padding-top:52px}.board{padding:32px}}
+@media(max-width:1100px){header,main,footer{padding-inline:24px}.workspace{grid-template-columns:minmax(0,1fr) 260px;gap:20px}.board{padding:22px}.sequence{gap:18px}.step:not(:last-child)::after{width:18px}.node{padding:12px}.branches{gap:10px}}
+@media(max-width:880px){.workspace{grid-template-columns:1fr}aside{position:static;padding-bottom:8px}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}.board{min-height:0}}
+@media(max-width:580px){header,main,footer{padding-inline:16px}header{padding-top:24px}nav{width:100%}nav button{flex:1 0 28%;padding-inline:8px;font-size:13px}.board{padding:20px 16px}.board-head{flex-direction:column;gap:8px}.sequence{grid-template-columns:1fr;gap:26px}.step:not(:last-child)::after{content:"↓";left:calc(50% - 12px);top:100%;transform:none;width:24px;height:26px}.node{min-height:84px}.branches{grid-template-columns:1fr;padding-top:0;gap:18px}.branches::before,.branch::before{display:none}.branch{padding-left:16px;border-left:2px solid var(--line)}.branch .node{min-height:100px}.destination{text-align:left;padding-left:12px}.destination::before{display:inline;margin-right:8px}.legend{gap:12px;margin-bottom:20px}.topline{font-size:11px}.rules{gap:16px}}
+@media print{body{background:white}header,main,footer{padding-inline:0}nav,.jump{display:none}.workspace{display:block}aside{position:static;margin-top:24px}.board{break-inside:avoid}.node{print-color-adjust:exact}.rules{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="topline"><span class="brand">NUBBI / PRODUCT FLOWS</span><span>当前实现 · 2026.11.04</span></div>
+  <h1>认证交互，一眼看清。</h1>
+  <p class="intro">从进入页面到完成认证，查看每条成功路径、异常反馈与返回入口。点击流程节点，可查看对应规则。</p>
+</header>
+<main>
+  <nav aria-label="选择认证流程" id="navigation"></nav>
+  <div class="workspace">
+    <section class="board" aria-labelledby="flow-title">
+      <div class="board-head"><div><h2 id="flow-title"></h2><p class="description" id="flow-description"></p></div><span class="route" id="flow-route"></span></div>
+      <div class="legend" aria-label="节点颜色含义"><span><i class="dot"></i>操作 / 入口</span><span><i class="dot success"></i>成功</span><span><i class="dot warning"></i>待处理</span><span><i class="dot error"></i>失败</span></div>
+      <div class="flow" id="chart"></div>
+    </section>
+    <aside aria-labelledby="detail-title">
+      <p class="eyebrow">节点说明 / DETAILS</p>
+      <div id="detail" aria-live="polite" aria-atomic="true"></div>
+    </aside>
+  </div>
+  <section class="shared" aria-labelledby="shared-title">
+    <h2 id="shared-title">所有流程共同遵循的规则</h2>
+    <div class="rules">
+      <div class="rule"><strong>单步表单</strong><p>流程图表示操作顺序，注册和重置的所有字段实际都在同一屏；不按屏幕高度拆分。</p></div>
+      <div class="rule"><strong>邮箱验证区域</strong><p>邮箱一行，验证码与发送按钮一行。修改邮箱清空验证码，冷却按邮箱及用途分别计算。</p></div>
+      <div class="rule"><strong>结果必须明确</strong><p>超时不等于失败，不自动重试有副作用的请求。“已请求发送”不代表邮件已送达。</p></div>
+      <div class="rule"><strong>安全返回</strong><p>切换入口仅保留安全回跳地址。邮箱、密码与验证码不通过路由传递，成功后进入原目标或首页。</p></div>
+    </div>
+  </section>
+</main>
+<footer><span>交互说明文件 · 离线可用 · 不发送认证请求</span><span><a href="./interaction-flow.md">完整说明</a> · <a href="./interaction-flow.mmd">Mermaid 源码</a> · <a href="./PRD.md">认证 PRD</a></span></footer>
+<noscript>请启用 JavaScript 查看交互图，或打开同目录的 interaction-flow.md 阅读完整流程。</noscript>
+<script>
+"use strict";
+const flows = {
+  overview: {
+    label:"流程总览", title:"先确认会话，再进入对应流程", route:"3 个公开入口",
+    description:"外部链接可以直达登录、注册或重置。已登录用户直接进入业务页面。",
+    steps:[
+      {title:"访问页面",tag:"01 / 进入",text:"外部链接或受保护页面",details:["公开入口为 /login、/register、/reset-password。","未登录访问受保护页面时，转到登录并保留原目标地址。"]},
+      {title:"确认当前会话",tag:"02 / 会话",text:"首次确认只显示顶部细进度",details:["会话确认完成前，不直接把用户当作已退出。","会话确认暂时不可用时仍显示对应认证表单，保留原始页面地址。"]},
+      {title:"根据状态继续",tag:"03 / 分支",text:"明确身份后决定去向",details:["已有会话直接进入校验后的站内目标。","安全回跳地址不能是认证入口，默认目标为 /home。"]}
+    ],
+    branchTitle:"会话确认结果",
+    outcomes:[
+      {title:"已登录",kind:"success",text:"安全回跳，跳过认证表单",destination:"原目标页面 / 首页",details:["路由守卫负责跳转，不再显示登录或注册表单。","非法或循环回跳地址回退到首页。"]},
+      {title:"未登录",kind:"primary",text:"显示当前 URL 对应的表单",destination:"登录 / 注册 / 重置密码",details:["页面由路径决定，不通过 kind 查询参数选择模式。","登录可以切换注册和重置；注册、重置均可返回登录。"],jump:"login"},
+      {title:"暂时无法确认",kind:"warning",text:"保留地址，展示认证表单",destination:"当前认证表单",details:["会话暂时无法确认时，保留认证表单和原始页面地址。","不展示连接中断提示或重试连接入口；认证成功后回到原目标。","退出失败后可再次登录，协调器先完成旧会话退出再继续登录。"]}
+    ],
+    note:"内部邮箱验证没有独立外部路由；仅由注册入口识别已有未验证账号时触发。"
+  },
+  login:{
+    label:"邮箱登录",title:"邮箱和密码，一次完成登录",route:"/login",
+    description:"填写、校验、提交；失败在表单内提示，成功由统一入口跳转。",
+    steps:[
+      {title:"填写邮箱与密码",tag:"01 / 输入",text:"可切换注册或重置密码",details:["邮箱与密码同时展示，密码支持显示 / 隐藏。","创建账号和重置密码页面各自填写邮箱。","也可选择 Google 或 GitHub 登录。"]},
+      {title:"校验并提交",tag:"02 / 提交",text:"邮箱格式、密码非空",details:["字段错误就地提示，并聚焦第一个无效字段。","登录不对已有密码额外施加注册时的新密码长度规则。","请求中禁用输入和相关操作，防止重复提交。"]},
+      {title:"确认登录结果",tag:"03 / 结果",text:"会话由统一协调器确认",details:["只有会话确认成功，才进入业务页面。","登录失败保留当前表单，错误提示使用中文。"]}
+    ],
+    branchTitle:"登录结果",
+    outcomes:[
+      {title:"登录成功",kind:"success",text:"统一入口安全跳转，不重复提示",destination:"原目标页面 / 首页",details:["PublicOnlyRoute 订阅已确认的会话，表单不执行跳转。","原页面地址保留查询与锚点，未指定安全目标时进入 /home。"]},
+      {title:"历史邮箱未验证",kind:"warning",text:"表单内提示已有恢复路径",destination:"留在登录表单",details:["正常注册已完成邮箱验证，登录不再增加验证步骤。","历史账号可通过创建账号入口发码，已有逻辑会转入邮箱验证。"],jump:"register"},
+      {title:"其他错误",kind:"error",text:"表单内提示，保留输入",destination:"当前登录表单",details:["错误凭证统一提示邮箱或密码不正确，不把两个字段标红。","复用密码下方预留空间；修改任一凭证清除旧错误，不重复 Toast。","网络失败恢复操作，不自动重试；退出未确认时仍由协调器先处理旧会话。"]}
+    ],
+    note:"注册和重置完成时由原页面提示一次 Toast，再返回登录；不传递结果提示或表单字段。"
+  },
+  register:{
+    label:"注册账号",title:"验证邮箱，创建账号",route:"/register",
+    description:"仅填写邮箱、验证码和密码。默认昵称由服务端取邮箱 @ 前缀。",
+    steps:[
+      {title:"邮箱获取验证码",tag:"01 / 发码",text:"验证码始终在邮箱下方",details:["先校验邮箱，再请求注册验证码。","已注册且已验证的邮箱会提示错误；已注册但未验证则进入内部邮箱验证。","成功接受发送请求后显示通知和倒计时。"]},
+      {title:"填写验证码与密码",tag:"02 / 输入",text:"六位验证码，密码至少八位",details:["不填写用户名，不重复确认密码。","验证码和发送按钮并排，密码支持显示 / 隐藏。","修改邮箱时清空旧验证码及其错误提示。"]},
+      {title:"创建并尝试登录",tag:"03 / 提交",text:"验证验证码后创建账号",details:["服务端从标准化邮箱取 @ 前缀作为显示名称，允许重名。","创建账号成功后，再通过统一登录入口确认会话。","注册结果与自动登录结果分别处理。"]}
+    ],
+    branchTitle:"注册与自动登录的四种结果",
+    outcomes:[
+      {title:"注册并登录成功",kind:"success",text:"会话已确认",destination:"原目标页面 / 首页",details:["显示注册成功提示，并进入目标页面。"]},
+      {title:"已创建，未登录",kind:"warning",text:"不再次创建账号",destination:"登录页，重新填写邮箱",details:["明确提示账号已创建，自动登录未完成。","用户直接继续登录，不重新提交注册。"],jump:"login"},
+      {title:"明确注册失败",kind:"error",text:"显示错误，允许修改",destination:"当前注册表单",details:["如验证码无效或过期，先修正后再提交。","字段格式错误不会发送注册请求。"]},
+      {title:"注册结果未知",kind:"warning",text:"显示恢复说明，前往登录",destination:"用户选择返回登录",details:["超时、断网等可能导致无法确认是否已创建账号。","不自动重试注册，也不宣称账号创建失败。","隐藏不可继续提交的表单，展示当前邮箱供参考并提供前往登录；不自动预填。"],jump:"login"}
+    ],
+    note:"发码时发现已注册但未验证的账号，进入邮箱验证；此路径不携带临时登录密码。"
+  },
+  reset:{
+    label:"重置密码",title:"通过邮箱验证，设置新密码",route:"/reset-password",
+    description:"邮箱、验证码、新密码全部在同一屏完成。邮件只提供验证码。",
+    steps:[
+      {title:"邮箱获取验证码",tag:"01 / 发码",text:"填写账号邮箱并请求发送",details:["使用密码重置用途的验证码和冷却记录。","不使用独立邮件链接页面，不从 URL 预填验证码。"]},
+      {title:"填写验证码与新密码",tag:"02 / 输入",text:"不再重复确认密码",details:["验证码必须为六位数字，新密码至少八位。","修改邮箱后清空旧验证码。","密码支持显示 / 隐藏。"]},
+      {title:"提交密码重置",tag:"03 / 提交",text:"等待服务端明确结果",details:["提交期间禁用相关输入和操作。","只有明确成功，才离开重置表单。"]}
+    ],
+    branchTitle:"重置结果",
+    outcomes:[
+      {title:"明确成功",kind:"success",text:"提示密码已更新",destination:"登录页，使用新密码登录",details:["重置成功不会自动登录。","返回登录保留安全回跳地址，并替换已完成的历史项。"],jump:"login"},
+      {title:"明确失败",kind:"error",text:"提示错误，保留表单",destination:"修正信息后重试",details:["例如验证码无效或过期，保留当前输入供用户修改。","不会显示重置成功提示。"]},
+      {title:"结果暂时未知",kind:"warning",text:"不自动重试，不宣称成功",destination:"保留当前表单",details:["网络中断或超时不代表密码肯定没有变更。","显示不确定结果反馈，由用户确认后继续。"]}
+    ],
+    note:"用户可随时在非忙碌状态返回登录；重置入口统一命名为 reset-password。"
+  },
+  verify:{
+    label:"邮箱验证",title:"完成已有账号的邮箱验证",route:"内部步骤",
+    description:"仅在注册发码发现已有未验证账号时进入。",
+    steps:[
+      {title:"进入并显式发码",tag:"01 / 进入",text:"展示待验证邮箱",details:["进入后主动请求重发验证码，遵守邮箱验证用途的冷却。","提示已请求发送，不保证邮件已送达。","此步骤没有独立外部 URL。"]},
+      {title:"填写六位验证码",tag:"02 / 输入",text:"可重新发送或返回登录",details:["验证码输入支持数字过滤和自动填充。","发送和验证互斥；冷却结束后可重新发送。"]},
+      {title:"验证邮箱",tag:"03 / 提交",text:"成功后不重复消费验证码",details:["确认邮箱验证成功后返回登录。","此流程不持有密码，不自动登录。"]}
+    ],
+    branchTitle:"验证与后续登录",
+    outcomes:[
+      {title:"验证失败",kind:"error",text:"提示错误，允许再次填写",destination:"当前邮箱验证表单",details:["验证码无效、过期或网络失败时不会假定已验证。"]},
+      {title:"验证成功",kind:"success",text:"邮箱已验证，提示继续登录",destination:"登录页，重新填写邮箱",details:["不再次提交已消费的验证码。","回到登录后由用户输入密码，不推测或恢复密码。"],jump:"login"}
+    ],
+    note:"切换入口、刷新或离开页面后释放内部验证上下文。"
+  },
+  oauth:{
+    label:"第三方登录",title:"授权完成后，仍需确认会话",route:"Google / GitHub",
+    description:"沿用现有授权流程；用户取消授权时静默返回，不显示错误。",
+    steps:[
+      {title:"选择登录渠道",tag:"01 / 选择",text:"Google 或 GitHub",details:["两个入口都在登录表单中。","发起授权后显示对应渠道的等待状态，禁用并行登录。"]},
+      {title:"完成第三方授权",tag:"02 / 授权",text:"现有 OAuth 流程",details:["GitHub 桌面使用独立窗口，移动端或弹窗被拦截时整页跳转。","Google 沿用现有流程。","授权配置和账号关联仍由现有认证系统负责。"]},
+      {title:"接收结果并确认",tag:"03 / 回调",text:"只在会话确认后跳转",details:["回调不直接当作已登录，会话由唯一认证协调器确认。","错误参数清理时保留安全回跳地址。"]}
+    ],
+    branchTitle:"授权结果",
+    outcomes:[
+      {title:"授权与会话成功",kind:"success",text:"完成认证，安全跳转",destination:"原目标页面 / 首页",details:["跳转目标必须是安全站内地址。"]},
+      {title:"用户取消",kind:"warning",text:"静默恢复登录入口",destination:"登录页，可选择其他方式",details:["关闭授权窗口、拒绝授权及取消回跳按取消处理。","不显示失败或未完成类错误。"],jump:"login"},
+      {title:"失败或超时",kind:"error",text:"显示一次错误提示",destination:"登录页，可重试",details:["恢复登录按钮，不在卡片内追加错误块。","不改变既有账号关联和服务端安全校验。"],jump:"login"}
+    ],
+    note:"该 HTML 仅描述交互，不会打开授权窗口、调用接口或保存认证信息。"
+  }
+};
+let currentFlow = "overview";
+const navigation = document.getElementById("navigation");
+const chart = document.getElementById("chart");
+const detail = document.getElementById("detail");
+
+/**
+ * 创建文本节点，避免将说明文本作为 HTML 注入。
+ * @param tag 元素标签。
+ * @param text 可见文本。
+ * @param className 样式类名。
+ * @returns 新建的 DOM 元素。
+ */
+function element(tag, text, className) {
+  const item = document.createElement(tag);
+  if (text) item.textContent = text;
+  if (className) item.className = className;
+  return item;
+}
+
+/**
+ * 展示选中节点的完整说明，并同步按键选中状态。
+ * @param node 流程节点数据。
+ * @param button 对应的流程按钮。
+ * @returns 无返回值。
+ */
+function selectNode(node, button) {
+  chart.querySelectorAll(".node").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+  detail.replaceChildren();
+  const title = element("h3", node.title);
+  title.id = "detail-title";
+  detail.append(title, element("p", node.text, "detail-summary"));
+  const list = element("ul");
+  node.details.forEach(text => list.append(element("li", text)));
+  detail.append(list);
+  if (node.jump) {
+    const jump = element("button", "查看" + flows[node.jump].label + "流程 →", "jump");
+    jump.type = "button";
+    jump.addEventListener("click", () => {
+      showFlow(node.jump);
+      navigation.querySelector('[data-flow="' + node.jump + '"]').focus({preventScroll:true});
+    });
+    detail.append(jump);
+  }
+}
+
+/**
+ * 创建可通过键盘或点击选择的流程节点。
+ * @param node 节点数据。
+ * @param tag 默认节点类别。
+ * @returns 节点按钮。
+ */
+function nodeButton(node, tag) {
+  const button = element("button", "", "node " + (node.kind || ""));
+  button.type = "button";
+  button.setAttribute("aria-pressed", "false");
+  button.append(element("small", node.tag || tag), element("strong", node.title), element("span", node.text));
+  button.addEventListener("click", () => selectNode(node, button));
+  return button;
+}
+
+/**
+ * 切换流程并展示首个节点，页面内容完全来自本文件。
+ * @param key 流程标识。
+ * @returns 无返回值。
+ */
+function showFlow(key) {
+  if (!Object.hasOwn(flows, key)) return;
+  currentFlow = key;
+  const flow = flows[key];
+  navigation.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.flow === key)));
+  document.getElementById("flow-title").textContent = flow.title;
+  document.getElementById("flow-description").textContent = flow.description;
+  document.getElementById("flow-route").textContent = flow.route;
+  chart.replaceChildren();
+  const sequence = element("div", "", "sequence");
+  sequence.style.setProperty("--count", flow.steps.length);
+  flow.steps.forEach(node => {
+    const step = element("div", "", "step");
+    step.append(nodeButton(node, "操作"));
+    sequence.append(step);
+  });
+  const branches = element("div", "", "branches");
+  branches.style.setProperty("--count", flow.outcomes.length);
+  flow.outcomes.forEach(node => {
+    const branch = element("div", "", "branch");
+    branch.append(nodeButton(node, "结果分支"), element("div", node.destination, "destination"));
+    branches.append(branch);
+  });
+  chart.append(sequence, element("div", flow.branchTitle, "branch-title"), branches, element("p", flow.note, "flow-note"));
+  selectNode(flow.steps[0], sequence.querySelector("button"));
+  document.title = "NUBBI · " + flow.label + "交互流程";
+}
+
+Object.entries(flows).forEach(([key, flow]) => {
+  const button = element("button", flow.label);
+  button.type = "button";
+  button.dataset.flow = key;
+  button.addEventListener("click", () => showFlow(key));
+  navigation.append(button);
+});
+showFlow(currentFlow);
+</script>
+</body>
+</html>
+

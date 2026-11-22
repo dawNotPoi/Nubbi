@@ -1,3 +1,5 @@
+import type { AuthSession } from "@/lib/auth/auth-client";
+import { isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
 import { getUploadTaskStatus } from "@/api/file";
 import { getUploadProgress } from "@/lib/upload/progress";
 import {
@@ -18,13 +20,8 @@ import {
   removeLegacyUploadSession,
   removeUploadSession,
 } from "@/lib/upload/session";
-import {
-  authLifecycleRegistry,
-} from "@/lib/auth/auth-lifecycle";
-import {
-  isAccountScopeCurrent,
-  type AccountScope,
-} from "@/lib/auth/account-scope";
+import { authClient } from "@/lib/auth/auth-client";
+import { isAuthNavigating } from "@/lib/auth/auth-navigation";
 import type { UploadSession } from "@/lib/upload/model";
 import type { UploadTaskStatusData } from "@/api/fileUpload";
 
@@ -34,21 +31,21 @@ const restoredTaskId = (ownerId: string, uploadId: string): string =>
 
 /**
  * 把已由认证接口确认归属的上传会话转换为只等待用户重选文件的任务。
- * @param scope 当前账号作用域。
+ * @param authSession 当前账号会话。
  * @param session 已确认 ownerId 的本地会话。
  * @param status 服务端授权查询返回的任务状态。
  * @returns 可安全展示文件名的恢复任务。
  */
 const createRestoredTask = (
-  scope: AccountScope,
+  authSession: AuthSession,
   session: UploadSession,
   status: UploadTaskStatusData,
 ): UploadTask => {
   const completed = status.uploadedChunks.length;
   return {
-    ownerId: scope.ownerId,
-    generation: scope.generation,
-    id: restoredTaskId(scope.ownerId, session.uploadId),
+    ownerId: authSession.user.id,
+    sessionId: authSession.session.id,
+    id: restoredTaskId(authSession.user.id, session.uploadId),
     name: session.name,
     size: session.size,
     folderId: session.folderId,
@@ -71,12 +68,16 @@ const createRestoredTask = (
  */
 export default function UploadLifecycle() {
   const store = useStore();
+  const { data: session } = authClient.useSession();
+  const ownerId = session?.user.id;
+  const sessionId = session?.session.id;
   const hasActiveUpload = useAtomValue(hasActiveUploadAtom);
 
   // 有活跃上传时，拦截页面关闭/刷新，防止上传中断丢失
   useEffect(() => {
     if (!hasActiveUpload) return;
     const handler = (event: BeforeUnloadEvent) => {
+      if (isAuthNavigating()) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -85,10 +86,11 @@ export default function UploadLifecycle() {
   }, [hasActiveUpload]);
 
   useEffect(() => {
+    if (!ownerId || !sessionId || isAuthNavigating()) return;
     let restoreVersion = 0;
 
-    /** @param scope 新认证账号作用域。@returns 已完成服务端归属探针的 Promise。 */
-    const restore = async (scope: AccountScope): Promise<void> => {
+    /** @param authSession 新认证账号会话。@returns 已完成服务端归属探针的 Promise。 */
+    const restore = async (authSession: AuthSession): Promise<void> => {
       const version = ++restoreVersion;
       const legacyNames = consumeLegacyUploadNames();
       if (legacyNames.length > 0) {
@@ -97,7 +99,7 @@ export default function UploadLifecycle() {
         );
       }
 
-      const ownedSessions = getUploadSessions(scope.ownerId);
+      const ownedSessions = getUploadSessions(authSession.user.id);
       const legacySessions = getLegacyUploadSessions();
       let restoredCount = 0;
       await Promise.all(
@@ -106,13 +108,13 @@ export default function UploadLifecycle() {
             const response = await getUploadTaskStatus(candidate.uploadId);
             if (
               version !== restoreVersion ||
-              !isAccountScopeCurrent(scope)
+              !isCurrentSession(authSession)
             ) {
               return;
             }
             if (response.data.status === "completed") {
               if ("ownerId" in candidate) {
-                removeUploadSession(scope.ownerId, candidate.uploadId);
+                removeUploadSession(authSession.user.id, candidate.uploadId);
               } else {
                 removeLegacyUploadSession(candidate.uploadId);
               }
@@ -121,9 +123,9 @@ export default function UploadLifecycle() {
             const session =
               "ownerId" in candidate && typeof candidate.ownerId === "string"
                 ? { ...candidate, ownerId: candidate.ownerId }
-                : migrateLegacyUploadSession(scope.ownerId, candidate.uploadId);
+                : migrateLegacyUploadSession(authSession.user.id, candidate.uploadId);
             if (!session) return;
-            const task = createRestoredTask(scope, session, response.data);
+            const task = createRestoredTask(authSession, session, response.data);
             store.set(uploadTaskAtomFamily(task.id), task);
             store.set(uploadTasksAtom, (ids) =>
               ids.includes(task.id) ? ids : [task.id, ...ids],
@@ -136,29 +138,30 @@ export default function UploadLifecycle() {
       );
       if (
         version === restoreVersion &&
-        isAccountScopeCurrent(scope) &&
+        isCurrentSession(authSession) &&
         restoredCount > 0
       ) {
         toast.info("存在未完成上传，请在文件页重新选择原文件续传");
       }
     };
 
-    return authLifecycleRegistry.register({
-      id: "upload-tasks",
-      cancel: () => {
-        restoreVersion += 1;
-        store.get(uploadTasksAtom).forEach((id) => {
-          store.get(uploadTaskAtomFamily(id))?.instance?.dispose();
-        });
-      },
-      clear: () => {
-        const ids = store.get(uploadTasksAtom);
-        store.set(uploadTasksAtom, []);
-        ids.forEach((id) => uploadTaskAtomFamily.remove(id));
-      },
-      restore,
-    });
-  }, [store]);
+    void restore(requireSession());
+    /** @returns 无返回值；只释放内存任务，账号绑定的续传记录继续保留。 */
+    const cleanup = (): void => {
+      restoreVersion += 1;
+      const ids = store.get(uploadTasksAtom);
+      ids.forEach((id) => {
+        store.get(uploadTaskAtomFamily(id))?.instance?.dispose();
+      });
+      store.set(uploadTasksAtom, []);
+      ids.forEach((id) => uploadTaskAtomFamily.remove(id));
+    };
+    window.addEventListener("pagehide", cleanup);
+    return () => {
+      window.removeEventListener("pagehide", cleanup);
+      cleanup();
+    };
+  }, [store, ownerId, sessionId]);
 
   return null;
 }

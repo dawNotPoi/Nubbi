@@ -1,3 +1,4 @@
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { cancelUploadTask, fileStatsQueryKey } from "@/api/file";
 import { queryClient } from "@/utils/queryClient";
 import { removeUploadSession } from "@/lib/upload/session";
@@ -9,10 +10,6 @@ import { UploadStatus } from "@/utils/file";
 import { toast } from "@/components/ui/toast";
 import { useStore } from "jotai";
 import { useCallback } from "react";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-} from "@/lib/auth/account-scope";
 
 /**
  * 管理上传任务取消和列表清理，取消成功后同步服务端用量。
@@ -38,10 +35,10 @@ export const useUploadTaskActions = () => {
     async (id: string) => {
       const task = store.get(uploadTaskAtomFamily(id));
       if (!task) return;
-      const scope = requireAccountScope();
+      const authSession = requireSession();
       if (
-        task.ownerId !== scope.ownerId ||
-        task.generation !== scope.generation
+        task.ownerId !== authSession.user.id ||
+        task.sessionId !== authSession.session.id
       ) {
         return;
       }
@@ -49,17 +46,17 @@ export const useUploadTaskActions = () => {
         if (task.instance) await task.instance.cancel();
         else if (task.uploadId) {
           await cancelUploadTask(task.uploadId);
-          removeUploadSession(scope.ownerId, task.uploadId);
+          removeUploadSession(authSession.user.id, task.uploadId);
         }
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         removeTask(id);
         // 等取消接口成功后再刷新服务端用量，失败时继续保留原预留值。
         void queryClient.invalidateQueries({
-          queryKey: fileStatsQueryKey(scope.ownerId),
+          queryKey: fileStatsQueryKey(authSession.user.id),
         });
         toast.success("上传任务已取消");
       } catch (error) {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         toast.error(
           error instanceof Error ? error.message : "上传任务取消失败",
         );

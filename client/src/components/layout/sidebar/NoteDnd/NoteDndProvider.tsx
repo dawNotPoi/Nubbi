@@ -1,12 +1,7 @@
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { type Note } from "@/api/note";
 import { collectBlockedMoveTargetIds } from "@/lib/note/hierarchy";
 import { useDeleteNote } from "../hooks/useDeleteNote";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-  requireOwnerId,
-} from "@/lib/auth/account-scope";
-import { useAuth } from "@/hooks/useAuth";
 import { noteKeys } from "@/lib/note/keys";
 import { expandedNodesAtom } from "@/store/atom/note/noteAtom";
 import { updateNotePropertiesAtom } from "@/store/atom/note/noteMutationAtom";
@@ -50,8 +45,7 @@ const detectDropTarget: CollisionDetection = (args) => {
  */
 export function NoteDndProvider({ children }: PropsWithChildren) {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const ownerId = requireOwnerId(user?.id);
+  const ownerId = requireSession().user.id;
   const { mutate: updateNoteProperties } = useAtomValue(
     updateNotePropertiesAtom,
   );
@@ -86,7 +80,7 @@ export function NoteDndProvider({ children }: PropsWithChildren) {
     resetState();
     if (dragData?.type !== "note" || !over) return;
 
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     const note = dragData.note;
     const currentParentId = note.parentId ?? null;
 
@@ -95,11 +89,11 @@ export function NoteDndProvider({ children }: PropsWithChildren) {
         { noteId: note._id, parentId: currentParentId },
         {
           onSuccess: () => {
-            if (!isAccountScopeCurrent(scope)) return;
+            if (!isCurrentSession(authSession)) return;
             message.success("已移入回收站");
           },
           onError: () => {
-            if (!isAccountScopeCurrent(scope)) return;
+            if (!isCurrentSession(authSession)) return;
             message.error("删除失败，请稍后重试");
           },
         },
@@ -130,7 +124,7 @@ export function NoteDndProvider({ children }: PropsWithChildren) {
       },
       {
         onError: (error) => {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           message.error(
             error instanceof Error ? error.message : "移动失败，请稍后重试",
           );

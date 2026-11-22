@@ -1,5 +1,6 @@
 import { Suspense, type PropsWithChildren, type ReactElement } from "react";
-import { useLocation } from "react-router-dom";
+import { matchPath, useLocation } from "react-router-dom";
+import { routes } from "@/utils/routes";
 import { RouteErrorBoundary } from "./route-error-boundary";
 import { RoutePending } from "./route-pending";
 
@@ -10,8 +11,10 @@ import { RoutePending } from "./route-pending";
  */
 export function RouteContent({ children }: PropsWithChildren): ReactElement {
   const location = useLocation();
+  const authPage = [routes.login, routes.register, routes.resetPassword]
+    .some(path => matchPath({ path, end: true }, location.pathname));
   return (
-    <RouteErrorBoundary scope="page" resetKey={location.key}>
+    <RouteErrorBoundary scope="page" resetKey={location.key} authPage={authPage}>
       <Suspense fallback={<RoutePending />}>{children}</Suspense>
     </RouteErrorBoundary>
   );

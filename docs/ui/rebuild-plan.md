@@ -512,6 +512,15 @@ Phase 0 Brand
 
 未来加入时应复用当前品牌角色和 Design Token，不重新建立一套视觉体系。
 
+### 9.1 全局 Toast 定稿（2026-11-04）
+
+- 按 `message-preview.html` 已确认方向落地：顶部居中、按内容收紧的普通消息、18px 无背景线性图标、淡语义底色、细边框、10px 圆角与轻阴影。正文使用中性色与 13px / 22px 排版。
+- 长文案自然换行，最大宽度 384px；带描述的通知使用 360px 宽度。窄屏受左右安全区约束，不横向溢出。
+- 错误、带描述、带操作和持续通知保留 44px 关闭热区；普通短暂消息省略关闭键。状态图标不加底色方块，不使用基线位移修正。
+- 沿用唯一 Base UI 管理器、默认 4 秒、加载默认持续、稳定标识更新、去重、最多 3 条、悬停 / 焦点 / 窗口失焦暂停、向上滑动关闭与辅助技术播报。动效尊重 reduced-motion。
+- 认证恢复动作已移入认证卡片：连接状态行提供轻量文字重试，退出未完成使用统一恢复视图；Toast 不再承担会话确认或退出重试。预览自动关闭进度线暂不进入产品：当前公共原语不暴露剩余时间，避免另起计时器产生误导。
+- 样式集中在 `styles/primitives.css`，阴影 Token 在 `theme.css`；保留现有通知 API 和业务调用，不新增依赖或并行系统。
+
 ## 10. 已知遗留与待办（本轮不修）
 
 下列项已在 2026-09-21 AntD 全量迁移的静态 review 中确认，属于有意延后而不是漏项。动手改到相关组件时，先回来更新本节，再改代码。
@@ -519,7 +528,7 @@ Phase 0 Brand
 | # | 遗留 | 现状与影响 | 处理建议 | 归属文档 |
 |---|---|---|---|---|
 | 1 | 浮层层级坐标不连续 | Sheet 用 `z-[70]/[71]`，桌面 Dialog 1000/1001、confirm 1100、Select/Popover 1200、Tooltip 1300、Toast 1400。当前组合覆盖正确；若将来在桌面 Dialog 之上再开 Sheet 会被压住 | 把 Sheet 抬到同一坐标段，或抽出集中定义的层级常量 | 本节 + `antd-removal-plan.md` 共享接口 |
-| 2 | 移动端触控目标不满 44px | `sheet.tsx` 关闭键 40px、`toast.tsx` 关闭键 32px；其余 Button/Input/Select/Tabs/SheetRow 已是 `max-md:min-h-11` | 补齐到 `size-11`，不改视觉尺寸时用 hit box 扩展 | 本节 §6 Static Review |
+| 2 | 移动端触控目标不满 44px | `sheet.tsx` 关闭键 40px；Toast 本轮补齐为 44px，其余 Button/Input/Select/Tabs/SheetRow 已是 `max-md:min-h-11` | 补齐 Sheet 到 `size-11`，不改视觉尺寸时用 hit box 扩展 | 本节 §6 Static Review |
 | 3 | `toast as message` 过渡命名 | 10 个文件仍以 `message` 别名调用 toast，其中 4 处使用 `message.add({...})` 形状 | 迁移收尾时统一改名为 `toast` | `antd-removal-plan.md` 共享接口 |
 | 4 | Popover `onClickOutside` 语义过宽 | Escape、触发按钮收起、点击外部都会触发 `onClickOutside`，调用端无法区分 | 确有需要时再拆分关闭原因 | `antd-removal-plan.md` 共享接口 |
 | 5 | OAuth 弹窗超时强关窗口 | 3 分钟超时会 `close()` 弹窗，用户正在 GitHub 输入凭据时会被打断（有 toast 说明） | 评估改为只提示超时、不关窗 | `docs/auth/PRD.md` |

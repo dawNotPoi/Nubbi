@@ -1,12 +1,14 @@
 import { Component, type ErrorInfo, type ReactElement, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/utils/routes";
+import { NubbiBrand } from "@/components/brand/NubbiBrand";
 import { FileWarning, RefreshCw } from "lucide-react";
 
 type RouteErrorBoundaryProps = {
   children: ReactNode;
   scope: "page" | "navigation";
   resetKey: string;
+  authPage?: boolean;
 };
 
 type RouteErrorBoundaryState = {
@@ -61,6 +63,20 @@ export class RouteErrorBoundary extends Component<
   render(): ReactNode {
     const { error } = this.state;
     if (!error) return this.props.children;
+
+    if (this.props.authPage && this.props.scope === "page") {
+      return (
+        <main role="alert" className="flex min-h-[100dvh] items-center justify-center bg-surface-subtle px-[max(16px,env(safe-area-inset-left),env(safe-area-inset-right))] py-[max(24px,env(safe-area-inset-top),env(safe-area-inset-bottom))] text-text-primary">
+          <section className="w-full max-w-[440px] rounded-panel border border-border-row bg-surface p-6 sm:p-8">
+            <NubbiBrand size="md" />
+            <h1 className="mt-6 text-[24px] font-semibold leading-snug">页面暂时无法打开</h1>
+            <p className="mt-3 text-sm leading-6 text-text-muted">请检查网络后重新加载，或返回登录入口再试一次。</p>
+            <Button className="mt-6 h-12 w-full" variant="primary" onClick={() => window.location.reload()}>重新加载</Button>
+            <Button asChild className="mt-2 min-h-11 w-full" variant="link"><a href={routes.login}>返回登录</a></Button>
+          </section>
+        </main>
+      );
+    }
 
     const recovery: ReactElement = (
       <div className="w-full max-w-sm text-center">

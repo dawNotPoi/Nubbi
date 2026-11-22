@@ -1,4 +1,6 @@
-import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/components/ui/toast";
+import { authClient } from "@/lib/auth/auth-client";
+import { signOut, updateAuthAvatar } from "@/lib/auth/auth-actions";
 import {
   Camera,
   KeyRound,
@@ -27,12 +29,20 @@ interface SideBarHeaderProps {
  * @returns 账号入口、菜单及其原有业务弹窗。
  */
 const SideBarHeader: React.FC<SideBarHeaderProps> = ({ menuOpen, onMenuOpenChange }) => {
-  const { user, logout, updateAvatar } = useAuth();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
   const [deletionModalOpen, setDeletionModalOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [apiTokenModalOpen, setApiTokenModalOpen] = useState(false);
   const confirmation = useRef<ReturnType<typeof confirmDialog> | null>(null);
   useEffect(() => () => confirmation.current?.destroy(), [user?.id]);
+
+  /** @returns 退出结果；失败在当前页面反馈，成功由认证动作整页导航。 */
+  const handleSignOut = async (): Promise<void> => {
+    onMenuOpenChange(false);
+    const result = await signOut();
+    if (!result.success) toast.error(result.error?.message || "退出失败，请重试。");
+  };
 
   const handleRequestAccountDeletion = () => {
     onMenuOpenChange(false);
@@ -75,7 +85,7 @@ const SideBarHeader: React.FC<SideBarHeaderProps> = ({ menuOpen, onMenuOpenChang
               <KeyRound size={16} />
               <span>密钥管理</span>
             </button>
-            <button type="button" className={menuItemClass} onClick={() => { onMenuOpenChange(false); void logout(); }}>
+            <button type="button" className={menuItemClass} onClick={handleSignOut}>
               <LogOut size={16} />
               <span>退出登录</span>
             </button>
@@ -100,7 +110,7 @@ const SideBarHeader: React.FC<SideBarHeaderProps> = ({ menuOpen, onMenuOpenChang
         open={avatarModalOpen}
         currentImage={user?.image || undefined}
         onClose={() => setAvatarModalOpen(false)}
-        onConfirm={updateAvatar}
+        onConfirm={updateAuthAvatar}
       />
       <ApiTokenModal open={apiTokenModalOpen} onClose={() => setApiTokenModalOpen(false)} />
     </>

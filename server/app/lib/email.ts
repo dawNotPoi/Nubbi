@@ -152,7 +152,7 @@ export const sendPasswordResetEmail = async (
           </div>
         </div>
         <p style="color: #999; font-size: 12px; text-align: center;">
-          请回到登录页的“忘记密码”流程，输入该验证码和您的新密码。
+          请回到重置密码页面，输入该验证码和您的新密码。
         </p>
         <p style="color: #999; font-size: 12px; text-align: center;">
           验证码 1 小时内有效。如果不是您本人操作，请忽略这封邮件。

@@ -1,4 +1,4 @@
-import { ProtectedRoute, PublicOnlyRoute } from "@/components/routing/auth-guards";
+import { ProtectedRoute } from "@/components/routing/auth-guards";
 import { RouteContent } from "@/components/routing/route-content";
 import { routes } from "@/utils/routes";
 import { lazy, type ReactElement } from "react";
@@ -17,8 +17,10 @@ const MeetingAccessGuard = lazy(() => import("./views/meeting-room/MeetingAccess
 const Meetings = lazy(() => import("./views/meetings"));
 const NoteLibrary = lazy(() => import("./views/note-library"));
 const NoteTrash = lazy(() => import("./views/note-trash"));
-const LoginPage = lazy(() => import("./views/login").then(module => ({ default: module.LoginPage })));
-const ResetPasswordPage = lazy(() => import("./views/login/reset-password").then(module => ({ default: module.ResetPasswordPage })));
+const AuthLayout = lazy(() => import("./views/login"));
+const LoginPage = lazy(() => import("./views/login/pages/LoginPage"));
+const RegisterPage = lazy(() => import("./views/login/pages/RegisterPage"));
+const ResetPasswordPage = lazy(() => import("./views/login/pages/ResetPasswordPage"));
 
 /** @returns 包含统一认证守卫的客户端路由树。 */
 export const RouteWrapper = (): ReactElement => {
@@ -27,17 +29,13 @@ export const RouteWrapper = (): ReactElement => {
       <div className="App mx-auto overflow-hidden">
         <RouteContent>
           <Routes>
-            <Route path="/" element={<Navigate to={routes.home} replace />} />
-            <Route
-              path={routes.login}
-              element={
-                <PublicOnlyRoute>
-                  <LoginPage />
-                </PublicOnlyRoute>
-              }
-            />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/meeting/:roomId" element={<MeetingAccessGuard />} />
+            <Route path={routes.root} element={<Navigate to={routes.home} replace />} />
+            <Route element={<AuthLayout />}>
+              <Route path={routes.login} element={<LoginPage />} />
+              <Route path={routes.register} element={<RegisterPage />} />
+              <Route path={routes.resetPassword} element={<ResetPasswordPage />} />
+            </Route>
+            <Route path={routes.meeting(":roomId")} element={<MeetingAccessGuard />} />
             <Route
               element={
                 <ProtectedRoute>
@@ -45,12 +43,12 @@ export const RouteWrapper = (): ReactElement => {
                 </ProtectedRoute>
               }
             >
-              <Route path="home" element={<Home />} />
-              <Route path="meetings" element={<Meetings />} />
-              <Route path="note-lib" element={<NoteLibrary />} />
-              <Route path="note-trash" element={<NoteTrash />} />
-              <Route path="file/*" element={<FileManager />} />
-              <Route path="note/:Id" element={<Note />} />
+              <Route path={routes.home} element={<Home />} />
+              <Route path={routes.meetings} element={<Meetings />} />
+              <Route path={routes.noteLib} element={<NoteLibrary />} />
+              <Route path={routes.noteTrash} element={<NoteTrash />} />
+              <Route path={`${routes.file}/*`} element={<FileManager />} />
+              <Route path={routes.note(":Id")} element={<Note />} />
             </Route>
             <Route path="*" element={<Navigate to={routes.home} replace />} />
           </Routes>

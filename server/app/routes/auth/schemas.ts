@@ -23,12 +23,6 @@ export const emailBodySchema = z.object({
 }).strict();
 
 export const registerEmailBodySchema = z.object({
-  username: z
-    .string({ required_error: "请输入用户名" })
-    .trim()
-    .min(3, "用户名至少 3 位")
-    .max(20, "用户名最多 20 位")
-    .regex(/^[a-zA-Z0-9_]+$/, "用户名只能包含字母、数字和下划线"),
   email: emailSchema,
   password: z.string().min(8, "密码至少 8 位"),
   code: verificationCodeSchema,

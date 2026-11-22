@@ -1,15 +1,12 @@
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { newNote } from "@/api/note";
 import {
   SidebarSectionHeader,
   SidebarTreeState,
 } from "../components";
 import { useNoteTreeQuery } from "../hooks/useNoteTreeQuery";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-} from "@/lib/auth/account-scope";
 import { createNoteAtom } from "@/store/atom/note/noteMutationAtom";
-import { useSession } from "@/utils/auth";
+import { authClient } from "@/lib/auth/auth-client";
 import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
 import { ListTree, NotebookPen, Plus, Trash2 } from "lucide-react";
@@ -23,8 +20,9 @@ import {
 import NoteTree from "./NoteTree";
 
 export default function NoteMenu() {
-  const { data } = useSession();
-  const owner = data?.user.id ?? "";
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
+  const owner = user?.id ?? "";
   const {
     data: rootNotes,
     isError,
@@ -40,13 +38,13 @@ export default function NoteMenu() {
   const createNoteHandler = () => {
     if (!owner) return;
 
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     const note = newNote();
     createNote(
       { note },
       {
         onSuccess: () => {
-          if (!isAccountScopeCurrent(scope)) return;
+          if (!isCurrentSession(authSession)) return;
           navigate(routes.note(note._id));
         },
       },

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
+import { authClient } from "@/lib/auth/auth-client";
 import { recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
@@ -16,7 +16,8 @@ import { useNoteCarousel } from "./hooks/useNoteCarousel";
  */
 export default function RecentNoteList({ className, onCreate, creating }: { className?: string; onCreate: () => void; creating: boolean }): ReactElement {
   const { data = [], isPending, isError, isFetching, refetch } = useAtomValue(recentNoteAtom);
-  const { user } = useAuth();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
   const navigate = useNavigate();
   const { ref, previous, next, scroll } = useNoteCarousel(isPending ? 5 : Math.min(data.length, 5));
   return (

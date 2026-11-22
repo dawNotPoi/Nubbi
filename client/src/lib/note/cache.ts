@@ -1,3 +1,5 @@
+import type { AuthSession } from "@/lib/auth/auth-client";
+import { assertCurrentSession } from "@/lib/auth/auth-navigation";
 import {
   recordToMetaEntries,
   type Note,
@@ -5,10 +7,6 @@ import {
   type UpdateNoteContentResult,
 } from "@/api/note";
 import type { QueryClient } from "@tanstack/react-query";
-import {
-  assertAccountScopeCurrent,
-  type AccountScope,
-} from "@/lib/auth/account-scope";
 import { noteKeys } from "./keys";
 
 type NoteCachePatch = Omit<
@@ -101,13 +99,13 @@ export const replaceNoteInTreeCache = (
 
 export const applyOptimisticNoteContentUpdate = async (
   queryClient: QueryClient,
-  scope: AccountScope,
+  authSession: AuthSession,
   noteId: string,
 ) => {
-  const { ownerId } = scope;
+  const ownerId = authSession.user.id;
   const detailKey = noteKeys.detail(ownerId, noteId);
   await queryClient.cancelQueries({ queryKey: detailKey });
-  assertAccountScopeCurrent(scope);
+  assertCurrentSession(authSession);
   const detail = queryClient.getQueryData<NoteWithContent>(detailKey);
   const statusPatch =
     detail?.status === "inbox" ? { status: "active" as const } : {};

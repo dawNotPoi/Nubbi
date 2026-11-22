@@ -1,10 +1,7 @@
+import type { AuthSession } from "@/lib/auth/auth-client";
+import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { queryClient } from "@/utils/queryClient";
 import { fileDirectoryQueryKey, fileStatsQueryKey } from "@/api/file";
-import {
-  isAccountScopeCurrent,
-  requireAccountScope,
-  type AccountScope,
-} from "@/lib/auth/account-scope";
 import {
   type UploadTask,
   uploadTaskAtomFamily,
@@ -27,7 +24,7 @@ export const useGlobalUpload = () => {
   const setUploadTasks = useSetAtom(uploadTasksAtom);
   const store = useStore();
 
-  const removeRestoredPlaceholder = (file: File, scope: AccountScope) => {
+  const removeRestoredPlaceholder = (file: File, authSession: AuthSession) => {
     const ids = store.get(uploadTasksAtom);
     let restoredTarget: { matched: boolean; folderId?: string; folderName?: string } =
       {
@@ -37,8 +34,8 @@ export const useGlobalUpload = () => {
       const task = store.get(uploadTaskAtomFamily(id));
       if (
         task?.status === UploadStatus.needsFile &&
-        task.ownerId === scope.ownerId &&
-        task.generation === scope.generation &&
+        task.ownerId === authSession.user.id &&
+        task.sessionId === authSession.session.id &&
         task.name === file.name &&
         task.size === file.size
       ) {
@@ -63,7 +60,7 @@ export const useGlobalUpload = () => {
     folderId?: string,
     folderName?: string,
   ) => {
-    const scope = requireAccountScope();
+    const authSession = requireSession();
     if (!file || file.size === 0) {
       toast.warning("文件为空，无法上传");
       return;
@@ -73,7 +70,7 @@ export const useGlobalUpload = () => {
       return;
     }
 
-    const restoredTarget = removeRestoredPlaceholder(file, scope);
+    const restoredTarget = removeRestoredPlaceholder(file, authSession);
     const targetFolderId = restoredTarget.matched
       ? restoredTarget.folderId
       : folderId;
@@ -96,8 +93,8 @@ export const useGlobalUpload = () => {
 
     const taskId = uuidv4();
     const task: UploadTask = {
-      ownerId: scope.ownerId,
-      generation: scope.generation,
+      ownerId: authSession.user.id,
+      sessionId: authSession.session.id,
       id: taskId,
       name: file.name,
       size: file.size,
@@ -113,7 +110,7 @@ export const useGlobalUpload = () => {
 
     const instance = new Uploader({
       file,
-      ownerId: scope.ownerId,
+      ownerId: authSession.user.id,
       folderId: targetFolderId,
       folderName: targetFolderName,
       /**
@@ -122,7 +119,7 @@ export const useGlobalUpload = () => {
        * @returns 无返回值。
        */
       onChange: (snapshot) => {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         // 只有服务端初始化成功才形成预留；分片进度通知不重复请求用量。
         const previous = store.get(uploadTaskAtomFamily(taskId));
         if (
@@ -131,7 +128,7 @@ export const useGlobalUpload = () => {
           snapshot.uploadId
         ) {
           void queryClient.invalidateQueries({
-            queryKey: fileStatsQueryKey(scope.ownerId),
+            queryKey: fileStatsQueryKey(authSession.user.id),
           });
         }
         store.set(uploadTaskAtomFamily(taskId), (previous) =>
@@ -139,12 +136,12 @@ export const useGlobalUpload = () => {
         );
       },
       onFinish: () => {
-        if (!isAccountScopeCurrent(scope)) return;
+        if (!isCurrentSession(authSession)) return;
         void queryClient.invalidateQueries({
-          queryKey: fileDirectoryQueryKey(scope.ownerId, targetFolderId),
+          queryKey: fileDirectoryQueryKey(authSession.user.id, targetFolderId),
         });
         void queryClient.invalidateQueries({
-          queryKey: fileStatsQueryKey(scope.ownerId),
+          queryKey: fileStatsQueryKey(authSession.user.id),
         });
         toast.success(`${file.name} 上传完成`);
       },

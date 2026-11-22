@@ -1,4 +1,4 @@
-import { useAuth } from "@/hooks/useAuth";
+import { sendAccountDeletionCode, deleteAccountWithCode } from "@/lib/auth/auth-actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,7 +23,7 @@ const AccountDeletionModal = ({
   userEmail,
   onClose,
 }: AccountDeletionModalProps): ReactElement => {
-  const { requestAccountDeletionCode, deleteAccount, loading } = useAuth();
+  const [loading, setLoading] = useState(false);
   const [code, setCode] = useState("");
   const [sendingCode, setSendingCode] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -60,7 +60,7 @@ const AccountDeletionModal = ({
     }
 
     setSendingCode(true);
-    const result = await requestAccountDeletionCode();
+    const result = await sendAccountDeletionCode();
     setSendingCode(false);
 
     if (!result.success) {
@@ -89,14 +89,17 @@ const AccountDeletionModal = ({
       return;
     }
 
-    const result = await deleteAccount(code);
-    if (!result.success) {
-      message.error(result.error?.message || "账号注销失败");
-      return;
+    setLoading(true);
+    try {
+      const result = await deleteAccountWithCode(code);
+      if (!result.success) {
+        message.error(result.error?.message || "账号注销失败");
+        return;
+      }
+      onClose();
+    } finally {
+      setLoading(false);
     }
-
-    message.success("账号已注销");
-    onClose();
   };
 
   return (
