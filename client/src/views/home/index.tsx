@@ -1,3 +1,5 @@
+// 首页热更新时重建局部状态，避免动作 Hook 结构调整后继续复用旧状态槽。
+// @refresh reset
 import { Header } from "@/components/layout/Header";
 import RecentMeeting from "@/components/meeting/RecentMeeting";
 import { CreateMeetingModal } from "@/components/meeting/create-meeting-modal";

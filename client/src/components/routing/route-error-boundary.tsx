@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactElement, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/utils/routes";
+import { FileWarning, RefreshCw } from "lucide-react";
 
 type RouteErrorBoundaryProps = {
   children: ReactNode;
@@ -62,23 +63,25 @@ export class RouteErrorBoundary extends Component<
     if (!error) return this.props.children;
 
     const recovery: ReactElement = (
-      <div className="w-full max-w-md rounded-panel border border-border-row bg-surface p-5 shadow-soft">
-        <h1 className="text-[20px] font-semibold leading-7">
-          {this.props.scope === "page" ? "页面加载失败" : "导航加载失败"}
+      <div className="w-full max-w-sm text-center">
+        <span className="mx-auto mb-5 grid size-12 place-items-center rounded-panel bg-bg-panel text-text-muted" aria-hidden="true"><FileWarning className="size-6" strokeWidth={1.5} /></span>
+        <h1 className="text-lg font-medium leading-7">
+          {this.props.scope === "page" ? "暂时无法显示此页面" : "导航暂时不可用"}
         </h1>
         <p className="mt-2 text-[14px] leading-6 text-text-muted">
-          请重新加载，或返回首页继续使用。
+          重新加载试试，也可以先返回首页。
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Button
-            className="min-h-11"
-            variant="outline"
+            size="lg"
+            variant="primary"
+            icon={<RefreshCw />}
             onClick={() => window.location.reload()}
             type="button"
           >
             重新加载
           </Button>
-          <Button asChild className="min-h-11" variant="primary">
+          <Button asChild size="lg" variant="ghost">
             <a href={routes.home}>返回首页</a>
           </Button>
         </div>
@@ -89,8 +92,8 @@ export class RouteErrorBoundary extends Component<
       <div
         role="alert"
         className={this.props.scope === "page"
-          ? "flex min-h-[100dvh] items-center justify-center bg-surface px-5 py-8 text-text-primary"
-          : "fixed inset-x-0 bottom-0 z-40 flex justify-center bg-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 text-text-primary"}
+          ? "flex min-h-[70dvh] items-center justify-center bg-surface px-5 py-12 text-text-primary"
+          : "fixed inset-x-0 bottom-0 z-40 flex justify-center border-t border-border-row bg-surface px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-5 text-text-primary"}
       >
         {recovery}
       </div>
