@@ -4,14 +4,16 @@ import crypto from "crypto";
 export const PREVIEW_STREAM_TTL_MS = 60 * 60 * 1000;
 export const FILE_SHARE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export const normalizeQueryValue = (value: unknown): string => {
+/** Express 查询可能带有重复键，仅接受字符串值。 */
+const normalizeQueryValue = (value: unknown): string => {
   if (Array.isArray(value)) {
     return typeof value[0] === "string" ? value[0] : "";
   }
   return typeof value === "string" ? value : "";
 };
 
-export const createPreviewSignature = (
+/** 签发媒体播放入口使用的消息认证码。 */
+const createPreviewSignature = (
   fileId: string,
   userId: string,
   expiresAt: number,
@@ -78,11 +80,15 @@ export const buildPublicDownloadPath = (
     createShareDownloadSignature(fileId, userId, expiresAt),
   );
 
-const resolveSignedUserId = (
+/** 经过应用签名校验的持有人和可换取存储签名的最晚时刻。 */
+export type SignedFileAccess = { userId: string; expiresAt: number };
+
+/** 保留原签名过期时间，供对象读取授权裁剪有效期。 */
+const resolveSignedAccess = (
   fileId: string,
   query: Record<string, unknown>,
   createSignature: (fileId: string, userId: string, expiresAt: number) => string,
-): string | null => {
+): SignedFileAccess | null => {
   const userId = normalizeQueryValue(query.uid);
   const expires = normalizeQueryValue(query.expires);
   const token = normalizeQueryValue(query.token);
@@ -90,17 +96,19 @@ const resolveSignedUserId = (
   if (!userId || !expires || !token || !Number.isFinite(expiresAt)) return null;
   if (expiresAt < Date.now()) return null;
   const expectedToken = createSignature(fileId, userId, expiresAt);
-  return isSafeEqual(token, expectedToken) ? userId : null;
+  return isSafeEqual(token, expectedToken) ? { userId, expiresAt } : null;
 };
 
-export const resolveSignedPreviewUserId = (
+/** 校验媒体播放入口。@param fileId 文件标识。@param query 签名参数。@returns 有效的访问凭据。 */
+export const resolveSignedPreviewAccess = (
   fileId: string,
   query: Record<string, unknown>,
-): string | null =>
-  resolveSignedUserId(fileId, query, createPreviewSignature);
+): SignedFileAccess | null =>
+  resolveSignedAccess(fileId, query, createPreviewSignature);
 
-export const resolveSignedShareDownloadUserId = (
+/** 校验分享下载入口。@param fileId 文件标识。@param query 签名参数。@returns 有效的访问凭据。 */
+export const resolveSignedShareAccess = (
   fileId: string,
   query: Record<string, unknown>,
-): string | null =>
-  resolveSignedUserId(fileId, query, createShareDownloadSignature);
+): SignedFileAccess | null =>
+  resolveSignedAccess(fileId, query, createShareDownloadSignature);

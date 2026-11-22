@@ -13,16 +13,7 @@ export type UploadChunkInput = {
   chunkIndex: number;
 };
 
-export type StoreUploadChunkInput = UploadChunkInput & {
-  ownerId: string;
-  incomingFile: Express.Multer.File;
-};
-
-export type UploadTaskStatus =
-  | "uploading"
-  | "merging"
-  | "completed"
-  | "failed";
+export type UploadTaskStatus = "uploading" | "merging" | "completed" | "failed";
 
 export type UploadedFileDto = {
   _id: string;
@@ -59,10 +50,6 @@ export type UploadTaskStatusDto = {
   error: string | null | undefined;
   expiresAt: Date;
   file: UploadedFileDto | null;
-};
-
-export type StoreUploadChunkResult = {
-  chunkIndex: number;
 };
 
 export type CancelUploadResult = {

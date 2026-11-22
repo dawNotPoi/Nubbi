@@ -96,3 +96,6 @@ export const deleteBatchSchema = z
 export const fileIdParamsSchema = z.object({
   fileId: fileObjectIdSchema,
 });
+
+/** 媒体走可重复换签的地址，普通资源可请求一次短时直连。 */
+export const filePreviewQuerySchema = z.object({ direct: z.literal("1").optional() });

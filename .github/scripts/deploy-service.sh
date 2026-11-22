@@ -65,6 +65,8 @@ node .github/scripts/render-deploy-env.cjs
 
 tar \
   --exclude='.git' \
+  --exclude='./.env' \
+  --exclude='./server/.env' \
   --exclude='turn/.env' \
   --exclude='turn/certs' \
   --exclude='.tmp' \
@@ -149,7 +151,9 @@ preserve_env_value() {
   fi
 }
 
-for key in WEB_PORT SERVER_PORT SOCKET_PORT MCP_PORT MCP_BIND_ADDRESS MCP_ALLOWED_HOSTS MCP_ALLOWED_ORIGINS; do
+for key in WEB_PORT SERVER_PORT SOCKET_PORT MCP_PORT MCP_BIND_ADDRESS MCP_ALLOWED_HOSTS MCP_ALLOWED_ORIGINS \
+  RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_PUBLIC_ENDPOINT \
+  S3_REGION S3_BUCKET S3_CORS_ORIGINS RUSTFS_BIND_ADDRESS RUSTFS_PORT RUSTFS_API_STALE_UPLOADS_EXPIRY; do
   preserve_env_value "$key"
 done
 

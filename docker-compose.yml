@@ -1,4 +1,59 @@
 services:
+  rustfs:
+    image: rustfs/rustfs:1.0.6@sha256:ee717072290bec9b11abfc0365f8310b00df1cd9b3639943edae47bdef05044a
+    # 在容器内校验，单独启动 TURN 或前端时无需配置存储密钥。
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        : "$${RUSTFS_ACCESS_KEY:?set RUSTFS_ACCESS_KEY in the root .env}"
+        : "$${RUSTFS_SECRET_KEY:?set RUSTFS_SECRET_KEY in the root .env}"
+        exec /etc/rustfs/entrypoint.sh rustfs
+    environment:
+      RUSTFS_ACCESS_KEY: "${RUSTFS_ACCESS_KEY:-}"
+      RUSTFS_SECRET_KEY: "${RUSTFS_SECRET_KEY:-}"
+      RUSTFS_VOLUMES: /data
+      RUSTFS_REGION: "${S3_REGION:-us-east-1}"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_API_STALE_UPLOADS_EXPIRY: "${RUSTFS_API_STALE_UPLOADS_EXPIRY:-168h}"
+      RUSTFS_API_STALE_UPLOADS_CLEANUP_INTERVAL: "6h"
+    ports:
+      - "${RUSTFS_BIND_ADDRESS:-127.0.0.1}:${RUSTFS_PORT:-9000}:9000/tcp"
+    volumes:
+      - rustfs_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  rustfs-init:
+    image: rustfs/rc:v0.1.37@sha256:7e93fd410a8fe51514f89373e093392c92095b98dc6140335fcfe956810c4c80
+    entrypoint: ["/bin/sh", "/bootstrap/init.sh"]
+    environment:
+      HOME: /tmp
+      XDG_CONFIG_HOME: /tmp/config
+      RUSTFS_ACCESS_KEY: "${RUSTFS_ACCESS_KEY:-}"
+      RUSTFS_SECRET_KEY: "${RUSTFS_SECRET_KEY:-}"
+      S3_REGION: "${S3_REGION:-us-east-1}"
+      S3_BUCKET: "${S3_BUCKET:-nubbi-files}"
+      S3_PUBLIC_ENDPOINT: "${S3_PUBLIC_ENDPOINT:-}"
+      S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID:-}"
+      S3_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY:-}"
+      S3_CORS_ORIGINS: "${S3_CORS_ORIGINS:-${CLIENT_URL:-http://localhost:5173}}"
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    volumes:
+      - ./rustfs/init.sh:/bootstrap/init.sh:ro
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=8m
+    restart: "no"
+
   client:
     image: nginx:1.27-alpine
     volumes:
@@ -16,14 +71,22 @@ services:
       - ./server/.env
       - path: ./turn/.env
         required: false
+    environment:
+      S3_ENDPOINT: http://rustfs:9000
+      S3_PUBLIC_ENDPOINT: "${S3_PUBLIC_ENDPOINT:-}"
+      S3_REGION: "${S3_REGION:-us-east-1}"
+      S3_BUCKET: "${S3_BUCKET:-nubbi-files}"
+      S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID:-}"
+      S3_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY:-}"
+    depends_on:
+      rustfs-init:
+        condition: service_completed_successfully
     ports:
       - "${SERVER_PORT:-4000}:4000/tcp"
       - "${SOCKET_PORT:-4040}:4040/tcp"
     expose:
       - "4000"
       - "4040"
-    volumes:
-      - server_storage:/app/server/storage
     restart: unless-stopped
 
   turn:
@@ -78,4 +141,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  server_storage:
+  rustfs_data:

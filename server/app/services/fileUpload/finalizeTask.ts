@@ -1,56 +1,42 @@
-import logger from "@/common/logger";
 import { File } from "@/models/file/file";
 import { UploadTask } from "@/models/file/uploadTask";
 import { withFileFolderStructureLock } from "@/services/fileManagement/structureLock";
-import fse from "fs-extra";
-import path from "path";
+import path from "node:path";
 import { fileUploadConfig } from "./config";
 import { FileUploadError } from "./errors";
-import { assertOwnedUploadFolder } from "./folderValidation";
-import { removeUnreferencedUploadFile } from "./storageCleanup";
-import { getActiveUploadTaskGuard } from "./taskPolicy";
-import type { UploadedFileDto } from "./types";
 import { serializeUploadedFile } from "./file-dto";
+import { assertOwnedUploadFolder } from "./folderValidation";
+import type { ClaimedUploadTask } from "./mergeClaim";
+import { getActiveUploadTaskGuard } from "./taskPolicy";
+import { publishMultipart } from "./storage";
+import type { UploadedFileDto } from "./types";
 
-/** 合并任务信息 */
-type FinalizeTask = {
-  _id: unknown;
-  folderId?: unknown;
-  fileName: string;
-  mimeType?: string | null;
-  totalSize: number;
-  fileHash: string;
-  mergeToken?: string | null;
-};
-
-/** 完成上传：在合并租约校验通过后，创建文件记录并标记任务完成 */
+/**
+ * 在目录锁内复核租约和目标文件夹，完成对象后才发布文件，避免与账号删除交错。
+ * @param ownerId 上传者 ID。
+ * @param task 持有完成租约的分片任务。
+ * @returns 已落库文件的公开字段。
+ */
 export const finalizeUploadFile = (
   ownerId: string,
-  task: FinalizeTask,
-  storagePath: string,
-): Promise<UploadedFileDto> => withFileFolderStructureLock(ownerId, async () => {
-  let ownsLease = false;
-  try {
-    const cutoff = new Date();
-    const taskGuard = {
+  task: ClaimedUploadTask,
+): Promise<UploadedFileDto> =>
+  withFileFolderStructureLock(ownerId, async () => {
+    /** 长时间的远端请求结束后重新计算时间，失去完成权的进程不能发布文件。 */
+    const leaseGuard = (cutoff: Date) => ({
       _id: task._id,
       ownerId,
       status: "merging",
       mergeToken: task.mergeToken,
       mergeLeaseExpiresAt: { $gt: cutoff },
       ...getActiveUploadTaskGuard(cutoff),
-      storagePath,
-    };
-    const activeTask = await UploadTask.exists(taskGuard);
-    if (!activeTask) {
-      throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传合并租约已失效");
-    }
-    ownsLease = true;
-    if (!(await fse.pathExists(storagePath))) {
-      throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传文件不存在");
-    }
-
+    });
+    if (!(await UploadTask.exists(leaseGuard(new Date()))))
+      throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传完成租约已失效");
     await assertOwnedUploadFolder(ownerId, task.folderId, "final");
+    await publishMultipart(task);
+    if (!(await UploadTask.exists(leaseGuard(new Date()))))
+      throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传完成租约已失效");
     const file = await File.findOneAndUpdate(
       { ownerId, uploadId: task._id },
       {
@@ -63,37 +49,23 @@ export const finalizeUploadFile = (
           folderId: task.folderId,
           ownerId,
           uploadId: task._id,
-          storagePath,
+          bucket: task.bucket,
+          objectKey: task.objectKey,
           status: "active",
         },
       },
       { upsert: true, new: true },
     );
-    const completed = await UploadTask.updateOne(
-      taskGuard,
-      {
-        $set: {
-          status: "completed",
-          fileId: file._id,
-          error: null,
-          expiresAt: new Date(Date.now() + fileUploadConfig.taskTtlMs),
-        },
-        $unset: { storagePath: 1, mergeToken: 1, mergeLeaseExpiresAt: 1 },
+    const marked = await UploadTask.updateOne(leaseGuard(new Date()), {
+      $set: {
+        status: "completed",
+        fileId: file._id,
+        error: null,
+        expiresAt: new Date(Date.now() + fileUploadConfig.taskTtlMs),
       },
-    );
-    if (completed.matchedCount === 0) {
-      throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传合并租约已失效");
-    }
+      $unset: { mergeToken: 1, mergeLeaseExpiresAt: 1 },
+    });
+    if (!marked.matchedCount)
+      throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传完成租约已失效");
     return serializeUploadedFile(file);
-  } catch (error) {
-    if (ownsLease) {
-      await removeUnreferencedUploadFile(storagePath).catch((cleanupError) => {
-        logger.warn("上传最终落库失败后的物理文件清理失败", {
-          storagePath,
-          error: cleanupError,
-        });
-      });
-    }
-    throw error;
-  }
-});
+  });

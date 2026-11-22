@@ -20,6 +20,17 @@ const requiredString = (name: string) =>
     z.string({ required_error: `Missing required env var: ${name}` }).min(1),
   );
 
+/** S3 地址必须是无凭证、无查询参数的 HTTP(S) 服务根地址，确保浏览器和服务端使用相同的桶路径。 */
+const s3Endpoint = (name: string) =>
+  requiredString(name).pipe(
+    z.string().url().refine((value) => {
+      if (!URL.canParse(value)) return false;
+      const url = new URL(value);
+      return ["http:", "https:"].includes(url.protocol) && url.pathname === "/" &&
+        !url.username && !url.password && !url.search && !url.hash;
+    }, `${name} must be an HTTP(S) origin`),
+  );
+
 /** 可选字符串环境变量，空值视为未设置 */
 const optionalString = () =>
   z.preprocess(emptyToUndefined, z.string().optional());
@@ -98,6 +109,13 @@ const envSchema = z.object({
   SMTP_HOST: optionalString(),
   SMTP_PORT: optionalNumber(),
   SMTP_SECURE: optionalBooleanString(),
+  S3_ENDPOINT: s3Endpoint("S3_ENDPOINT"),
+  S3_PUBLIC_ENDPOINT: s3Endpoint("S3_PUBLIC_ENDPOINT"),
+  S3_REGION: z.preprocess(emptyToUndefined, z.string().min(1).default("us-east-1")),
+  S3_BUCKET: requiredString("S3_BUCKET"),
+  S3_ACCESS_KEY_ID: requiredString("S3_ACCESS_KEY_ID"),
+  S3_SECRET_ACCESS_KEY: requiredString("S3_SECRET_ACCESS_KEY"),
+  FILE_S3_SIGN_TTL_SECONDS: boundedInteger(900, 1, 3600),
   FILE_UPLOAD_MAX_FILE_BYTES: optionalNumber().default(10 * 1024 ** 3),
   FILE_UPLOAD_USER_QUOTA_BYTES: optionalNumber().default(100 * 1024 ** 3),
   FILE_UPLOAD_MAX_ACTIVE_TASKS: optionalNumber().default(5),

@@ -1,73 +1,61 @@
 import { File } from "@/models/file/file";
 import { UploadTask } from "@/models/file/uploadTask";
-import logger from "@/common/logger";
-import { waitForAll } from "@/common/promises";
 import { withFileFolderStructureLock } from "@/services/fileManagement/structureLock";
-import fse from "fs-extra";
-import path from "path";
+import { createObjectLocation, headObject } from "@/services/fileObjectStorage";
+import path from "node:path";
 import { fileUploadConfig } from "./config";
 import { FileUploadError } from "./errors";
 import { cleanupExpiredUploadTaskUnlocked } from "./expiredTask";
-import { buildInstantFileFilter } from "./filters";
 import { assertOwnedUploadFolder } from "./folderValidation";
 import { assertUploadQuota, countActiveUploadTasks } from "./reservation";
-import { resumeUploadTaskUnlocked } from "./resumeTask";
-import {
-  ensureUploadDirectories,
-  getTaskTempDir,
-  getUploadFinalPath,
-} from "./storage";
-import {
-  removeUnreferencedUploadFile,
-  removeUploadStagingFiles,
-} from "./storageCleanup";
-import { isUploadTaskExpired } from "./taskPolicy";
-import type { InitUploadInput, InitializeUploadResult } from "./types";
+import { resumeUploadTaskUnlocked, startTaskMultipart } from "./resumeTask";
+import { cleanupUploadStorage } from "@/services/fileObjectCleanup";
+import type {
+  InitUploadInput,
+  InitializeUploadResult,
+  UploadProgressDto,
+} from "./types";
 import { serializeUploadedFile } from "./file-dto";
 
-/** 按文件哈希查找已存在的上传任务 */
-const findUploadTask = (ownerId: string, input: InitUploadInput) =>
-  UploadTask.findOne({
-    ownerId,
-    fileHash: input.fileHash,
-    totalSize: input.totalSize,
-  });
-
-/** 秒传检测：查找已上传的相同文件 */
-const findInstantFile = async (ownerId: string, input: InitUploadInput) => {
-  const file = await File.findOne(buildInstantFileFilter(ownerId, input));
-  if (!file || !(await fse.pathExists(file.storagePath))) return null;
-  return file;
-};
-
-/** 秒传：复用已存在文件的存储路径，直接创建文件记录 */
+/** 查验同用户、同指纹、同大小的活跃文件，再在锁内新增逻辑文件引用。 */
 const createInstantFile = async (ownerId: string, input: InitUploadInput) => {
-  const sourceFile = await findInstantFile(ownerId, input);
-  if (!sourceFile) return null;
+  const source = await File.findOne({
+    ownerId,
+    hash: input.fileHash,
+    size: input.totalSize,
+    status: "active",
+  });
+  if (!source || (await headObject(source))?.size !== input.totalSize)
+    return null;
   await assertUploadQuota(ownerId, input.totalSize);
   await assertOwnedUploadFolder(ownerId, input.folderId, "final");
   return File.create({
     name: input.fileName,
     extension: path.extname(input.fileName),
-    mimeType: input.mimeType || sourceFile.mimeType,
+    mimeType: input.mimeType || source.mimeType,
     size: input.totalSize,
     hash: input.fileHash,
     folderId: input.folderId || null,
     ownerId,
-    storagePath: sourceFile.storagePath,
+    bucket: source.bucket,
+    objectKey: source.objectKey,
     status: "active",
   });
 };
 
-/** 创建新的上传任务：校验并发上限和配额，分配临时目录 */
-const createUploadTask = async (ownerId: string, input: InitUploadInput) => {
-  const activeTasks = await countActiveUploadTasks(ownerId);
-  if (activeTasks >= fileUploadConfig.maxActiveTasks) {
+/** 先持久化对象键和预留，再创建分片会话，使中断后的初始化可恢复。 */
+const createUploadTask = async (
+  ownerId: string,
+  input: InitUploadInput,
+): Promise<UploadProgressDto> => {
+  if (
+    (await countActiveUploadTasks(ownerId)) >= fileUploadConfig.maxActiveTasks
+  ) {
     throw new FileUploadError(429, "TOO_MANY_UPLOADS", "未完成上传任务过多");
   }
   await assertUploadQuota(ownerId, input.totalSize);
-
-  const task = new UploadTask({
+  const task = await UploadTask.create({
+    ...createObjectLocation(ownerId),
     ownerId,
     fileHash: input.fileHash,
     fileName: input.fileName,
@@ -76,87 +64,61 @@ const createUploadTask = async (ownerId: string, input: InitUploadInput) => {
     mimeType: input.mimeType,
     chunkSize: input.chunkSize,
     totalChunks: input.totalChunks,
-    uploadedChunks: [],
-    tempDir: "pending",
     status: "uploading",
     expiresAt: new Date(Date.now() + fileUploadConfig.taskTtlMs),
   });
-  task.tempDir = getTaskTempDir(String(task._id));
-  await fse.ensureDir(task.tempDir);
   try {
-    await task.save();
+    await startTaskMultipart(task);
   } catch (error) {
-    await fse.remove(task.tempDir).catch((cleanupError: unknown) => {
-      logger.warn("上传任务创建失败后的临时目录清理失败", {
-        tempDir: task.tempDir,
-        error: cleanupError,
-      });
-    });
+    // 尚未登记会话时没有分片签名可以流出，立即释放配额；结果不明确的已登记会话可在下次恢复。
+    await UploadTask.deleteOne({ _id: task._id, ownerId, s3UploadId: null });
     throw error;
   }
   return {
-    needUpload: true as const,
-    status: task.status,
+    needUpload: true,
+    status: "uploading",
     uploadId: String(task._id),
     uploadedChunks: [],
     expiresAt: task.expiresAt.toISOString(),
   };
 };
 
-/** 初始化上传：恢复未完成任务、尝试秒传，否则创建新上传任务 */
-export const initializeUpload = async (
+/**
+ * 恢复任务、在用户内秒传或创建新的直接上传会话。
+ * @param ownerId 上传者 ID。
+ * @param input 文件属性、分片布局和目标目录。
+ * @returns 秒传文件或可继续上传的任务。
+ */
+export const initializeUpload = (
   ownerId: string,
   input: InitUploadInput,
-): Promise<InitializeUploadResult> => {
-  await ensureUploadDirectories();
-  return withFileFolderStructureLock(ownerId, async () => {
+): Promise<InitializeUploadResult> =>
+  withFileFolderStructureLock(ownerId, async () => {
     await assertOwnedUploadFolder(ownerId, input.folderId);
     const cutoff = new Date();
-    let existingTask = await findUploadTask(ownerId, input);
-
-    if (existingTask && isUploadTaskExpired(existingTask.expiresAt, cutoff)) {
+    const filter = {
+      ownerId,
+      fileHash: input.fileHash,
+      totalSize: input.totalSize,
+    };
+    let existing = await UploadTask.findOne(filter);
+    if (existing && existing.expiresAt <= cutoff) {
       await cleanupExpiredUploadTaskUnlocked(
         ownerId,
-        String(existingTask._id),
+        String(existing._id),
         cutoff,
       );
-      existingTask = await findUploadTask(ownerId, input);
+      existing = await UploadTask.findOne(filter);
     }
-    if (existingTask && existingTask.status !== "completed") {
-      const resumed = await resumeUploadTaskUnlocked(
-        ownerId,
-        String(existingTask._id),
-        input,
-        cutoff,
-      );
-      if (resumed) return resumed;
-      throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传任务已过期");
+    if (existing && existing.status !== "completed") {
+      return resumeUploadTaskUnlocked(existing, input, cutoff);
     }
-
     const instantFile = await createInstantFile(ownerId, input);
-    if (instantFile) {
-      return {
-        needUpload: false as const,
-        file: serializeUploadedFile(instantFile),
-      };
-    }
-    if (existingTask?.status === "completed") {
-      const storagePath = existingTask.storagePath || getUploadFinalPath(
-        ownerId,
-        existingTask.fileHash,
-        existingTask.totalSize,
-        existingTask.fileName,
-      );
-      await waitForAll(
-        [
-          removeUnreferencedUploadFile(storagePath),
-          removeUploadStagingFiles(ownerId, String(existingTask._id)),
-          fse.remove(existingTask.tempDir),
-        ],
-        "已完成上传任务清理未全部完成",
-      );
-      await existingTask.deleteOne();
+    if (instantFile)
+      return { needUpload: false, file: serializeUploadedFile(instantFile) };
+    if (existing) {
+      await cleanupUploadStorage(existing);
+      await existing.deleteOne();
     }
     return createUploadTask(ownerId, input);
   });
-};

@@ -3,6 +3,10 @@
 The default deployment path is Docker Compose, triggered by GitHub Actions over
 SSH.
 
+## RustFS 文件存储
+
+后端依赖 Compose 中的 RustFS。首次部署前按 [RustFS 部署说明](../rustfs/README.md) 在根 `.env` 配置管理员密钥、应用密钥、文件域名和允许的网页来源。后端使用内网 S3 地址处理元数据和完成分片，浏览器通过独立的文件域名直传和读取对象。RustFS 就绪并完成私有桶初始化后，后端才启动。
+
 ## 会议 TURN 服务
 
 项目包含独立的 coturn 容器，初始化方法、端口和 TLS 配置见 [TURN 部署说明](../turn/README.md)。服务器首次创建 `turn/.env` 后，现有后端部署脚本会同时构建、校验并启动 TURN；尚未配置的环境保持原来的部署范围。
@@ -28,7 +32,7 @@ cd Nubbi
 
 Create `server/.env` on the server. This file must not be committed.
 
-For the MongoDB container included in `docker-compose.yml`, use this Mongo URI:
+Configure a MongoDB endpoint reachable from the backend container. For example, when a MongoDB service named `mongo` is available on the same network:
 
 ```env
 MONGO_URI=mongodb://mongo:27017/nubbi

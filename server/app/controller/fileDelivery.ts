@@ -1,132 +1,42 @@
+import { httpError } from "@/common/http-error";
 import type { AuthRequest } from "@/middleware/common";
+import { requireOwnedFileResource } from "@/services/fileAccess/resource";
 import {
-  cachePreview,
-  deleteCachedPreview,
-  fileResourceExists,
-  getCachedPreview,
-  getOwnedActiveFile,
-  normalizeRouteParam,
-} from "@/services/fileAccess/resource";
-import {
-  normalizeQueryValue,
-  resolveSignedPreviewUserId,
-  resolveSignedShareDownloadUserId,
+  resolveSignedPreviewAccess,
+  resolveSignedShareAccess,
+  type SignedFileAccess,
 } from "@/services/fileAccess/signatures";
-import { streamFileResponse } from "@/services/fileAccess/stream";
+import { createObjectReadLink } from "@/services/fileAccess/signed-object";
 import type { Response } from "express";
 
-/** 签名预览流控制器：校验签名 token，走内存缓存加速，支持 Range 断点续传 */
-export const signedStreamPreviewController = async (
-  req: AuthRequest,
-  res: Response,
-): Promise<Response | void> => {
-  const fileId = normalizeRouteParam(req.params.fileId);
-  if (!fileId) {
-    return res.status(400).json({ message: "文件 id 不能为空" });
-  }
-  const userId = resolveSignedPreviewUserId(
-    fileId,
-    req.query as Record<string, unknown>,
+/** 签名入口通过查询参数提供账号和截止时间。 */
+type ResolveSignedAccess = (fileId: string, query: Record<string, unknown>) => SignedFileAccess | null;
+
+/** 根据入口获得文件归属后保留请求方法重定向，让对象存储处理 Range。 */
+const createDeliveryController = (
+  disposition: "inline" | "attachment",
+  resolveSignedAccess?: ResolveSignedAccess,
+) => async (req: AuthRequest, res: Response): Promise<void> => {
+  const fileId = req.params.fileId;
+  if (typeof fileId !== "string" || !fileId) throw httpError(400, "文件 id 不能为空");
+  const access = resolveSignedAccess?.(fileId, req.query);
+  if (resolveSignedAccess && !access) throw httpError(403, "访问链接无效或已过期");
+  const userId = access?.userId ?? req.user?.id;
+  if (!userId) throw httpError(401, "需要登录");
+  const file = await requireOwnedFileResource(fileId, userId);
+  const link = await createObjectReadLink(
+    file, disposition, req.method === "HEAD" ? "HEAD" : "GET", access?.expiresAt,
   );
-  if (!userId) {
-    return res.status(403).json({ message: "预览链接无效或已过期" });
-  }
-
-  const token = normalizeQueryValue(req.query.token);
-  const expiresAt = Number(normalizeQueryValue(req.query.expires));
-  const cachedFile = token ? getCachedPreview(token) : undefined;
-  if (
-    cachedFile &&
-    cachedFile.fileId === fileId &&
-    cachedFile.userId === userId &&
-    cachedFile.expiresAt >= Date.now()
-  ) {
-    await streamFileResponse(res, cachedFile, req.headers.range);
-    return;
-  }
-  if (cachedFile) deleteCachedPreview(token);
-
-  const file = await getOwnedActiveFile(fileId, userId);
-  if (!file) {
-    return res.status(404).json({ message: "文件不存在或无权访问" });
-  }
-  if (!(await fileResourceExists(file.storagePath))) {
-    return res.status(404).json({ message: "文件资源不存在" });
-  }
-  if (token && Number.isFinite(expiresAt)) {
-    cachePreview(token, {
-      fileId,
-      userId,
-      expiresAt,
-      storagePath: file.storagePath,
-      mimeType: file.mimeType,
-      extension: file.extension,
-      name: file.name,
-    });
-  }
-  await streamFileResponse(res, file, req.headers.range);
+  res.set("Referrer-Policy", "no-referrer");
+  res.set("Cache-Control", "private, no-store");
+  res.redirect(307, link.url);
 };
 
-/** 公开分享下载控制器：校验分享签名，返回文件下载响应 */
-export const publicDownloadController = async (
-  req: AuthRequest,
-  res: Response,
-): Promise<Response | void> => {
-  const fileId = normalizeRouteParam(req.params.fileId);
-  if (!fileId) {
-    return res.status(400).json({ message: "文件 id 不能为空" });
-  }
-  const userId = resolveSignedShareDownloadUserId(
-    fileId,
-    req.query as Record<string, unknown>,
-  );
-  if (!userId) {
-    return res.status(403).json({ message: "分享链接无效或已过期" });
-  }
-  const file = await getOwnedActiveFile(fileId, userId);
-  if (!file) {
-    return res.status(404).json({ message: "文件不存在或分享已失效" });
-  }
-  if (!(await fileResourceExists(file.storagePath))) {
-    return res.status(404).json({ message: "文件资源不存在" });
-  }
-  return res.download(file.storagePath, file.name);
-};
-
-/** 登录用户下载控制器：按文件归属校验，返回文件下载响应 */
-export const downloadFileController = async (
-  req: AuthRequest,
-  res: Response,
-): Promise<Response | void> => {
-  const fileId = normalizeRouteParam(req.params.fileId);
-  if (!fileId) {
-    return res.status(400).json({ message: "文件 id 不能为空" });
-  }
-  const file = await getOwnedActiveFile(fileId, req.user?.id);
-  if (!file) {
-    return res.status(404).json({ message: "文件不存在或无权访问" });
-  }
-  if (!(await fileResourceExists(file.storagePath))) {
-    return res.status(404).json({ message: "文件资源不存在" });
-  }
-  return res.download(file.storagePath, file.name);
-};
-
-/** 登录用户预览控制器：校验文件归属，支持 Range 断点续传 */
-export const previewFileController = async (
-  req: AuthRequest,
-  res: Response,
-): Promise<Response | void> => {
-  const fileId = normalizeRouteParam(req.params.fileId);
-  if (!fileId) {
-    return res.status(400).json({ message: "文件 id 不能为空" });
-  }
-  const file = await getOwnedActiveFile(fileId, req.user?.id);
-  if (!file) {
-    return res.status(404).json({ message: "文件不存在或无权访问" });
-  }
-  if (!(await fileResourceExists(file.storagePath))) {
-    return res.status(404).json({ message: "文件资源不存在" });
-  }
-  await streamFileResponse(res, file, req.headers.range);
-};
+/** 用媒体签名换取当前文件的预览地址。@param req 预览请求。@param res 重定向响应。@returns 无返回值。 */
+export const signedStreamPreviewController = createDeliveryController("inline", resolveSignedPreviewAccess);
+/** 用分享签名换取当前文件的下载地址。@param req 分享请求。@param res 重定向响应。@returns 无返回值。 */
+export const publicDownloadController = createDeliveryController("attachment", resolveSignedShareAccess);
+/** 校验登录账号的文件归属后下载。@param req 下载请求。@param res 重定向响应。@returns 无返回值。 */
+export const downloadFileController = createDeliveryController("attachment");
+/** 校验登录账号的文件归属后预览。@param req 预览请求。@param res 重定向响应。@returns 无返回值。 */
+export const previewFileController = createDeliveryController("inline");

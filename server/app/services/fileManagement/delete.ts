@@ -1,10 +1,11 @@
 import { File } from "@/models/file/file";
 import { Folder } from "@/models/file/folder";
+import type { ObjectLocation } from "@/services/fileObjectStorage";
 import {
   enqueueStorageCleanup,
   processStorageCleanupUnlocked,
 } from "@/services/storageCleanupQueue";
-import { collectDescendantFolderIds } from "./moveGraph";
+import { collectFolderSubtrees } from "./moveGraph";
 import { withFileFolderStructureLock } from "./structureLock";
 
 /** 删除目标类型 */
@@ -12,7 +13,7 @@ export type DeleteTargetKind = "file" | "folder";
 export type DeleteTarget = { id: string; kind: DeleteTargetKind };
 
 /** 待删除的文件记录 */
-type FileToDelete = { _id: unknown; storagePath: string };
+type FileToDelete = ObjectLocation & { _id: unknown };
 /** 删除目标解析结果 */
 export type DeleteTargetsResult = {
   filesToDelete: FileToDelete[];
@@ -21,11 +22,16 @@ export type DeleteTargetsResult = {
   missingFolderIds: string[];
 };
 
-/** 解析删除目标：展开文件夹的后代，合并文件与嵌套文件 */
+/**
+ * 展开选中的目录，直接选中且同时位于子目录中的文件只计入一次。
+ * @param userId 已认证的账号。
+ * @param targets 待删除的文件与目录。
+ * @returns 该账号可删除的记录以及缺失的目标。
+ */
 const resolveDeleteTargets = async (
-  userId: string | undefined,
+  userId: string,
   targets: DeleteTarget[],
-) => {
+): Promise<DeleteTargetsResult> => {
   const fileIds = [
     ...new Set(targets.filter(({ kind }) => kind === "file").map(({ id }) => id)),
   ];
@@ -37,55 +43,40 @@ const resolveDeleteTargets = async (
         _id: { $in: fileIds },
         ownerId: userId,
         status: "active",
-      }).select("_id storagePath")
+      }).select("_id bucket objectKey").lean()
     : [];
   const directFileIds = new Set(directFiles.map(({ _id }) => String(_id)));
   const missingFileIds = fileIds.filter((id) => !directFileIds.has(id));
 
   if (folderIds.length === 0) {
     return {
-      filesToDelete: directFiles as FileToDelete[],
-      folderIdsToDelete: [] as string[],
+      filesToDelete: directFiles,
+      folderIdsToDelete: [],
       missingFileIds,
-      missingFolderIds: [] as string[],
+      missingFolderIds: [],
     };
   }
 
   const ownedFolders = await Folder.find({ ownerId: userId }).select(
     "_id parentId",
-  );
-  const nodes = ownedFolders.map((folder) => ({
-    _id: String(folder._id),
-    parentId: folder.parentId ? String(folder.parentId) : null,
-  }));
-  const ownedIds = new Set(nodes.map(({ _id }) => _id));
-  const foundFolderIds = folderIds.filter((id) => ownedIds.has(id));
-  const missingFolderIds = folderIds.filter((id) => !ownedIds.has(id));
-  const folderIdsToDelete = new Set<string>();
-  for (const folderId of foundFolderIds) {
-    folderIdsToDelete.add(folderId);
-    for (const childId of collectDescendantFolderIds(nodes, folderId)) {
-      folderIdsToDelete.add(childId);
-    }
-  }
+  ).lean();
+  const graph = new Map(ownedFolders.map(({ _id, parentId }) => [
+    String(_id), parentId ? String(parentId) : null,
+  ] as const));
+  const missingFolderIds = folderIds.filter((id) => !graph.has(id));
+  const folderIdsToDelete = [...collectFolderSubtrees(graph, folderIds)];
 
-  const nestedFiles = folderIdsToDelete.size
+  const nestedFiles = folderIdsToDelete.length
     ? await File.find({
         ownerId: userId,
         status: "active",
-        folderId: { $in: [...folderIdsToDelete] },
-      }).select("_id storagePath")
+        folderId: { $in: folderIdsToDelete },
+      }).select("_id bucket objectKey").lean()
     : [];
-  const allFiles = new Map<string, FileToDelete>();
-  for (const file of [...directFiles, ...nestedFiles]) {
-    allFiles.set(String(file._id), {
-      _id: String(file._id),
-      storagePath: file.storagePath,
-    });
-  }
+  const additionalFiles = nestedFiles.filter(({ _id }) => !directFileIds.has(String(_id)));
   return {
-    filesToDelete: [...allFiles.values()],
-    folderIdsToDelete: [...folderIdsToDelete],
+    filesToDelete: [...directFiles, ...additionalFiles],
+    folderIdsToDelete,
     missingFileIds,
     missingFolderIds,
   };
@@ -93,20 +84,19 @@ const resolveDeleteTargets = async (
 
 /** 无锁删除：删除文件记录并入队物理文件清理，级联删除文件夹 */
 const deleteOwnedTargetsUnlocked = async (
-  userId: string | undefined,
+  userId: string,
   targets: DeleteTarget[],
 ) => {
   const resolved = await resolveDeleteTargets(userId, targets);
   const { filesToDelete, folderIdsToDelete } = resolved;
   if (filesToDelete.length) {
-    const storagePaths = filesToDelete.map(({ storagePath }) => storagePath);
-    if (userId) await enqueueStorageCleanup(userId, storagePaths);
+    await enqueueStorageCleanup(userId, filesToDelete);
     await File.deleteMany({
       _id: { $in: filesToDelete.map(({ _id }) => _id) },
       ownerId: userId,
       status: "active",
     });
-    if (userId) await processStorageCleanupUnlocked(userId, storagePaths);
+    await processStorageCleanupUnlocked(userId, filesToDelete);
   }
   if (folderIdsToDelete.length) {
     await Folder.deleteMany({
@@ -117,13 +107,18 @@ const deleteOwnedTargetsUnlocked = async (
   return resolved;
 };
 
-/** 删除归属目标：带目录结构锁保护，空目标直接执行 */
+/**
+ * 在当前账号目录结构锁内删除文件及目录。
+ * @param userId 已认证的目标账号。
+ * @param targets 待删除文件或目录。
+ * @returns 删除目标及未找到的标识。
+ */
 export const deleteOwnedTargets = (
-  userId: string | undefined,
+  userId: string,
   targets: DeleteTarget[],
 ): Promise<DeleteTargetsResult> => {
   const task = () => deleteOwnedTargetsUnlocked(userId, targets);
-  return userId && targets.length > 0
+  return targets.length > 0
     ? withFileFolderStructureLock(userId, task)
     : task();
 };

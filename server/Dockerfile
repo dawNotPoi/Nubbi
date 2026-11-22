@@ -14,7 +14,6 @@ COPY server/app ./server/app
 COPY server/scripts ./server/scripts
 
 WORKDIR /app/server
-RUN mkdir -p storage
 
 EXPOSE 4000 4040
 

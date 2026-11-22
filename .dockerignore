@@ -10,6 +10,9 @@ mcp/node_modules
 client/dist
 mcp/dist
 mcp/.env
+.env
+server/.env
+client/.env
 server/storage
 npm-debug.log
 package-lock.json

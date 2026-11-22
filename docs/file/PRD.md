@@ -17,6 +17,16 @@
 
 ---
 
+## RustFS 对象存储（2026-11-22）
+
+文件内容存入私有 S3 Bucket。Express 校验用户、目录和权限，MongoDB 保存文件元数据、上传任务和配额。浏览器使用短期预签名 URL 与 RustFS 传输文件。Compose 单节点通过独立数据卷持久化，容器内部地址用于管理对象，浏览器可访问的地址用于签名。开发阶段直接使用新存储，无需迁移历史文件。笔记与头像的独立图床沿用其原有接口。
+
+文件与上传会话分别写入 MongoDB 的 `s3files` 和 `s3uploadtasks`。文件夹沿用现有目录模型。重命名、移动和同一用户内的秒传只改变数据库记录，私有对象由最后一个文件引用释放。
+
+续传使用账号目录锁内已读取的上传任务，并向 RustFS 查询实际分片。批量删除在同一份账号目录快照中展开所有选中的目录，重叠子树只处理一次。上传任务回收和后台删除队列共用最终引用检查，按桶名和对象键确认引用数为零后才删除对象。
+
+[文件直传与读取流程](./object-storage.excalidraw)
+
 ## 数据模型
 
 ### File
@@ -29,7 +39,8 @@
   hash:        string          // 完整/抽样 MD5；与 size 共同识别文件
   folderId:    ObjectId | null // 所属文件夹
   ownerId:     string          // 上传者 ID
-  storagePath: string          // 存储路径
+  bucket:      string          // 私有存储桶
+  objectKey:   string          // 不随移动或改名变化的对象键
   status:      'active' | 'recycled' | 'processing'
   createdAt:   Date
   updatedAt:   Date
@@ -58,9 +69,9 @@
   folderId:       ObjectId | null
   totalChunks:    number
   chunkSize:      number
-  uploadedChunks: number[]      // 已上传分片序号
-  tempDir:        string        // 临时目录
-  storagePath?:   string        // 内部最终路径，供崩溃恢复与清理
+  bucket:         string
+  objectKey:      string        // 此上传任务独占的对象键
+  s3UploadId?:    string        // 创建 Multipart 后登记的存储端会话 ID
   mergeToken?:    string        // 合并租约 fencing token
   mergeLeaseExpiresAt?: Date    // 合并租约到期时间
   cleanupToken?:  string        // 过期清理 claim，仅内部使用
@@ -77,10 +88,10 @@
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | POST | `/file/init` | 使用 `ownerId + hash + size` 在用户内秒传，或返回续传任务 |
-| POST | `/file/uploadchunk` | 上传分片。FormData: `{ uploadId, chunkIndex, chunk }` |
-| POST | `/file/merge` | 校验全部分片并原子合并为完整文件 |
-| GET | `/file/upload/:uploadId` | 查询上传任务及已完成分片 |
-| DELETE | `/file/upload/:uploadId` | 取消任务并清理临时文件 |
+| POST | `/file/upload/part-url` | 凭登录身份提交 `{ uploadId, chunkIndex }`（下标从零开始）并获取 `{ url }`。浏览器向此地址直接 PUT 分片，重试时重新申请签名。 |
+| POST | `/file/merge` | 向存储端核对编号、大小与 ETag，完成 Multipart 并登记文件 |
+| GET | `/file/upload/:uploadId` | 查询任务及存储端已收到的分片 |
+| DELETE | `/file/upload/:uploadId` | 取消上传并清理未完成的 Multipart |
 
 ### 上传约定
 
@@ -90,12 +101,11 @@
 - 分片大小按文件大小选择 5MB、10MB 或 20MB；服务端校验分片数量、索引和实际字节数。
 - 客户端最多保留 5 个未完成任务，全局最多并发 6 个分片、单文件最多并发 3 个分片。
 - 默认限制为单文件 10GB、单用户 100GB，可通过服务端环境变量覆盖。
-- 合并先写入 `.part` 文件，完整校验通过后再原子重命名；完成接口可以安全重试。
-- 秒传与最终合并落库会在 owner 级目录结构锁内重新校验目标目录，避免上传期间目录被删除后产生不可见的孤儿文件。
-- 合并使用可续期租约和 fencing token；进程中断后，过期租约可被安全接管，旧 worker 不能覆盖新任务状态或删除新 worker 的暂存文件。
-- 每个合并租约使用独立 `.part` 路径。取消、账户删除和过期维护会先按引用计数清理最终文件，并清理该任务的全部暂存文件后再删除任务记录。
+- 完成前通过 ListParts 读取实际分片，完成后通过 HeadObject 核对对象大小。若存储端完成后数据库提交中断，重试时凭任务的独立对象键恢复。
+- 秒传与完成落库时，在用户级目录结构锁内重新校验目标目录。完成请求使用可接管的租约，重复请求应返回同一文件。
+- 未完成任务在取消、账户删除或到期后中止 Multipart，清理无引用对象。后台任务重试存储故障。
 - `UploadTask.expiresAt` 使用普通扫描索引，不使用 Mongo TTL 自动删除；后台维护按小时显式回收，清理失败时保留任务以便重试。
-- 上传初始化、合并和任务状态接口只返回公开文件 DTO，不返回 `storagePath`、`hash`、`ownerId` 或上传内部字段；任务关联文件会再次带 `ownerId` 查询。
+- 上传初始化、合并和任务状态接口只返回公开文件 DTO，不返回 `bucket`、`objectKey`、`hash`、`ownerId` 或上传内部字段；任务关联文件会再次带 `ownerId` 查询。
 
 ### 文件夹
 | 方法 | 路径 | 说明 |
@@ -105,7 +115,7 @@
 | GET | `/file/list` | 规范化目录列表；支持分页、当前目录搜索、类型筛选和排序 |
 | POST | `/file/list` | 旧版全量目录列表，保留一个兼容周期 |
 
-`GET /file/list` 使用 `limit/offset` 分页：`limit` 默认 20、范围 1–50，`offset` 默认 0。可选参数为 `parentId`、`query`、`category`（`all/folder/document/image/video/audio/archive/other`）、`sortBy`（`name/updatedAt`）和 `sortOrder`（`asc/desc`）。响应 `data` 为 `{ items, total, count, limit, offset, hasMore, nextOffset, breadcrumbs }`；`items` 是带 `kind` 的文件/文件夹联合类型，文件夹始终排在文件之前，并以 `_id` 作为稳定排序兜底。列表 DTO 不返回 `storagePath`、`hash` 或 `ownerId`，`breadcrumbs` 由服务端按 owner 校验后生成完整祖先链。
+`GET /file/list` 使用 `limit/offset` 分页：`limit` 默认 20、范围 1–50，`offset` 默认 0。可选参数为 `parentId`、`query`、`category`（`all/folder/document/image/video/audio/archive/other`）、`sortBy`（`name/updatedAt`）和 `sortOrder`（`asc/desc`）。响应 `data` 为 `{ items, total, count, limit, offset, hasMore, nextOffset, breadcrumbs }`；`items` 是带 `kind` 的文件/文件夹联合类型，文件夹始终排在文件之前，并以 `_id` 作为稳定排序兜底。列表 DTO 不返回 `bucket`、`objectKey`、`hash` 或 `ownerId`，`breadcrumbs` 由服务端按 owner 校验后生成完整祖先链。
 
 ### 操作
 | 方法 | 路径 | 说明 |
@@ -117,7 +127,7 @@
 | POST | `/file/delete-batch` | 批量永久删除。body: `{ targets: [{ id, kind }] }`；兼容旧 `fileIds` |
 
 目录创建、目录移动和包含文件夹的删除共用 owner 级 Mongo 租约锁，防止并发操作形成循环、孤儿目录或按旧层级快照误删；批量移动采用部分成功策略。
-永久删除和账户清理会在删除数据库引用前写入持久化物理清理队列；磁盘删除失败不会回滚已经完成的逻辑删除，后台任务会按 owner 锁定后重试，确认仍有其他文件引用时则安全移除队列项。
+永久删除和账户清理会在删除数据库引用前写入持久化物理清理队列；存储端删除失败不会回滚已经完成的逻辑删除，后台任务会按 owner 锁定后重试，确认仍有其他文件引用时则安全移除队列项。
 
 ### 用量与配额
 | 方法 | 路径 | 说明 |
@@ -131,12 +141,13 @@
 ### 预览和下载
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/file/preview-url/:fileId` | 获取签名预览 URL（COS/存储） |
-| GET | `/file/stream/:fileId` | 流式预览（带签名） |
-| GET | `/file/preview/:fileId` | 直接预览 |
-| GET | `/file/download/:fileId` | 直接下载 |
-| GET | `/file/public-download/:fileId` | 公开分享下载 |
-| GET | `/file/share-url/:fileId` | 生成分享链接 |
+| GET | `/file/preview-url/:fileId` | 返回应用签名预览入口。传 `direct=1` 可获取短时 S3 GET 地址供浏览器读取文档 |
+| GET | `/file/stream/:fileId` | 校验应用签名并重定向至 RustFS，支持媒体 Range 请求 |
+| GET | `/file/preview/:fileId` | 校验所有者，重定向至可内联显示的对象 |
+| GET | `/file/download-url/:fileId` | 已登录用户领取带附件文件名的短时 S3 地址 |
+| GET | `/file/download/:fileId` | 校验所有者并重定向下载 |
+| GET | `/file/public-download/:fileId` | 校验分享签名和有效期后重定向下载 |
+| GET | `/file/share-url/:fileId` | 生成可分享的应用入口，访问时重新检查文件记录 |
 
 ---
 
@@ -176,10 +187,9 @@
 
 ## 如何开发新功能
 
-### 支持新的存储后端
-1. 修改 `server/app/services/fileUpload/` 的上传与落库逻辑
-2. 更新 `server/app/services/fileAccess/` 的签名与流式响应逻辑
-3. 确保分片上传机制兼容新后端
+### 验证兼容的 S3 服务
+
+更换服务前核实分片签名、清单分页、取消、完成重试、Range、中文文件名与 CORS。对象迁移与服务配置分别处理。
 
 ### 添加文件转换/处理
 1. 在文件上传完成后的 merge 阶段添加处理步骤
@@ -191,8 +201,7 @@
 ## 依赖关系
 
 - 依赖 **auth** 模块（认证）
-- 使用 Multer 中间件处理文件上传
-- 使用 fs-extra 进行文件系统操作
+- 服务端通过 AWS SDK for JavaScript v3 调用 S3 并签名，客户端使用 HTTP 直传。
 
 ## 移动端行为
 

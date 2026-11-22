@@ -1,67 +1,47 @@
-import { httpError } from "@/common/http-error";
-import {
-  cachePreview,
-  fileResourceExists,
-  getOwnedActiveFile,
-  prunePreviewCache,
-} from "@/services/fileAccess/resource";
+import { requireOwnedFileResource } from "@/services/fileAccess/resource";
+import { createObjectReadLink, type FileLinkResult } from "@/services/fileAccess/signed-object";
 import {
   buildPreviewStreamPath,
   buildPublicDownloadPath,
-  createPreviewSignature,
   FILE_SHARE_TTL_MS,
   PREVIEW_STREAM_TTL_MS,
 } from "@/services/fileAccess/signatures";
 
-/** 生成的链接结果类型 */
-export type FileLinkResult = {
-  url: string;
-  expiresAt: number;
-};
-
-/** 校验文件归属且资源存在，返回文件记录 */
-const requireOwnedFileResource = async (fileId: string, userId: string) => {
-  const file = await getOwnedActiveFile(fileId, userId);
-  if (!file) throw httpError(404, "File not found or access denied");
-  if (!(await fileResourceExists(file.storagePath))) {
-    throw httpError(404, "File resource not found");
-  }
-  return file;
-};
-
-/** 创建带签名的预览流链接，并写入内存缓存（含预清理） */
+/**
+ * 给播放器提供可重复换取签名的媒体入口，普通预览可直接读取对象。
+ * @param fileId 文件标识。
+ * @param userId 已登录账号。
+ * @param direct 是否直接签发对象地址。
+ * @returns 预览地址和到期时间。
+ */
 export const createPreviewUrl = async (
   fileId: string,
   userId: string,
+  direct: boolean,
 ): Promise<FileLinkResult> => {
   const file = await requireOwnedFileResource(fileId, userId);
+  if (direct) return createObjectReadLink(file, "inline");
   const expiresAt = Date.now() + PREVIEW_STREAM_TTL_MS;
-  const token = createPreviewSignature(fileId, userId, expiresAt);
-  const url = buildPreviewStreamPath(fileId, userId, expiresAt);
-
-  prunePreviewCache();
-  cachePreview(token, {
-    fileId,
-    userId,
-    expiresAt,
-    storagePath: file.storagePath,
-    mimeType: file.mimeType,
-    extension: file.extension,
-    name: file.name,
-  });
-
-  return { url, expiresAt };
+  return { url: buildPreviewStreamPath(fileId, userId, expiresAt), expiresAt };
 };
 
-/** 创建公开分享下载链接（带签名和过期时间） */
-export const createShareUrl = async (
-  fileId: string,
-  userId: string,
-): Promise<FileLinkResult> => {
+/**
+ * 签发可交给浏览器原生下载管理器的短时地址。
+ * @param fileId 文件标识。
+ * @param userId 已登录账号。
+ * @returns 下载地址和到期时间。
+ */
+export const createDownloadUrl = async (fileId: string, userId: string): Promise<FileLinkResult> =>
+  createObjectReadLink(await requireOwnedFileResource(fileId, userId), "attachment");
+
+/**
+ * 创建每次下载时重新确认归属和有效期的分享入口。
+ * @param fileId 文件标识。
+ * @param userId 已登录账号。
+ * @returns 可分发的应用地址和到期时间。
+ */
+export const createShareUrl = async (fileId: string, userId: string): Promise<FileLinkResult> => {
   await requireOwnedFileResource(fileId, userId);
   const expiresAt = Date.now() + FILE_SHARE_TTL_MS;
-  return {
-    url: buildPublicDownloadPath(fileId, userId, expiresAt),
-    expiresAt,
-  };
+  return { url: buildPublicDownloadPath(fileId, userId, expiresAt), expiresAt };
 };

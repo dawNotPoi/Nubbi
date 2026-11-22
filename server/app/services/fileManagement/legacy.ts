@@ -41,7 +41,7 @@ export const listFilesLegacy = async (
   const [folders, files] = await Promise.all([
     slices.folderLimit > 0 ? Folder.find(folderFilter).sort({ name: 1, _id: 1 })
       .skip(slices.folderSkip).limit(slices.folderLimit) : [],
-    slices.fileLimit > 0 ? File.find(fileFilter).sort({ createdAt: -1, _id: -1 })
+    slices.fileLimit > 0 ? File.find(fileFilter).select("-bucket -objectKey").sort({ createdAt: -1, _id: -1 })
       .skip(slices.fileSkip).limit(slices.fileLimit) : [],
   ]);
   return { ...buildPaginationResult<LegacyFolderDocument | LegacyFileDocument>([...folders, ...files], folderCount + fileCount, pagination), folders, files };
@@ -90,6 +90,6 @@ export const renameItemLegacy = async (
   return File.findOneAndUpdate(
     { _id: id, ownerId, status: "active" },
     { $set: { name, extension: path.extname(name) } },
-    { new: true },
+    { new: true, projection: { bucket: 0, objectKey: 0 } },
   );
 };

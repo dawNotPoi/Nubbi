@@ -12,8 +12,9 @@ const FileSchema = new Schema(
       ref: "Folder",
       default: null,
     },
-    ownerId: { type: String },
-    storagePath: { type: String, required: true },
+    ownerId: { type: String, required: true },
+    bucket: { type: String, required: true },
+    objectKey: { type: String, required: true },
     uploadId: { type: Schema.Types.ObjectId, ref: "UploadTask" },
     status: {
       type: String,
@@ -21,7 +22,7 @@ const FileSchema = new Schema(
       default: "active",
     },
   },
-  { timestamps: true },
+  { timestamps: true, collection: "s3files" },
 );
 
 /**
@@ -43,6 +44,6 @@ FileSchema.index({
 });
 // 3. 统计：用户空间使用量计算
 FileSchema.index({ ownerId: 1, size: 1 });
-FileSchema.index({ storagePath: 1 });
+FileSchema.index({ bucket: 1, objectKey: 1 });
 
 export const File = model("File", FileSchema);

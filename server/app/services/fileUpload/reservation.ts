@@ -32,6 +32,21 @@ export const getStorageUsage = async (
     ]),
     UploadTask.aggregate<{ total: number }>([
       { $match: activeTaskFilter(ownerId) },
+      // 文件落库后、任务标记完成前若发生中断，该文件不能再占一份预留。
+      {
+        $lookup: {
+          from: File.collection.name,
+          localField: "_id",
+          foreignField: "uploadId",
+          pipeline: [
+            { $match: { ownerId } },
+            { $project: { _id: 1 } },
+            { $limit: 1 },
+          ],
+          as: "published",
+        },
+      },
+      { $match: { "published.0": { $exists: false } } },
       { $group: { _id: null, total: { $sum: "$totalSize" } } },
     ]),
   ]);

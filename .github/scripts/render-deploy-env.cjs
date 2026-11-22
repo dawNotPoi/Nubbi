@@ -50,6 +50,24 @@ const render = (env) =>
     .map(([key, value]) => `${key}=${serialize(value)}`)
     .join('\n') + '\n';
 
-const content = render(rootEnv);
-fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'nubbi.root.env'), content);
-fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'nubbi.server.env'), content);
+// 对象存储管理凭据只进入 Compose 配置，应用凭据由 Compose 显式注入。
+const composeEnv = { ...rootEnv };
+for (const key of [
+  'RUSTFS_ACCESS_KEY',
+  'RUSTFS_SECRET_KEY',
+  'S3_ACCESS_KEY_ID',
+  'S3_SECRET_ACCESS_KEY',
+  'S3_PUBLIC_ENDPOINT',
+  'S3_REGION',
+  'S3_BUCKET',
+  'S3_CORS_ORIGINS',
+  'RUSTFS_BIND_ADDRESS',
+  'RUSTFS_PORT',
+  'RUSTFS_API_STALE_UPLOADS_EXPIRY',
+]) {
+  // Compose 会展开双引号值中的变量；连续两个美元符号表示凭据中的字面美元符号。
+  if (process.env[key]) composeEnv[key] = process.env[key].replaceAll('$', () => '$$');
+}
+
+fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'nubbi.root.env'), render(composeEnv), { mode: 0o600 });
+fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'nubbi.server.env'), render(rootEnv), { mode: 0o600 });

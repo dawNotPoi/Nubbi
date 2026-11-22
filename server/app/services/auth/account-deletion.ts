@@ -41,15 +41,13 @@ type AccountDeletionProgress = {
   accountCommitted: boolean;
 };
 
-/** 删除用户全部文件：先记录存储路径，再删记录并清理物理文件 */
+/** 删除账号文件前持久化对象清理意图，上传会话在同一目录锁内回收。 */
 const deleteUserFiles = async (userId: string): Promise<void> => {
   await withFileFolderStructureLock(userId, async () => {
     const userFiles = await File.find({ ownerId: userId })
-      .select("storagePath")
+      .select("bucket objectKey")
       .lean();
-    const storagePaths = userFiles.map((file) => file.storagePath);
-
-    await enqueueStorageCleanup(userId, storagePaths);
+    await enqueueStorageCleanup(userId, userFiles);
     await deleteUserUploadTasksUnlocked(userId);
     await waitForAll(
       [
@@ -58,7 +56,7 @@ const deleteUserFiles = async (userId: string): Promise<void> => {
       ],
       "账号文件记录清理未全部完成",
     );
-    await processStorageCleanupUnlocked(userId, storagePaths);
+    await processStorageCleanupUnlocked(userId, userFiles);
   });
 };
 
