@@ -3,27 +3,32 @@ import { useAuth } from "@/hooks/useAuth";
 import { recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
-import { ArrowRight, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
 import type { ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { RecentNoteCard, RecentNoteCardSkeleton } from "./RecentNoteCard";
+import { useNoteCarousel } from "./hooks/useNoteCarousel";
 
 /**
- * 将当前账号的最近内容排为书架，保留加载、失败和空状态。
- * @param props 外层布局类名。
+ * 将当前账号的最近内容排为横向卡片，保留加载、失败和空状态。
+ * @param props 外层布局类名、创建笔记动作及提交状态。
  * @returns 最近编辑区域。
  */
-export default function RecentNoteList({ className }: { className?: string }): ReactElement {
+export default function RecentNoteList({ className, onCreate, creating }: { className?: string; onCreate: () => void; creating: boolean }): ReactElement {
   const { data = [], isPending, isError, isFetching, refetch } = useAtomValue(recentNoteAtom);
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { ref, previous, next, scroll } = useNoteCarousel(isPending ? 5 : Math.min(data.length, 5));
   return (
     <section className={`@container ${className || ""}`} aria-labelledby="recent-notes-title">
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <h2 id="recent-notes-title" className="text-lg font-semibold">最近编辑</h2>
-        <Button variant="ghost" onClick={() => navigate(routes.noteLib)} className="text-[var(--workspace-primary)]">
-          查看全部 <ArrowRight />
-        </Button>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h2 id="recent-notes-title" className="text-sm font-semibold">最近笔记</h2>
+          <Button variant="ghost" size="sm" className="text-text-muted" icon={<Plus />} loading={creating} onClick={onCreate}>新建笔记</Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" size="sm" className="text-text-muted" onClick={() => navigate(routes.noteLib)}>查看全部</Button>
+        </div>
       </div>
       {isError ? (
         <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-panel border border-border-row px-4 py-3 text-sm text-text-muted">
@@ -32,11 +37,18 @@ export default function RecentNoteList({ className }: { className?: string }): R
         </div>
       ) : null}
       {isPending || data.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-5 @[440px]:grid-cols-2 @[780px]:grid-cols-3" aria-busy={isPending}>
+        <div className="relative min-w-0">
+        <ul ref={ref} id="home-note-carousel" aria-label="最近笔记" className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-busy={isPending}>
           {isPending
-            ? Array.from({ length: 5 }, (_, index) => <RecentNoteCardSkeleton key={index} featured={index === 0} />)
-            : data.slice(0, 5).map((note, index) => <RecentNoteCard featured={index === 0} key={note._id} note={note} authorName={user?.name || "我"} authorImage={user?.image || ""} />)}
+            ? Array.from({ length: 5 }, (_, index) => <RecentNoteCardSkeleton key={index} />)
+            : data.slice(0, 5).map((note) => <RecentNoteCard key={note._id} note={note} authorName={user?.name || "我"} authorImage={user?.image || ""} />)}
         </ul>
+        {next ? <div aria-hidden="true" className="pointer-events-none absolute top-1 right-0 h-[236px] w-14 bg-[linear-gradient(to_right,transparent,var(--surface))]" /> : null}
+        <div className="mt-2 flex justify-end gap-1">
+          <Button variant="ghost" size="icon" aria-label="上一张笔记" aria-controls="home-note-carousel" disabled={!previous} onClick={() => scroll(-1)}><ChevronLeft /></Button>
+          <Button variant="ghost" size="icon" aria-label="下一张笔记" aria-controls="home-note-carousel" disabled={!next} onClick={() => scroll(1)}><ChevronRight /></Button>
+        </div>
+        </div>
       ) : !isError ? (
         <div className="rounded-panel border border-dashed border-border-button bg-bg-panel px-6 py-10">
           <p className="text-sm font-medium">从一个想法开始</p>

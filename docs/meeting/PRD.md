@@ -77,6 +77,7 @@
 ## 客户端页面
 
 ### 会议列表 `/meetings`
+- 首页「创建会议」复用现有创建表单及默认值，不绕过确认、密码或时间校验；它只是标题区快捷入口，不增加独立创建 API。
 - `client/src/views/meetings/` — 会议列表、创建会议
 - 页面采用统一的蓝灰主题：顶部展示页面标题、说明和创建会议主操作，下面依次展示近期会议与会议管理。
 - 使用组件：`components/meeting/`（Meetingmanage, RecentMeeting, CreateMeetingModal, MeetingSchedule, addMeeting）
