@@ -257,6 +257,7 @@ Greeting
 ## Icon Contract
 
 - 产品业务图标默认使用 `lucide-react`，保持同一线性语言和接近一致的 stroke weight。
+- Google / GitHub 等第三方品牌标识直接使用图标库（当前为 `react-icons`），禁止手绘 SVG 或复制路径维护 Mark 组件；普通业务图标仍使用 Lucide。
 - Mascot / NUBBI 属于品牌资产，是普通图标规则的唯一主要例外。
 - 不在普通导航中混用彩色自定义 SVG 与 Lucide 图标。
 - 一个 icon 必须有明确 visual box；父容器不得小于图标本体。

@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NUBBI · Message Lab</title>
+<style>
+:root{color-scheme:light;--canvas:#f5f4f0;--surface:#fff;--paper:#fbfbfa;--ink:#37352f;--muted:#706d66;--subtle:#98958e;--border:#e7e5e1;--hover:#f7f7f5;--brand:#2383e2;--brand-soft:#eef6ff;--success:#237a59;--error:#b42332;--warning:#8b6518;--focus:#8bc1f2;--shadow:0 10px 30px rgba(55,53,47,.08),0 2px 8px rgba(55,53,47,.05)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);font:14px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:default}
+button,a,input{touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button svg{display:block;flex-shrink:0}button{color:inherit}
+.wrap{max-width:1456px;margin:auto;padding:36px 40px}
+.masthead{display:flex;justify-content:space-between;gap:20px;align-items:center;font-size:11px;color:var(--muted)}
+.wordmark{font-size:14px;font-weight:600;letter-spacing:.13em;color:var(--ink)}
+h1{font-size:clamp(28px,3.5vw,44px);font-weight:500;line-height:1.3;letter-spacing:-.03em;margin:26px 0 10px}
+.subtitle{margin:0;color:var(--muted);font-size:14px;max-width:780px}
+.workspace{margin-top:28px}
+.toolbar{padding:18px 0 22px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.scenarios{display:flex;flex-wrap:wrap;gap:8px}
+.scenario,.plain,.view-button{display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:44px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:8px 13px;font-size:13px}
+.scenario:hover,.plain:hover{background:var(--hover);border-color:#cbc8c1}
+.scenario[aria-pressed="true"]{border-color:#b8cfe7;background:var(--brand-soft);color:#1f6fc2}
+.scenario svg{width:16px;height:16px}
+.options{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.check{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--muted);min-height:44px}
+.check input{width:16px;height:16px;accent-color:var(--brand)}
+.plain{color:var(--muted)}
+.boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.panel{min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.label{display:flex;align-items:center;gap:10px}
+.label strong{font-size:15px;font-weight:600}
+.badge{font-size:10px;border:1px solid var(--border);color:var(--muted);padding:2px 7px;border-radius:5px;font-weight:500;letter-spacing:.04em}
+.badge.new{background:#eaf4ee;border-color:#d1e3d7;color:var(--success)}
+.measure{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stage{position:relative;height:426px;border:1px solid #dedcd6;border-radius:12px;background:var(--paper);overflow:hidden;isolation:isolate}
+.browser-bar{height:40px;padding:0 16px;background:#f0efeb;display:flex;align-items:center;border-bottom:1px solid var(--border);gap:6px}
+.browser-bar i{display:block;width:6px;height:6px;border-radius:50%;background:#c6c3bd}
+.browser-bar span{font-size:10px;color:#858178;margin-left:12px;letter-spacing:.02em}
+.backdrop{padding:34px 36px;color:#77736c;user-select:none}
+.context-label{font-size:10px;color:#8c8980;letter-spacing:.1em}
+.context-heading{font-size:23px;font-weight:500;color:#66635b;margin:12px 0 6px}
+.context-copy{font-size:12px;color:#969187;margin:0 0 25px}
+.note-line{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 0;border-top:1px solid var(--border);font-size:12px;color:#888277}
+.note-line span:last-child{font-size:11px;color:#aaa49b}
+.context-footer{position:absolute;bottom:18px;left:24px;right:24px;display:flex;align-items:center;justify-content:space-between;gap:16px;color:#a09a91;font-size:10px}
+.toast-area{position:absolute;left:12px;right:12px;top:56px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toast{position:relative;pointer-events:auto;background:var(--surface);color:var(--ink);overflow-wrap:anywhere;border:1px solid var(--border);max-width:100%}
+.status-icon{display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--brand)}
+.status-icon.success{color:var(--success)}.status-icon.error{color:var(--error)}.status-icon.warning{color:var(--warning)}.status-icon.loading{color:var(--muted)}
+.status-icon.loading svg{animation:spin 1s linear infinite}
+.close{display:grid;place-items:center;flex-shrink:0;background:transparent;border:0;color:var(--muted);border-radius:6px;padding:0}
+.close:hover{background:var(--hover);color:var(--ink)}.close svg{width:16px;height:16px}
+.current .toast{width:448px;padding:12px;border-radius:10px;display:flex;align-items:flex-start;gap:12px;box-shadow:var(--shadow)}
+.current .status-icon{width:20px;height:20px;margin-top:2px}
+.current .status-icon svg{width:20px;height:20px}
+.current .content{min-width:0;flex:1}
+.current .toast-title{font-size:14px;line-height:24px;font-weight:400}
+.current .toast-description{font-size:12px;color:var(--muted);margin-top:4px}
+.current .close{width:32px;height:32px}
+.current .toast.leaving{opacity:0;transition:opacity 150ms}
+.proposed .toast{--tone:var(--brand);--tone-soft:#eef6ff;--life:1;border-radius:10px;background:color-mix(in srgb,var(--tone-soft) 35%,white);border-color:color-mix(in srgb,var(--tone) 18%,var(--border));box-shadow:0 6px 20px rgba(55,53,47,.065),0 1px 3px rgba(55,53,47,.04);animation:appear 240ms cubic-bezier(.2,.75,.25,1) both}
+.proposed .toast[data-tone="success"]{--tone:var(--success);--tone-soft:#e9f8f1}
+.proposed .toast[data-tone="error"]{--tone:var(--error);--tone-soft:#fef2f2}
+.proposed .toast[data-tone="warning"]{--tone:var(--warning);--tone-soft:#fff4d8}
+.proposed .toast.light{width:max-content;max-width:min(384px,100%);min-height:46px;padding:11px 16px;display:flex;align-items:center;gap:9px}
+.proposed .status-icon{width:18px;height:22px;color:var(--tone)}
+.proposed .status-icon svg{width:18px;height:18px}
+.proposed .content{min-width:0;flex:1}
+.proposed .toast-title{font-size:13px;line-height:22px;font-weight:500}
+.proposed .toast.notice{width:360px;max-width:100%;display:grid;grid-template-columns:18px minmax(0,1fr) 24px;column-gap:9px;align-items:start;padding:16px 12px 16px 16px}
+.proposed .toast-description{font-size:12px;line-height:1.8;color:var(--muted);margin-top:4px}
+.proposed .close{width:44px;height:44px;position:absolute;right:1px;top:5px}
+.proposed .notice .content{grid-column:2}
+.proposed .toast.leaving{animation:disappear 140ms ease both}
+.time-track{display:none;position:absolute;left:10px;right:10px;bottom:0;height:2px;pointer-events:none;overflow:hidden;border-radius:2px}
+.auto-close .proposed .toast[data-timed="true"] .time-track{display:block}
+.time-track::after{content:"";display:block;height:100%;background:var(--tone);opacity:.4;transform:scaleX(var(--life));transform-origin:left;transition:transform 100ms linear}
+.caption{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-top:12px;font-size:12px;color:var(--muted)}
+.caption p{margin:0}
+.mini-status{font-size:10px;white-space:nowrap;color:#8b857b}
+.footnote{margin-top:26px;padding-top:20px;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.footnote strong{font-size:12px;font-weight:600}.footnote p{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.85}
+footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:28px;font-size:11px;color:var(--muted)}
+footer a{color:inherit;text-underline-offset:4px}
+.view-switch{display:inline-flex;border:1px solid var(--border);padding:3px;border-radius:8px;background:#eeede8;gap:3px}
+.view-button{min-height:34px;padding:4px 10px;border:0;background:transparent;font-size:11px;color:var(--muted);border-radius:5px}
+.view-button svg{width:14px;height:14px}.view-button[aria-pressed="true"]{background:white;color:var(--ink);box-shadow:0 1px 3px #00000008}
+.boards.mobile .stage{width:min(100%,390px);margin-inline:auto;height:480px}
+.boards.mobile .backdrop{padding:32px 24px}.boards.mobile .browser-bar span{display:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@keyframes appear{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes disappear{to{opacity:0;transform:translateY(-4px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1100px){.wrap{padding-inline:24px}.boards{gap:16px}.backdrop{padding-inline:24px}.toolbar{gap:12px}.footnote{gap:20px}}
+@media(max-width:740px){.wrap{padding:24px 16px}.boards{grid-template-columns:1fr;gap:28px}.stage{height:340px}.boards.mobile .stage{height:370px}.masthead{align-items:start}.masthead>span:last-child{max-width:140px;text-align:right}.footnote{grid-template-columns:1fr;gap:18px}.toolbar{padding-top:8px}.scenarios{gap:6px}.scenario{padding-inline:10px;font-size:12px}.options{gap:10px}.caption{gap:10px}.measure{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.toast.leaving{opacity:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="masthead"><span class="wordmark">NUBBI / MESSAGE LAB</span><span>交互设计稿 · 2026.11.04</span></div>
+  <h1>轻一点，也清楚一点。</h1>
+  <p class="subtitle">用简洁的消息说明结果，不打断当前操作。选一个场景，同时比较两侧的尺寸、层级和动效。</p>
+</header>
+<main class="workspace">
+  <div class="toolbar">
+    <div class="scenarios" role="group" aria-label="消息演示场景" id="scenarios"></div>
+    <div class="options">
+      <label class="check"><input type="checkbox" id="auto-close">4 秒自动关闭</label>
+      <button class="plain" id="clear" type="button">清空消息</button>
+    </div>
+  </div>
+  <div class="toolbar" style="padding-top:0;padding-bottom:16px">
+    <span class="description" style="font-size:12px;color:var(--muted)" id="scene-description">短消息按内容收紧，留白围绕信息本身。</span>
+    <div class="view-switch" role="group" aria-label="预览宽度">
+      <button class="view-button" id="desktop" type="button" aria-pressed="true">常规宽度</button>
+      <button class="view-button" id="mobile" type="button" aria-pressed="false">窄屏预览</button>
+    </div>
+  </div>
+  <div class="boards" id="boards">
+    <section class="panel">
+      <div class="panel-head"><div class="label"><span class="badge">CURRENT</span><strong>当前样式示意</strong></div><span class="measure">固定宽度 · 最大 448px</span></div>
+      <div class="stage current" id="current-stage">
+        <div class="browser-bar"><i></i><i></i><i></i><span>NUBBI · 工作区</span></div>
+        <div class="backdrop"><span class="context-label">MY SPACE</span><h2 class="context-heading">今天的灵感</h2><p class="context-copy">把想法放在这里，慢慢整理。</p><div class="note-line"><span>登录页面交互整理</span><span>刚刚</span></div><div class="note-line"><span>本周的产品想法</span><span>今天</span></div><div class="note-line"><span>值得留住的片段</span><span>昨天</span></div></div>
+        <div class="toast-area" id="current-toasts" aria-label="当前样式消息"></div>
+        <div class="context-footer"><span>相同内容，相同触发时机</span><span>样式还原示意</span></div>
+      </div>
+      <div class="caption"><p>所有消息使用宽卡片，关闭按钮固定出现。</p><span class="mini-status" id="current-count">1 条消息</span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div class="label"><span class="badge new">PROPOSED</span><strong>建议方向</strong></div><span class="measure">轻提示 · 清晰反馈</span></div>
+      <div class="stage proposed" id="proposed-stage">
+        <div class="browser-bar"><i></i><i></i><i></i><span>NUBBI · 工作区</span></div>
+        <div class="backdrop"><span class="context-label">MY SPACE</span><h2 class="context-heading">今天的灵感</h2><p class="context-copy">把想法放在这里，慢慢整理。</p><div class="note-line"><span>登录页面交互整理</span><span>刚刚</span></div><div class="note-line"><span>本周的产品想法</span><span>今天</span></div><div class="note-line"><span>值得留住的片段</span><span>昨天</span></div></div>
+        <div class="toast-area" id="proposed-toasts" aria-label="建议样式消息"></div>
+        <div class="context-footer"><span>淡语义底色 · 线性图标</span><span>原条更新 · 细进度线</span></div>
+      </div>
+      <div class="caption"><p>用轻微色彩区分状态，文字说明结果，不额外增加操作。</p><span class="mini-status" id="proposed-count">1 条消息</span></div>
+    </section>
+  </div>
+  <section class="footnote" aria-label="设计说明">
+    <div><strong>01 / 轻巧，也有辨识度</strong><p>彩色线性图标、淡语义背景与细边框一起表达状态。图标不加底板，文字保持中性。</p></div>
+    <div><strong>02 / 反馈保持简单</strong><p>连接中断与错误只显示必要说明，保留关闭入口。消息内不放重试按钮，关闭热区为 44px。</p></div>
+    <div><strong>03 / 看得见的停留时间</strong><p>加载与完成在原条消息更新；自动关闭时显示细进度线。悬停或键盘焦点进入消息区域，进度与计时一起暂停。</p></div>
+  </section>
+</main>
+<footer><span id="mode-note">当前固定展示，便于比较。点击场景可重新播放。</span><span>本地模拟，无真实请求 · <a href="./message-preview.md">预览说明</a></span></footer>
+</div>
+<div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="announcement"></div>
+<noscript>请启用 JavaScript 体验消息交互。本文件不需要联网。</noscript>
+<script>
+"use strict";
+const icons={"success":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-circle-check lucide-check-circle-2\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m16 9-5.5 5.5L8 12\"></path></svg>","error":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-circle-alert lucide-alert-circle\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"></line><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"></line></svg>","warning":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-triangle-alert lucide-alert-triangle\" aria-hidden=\"true\" focusable=\"false\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"></path><path d=\"M12 9v4\"></path><path d=\"M12 17h.01\"></path></svg>","info":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-info\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 16v-4\"></path><path d=\"M12 8h.01\"></path></svg>","loading":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-loader-circle lucide-loader-2\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 12a9 9 0 1 1-6.219-8.56\"></path></svg>","close":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-x\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg>","arrow":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-right\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 12h14\"></path><path d=\"m12 5 7 7-7 7\"></path></svg>","play":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-play\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"></path></svg>","reset":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-rotate-ccw\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path></svg>","monitor":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-monitor\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"></rect><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"></line><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"></line></svg>","phone":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-smartphone\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\"></rect><path d=\"M12 18h.01\"></path></svg>"};
+const scenarios={
+  success:{label:"成功",icon:"success",title:"链接已复制",type:"success",hint:"短消息按内容收紧，留白围绕信息本身。"},
+  error:{label:"失败",icon:"error",title:"保存失败，请稍后重试。",type:"error",hint:"错误保留关闭入口，信息足够清楚，同时控制卡片大小。"},
+  warning:{label:"提醒",icon:"warning",title:"请选择需要移动的文件。",type:"warning",hint:"提醒使用克制的琥珀色图标，底色保持中性。"},
+  long:{label:"长文案",icon:"info",title:"已请求发送验证码，请查收邮箱。若未收到，也可以检查垃圾邮件。",type:"info",hint:"长文案自然换行，检查窄屏下文字、图标与关闭入口的关系。"},
+  loading:{label:"加载 → 成功",icon:"loading",title:"正在保存…",type:"loading",hint:"2 秒后原条更新为成功，不额外弹出一条新消息。"},
+  connection:{label:"连接中断",icon:"info",title:"连接暂时中断",description:"原页面已保留。",type:"info",hint:"只说明连接状态并保留关闭入口，不在消息里放操作按钮。"},
+  burst:{label:"连续弹出",icon:"play",hint:"短时间连续到来三条不同消息，比较堆叠后的占位和干扰程度。"}
+};
+const containers={current:document.getElementById("current-toasts"),proposed:document.getElementById("proposed-toasts")};
+const records={current:new Map(),proposed:new Map()};
+const paused={current:{pointer:false,focus:false},proposed:{pointer:false,focus:false}};
+const timers=new Set();
+let sequence=0;
+let epoch=0;
+let autoClose=false;
+let lastTick=performance.now();
+
+/**
+ * 创建普通 DOM 元素，业务文案通过 textContent 写入。
+ * @param tag 元素标签。
+ * @param text 可见文本。
+ * @param className 样式类名。
+ * @returns 元素实例。
+ */
+function el(tag,text="",className=""){
+  const node=document.createElement(tag);
+  if(text)node.textContent=text;
+  if(className)node.className=className;
+  return node;
+}
+
+/**
+ * 复制由项目现有 Lucide 包生成的固定 SVG，不接收外部内容。
+ * @param name 图标名称。
+ * @returns 图标元素。
+ */
+function icon(name){
+  const template=document.createElement("template");
+  template.innerHTML=icons[name]||icons.info;
+  return template.content.firstElementChild.cloneNode(true);
+}
+
+/**
+ * 为本轮演示安排动作，清空或切换场景时旧回调失效。
+ * @param callback 本地演示动作。
+ * @param delay 延迟毫秒。
+ * @returns 无返回值。
+ */
+function schedule(callback,delay){
+  const generation=epoch;
+  const id=setTimeout(()=>{
+    timers.delete(id);
+    if(generation===epoch)callback();
+  },delay);
+  timers.add(id);
+}
+
+/** @returns 同步两侧消息数量。 */
+function updateCounts(){
+  for(const side of Object.keys(records)){
+    document.getElementById(side+"-count").textContent=records[side].size+" 条消息";
+  }
+}
+
+/**
+ * 关闭单侧消息，保留正常的键盘焦点去向。
+ * @param side 预览侧。
+ * @param id 消息标识。
+ * @param animate 是否显示离场动画。
+ * @returns 无返回值。
+ */
+function removeMessage(side,id,animate=true){
+  const record=records[side].get(id);
+  if(!record)return;
+  records[side].delete(id);
+  if(record.node.contains(document.activeElement))document.getElementById("clear").focus({preventScroll:true});
+  if(animate){
+    record.node.classList.add("leaving");
+    setTimeout(()=>record.node.remove(),160);
+  }else record.node.remove();
+  updateCounts();
+}
+
+/**
+ * 构建两种视觉方案，使用相同文案和演示状态。
+ * @param side 当前样式或建议样式。
+ * @param data 消息内容。
+ * @param id 消息标识。
+ * @returns 消息 DOM。
+ */
+function renderMessage(side,data,id){
+  const notice=Boolean(data.description||data.type==="error");
+  const node=el("div","","toast "+(notice?"notice":"light"));
+  node.dataset.tone=data.type;
+  node.dataset.timed=String(!data.persistent&&data.type!=="loading");
+  const mark=el("span","","status-icon "+data.type);
+  mark.append(icon(data.type));
+  const content=el("div","","content");
+  content.append(el("div",data.title,"toast-title"));
+  if(data.description)content.append(el("div",data.description,"toast-description"));
+  node.append(mark,content);
+  if(side==="proposed"){
+    const track=el("span","","time-track");
+    track.setAttribute("aria-hidden","true");
+    node.append(track);
+  }
+  if(side==="current"||notice){
+    const close=el("button","","close");
+    close.type="button";close.setAttribute("aria-label","关闭提示："+data.title);
+    close.append(icon("close"));
+    close.addEventListener("click",()=>removeMessage(side,id));
+    node.append(close);
+  }
+  return node;
+}
+
+/**
+ * 按稳定标识更新消息，最多保留三条可见记录。
+ * @param side 预览侧。
+ * @param data 消息内容。
+ * @param id 稳定标识。
+ * @returns 无返回值。
+ */
+function push(side,data,id){
+  const existing=records[side].get(id);
+  const node=renderMessage(side,data,id);
+  if(existing){
+    const hadFocus=existing.node.contains(document.activeElement);
+    existing.node.replaceWith(node);
+    if(hadFocus){
+      const target=node.querySelector("button:not(:disabled)")||document.getElementById("clear");
+      target?.focus({preventScroll:true});
+    }
+  }else{
+    while(records[side].size>=3)removeMessage(side,records[side].keys().next().value,false);
+    containers[side].append(node);
+  }
+  records[side].set(id,{data,node,remaining:4000});
+  updateCounts();
+}
+
+/**
+ * 将同一消息送到两侧预览。
+ * @param data 消息内容。
+ * @param id 可更新的消息标识。
+ * @returns 无返回值。
+ */
+function pushBoth(data,id){
+  push("current",data,id);push("proposed",data,id);
+}
+
+/** @param text 播报内容。 @returns 无返回值。 */
+function announce(text){document.getElementById("announcement").textContent=text;}
+
+/** @returns 清理演示记录和未完成的模拟动作。 */
+function clearAll(){
+  epoch++;
+  timers.forEach(id=>clearTimeout(id));timers.clear();
+  for(const side of Object.keys(records)){
+    records[side].clear();containers[side].replaceChildren();
+    paused[side].pointer=false;paused[side].focus=false;
+  }
+  updateCounts();
+}
+
+/**
+ * 重播选中场景，两侧使用完全相同的数据。
+ * @param key 场景标识。
+ * @returns 无返回值。
+ */
+function play(key){
+  clearAll();
+  const data=scenarios[key];
+  document.querySelectorAll("[data-example]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.example===key)));
+  document.getElementById("scene-description").textContent=data.hint;
+  const id="message-"+(++sequence);
+  if(key==="burst"){
+    pushBoth({title:"链接已复制",type:"success"},id+"-1");
+    schedule(()=>pushBoth({title:"修改已保存",type:"success"},id+"-2"),380);
+    schedule(()=>pushBoth({title:"文件上传失败，请稍后重试。",type:"error"},id+"-3"),760);
+    announce("演示连续三条消息。");
+    return;
+  }
+  pushBoth({...data},id);
+  announce(data.title);
+  if(key==="loading")schedule(()=>{
+    pushBoth({title:"修改已保存",type:"success"},id);
+    announce("修改已保存。");
+  },2000);
+}
+
+Object.entries(scenarios).forEach(([key,data])=>{
+  const button=el("button","","scenario");
+  button.type="button";button.dataset.example=key;
+  button.setAttribute("aria-pressed","false");
+  button.append(icon(data.icon),el("span",data.label));
+  button.addEventListener("click",()=>play(key));
+  document.getElementById("scenarios").append(button);
+});
+for(const [side,container] of Object.entries(containers)){
+  container.addEventListener("pointerenter",()=>{paused[side].pointer=true;});
+  container.addEventListener("pointerleave",()=>{paused[side].pointer=false;});
+  container.addEventListener("focusin",()=>{paused[side].focus=true;});
+  container.addEventListener("focusout",()=>queueMicrotask(()=>{paused[side].focus=container.contains(document.activeElement);}));
+}
+document.getElementById("auto-close").addEventListener("change",event=>{
+  autoClose=event.target.checked;
+  document.body.classList.toggle("auto-close",autoClose);
+  for(const side of Object.keys(records))records[side].forEach(record=>{
+    record.remaining=4000;
+    record.node.style.setProperty("--life","1");
+  });
+  lastTick=performance.now();
+  document.getElementById("mode-note").textContent=autoClose?"普通消息 4 秒后关闭；悬停或键盘聚焦时暂停。":"当前固定展示，便于比较。点击场景可重新播放。";
+});
+document.getElementById("clear").prepend(icon("reset"));
+document.getElementById("clear").addEventListener("click",()=>{clearAll();announce("消息已清空。");});
+for(const mode of ["desktop","mobile"]){
+  const button=document.getElementById(mode);
+  button.prepend(icon(mode==="desktop"?"monitor":"phone"));
+  button.addEventListener("click",()=>{
+    document.getElementById("boards").classList.toggle("mobile",mode==="mobile");
+    for(const key of ["desktop","mobile"])document.getElementById(key).setAttribute("aria-pressed",String(key===mode));
+  });
+}
+document.addEventListener("visibilitychange",()=>{lastTick=performance.now();});
+setInterval(()=>{
+  const now=performance.now();
+  const elapsed=now-lastTick;
+  lastTick=now;
+  if(!autoClose||document.hidden)return;
+  for(const side of Object.keys(records)){
+    if(paused[side].pointer||paused[side].focus)continue;
+    records[side].forEach((record,id)=>{
+      if(record.data.persistent||record.data.type==="loading")return;
+      record.remaining-=elapsed;
+      record.node.style.setProperty("--life",String(Math.max(0,record.remaining/4000)));
+      if(record.remaining<=0)removeMessage(side,id);
+    });
+  }
+},100);
+play("success");
+</script>
+</body>
+</html>
