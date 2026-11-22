@@ -34,6 +34,24 @@
   --workspace-badge: #e1f3f1;
   --workspace-upload: #b77726;
 
+  /* 标签保持既有色组与顺序，由名称稳定选择，避免页面间跳色。 */
+  --tag-sky-bg: #e0f2fe;
+  --tag-sky-text: #0369a1;
+  --tag-emerald-bg: #d1fae5;
+  --tag-emerald-text: #047857;
+  --tag-amber-bg: #fef3c7;
+  --tag-amber-text: #b45309;
+  --tag-violet-bg: #ede9fe;
+  --tag-violet-text: #6d28d9;
+  --tag-rose-bg: #ffe4e6;
+  --tag-rose-text: #be123c;
+  --tag-orange-bg: #ffedd5;
+  --tag-orange-text: #c2410c;
+  --tag-cyan-bg: #cffafe;
+  --tag-cyan-text: #0e7490;
+  --tag-lime-bg: #ecfccb;
+  --tag-lime-text: #4d7c0f;
+
   --bg-hover: #f7f7f5;
   --bg-selected: #f1f1ef;
   --bg-icon-hover: #efeeeb;

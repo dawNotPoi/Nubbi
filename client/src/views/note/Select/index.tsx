@@ -1,3 +1,4 @@
+import { getTagStyle } from "@/lib/note/tag-style";
 import Popover from "@/components/ui/popover";
 import clsx from "clsx";
 import { X } from "lucide-react";
@@ -10,25 +11,6 @@ type SelectOption = {
 };
 
 type SelectMode = "single" | "multiple";
-
-const PRESET_TAG_STYLES = [
-  "bg-sky-100 text-sky-700",
-  "bg-emerald-100 text-emerald-700",
-  "bg-amber-100 text-amber-700",
-  "bg-violet-100 text-violet-700",
-  "bg-rose-100 text-rose-700",
-  "bg-orange-100 text-orange-700",
-  "bg-cyan-100 text-cyan-700",
-  "bg-lime-100 text-lime-700",
-];
-
-const getTagStyle = (value: string) => {
-  let hash = 0;
-  for (const char of value) {
-    hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  }
-  return PRESET_TAG_STYLES[hash % PRESET_TAG_STYLES.length];
-};
 
 const createOption = (value: string): SelectOption => ({
   value,
