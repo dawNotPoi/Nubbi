@@ -17,7 +17,7 @@ export default function ResizeTab({
   className,
   holdOpen = false,
 }: PropsWithChildren<{ className?: string; holdOpen?: boolean }>) {
-  const [sidebarWidth, setSidebarWidth] = useState(280);
+  const [sidebarWidth, setSidebarWidth] = useState(264);
   const [isResizing, setIsResizing] = useState(false);
   const [desktopHovered, setDesktopHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
@@ -27,7 +27,7 @@ export default function ResizeTab({
   const startXRef = useRef(0);
   const startWidthRef = useRef(0);
 
-  // 开始调整大小
+  /** 从当前宽度开始拖动，后续通过窗口事件连续调整。 */
   const startResizing = (e: React.MouseEvent) => {
     if (isMobile || sidebarRef.current == null) return null;
     setIsResizing(true);
@@ -35,7 +35,7 @@ export default function ResizeTab({
     startWidthRef.current = sidebarRef.current.getBoundingClientRect().width;
   };
 
-  // 添加全局事件监听
+  // 拖动期间暂时锁定文本选择，结束或失焦时恢复。
   useEffect(() => {
     if (!isResizing) return;
     const previousCursor = document.body.style.cursor;
@@ -46,7 +46,7 @@ export default function ResizeTab({
     const handleMouseMove = (event: MouseEvent) => {
       const diff = event.clientX - startXRef.current;
       setSidebarWidth(
-        Math.max(180, Math.min(400, startWidthRef.current + diff)),
+        Math.max(240, Math.min(400, startWidthRef.current + diff)),
       );
     };
     const handleMouseUp = () => {
@@ -130,20 +130,39 @@ export default function ResizeTab({
           ? "fixed inset-y-0 left-0 z-50 w-[min(92vw,360px)] max-w-[360px] overscroll-contain rounded-r-panel shadow-2xl transition-transform duration-200 ease-out"
           : "relative",
         desktopCollapsed &&
-          "rounded-panel border border-border-toolbar shadow-2xl",
+          "rounded-panel border border-border-toolbar shadow-popover",
         isMobile && !opened && "pointer-events-none -translate-x-full",
       )}
       style={isMobile ? undefined : { width: "100%" }}
     >
-      <div className={clsx("h-full min-w-[180px]", className)}>{children}</div>
+      <div className={clsx("h-full min-w-0", className)}>{children}</div>
       {!isMobile && sideBarOpened ? (
         <div
+          role="separator"
+          aria-label="调整侧边栏宽度"
+          aria-orientation="vertical"
+          aria-valuemin={240}
+          aria-valuemax={400}
+          aria-valuenow={Math.round(sidebarWidth)}
+          tabIndex={0}
           onMouseDown={startResizing}
+          onKeyDown={(event) => {
+            const widths: Record<string, number> = {
+              ArrowLeft: sidebarWidth - 16,
+              ArrowRight: sidebarWidth + 16,
+              Home: 240,
+              End: 400,
+            };
+            if (!(event.key in widths)) return;
+            event.preventDefault();
+            setSidebarWidth(Math.max(240, Math.min(400, widths[event.key])));
+          }}
           className={clsx(
-            "absolute bottom-0 right-0 top-0 h-full w-0.5 cursor-col-resize bg-gray-200/50 transition-all duration-300 hover:w-1",
-            isResizing && "w-1 bg-gray-300",
+            "group/resize absolute inset-y-0 right-0 z-10 flex w-2 cursor-col-resize justify-end outline-none focus-visible:bg-bg-selected",
           )}
-        />
+        >
+          <span className={clsx("h-full w-px bg-border-row transition-colors group-hover/resize:bg-border-button-hover group-focus-visible/resize:bg-text-muted", isResizing && "bg-text-muted")} />
+        </div>
       ) : null}
     </aside>
   );
@@ -170,7 +189,7 @@ export default function ResizeTab({
           onMouseEnter={() => { cancelHover(); setDesktopHovered(true); }}
           onMouseLeave={() => scheduleHover(false)}
           className={clsx(
-            "fixed bottom-3 left-0 top-3 z-40 box-border pl-2 transition-[opacity,transform,translate] duration-150 ease-out",
+            "fixed bottom-3 left-0 top-3 z-40 box-border pl-2 transition-[opacity,transform,translate] duration-150 ease-out motion-reduce:transition-none",
             opened
               ? "translate-x-0 opacity-100"
               : "pointer-events-none -translate-x-2 opacity-0",

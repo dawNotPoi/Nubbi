@@ -3,7 +3,7 @@ import { authClient } from "@/lib/auth/auth-client";
 import { recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
-import { ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import type { ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { RecentNoteCard, RecentNoteCardSkeleton } from "./RecentNoteCard";
@@ -25,7 +25,7 @@ export default function RecentNoteList({ className, onCreate, creating }: { clas
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2 id="recent-notes-title" className="text-sm font-semibold">最近笔记</h2>
-          <Button variant="ghost" size="sm" className="text-text-muted" icon={<Plus />} loading={creating} onClick={onCreate}>新建笔记</Button>
+          <Button variant="ghost" size="sm" className="text-text-muted" loading={creating} onClick={onCreate}>新建笔记</Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" className="text-text-muted" onClick={() => navigate(routes.noteLib)}>查看全部</Button>

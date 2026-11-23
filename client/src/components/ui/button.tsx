@@ -12,6 +12,7 @@ const buttonVariants = cva(
   "nubbi-button inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-sm font-medium leading-none max-md:min-h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
+      pressable: { true: "nubbi-pressable" },
       variant: {
         default: "nubbi-button-default",
         primary: "nubbi-button-primary",
@@ -30,6 +31,7 @@ const buttonVariants = cva(
         icon: "size-8 max-md:min-w-11 [&_svg]:size-4",
         "icon-sm": "size-[30px] rounded-compact max-md:min-w-11 [&_svg]:size-4",
         "icon-xs": "size-7 rounded-compact max-md:min-w-11 [&_svg]:size-[14px]",
+        "icon-compact": "size-7 rounded-compact max-md:min-h-0 [&_svg]:size-[var(--icon-size-list)] pointer-coarse:size-11",
       },
     },
     defaultVariants: { variant: "default", size: "default" },
@@ -52,10 +54,10 @@ export interface ButtonProps
  * @returns 按钮或保留原生语义的子元素。
  */
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { className, variant, size, asChild = false, loading = false, icon, children, disabled, type, ...props },
+  { className, variant, size, pressable, asChild = false, loading = false, icon, children, disabled, type, ...props },
   ref,
 ) {
-  const classes = cn(buttonVariants({ variant, size, className }));
+  const classes = cn(buttonVariants({ variant, size, pressable, className }));
   const unavailable = disabled || loading;
   const child = asChild ? React.Children.only(children) : undefined;
   const renderedChild = useRender({

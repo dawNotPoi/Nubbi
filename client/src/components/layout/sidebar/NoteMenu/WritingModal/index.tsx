@@ -7,8 +7,8 @@ import { getRecentTargetNotes } from "@/lib/note/library";
 import { allNotesAtom, recentNoteAtom } from "@/store/atom/note/noteAtom";
 import clsx from "clsx";
 import { useAtomValue } from "jotai";
-import { Expand, FileText, Plus } from "lucide-react";
-import { cloneElement, lazy, Suspense, useMemo, useState, type ReactElement } from "react";
+import { Expand, FileText } from "lucide-react";
+import { lazy, Suspense, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 const DEFAULT_TITLE = "未命名文档";
@@ -17,7 +17,8 @@ const TiptapEditor = lazy(() => import("@/components/editor/tiptap"));
 type WritingModalProps = {
   parent: Note;
   onTrigger?: () => void;
-  trigger?: React.ReactElement;
+  renderTrigger: (openDraft: () => void) => ReactNode;
+  onOpenChange?: (open: boolean) => void;
 };
 
 type LazyTargetPickerProps = {
@@ -62,10 +63,10 @@ function LazyTargetPicker({
 /**
  * 新建笔记弹窗。
  * 点击触发元素后在弹窗内编辑标题和内容，支持选择存放位置。
- * @param props 默认父级笔记、触发回调与可选触发元素。
+ * @param props 默认父级笔记、触发器渲染与弹窗状态回调。
  * @returns 保留草稿与存放位置的新建笔记入口和弹窗。
  */
-export const WrittingModal = ({ parent, onTrigger, trigger }: WritingModalProps): ReactElement => {
+export const WrittingModal = ({ parent, onTrigger, renderTrigger, onOpenChange }: WritingModalProps): ReactElement => {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const draft = useCreateNoteDraft({ parent });
@@ -73,11 +74,14 @@ export const WrittingModal = ({ parent, onTrigger, trigger }: WritingModalProps)
     return new Set(draft.draftNote ? [draft.draftNote._id] : []);
   }, [draft.draftNote]);
 
+  /** 取消时沿用原有草稿清理行为。 */
   const closeModal = () => {
     draft.resetDraft();
     setOpen(false);
+    onOpenChange?.(false);
   };
 
+  /** 提交仍由原草稿控制器负责校验和保存。 */
   const createNoteHandler = () => {
     draft.submitDraft({
       onCreated: (note) => {
@@ -85,29 +89,22 @@ export const WrittingModal = ({ parent, onTrigger, trigger }: WritingModalProps)
       },
       onSubmitted: () => {
         setOpen(false);
+        onOpenChange?.(false);
       },
     });
   };
 
-  const triggerElement = cloneElement(
-    (trigger ?? <Plus className="size-full" />) as React.ReactElement<
-      Record<string, unknown>
-    >,
-    {
-      onClick: (event: React.MouseEvent) => {
-        (
-          trigger?.props as { onClick?: (e: React.MouseEvent) => void }
-        )?.onClick?.(event);
-        onTrigger?.();
-        draft.createDraftNote();
-        setOpen(true);
-      },
-    },
-  );
+  /** 菜单关闭后仍由本组件持有草稿和弹窗，避免编辑内容随菜单卸载。 */
+  const openDraft = (): void => {
+    onTrigger?.();
+    draft.createDraftNote();
+    setOpen(true);
+    onOpenChange?.(true);
+  };
 
   return (
     <>
-      {triggerElement}
+      {renderTrigger(openDraft)}
       <Modal
         className={clsx(
           "h-[90dvh] w-full !max-h-[90dvh] !overflow-hidden",

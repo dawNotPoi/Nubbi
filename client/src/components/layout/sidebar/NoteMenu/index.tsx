@@ -1,6 +1,7 @@
 import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { newNote } from "@/api/note";
 import {
+  SidebarEmptyNotes,
   SidebarSectionHeader,
   SidebarTreeState,
 } from "../components";
@@ -9,17 +10,22 @@ import { createNoteAtom } from "@/store/atom/note/noteMutationAtom";
 import { authClient } from "@/lib/auth/auth-client";
 import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
-import { ListTree, NotebookPen, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   RootDropIndicator,
   RootHeaderDropZone,
-  TrashDropTarget,
 } from "../NoteDnd/DropZones";
 import NoteTree from "./NoteTree";
 
-export default function NoteMenu() {
+/**
+ * 显示个人笔记目录，保留根级创建与拖放入口。
+ * @param props 目录浮层状态回调，用于保持侧栏可用。
+ * @returns 目录标题、工具和笔记树状态。
+ */
+export default function NoteMenu({ onMenuOpenChange }: { onMenuOpenChange: (open: boolean) => void }) {
   const { data: session } = authClient.useSession();
   const user = session?.user;
   const owner = user?.id ?? "";
@@ -29,14 +35,14 @@ export default function NoteMenu() {
     isLoading,
     refetch,
   } = useNoteTreeQuery(owner, null, { enabled: Boolean(owner) });
-  const { mutate: createNote } = useAtomValue(createNoteAtom);
+  const { mutate: createNote, isPending: creating } = useAtomValue(createNoteAtom);
   const [open, setOpen] = useState(true);
   const navigate = useNavigate();
   const hasRootNotesData = rootNotes !== undefined;
-  const trashIcon = <Trash2 className="size-[14px]" />;
 
+  /** 在当前认证会话中创建根级笔记，成功后进入编辑页。 */
   const createNoteHandler = () => {
-    if (!owner) return;
+    if (!owner || creating) return;
 
     const authSession = requireSession();
     const note = newNote();
@@ -52,87 +58,55 @@ export default function NoteMenu() {
   };
 
   return (
-    <section>
+    <section aria-label="我的笔记" className="flex min-h-0 flex-1 flex-col [container-type:inline-size] [--note-tools-space:84px] pointer-coarse:[--note-tools-space:132px]">
       <RootHeaderDropZone>
         <SidebarSectionHeader
-          actions={[
-            {
-              key: "open-note-library",
-              label: "Open note library",
-              icon: <ListTree className="size-[14px]" />,
-              onClick: () => {
-                navigate(routes.noteLib);
-              },
-            },
-            {
-              key: "open-note-trash",
-              label: "回收站",
-              icon: trashIcon,
-              danger: true,
-              render: (className) => (
-                <TrashDropTarget className="flex size-6 shrink-0">
-                  <button
-                    aria-label="回收站"
-                    className={className}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      navigate(routes.noteTrash);
-                    }}
-                    title="回收站"
-                    type="button"
-                  >
-                    {trashIcon}
-                  </button>
-                </TrashDropTarget>
-              ),
-            },
-            {
-              key: "new-root-note",
-              label: "New note",
-              icon: <Plus className="size-[14px]" />,
-              onClick: createNoteHandler,
-            },
-          ]}
+          action={
+            <Button
+              pressable
+              variant="ghost"
+              size="icon-compact"
+              className="nubbi-sidebar-tool"
+              aria-label="新建笔记"
+              title="新建笔记"
+              icon={<Plus aria-hidden="true" />}
+              loading={creating}
+              disabled={!owner}
+              onClick={createNoteHandler}
+            />
+          }
           onToggle={() => {
             setOpen((value) => !value);
           }}
           open={open}
-          title={
-            <span className="inline-flex min-w-0 items-center gap-2">
-              <span className="inline-grid size-5 shrink-0 place-items-center text-text-subtle">
-                <NotebookPen className="size-4" strokeWidth={1.9} />
-              </span>
-              <span className="truncate">小记</span>
-            </span>
-          }
+          title="我的笔记"
         />
       </RootHeaderDropZone>
-      {open ? (
-        !owner || (isLoading && !hasRootNotesData) ? (
-          <SidebarTreeState depth={1} rows={4} type="loading" />
-        ) : isError ? (
-          <SidebarTreeState
-            depth={1}
-            message="Unable to load notes"
-            onRetry={() => {
-              refetch();
-            }}
-            type="error"
-          />
-        ) : rootNotes && rootNotes.length > 0 ? (
-          <>
-            <NoteTree notes={rootNotes} ownerId={owner} />
-            <RootDropIndicator />
-          </>
-        ) : (
-          <SidebarTreeState
-            depth={1}
-            message="Use + to create your first note"
-            type="empty"
-          />
-        )
-      ) : null}
+      <div className="nubbi-sidebar-tree-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+        {open && (
+          <div className="w-[100cqw] max-w-full pb-3">
+            {!owner || (isLoading && !hasRootNotesData) ? (
+              <SidebarTreeState depth={0} rows={4} type="loading" />
+            ) : isError ? (
+              <SidebarTreeState
+                depth={0}
+                message="笔记加载失败"
+                onRetry={() => {
+                  refetch();
+                }}
+                type="error"
+              />
+            ) : rootNotes && rootNotes.length > 0 ? (
+              <>
+                <NoteTree notes={rootNotes} ownerId={owner} onMenuOpenChange={onMenuOpenChange} />
+                <RootDropIndicator />
+              </>
+            ) : (
+              <SidebarEmptyNotes onCreate={createNoteHandler} creating={creating} />
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

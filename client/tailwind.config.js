@@ -35,6 +35,12 @@ export default {
 
         "bg-hover": "var(--bg-hover)",
         "bg-selected": "var(--bg-selected)",
+        "bg-selected-strong": "var(--bg-selected-strong)",
+        "row-hover": "var(--bg-row-hover)",
+        "control-focus": "var(--bg-control-focus)",
+        "tool-hover": "var(--bg-tool-hover)",
+        "row-pressed": "var(--bg-row-pressed)",
+        "tool-pressed": "var(--bg-tool-pressed)",
         "bg-icon-hover": "var(--bg-icon-hover)",
         "bg-panel": "var(--bg-panel)",
 

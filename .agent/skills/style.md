@@ -54,6 +54,7 @@ Lucide navigation = 用户要去哪里
 - UI 使用 `--font-ui` 定义的 System UI 字体栈，中文依赖系统中文字体回退。
 - 常用字重只使用 400 / 500 / 600；除非内容本身有明确排版需求，不新增 700+ 的 UI 字重。
 - Desktop 常规 UI 以 14px 为基准；Mobile 核心导航、列表标题和 Sheet 行通常为 15px。
+- 紧凑导航与列表按当前字号排版：文字行高为字号加 6px，同排图标边长为行高减 2px。复用主题中的 `--line-height-list` 和 `--icon-size-list`，图标按钮热区单独设置。
 - 正文与编辑器优先保证阅读行高，不用紧凑 Dashboard 行高套中文长文本。
 - 不全局使用负 letter-spacing；仅大标题在已验证情况下轻微收紧。
 - Mascot 负责品牌性格，不通过装饰字体制造“二次元感”。

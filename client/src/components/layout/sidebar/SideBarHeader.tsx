@@ -3,6 +3,7 @@ import { authClient } from "@/lib/auth/auth-client";
 import { signOut, updateAuthAvatar } from "@/lib/auth/auth-actions";
 import {
   Camera,
+  ChevronsUpDown,
   KeyRound,
   LogOut,
   Trash2,
@@ -13,10 +14,7 @@ import AccountDeletionModal from "@/components/account/AccountDeletionModal";
 import ApiTokenModal from "@/components/api-token";
 import ChangeAvatarModal from "@/components/account/ChangeAvatarModal";
 import Image from "@/components/ui/image";
-import Popover from "@/components/ui/popover";
-
-const menuItemClass =
-  "flex h-11 w-full cursor-pointer items-center gap-2 rounded-control px-2.5 text-left text-[15px] font-normal text-text-muted transition-[background-color,color] active:bg-bg-selected hover:bg-bg-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:h-8 md:rounded-compact md:px-2 md:text-sm";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 interface SideBarHeaderProps {
   menuOpen: boolean;
@@ -44,6 +42,7 @@ const SideBarHeader: React.FC<SideBarHeaderProps> = ({ menuOpen, onMenuOpenChang
     if (!result.success) toast.error(result.error?.message || "退出失败，请重试。");
   };
 
+  /** 注销仍先显示原有确认，再进入邮箱验证。 */
   const handleRequestAccountDeletion = () => {
     onMenuOpenChange(false);
     confirmation.current?.destroy();
@@ -60,46 +59,45 @@ const SideBarHeader: React.FC<SideBarHeaderProps> = ({ menuOpen, onMenuOpenChang
   return (
     <>
       <div className="min-w-0">
-        <Popover
-          open={menuOpen}
-          onOpen={() => onMenuOpenChange(true)}
-          onClose={() => onMenuOpenChange(false)}
-          trigger={
-            <button type="button" aria-label="账户菜单" className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-left transition-colors active:bg-bg-selected hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:min-h-10">
+        <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
+          <DropdownMenuTrigger render={
+            <button type="button" aria-label="账户菜单" className="nubbi-pressable nubbi-sidebar-account flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-control text-left">
               <Image
-                className="size-8 rounded-full md:size-7"
+                className="size-7 shrink-0 rounded-control"
                 src={user?.image || ""}
                 defaultLink="/default.jpg"
                 alt={user?.name}
               />
-              <span className="truncate text-[15px] font-medium text-text-primary md:text-sm">{user?.name}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">{user?.name}</span>
+              <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-text-muted" />
             </button>
-          }
-        >
-          <div className="w-[184px] space-y-1 p-1.5 md:w-[152px] md:p-1">
-            <button type="button" className={menuItemClass} onClick={() => { onMenuOpenChange(false); setAvatarModalOpen(true); }}>
+          } />
+          <DropdownMenuContent align="start" sideOffset={8} className="nubbi-sidebar-menu w-56">
+            <div className="mb-2 border-b border-border-row px-2 pb-3 pt-1">
+              <p className="truncate text-sm font-medium">{user?.name}</p>
+              <p className="mt-1 truncate text-xs text-text-muted" title={user?.email}>{user?.email}</p>
+            </div>
+            <DropdownMenuItem className="nubbi-pressable" onClick={() => { onMenuOpenChange(false); setAvatarModalOpen(true); }}>
               <Camera size={16} />
               <span>更换头像</span>
-            </button>
-            <button type="button" className={menuItemClass} onClick={() => { onMenuOpenChange(false); setApiTokenModalOpen(true); }}>
+            </DropdownMenuItem>
+            <DropdownMenuItem className="nubbi-pressable" onClick={() => { onMenuOpenChange(false); setApiTokenModalOpen(true); }}>
               <KeyRound size={16} />
               <span>密钥管理</span>
-            </button>
-            <button type="button" className={menuItemClass} onClick={handleSignOut}>
+            </DropdownMenuItem>
+            <DropdownMenuItem className="nubbi-pressable" onClick={handleSignOut}>
               <LogOut size={16} />
               <span>退出登录</span>
-            </button>
+            </DropdownMenuItem>
             <div className="my-1 border-t border-border-row" aria-hidden="true" />
-            <button
-              type="button"
-              className={menuItemClass + " text-[var(--danger-text)] hover:bg-[var(--danger-bg)]"}
+            <DropdownMenuItem className="nubbi-pressable" destructive
               onClick={handleRequestAccountDeletion}
             >
               <Trash2 size={16} />
               <span>注销账号</span>
-            </button>
-          </div>
-        </Popover>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <AccountDeletionModal
         open={deletionModalOpen}

@@ -139,7 +139,7 @@ export default function MobileHome() {
                 onClick={createNote}
                 type="button"
               >
-                <Plus className="size-4" /> 创建第一篇笔记
+                创建第一篇笔记
               </button>
             )}
           </div>

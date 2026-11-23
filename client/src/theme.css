@@ -13,7 +13,24 @@
   --canvas: #ffffff;
   --surface: #ffffff;
   --surface-subtle: #fbfbfa;
-  --sidebar: #f9f8f7;
+  --sidebar: var(--surface-subtle);
+  --font-size-2xs: 0.625rem;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --line-height-list: calc(1em + 6px);
+  --icon-size-list: calc(var(--line-height-list) - 2px);
+
+  --bg-row-hover: #eeeeee;
+  --bg-control-focus: #e6e6e6;
+  --bg-tool-hover: #dcdcdc;
+  --bg-row-pressed: #d5d5d5;
+  --bg-tool-pressed: #cacaca;
+  --press-scale: 0.98;
+  --press-duration: 100ms;
+  --sidebar-icon: #838383;
+  --sidebar-icon-emphasis: #707070;
 
   --text-primary: #37352f;
   --text-primary-hover: #2f2e2a;
@@ -58,6 +75,8 @@
 
   --bg-hover: #f7f7f5;
   --bg-selected: #f1f1ef;
+  /* 持续选中的导航与目录需要比短暂悬停更清晰的中性对比。 */
+  --bg-selected-strong: color-mix(in srgb, var(--text-primary) 12%, var(--surface));
   --bg-icon-hover: #efeeeb;
   --bg-panel: #faf9f7;
   --bg-page: #ffffff;

@@ -1,3 +1,6 @@
+import "./sidebar.css";
+import { Tooltip } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
 import { NubbiBrand } from "@/components/brand/NubbiBrand";
 import { activeUploadCountAtom } from "@/store/atom/FileAtom";
 import { sideBarOpenedAtom } from "@/store/atom/common";
@@ -5,18 +8,21 @@ import { routes } from "@/utils/routes";
 import clsx from "clsx";
 import { useAtomValue, useSetAtom } from "jotai";
 import {
-  ChevronsLeft,
+  PanelLeftClose,
   Pin,
-  FolderTree,
+  FolderClosed,
+  NotebookPen,
   House,
   Presentation,
+  Trash2,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { mobileSideBarOpenedAtom } from "@/store/atom/common";
-import { IconButton, MenuItemContainer } from "./components";
+import { MenuItemContainer } from "./components";
 import { NoteDndProvider } from "./NoteDnd/NoteDndProvider";
+import { TrashDropTarget } from "./NoteDnd/DropZones";
 import NoteMenu from "./NoteMenu";
 import ResizeTab from "./ResizeTab";
 import SideBarHeader from "./SideBarHeader";
@@ -31,6 +37,7 @@ const SideBar: React.FC = () => {
   const setSideBarOpened = useSetAtom(sideBarOpenedAtom);
   const sideBarOpened = useAtomValue(sideBarOpenedAtom);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [noteMenuOpen, setNoteMenuOpen] = useState(false);
   const isMobile = useIsMobile();
   const location = useLocation();
 
@@ -55,44 +62,66 @@ const SideBar: React.FC = () => {
 
   return (
     <ResizeTab
-      holdOpen={accountMenuOpen}
+      holdOpen={accountMenuOpen || noteMenuOpen}
       className={clsx(
-        "group/sidebar bg-sidebar px-3 pb-[calc(8px+env(safe-area-inset-bottom))] pt-[calc(8px+env(safe-area-inset-top))] text-text-primary md:py-2 md:text-sm",
+        "group/sidebar bg-sidebar px-3 pb-[calc(8px+env(safe-area-inset-bottom))] pt-[calc(8px+env(safe-area-inset-top))] text-text-primary md:py-3 md:text-sm",
       )}
     >
-      <div className="flex h-full flex-col">
-        <div className="mb-3 flex min-h-10 items-center justify-between gap-2 px-1.5">
-          <NubbiBrand size="sm" />
-          <IconButton aria-label={sideBarOpened ? "收起侧边栏" : "固定侧边栏"} title={sideBarOpened ? "收起侧边栏" : "固定侧边栏"} onClick={handleCollapse}>
-            {sideBarOpened ? <ChevronsLeft size={20} /> : <Pin size={18} />}
-          </IconButton>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-auto overscroll-contain pb-2">
-          <NoteDndProvider>
+      <NoteDndProvider>
+        <div className="flex h-full flex-col">
+          <div className="mb-3 flex min-h-11 items-center justify-between gap-2 px-1.5">
+            <NubbiBrand size="sm" />
+            <Tooltip content={sideBarOpened ? "收起侧边栏" : "固定侧边栏"}>
+              <Button
+                pressable
+                variant="ghost"
+                size="icon"
+                className="nubbi-sidebar-tool [&_svg]:size-5"
+                aria-label={sideBarOpened ? "收起侧边栏" : "固定侧边栏"}
+                onClick={handleCollapse}
+              >
+                {sideBarOpened ? <PanelLeftClose aria-hidden="true" /> : <Pin aria-hidden="true" />}
+              </Button>
+            </Tooltip>
+          </div>
+          <nav aria-label="主导航" className="flex min-h-0 flex-1 flex-col gap-0.5">
             <MenuItemContainer to={routes.home}>
-              <House size={18} className="text-text-subtle md:size-4" /> 主页
+              <House aria-hidden="true" /> <span>首页</span>
             </MenuItemContainer>
 
+            <MenuItemContainer to={routes.noteLib}>
+              <NotebookPen aria-hidden="true" />
+              <span>笔记</span>
+            </MenuItemContainer>
             <MenuItemContainer to={routes.file}>
-              <FolderTree size={18} className="text-text-subtle md:size-4" />
+              <FolderClosed aria-hidden="true" />
               <span>文件</span>
               {activeUploads > 0 && (
-                <span className="ml-auto rounded-full bg-[var(--entity-file)] px-1.5 text-[10px] font-medium leading-4 text-white">
+                <span className="ml-auto rounded-full bg-[var(--entity-file)] px-1.5 text-2xs font-medium leading-4 text-white">
                   {activeUploads > 99 ? "99+" : activeUploads}
                 </span>
               )}
             </MenuItemContainer>
             <MenuItemContainer to={routes.meetings}>
-              <Presentation size={18} className="text-text-subtle md:size-4" />
+              <Presentation aria-hidden="true" />
               <span>会议</span>
             </MenuItemContainer>
-            <NoteMenu />
-          </NoteDndProvider>
+            <hr className="my-1.5 shrink-0 border-0 border-t border-border-row" />
+            <NoteMenu onMenuOpenChange={setNoteMenuOpen} />
+          </nav>
+          <div className="shrink-0 pt-2">
+            <TrashDropTarget>
+              <MenuItemContainer to={routes.noteTrash} secondary>
+                <Trash2 aria-hidden="true" />
+                <span>回收站</span>
+              </MenuItemContainer>
+            </TrashDropTarget>
+            <div className="mt-2 border-t border-border-row pt-2">
+              <SideBarHeader menuOpen={accountMenuOpen} onMenuOpenChange={setAccountMenuOpen} />
+            </div>
+          </div>
         </div>
-        <div className="mt-2 border-t border-border-row pt-2">
-          <SideBarHeader menuOpen={accountMenuOpen} onMenuOpenChange={setAccountMenuOpen} />
-        </div>
-      </div>
+      </NoteDndProvider>
     </ResizeTab>
   );
 };

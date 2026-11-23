@@ -15,6 +15,12 @@ type UseNoteDropTargetOptions = {
   onExpand: () => void;
 };
 
+/**
+ * 注册笔记拖放目标，沿用层级限制并在有效悬停时展开目录。
+ * @param note 当前目标笔记。
+ * @param options 展开状态与展开回调。
+ * @returns 拖放节点引用与语义反馈样式。
+ */
 export function useNoteDropTarget(
   note: Note,
   { expanded, onExpand }: UseNoteDropTargetOptions,
@@ -29,7 +35,9 @@ export function useNoteDropTarget(
   });
 
   const onExpandRef = useRef(onExpand);
-  onExpandRef.current = onExpand;
+  useEffect(() => {
+    onExpandRef.current = onExpand;
+  }, [onExpand]);
 
   useEffect(() => {
     if (!isOver || blocked || !note.hasChildren || expanded) return;
@@ -46,8 +54,8 @@ export function useNoteDropTarget(
       isOver &&
         !blocked &&
         !isCurrentParent &&
-        "bg-blue-50 ring-1 ring-inset ring-blue-300",
-      isOver && blocked && "cursor-not-allowed ring-1 ring-inset ring-red-300",
+        "nubbi-note-drop-target ring-1 ring-inset ring-focus-ring",
+      isOver && blocked && "cursor-not-allowed ring-1 ring-inset ring-[var(--danger-text)]",
     ),
   };
 }

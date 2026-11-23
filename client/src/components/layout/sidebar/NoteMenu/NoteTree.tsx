@@ -1,6 +1,8 @@
+// 目录节点含私有 Hook，热更新其结构时重建节点，避免复用旧状态槽。
+// @refresh reset
 import { Note } from "@/api/note";
 import {
-  SidebarTreeAction,
+  SidebarEmptyNotes,
   SidebarTreeItem,
   SidebarTreeState,
 } from "../components";
@@ -11,40 +13,44 @@ import { expandedNodesAtom } from "@/store/atom/note/noteAtom";
 import { useDraggable } from "@dnd-kit/core";
 import clsx from "clsx";
 import { useAtom } from "jotai";
+import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { type NoteDragData, noteDragId } from "../NoteDnd/model";
 import { useNoteDropTarget } from "../NoteDnd/useNoteDropTarget";
+import { Button } from "@/components/ui/button";
 import { WrittingModal } from "./WritingModal";
 
 type NoteTreeProps = {
   notes: Note[];
   ownerId: string;
+  onMenuOpenChange: (open: boolean) => void;
   depth?: number;
 };
 
 type NoteTreeNodeProps = {
   note: Note;
   ownerId: string;
+  onMenuOpenChange: (open: boolean) => void;
   depth: number;
 };
 
 type NoteChildrenProps = {
   noteId: string;
   ownerId: string;
+  onMenuOpenChange: (open: boolean) => void;
   depth: number;
 };
 
-function NoteChildren({ noteId, ownerId, depth }: NoteChildrenProps) {
+/** 按需加载子笔记，沿层级传递菜单状态以保持侧栏浮层。 */
+function NoteChildren({ noteId, ownerId, depth, onMenuOpenChange }: NoteChildrenProps) {
   const {
     data: children,
     isError,
-    isLoading,
+    isPending,
     refetch,
   } = useNoteTreeQuery(ownerId, noteId);
-  const hasChildrenData = children !== undefined;
-
-  if (isLoading && !hasChildrenData) {
+  if (isPending) {
     return <SidebarTreeState depth={depth} rows={3} type="loading" />;
   }
 
@@ -52,7 +58,7 @@ function NoteChildren({ noteId, ownerId, depth }: NoteChildrenProps) {
     return (
       <SidebarTreeState
         depth={depth}
-        message="Unable to load child notes"
+        message="子笔记加载失败"
         onRetry={() => {
           refetch();
         }}
@@ -61,21 +67,24 @@ function NoteChildren({ noteId, ownerId, depth }: NoteChildrenProps) {
     );
   }
 
-  if (!children || children.length === 0) {
-    return (
-      <SidebarTreeState
-        depth={depth}
-        message="No child notes"
-        type="empty"
-      />
-    );
+  if (children.length === 0) {
+    return <SidebarEmptyNotes depth={depth} />;
   }
 
-  return <NoteTree depth={depth} notes={children} ownerId={ownerId} />;
+  return <NoteTree depth={depth} notes={children} ownerId={ownerId} onMenuOpenChange={onMenuOpenChange} />;
 }
 
-function NoteTreeNode({ note, ownerId, depth }: NoteTreeNodeProps) {
+/** 管理单篇笔记展开、拖放与草稿，删除仍调用既有业务流程。 */
+function NoteTreeNode({ note, ownerId, depth, onMenuOpenChange }: NoteTreeNodeProps) {
   const { Id } = useParams();
+  const [draftOpen, setDraftOpen] = useState(false);
+
+  // 草稿打开期间保持悬浮侧栏，避免移出目录后卸载编辑弹窗。
+  useEffect(() => {
+    if (!draftOpen) return;
+    onMenuOpenChange(true);
+    return () => onMenuOpenChange(false);
+  }, [draftOpen, onMenuOpenChange]);
   const [expandedNodes, setExpandedNodes] = useAtom(expandedNodesAtom);
   const deleteNote = useDeleteNote();
   const open = expandedNodes.includes(note._id);
@@ -89,6 +98,7 @@ function NoteTreeNode({ note, ownerId, depth }: NoteTreeNodeProps) {
     data: { type: "note", note } satisfies NoteDragData,
   });
 
+  /** 更新共享展开集合，供拖放展开与箭头操作复用。 */
   const setOpen = (nextOpen: boolean | ((prev: boolean) => boolean)) => {
     setExpandedNodes((prev) => {
       const currentOpen = prev.includes(note._id);
@@ -110,43 +120,39 @@ function NoteTreeNode({ note, ownerId, depth }: NoteTreeNodeProps) {
     },
   });
 
-  const actions: SidebarTreeAction[] = [
-    {
-      key: "new-child",
-      label: "New child note",
-      icon: <Plus className="size-3.5" />,
-      render: (className) => (
-        <WrittingModal
-          parent={note}
-          onTrigger={() => {
-            setOpen(true);
-          }}
-          trigger={
-            <button
-              aria-label="New child note"
-              className={className}
-              title="New child note"
-              type="button"
-            >
-              <Plus className="size-3.5" />
-            </button>
-          }
-        />
-      ),
-    },
-    {
-      key: "delete",
-      label: "Delete note",
-      icon: <Trash2 className="size-3.5" />,
-      danger: true,
-      onClick: () => {
-        deleteNote({
-          noteId: note._id,
-          parentId: note.parentId,
-        });
-      },
-    },
-  ];
+  const action = (
+    <>
+      <WrittingModal
+        parent={note}
+        onTrigger={() => setOpen(true)}
+        onOpenChange={setDraftOpen}
+        renderTrigger={(openDraft) => (
+          <Button
+            pressable
+            variant="ghost"
+            size="icon-compact"
+            className="nubbi-sidebar-tool"
+            aria-label={`创建子笔记：${normalizeNoteTitle(note.title)}`}
+            title="创建子笔记"
+            onClick={openDraft}
+          >
+            <Plus aria-hidden="true" />
+          </Button>
+        )}
+      />
+      <Button
+        pressable
+        variant="ghost"
+        size="icon-compact"
+        className="nubbi-sidebar-tool"
+        aria-label={`删除笔记：${normalizeNoteTitle(note.title)}`}
+        title="删除笔记（移入回收站）"
+        onClick={() => deleteNote({ noteId: note._id, parentId: note.parentId })}
+      >
+        <Trash2 aria-hidden="true" />
+      </Button>
+    </>
+  );
 
   return (
     <>
@@ -159,12 +165,11 @@ function NoteTreeNode({ note, ownerId, depth }: NoteTreeNodeProps) {
         {...listeners}
       >
         <SidebarTreeItem
-          actions={actions}
+          action={action}
           active={note._id === Id}
           className={dropClassName}
           depth={depth}
           expanded={open}
-          hasChildren={note.hasChildren}
           onToggle={() => {
             setOpen((value) => !value);
           }}
@@ -172,17 +177,23 @@ function NoteTreeNode({ note, ownerId, depth }: NoteTreeNodeProps) {
           to={`/note/${note._id}`}
         />
       </div>
-      {open && note.hasChildren ? (
-        <NoteChildren depth={depth + 1} noteId={note._id} ownerId={ownerId} />
+      {open ? (
+        <NoteChildren depth={depth + 1} noteId={note._id} ownerId={ownerId} onMenuOpenChange={onMenuOpenChange} />
       ) : null}
     </>
   );
 }
 
+/**
+ * 渲染当前层笔记并递归加载已展开的子层级。
+ * @param props 当前层笔记、账号、深度与菜单状态回调。
+ * @returns 笔记目录列表。
+ */
 export default function NoteTree({
   notes,
   ownerId,
-  depth = 1,
+  depth = 0,
+  onMenuOpenChange,
 }: NoteTreeProps) {
   return (
     <div>
@@ -192,6 +203,7 @@ export default function NoteTree({
           key={note._id}
           note={note}
           ownerId={ownerId}
+          onMenuOpenChange={onMenuOpenChange}
         />
       ))}
     </div>

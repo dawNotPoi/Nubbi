@@ -1,25 +1,16 @@
+import { Button } from "@/components/ui/button";
 import clsx from "clsx";
-import { ChevronRight, FileText } from "lucide-react";
-import { Fragment, MouseEvent, ReactNode } from "react";
+import { ChevronRight, FilePlus2, FileText, FolderTree } from "lucide-react";
+import { MouseEvent, ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-
-export type SidebarTreeAction = {
-  key: string;
-  icon: ReactNode;
-  label: string;
-  onClick?: () => void;
-  render?: (className: string) => ReactNode;
-  danger?: boolean;
-};
 
 type SidebarTreeItemProps = {
   title: ReactNode;
   depth?: number;
   active?: boolean;
   expanded?: boolean;
-  hasChildren?: boolean;
   loading?: boolean;
-  actions?: SidebarTreeAction[];
+  action?: ReactNode;
   to?: string;
   onToggle?: () => void;
   onSelect?: () => void;
@@ -28,7 +19,7 @@ type SidebarTreeItemProps = {
 };
 
 type SidebarTreeStateProps = {
-  type: "loading" | "empty" | "error";
+  type: "loading" | "error";
   depth?: number;
   rows?: number;
   message?: string;
@@ -39,53 +30,31 @@ type SidebarSectionHeaderProps = {
   title: ReactNode;
   open: boolean;
   onToggle: () => void;
-  actions?: SidebarTreeAction[];
+  action?: ReactNode;
 };
 
-const depthPadding = (depth: number) => depth * 8;
+/** 缩进内容时保留展开、新建和删除三个按钮的空间。 */
+const depthIndent = (depth: number) =>
+  `clamp(0px, ${(depth + 1) * 12}px, calc(100% - var(--note-tools-space)))`;
 
+/** 工具按钮独立处理点击，避免触发目录导航。 */
 const stopActionEvent = (event: MouseEvent) => {
   event.preventDefault();
   event.stopPropagation();
 };
 
-function SidebarActionButton({ action }: { action: SidebarTreeAction }) {
-  const className = clsx(
-    "flex size-9 shrink-0 items-center justify-center rounded-control text-text-subtle",
-    "opacity-100 transition-[background-color,color,opacity,transform] active:scale-[0.96] active:bg-bg-selected hover:bg-bg-icon-hover hover:text-text-primary",
-    "focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-    "md:size-6 md:rounded-compact md:opacity-0 md:group-hover/tree-item:opacity-100",
-    action.danger && "hover:text-[var(--danger-text)]",
-  );
-
-  if (action.render) {
-    return <>{action.render(className)}</>;
-  }
-
-  return (
-    <button
-      aria-label={action.label}
-      className={className}
-      onClick={(event) => {
-        stopActionEvent(event);
-        action.onClick?.();
-      }}
-      title={action.label}
-      type="button"
-    >
-      {action.icon}
-    </button>
-  );
-}
-
+/**
+ * 渲染统一行高的笔记目录项和独立工具。
+ * @param props 目录内容、状态与交互回调。
+ * @returns 目录对应的界面元素。
+ */
 export function SidebarTreeItem({
   title,
   depth = 0,
   active = false,
   expanded = false,
-  hasChildren = false,
   loading = false,
-  actions = [],
+  action,
   to,
   onToggle,
   onSelect,
@@ -94,90 +63,112 @@ export function SidebarTreeItem({
 }: SidebarTreeItemProps) {
   const content = (
     <>
-      <div className="truncate text-[15px] leading-[22px] md:text-sm md:leading-5">{title}</div>
+      <span className="nubbi-sidebar-label">{title}</span>
       {pathLabel ? (
-        <div className="truncate text-[12px] leading-4 text-text-subtle md:text-[11px]">
+        <span className="nubbi-sidebar-label text-xs leading-4 text-text-muted">
           {pathLabel}
-        </div>
+        </span>
       ) : null}
     </>
   );
 
   return (
     <div
-      className={clsx(
-        "group/tree-item mt-0.5 flex min-h-11 items-center rounded-control pr-1 transition-[background-color,color,transform] active:scale-[0.995] md:min-h-7 md:rounded-compact",
-        "font-normal text-text-muted hover:bg-bg-hover hover:text-text-primary",
-        active && "bg-bg-selected font-medium text-text-primary",
-        loading && "pointer-events-none opacity-70",
-        className,
-      )}
-      style={{ paddingLeft: depthPadding(depth) }}
+      className={clsx("nubbi-note-row nubbi-press-group", loading && "pointer-events-none opacity-70", className)}
+      data-active={active || undefined}
     >
-      {onToggle && hasChildren ? (
-        <span className="relative mr-0.5 flex size-9 shrink-0 items-center justify-center md:size-6">
-          <FileText
-            className={clsx(
-              "hidden size-4 text-text-subtle transition-opacity md:block",
-              "md:group-hover/tree-item:opacity-0 md:group-focus-within/tree-item:opacity-0",
-            )}
-          />
-          <button
+      <span
+        className="nubbi-note-toggle-slot relative flex w-[var(--icon-size-list)] shrink-0 items-center justify-center"
+        style={{ marginInlineStart: depthIndent(depth) }}
+      >
+        <FileText aria-hidden="true" className={onToggle ? "nubbi-note-file-icon" : undefined} />
+        {onToggle ? (
+          <Button
+            pressable
+            variant="ghost"
+            size="icon-compact"
             aria-expanded={expanded}
-            aria-label={expanded ? "收起笔记" : "展开笔记"}
-            className={clsx(
-              "absolute inset-0 flex items-center justify-center rounded-control text-text-subtle transition-[background-color,color,opacity,transform] active:scale-[0.94] active:bg-bg-selected hover:bg-bg-icon-hover hover:text-text-primary",
-              "pointer-events-auto opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-              "md:pointer-events-none md:rounded-compact md:opacity-0",
-              "md:group-hover/tree-item:pointer-events-auto md:group-hover/tree-item:opacity-100",
-              "md:group-focus-within/tree-item:pointer-events-auto md:group-focus-within/tree-item:opacity-100",
-            )}
+            aria-label={`${expanded ? "收起笔记" : "展开笔记"}：${typeof title === "string" ? title : ""}`}
+            className="nubbi-sidebar-tool nubbi-note-expand"
+            onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               stopActionEvent(event);
               onToggle();
             }}
             type="button"
           >
-            <ChevronRight
-              className={clsx(
-                "size-[18px] transition-transform md:size-4",
-                expanded && "rotate-90",
-              )}
-            />
-          </button>
-        </span>
-      ) : (
-        <span className="mr-0.5 flex size-9 shrink-0 items-center justify-center text-text-subtle md:size-6">
-          <FileText className="size-[18px] md:size-4" />
-        </span>
-      )}
+            <ChevronRight aria-hidden="true" className={clsx("transition-transform motion-reduce:transition-none", expanded && "rotate-90")} />
+          </Button>
+        ) : null}
+      </span>
       {to ? (
         <NavLink
-          className="min-w-0 flex-1 rounded-compact py-2 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:rounded-compact md:py-1"
+          className="nubbi-note-link"
+          data-press-target=""
+          title={typeof title === "string" ? title : undefined}
           to={to}
         >
           {content}
         </NavLink>
       ) : (
         <button
-          className="min-w-0 flex-1 rounded-compact py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:rounded-compact md:py-1"
+          className="nubbi-note-link"
+          data-press-target=""
           onClick={onSelect}
           type="button"
         >
           {content}
         </button>
       )}
-      {actions.length > 0 ? (
-        <div className="ml-1 flex shrink-0 items-center gap-0.5">
-          {actions.map((action) => (
-            <SidebarActionButton action={action} key={action.key} />
-          ))}
+      {action ? (
+        <div
+          className="nubbi-note-actions"
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          {action}
         </div>
       ) : null}
     </div>
   );
 }
 
+/**
+ * 呈现首篇笔记创建入口或父笔记下的空分支。
+ * @param props 根目录的创建动作与提交状态，或空分支的深度。
+ * @returns 可点击的创建行或静态分支说明。
+ */
+export function SidebarEmptyNotes(props: { onCreate: () => void; creating: boolean } | { depth: number }) {
+  if ("onCreate" in props) {
+    return (
+      <Button
+        pressable
+        variant="ghost"
+        className="nubbi-sidebar-nav mt-0.5 w-full justify-start text-text-muted"
+        icon={<FilePlus2 aria-hidden="true" />}
+        loading={props.creating}
+        onClick={props.onCreate}
+      >
+        创建第一篇笔记
+      </Button>
+    );
+  }
+  return (
+    <div className="nubbi-note-empty-row text-text-muted">
+      <span
+        aria-hidden="true"
+        className="w-[var(--icon-size-list)] shrink-0"
+        style={{ marginInlineStart: depthIndent(props.depth) }}
+      />
+      <span className="nubbi-sidebar-label">还没有子笔记哦</span>
+    </div>
+  );
+}
+
+/**
+ * 在目录原位显示加载或可重试错误。
+ * @param props 目录内容、状态与交互回调。
+ * @returns 目录对应的界面元素。
+ */
 export function SidebarTreeState({
   type,
   depth = 0,
@@ -187,14 +178,16 @@ export function SidebarTreeState({
 }: SidebarTreeStateProps) {
   if (type === "loading") {
     return (
-      <div className="space-y-1 py-1" aria-label="Loading notes">
+      <div className="space-y-1 py-1" aria-label="正在加载笔记">
         {Array.from({ length: rows }).map((_, index) => (
           <div
-            className="flex min-h-10 items-center gap-2 pr-2 md:min-h-7"
+            className="flex min-h-9 items-center gap-2.5 px-2 py-1 pointer-coarse:min-h-[52px] pointer-coarse:gap-3"
             key={index}
-            style={{ paddingLeft: depthPadding(depth) + 6 }}
           >
-            <div className="size-4 shrink-0 animate-pulse rounded-compact bg-skeleton" />
+            <div
+              className="size-[var(--icon-size-list)] shrink-0 animate-pulse rounded-compact bg-skeleton"
+              style={{ marginInlineStart: depthIndent(depth) }}
+            />
             <div
               className={clsx(
                 "h-3 animate-pulse rounded-compact bg-skeleton",
@@ -211,89 +204,56 @@ export function SidebarTreeState({
 
   return (
     <div
-      className="py-1 pr-2 text-[13px] leading-5 text-text-subtle md:text-[12px]"
-      style={{ paddingLeft: depthPadding(depth) + 30 }}
+      className="py-1 pr-2 text-xs leading-5 text-text-muted"
+      style={{ paddingInlineStart: `calc(18px + var(--icon-size-list) + ${depthIndent(depth)})` }}
     >
-      <span>{message ?? (type === "error" ? "Failed to load" : "No notes")}</span>
-      {type === "error" && onRetry ? (
-        <button
-          className="ml-2 min-h-9 rounded-compact px-2 text-text-muted active:bg-bg-selected hover:bg-bg-hover hover:text-text-primary md:min-h-0 md:px-1"
+      <span>{message ?? "加载失败"}</span>
+      {onRetry ? (
+        <Button pressable variant="ghost" size="xs"
+          className="ml-1 nubbi-sidebar-tool"
           onClick={onRetry}
           type="button"
         >
-          Retry
-        </button>
+          重试
+        </Button>
       ) : null}
     </div>
   );
 }
 
+/**
+ * 在主导航内显示可展开的目录行及独立的新建操作。
+ * @param props 目录内容、状态与交互回调。
+ * @returns 目录对应的界面元素。
+ */
 export function SidebarSectionHeader({
   title,
   open,
   onToggle,
-  actions = [],
+  action,
 }: SidebarSectionHeaderProps) {
   return (
-    <div
-      className={clsx(
-        "group/sidebar-section flex min-h-11 items-center rounded-control px-2 py-1 text-[15px] md:min-h-0 md:rounded-compact md:text-sm",
-        "cursor-pointer",
-        "font-normal text-text-muted transition-colors hover:bg-bg-hover hover:text-text-primary",
-      )}
-    >
+    <div className="nubbi-sidebar-directory group/directory relative">
       <button
         aria-expanded={open}
-        className="flex min-h-10 min-w-0 flex-1 items-center text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:min-h-0"
+        className="nubbi-pressable nubbi-sidebar-nav nubbi-sidebar-section-toggle w-full text-left font-normal text-text-primary"
         onClick={onToggle}
         type="button"
       >
-        <span className="min-w-0 truncate">{title}</span>
-        <ChevronRight
-          className={clsx(
-            "ml-1 size-[18px] shrink-0 text-text-subtle opacity-100 transition md:size-4 md:opacity-0",
-            "md:group-hover/sidebar-section:opacity-100 md:group-focus-within/sidebar-section:opacity-100",
-            open && "rotate-90",
-          )}
-        />
+        <FolderTree aria-hidden="true" />
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="nubbi-sidebar-label">{title}</span>
+          <ChevronRight
+            aria-hidden="true"
+            className={clsx("invisible size-[var(--icon-size-list)] shrink-0 text-[var(--sidebar-icon)] transition-transform group-hover/directory:visible motion-reduce:transition-none", open && "rotate-90")}
+          />
+        </span>
       </button>
-      {actions.length > 0 ? (
-        <div className="ml-1 flex shrink-0 items-center gap-0.5">
-          {actions.map((action) => {
-            const className = clsx(
-              "flex size-9 items-center justify-center rounded-control text-text-subtle md:size-6 md:rounded-compact",
-              "opacity-100 transition hover:bg-bg-icon-hover hover:text-text-primary md:opacity-0",
-              "focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-              "md:group-hover/sidebar-section:opacity-100",
-              action.danger && "hover:text-[var(--danger-text)]",
-            );
-
-            if (action.render) {
-              return (
-                <Fragment key={action.key}>
-                  {action.render(className)}
-                </Fragment>
-              );
-            }
-
-            return (
-              <button
-                aria-label={action.label}
-                className={className}
-                key={action.key}
-                onClick={(event) => {
-                  stopActionEvent(event);
-                  action.onClick?.();
-                }}
-                title={action.label}
-                type="button"
-              >
-                {action.icon}
-              </button>
-            );
-          })}
+      {action && (
+        <div className="invisible absolute inset-y-1 right-2 flex items-center group-hover/directory:visible pointer-coarse:visible">
+          {action}
         </div>
-      ) : null}
+      )}
     </div>
   );
 }
