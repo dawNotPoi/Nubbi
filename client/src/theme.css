@@ -9,6 +9,7 @@
   --radius-checkbox: 4px;
 
   --font-ui: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-ui-mixed: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", var(--font-ui);
 
   --canvas: #ffffff;
   --surface: #ffffff;
@@ -22,11 +23,11 @@
   --line-height-list: calc(1em + 6px);
   --icon-size-list: calc(var(--line-height-list) - 2px);
 
-  --bg-row-hover: #eeeeee;
-  --bg-control-focus: #e6e6e6;
-  --bg-tool-hover: #dcdcdc;
-  --bg-row-pressed: #d5d5d5;
-  --bg-tool-pressed: #cacaca;
+  --bg-row-hover: #f3f3f3;
+  --bg-control-focus: #ededed;
+  --bg-tool-hover: #e5e5e5;
+  --bg-row-pressed: #dedede;
+  --bg-tool-pressed: #d6d6d6;
   --press-scale: 0.98;
   --press-duration: 100ms;
   --sidebar-icon: #838383;

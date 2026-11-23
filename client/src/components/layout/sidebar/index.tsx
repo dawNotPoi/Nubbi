@@ -64,11 +64,11 @@ const SideBar: React.FC = () => {
     <ResizeTab
       holdOpen={accountMenuOpen || noteMenuOpen}
       className={clsx(
-        "group/sidebar bg-sidebar px-3 pb-[calc(8px+env(safe-area-inset-bottom))] pt-[calc(8px+env(safe-area-inset-top))] text-text-primary md:py-3 md:text-sm",
+        "nubbi-sidebar group/sidebar bg-sidebar px-3 pb-[calc(8px+env(safe-area-inset-bottom))] pt-[calc(8px+env(safe-area-inset-top))] text-text-primary md:py-3 md:text-sm",
       )}
     >
       <NoteDndProvider>
-        <div className="flex h-full flex-col">
+        <div className="nubbi-sidebar-body flex h-full min-h-0 flex-col">
           <div className="mb-3 flex min-h-11 items-center justify-between gap-2 px-1.5">
             <NubbiBrand size="sm" />
             <Tooltip content={sideBarOpened ? "收起侧边栏" : "固定侧边栏"}>

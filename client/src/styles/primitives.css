@@ -7,13 +7,11 @@
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
   }
 
-  /* 复合行只响应指定的主点击目标，行内工具可独立反馈。 */
   @media (prefers-reduced-motion: no-preference) {
-    .nubbi-pressable, .nubbi-press-group {
+    .nubbi-pressable {
       transition: scale var(--press-duration) ease-out;
     }
-    .nubbi-pressable:active:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]),
-    .nubbi-press-group:has(> [data-press-target]:active:not(:disabled, [data-disabled], [aria-disabled="true"])) {
+    .nubbi-pressable:active:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
       scale: var(--press-scale);
     }
   }

@@ -22,10 +22,9 @@ export const MenuItemContainer: FC<NavLinkProps & { secondary?: boolean }> = ({
       to={to}
       className={({ isActive, isPending, isTransitioning }) =>
         clsx(
-          "nubbi-pressable nubbi-sidebar-nav cursor-pointer font-normal hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+          "nubbi-sidebar-nav cursor-pointer font-normal hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
           typeof className === "function" ? className({ isActive, isPending, isTransitioning }) : className,
-          isActive && "font-medium text-text-primary",
-          !isActive && (secondary ? "text-text-muted" : "text-text-primary"),
+          secondary && !isActive ? "text-text-muted" : "text-text-primary",
         )
       }
       {...props}

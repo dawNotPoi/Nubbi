@@ -74,7 +74,7 @@ export function SidebarTreeItem({
 
   return (
     <div
-      className={clsx("nubbi-note-row nubbi-press-group", loading && "pointer-events-none opacity-70", className)}
+      className={clsx("nubbi-note-row", loading && "pointer-events-none opacity-70", className)}
       data-active={active || undefined}
     >
       <span
@@ -104,7 +104,6 @@ export function SidebarTreeItem({
       {to ? (
         <NavLink
           className="nubbi-note-link"
-          data-press-target=""
           title={typeof title === "string" ? title : undefined}
           to={to}
         >
@@ -113,7 +112,6 @@ export function SidebarTreeItem({
       ) : (
         <button
           className="nubbi-note-link"
-          data-press-target=""
           onClick={onSelect}
           type="button"
         >
@@ -141,7 +139,6 @@ export function SidebarEmptyNotes(props: { onCreate: () => void; creating: boole
   if ("onCreate" in props) {
     return (
       <Button
-        pressable
         variant="ghost"
         className="nubbi-sidebar-nav mt-0.5 w-full justify-start text-text-muted"
         icon={<FilePlus2 aria-hidden="true" />}
@@ -209,7 +206,7 @@ export function SidebarTreeState({
     >
       <span>{message ?? "加载失败"}</span>
       {onRetry ? (
-        <Button pressable variant="ghost" size="xs"
+        <Button variant="ghost" size="xs"
           className="ml-1 nubbi-sidebar-tool"
           onClick={onRetry}
           type="button"
@@ -236,7 +233,7 @@ export function SidebarSectionHeader({
     <div className="nubbi-sidebar-directory group/directory relative">
       <button
         aria-expanded={open}
-        className="nubbi-pressable nubbi-sidebar-nav nubbi-sidebar-section-toggle w-full text-left font-normal text-text-primary"
+        className="nubbi-sidebar-nav nubbi-sidebar-section-toggle w-full text-left font-normal text-text-primary"
         onClick={onToggle}
         type="button"
       >

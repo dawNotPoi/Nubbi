@@ -2,6 +2,9 @@ import clsx from "clsx";
 import { useAtomValue, useSetAtom } from "jotai";
 import { PropsWithChildren, useEffect, useRef, useState } from "react";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { usePreviewBounds } from "./usePreviewBounds";
+
+const PREVIEW_EDGE_WIDTH = 24;
 import {
   mobileSideBarOpenedAtom,
   sideBarOpenedAtom,
@@ -21,7 +24,6 @@ export default function ResizeTab({
   const [isResizing, setIsResizing] = useState(false);
   const [desktopHovered, setDesktopHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMobile = useIsMobile();
   const sidebarRef = useRef<HTMLElement>(null);
   const startXRef = useRef(0);
@@ -70,29 +72,62 @@ export default function ResizeTab({
   const mobileSideBarOpened = useAtomValue(mobileSideBarOpenedAtom);
   const setMobileSideBarOpened = useSetAtom(mobileSideBarOpenedAtom);
   const desktopCollapsed = !isMobile && !sideBarOpened;
+  const previewRef = useRef<HTMLDivElement>(null);
+  usePreviewBounds(previewRef, desktopCollapsed);
   const opened = isMobile
     ? mobileSideBarOpened
     : sideBarOpened || desktopHovered || holdOpen || focusWithin;
 
-  /** 清理尚未生效的悬停切换，避免快速移动时先关后开。 */
-  const cancelHover = (): void => {
-    if (hoverTimer.current !== null) clearTimeout(hoverTimer.current);
-    hoverTimer.current = null;
-  };
+  useEffect(() => {
+    if (!desktopCollapsed) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let region: "edge" | "drawer" | null = null;
 
-  /**
-   * 用短延迟区分经过边缘和明确预览，关闭同样留出移动到菜单的时间。
-   * @param visible 是否显示临时侧栏。
-   * @returns 无返回值。
-   */
-  const scheduleHover = (visible: boolean): void => {
-    cancelHover();
-    hoverTimer.current = setTimeout(() => setDesktopHovered(visible), visible ? 200 : 250);
-  };
+    /** 经过边缘时快速响应，离开时留出移向弹出菜单的时间。 */
+    const scheduleHover = (visible: boolean) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setDesktopHovered(visible), visible ? 60 : 250);
+    };
 
-  useEffect(() => () => {
-    if (hoverTimer.current !== null) clearTimeout(hoverTimer.current);
-  }, []);
+    /** 被动检测正文边缘，鼠标点击仍交给边缘下方的页面控件。 */
+    const detectEdge = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const layer = previewRef.current;
+      const drawer = sidebarRef.current;
+      if (!layer || !drawer) return;
+      let next: typeof region = null;
+      if (!drawer.inert && event.clientX < sidebarWidth + 8) {
+        // 滑入途中按最终宽度接住鼠标，避免指针比动画先到而误收回。
+        const rect = drawer.getBoundingClientRect();
+        if (event.clientY >= rect.top && event.clientY < rect.bottom) next = "drawer";
+      }
+      if (!next && event.clientX < PREVIEW_EDGE_WIDTH) {
+        const bounds = layer.getBoundingClientRect();
+        if (event.clientY >= bounds.top && event.clientY < bounds.bottom) next = "edge";
+      }
+      if (next === region) return;
+      region = next;
+      if (next === "drawer") {
+        clearTimeout(timer);
+        setDesktopHovered(true);
+      } else {
+        scheduleHover(next === "edge");
+      }
+    };
+    /** 鼠标离开窗口时也结束边缘预览。 */
+    const leaveWindow = (event: PointerEvent) => {
+      if (event.relatedTarget || event.pointerType !== "mouse") return;
+      region = null;
+      scheduleHover(false);
+    };
+    window.addEventListener("pointermove", detectEdge, { passive: true });
+    window.addEventListener("pointerout", leaveWindow);
+    return () => {
+      window.removeEventListener("pointermove", detectEdge);
+      window.removeEventListener("pointerout", leaveWindow);
+      clearTimeout(timer);
+    };
+  }, [desktopCollapsed, sidebarWidth]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -125,7 +160,8 @@ export default function ResizeTab({
       }}
       aria-label={isMobile ? "移动端侧边栏" : "侧边栏"}
       className={clsx(
-        "h-full overflow-hidden bg-sidebar",
+        desktopCollapsed ? "nubbi-sidebar-flyout" : "h-full overflow-hidden",
+        "bg-sidebar",
         isMobile
           ? "fixed inset-y-0 left-0 z-50 w-[min(92vw,360px)] max-w-[360px] overscroll-contain rounded-r-panel shadow-2xl transition-transform duration-200 ease-out"
           : "relative",
@@ -135,7 +171,7 @@ export default function ResizeTab({
       )}
       style={isMobile ? undefined : { width: "100%" }}
     >
-      <div className={clsx("h-full min-w-0", className)}>{children}</div>
+      <div className={clsx("min-w-0", desktopCollapsed ? "flex min-h-0 flex-col" : "h-full", className)}>{children}</div>
       {!isMobile && sideBarOpened ? (
         <div
           role="separator"
@@ -176,27 +212,17 @@ export default function ResizeTab({
           onClick={() => setMobileSideBarOpened(false)}
         />
       ) : null}
-      {!isMobile && !sideBarOpened ? (
-        <div
-          aria-hidden="true"
-          className="fixed inset-y-0 left-0 z-30 w-2"
-          onMouseEnter={() => scheduleHover(true)}
-          onMouseLeave={() => scheduleHover(false)}
-        />
-      ) : null}
       {desktopCollapsed ? (
-        <div
-          onMouseEnter={() => { cancelHover(); setDesktopHovered(true); }}
-          onMouseLeave={() => scheduleHover(false)}
-          className={clsx(
-            "fixed bottom-3 left-0 top-3 z-40 box-border pl-2 transition-[opacity,transform,translate] duration-150 ease-out motion-reduce:transition-none",
-            opened
-              ? "translate-x-0 opacity-100"
-              : "pointer-events-none -translate-x-2 opacity-0",
-          )}
-          style={{ width: sidebarWidth + 8 }}
-        >
-          {sideBar}
+        <div ref={previewRef} className="nubbi-sidebar-preview">
+          <div
+            className={clsx(
+              "relative box-border flex max-h-full flex-col py-2 pl-2 transition-[translate,opacity] duration-150 ease-out motion-reduce:transition-none",
+              opened ? "pointer-events-auto translate-x-0 opacity-100" : "-translate-x-full opacity-0",
+            )}
+            style={{ width: sidebarWidth + 8 }}
+          >
+            {sideBar}
+          </div>
         </div>
       ) : isMobile ? (
         sideBar

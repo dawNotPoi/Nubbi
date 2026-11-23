@@ -61,7 +61,7 @@ const SideBarHeader: React.FC<SideBarHeaderProps> = ({ menuOpen, onMenuOpenChang
       <div className="min-w-0">
         <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
           <DropdownMenuTrigger render={
-            <button type="button" aria-label="账户菜单" className="nubbi-pressable nubbi-sidebar-account flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-control text-left">
+            <button type="button" aria-label="账户菜单" className="nubbi-sidebar-account flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-control text-left">
               <Image
                 className="size-7 shrink-0 rounded-control"
                 src={user?.image || ""}
@@ -77,20 +77,20 @@ const SideBarHeader: React.FC<SideBarHeaderProps> = ({ menuOpen, onMenuOpenChang
               <p className="truncate text-sm font-medium">{user?.name}</p>
               <p className="mt-1 truncate text-xs text-text-muted" title={user?.email}>{user?.email}</p>
             </div>
-            <DropdownMenuItem className="nubbi-pressable" onClick={() => { onMenuOpenChange(false); setAvatarModalOpen(true); }}>
+            <DropdownMenuItem onClick={() => { onMenuOpenChange(false); setAvatarModalOpen(true); }}>
               <Camera size={16} />
               <span>更换头像</span>
             </DropdownMenuItem>
-            <DropdownMenuItem className="nubbi-pressable" onClick={() => { onMenuOpenChange(false); setApiTokenModalOpen(true); }}>
+            <DropdownMenuItem onClick={() => { onMenuOpenChange(false); setApiTokenModalOpen(true); }}>
               <KeyRound size={16} />
               <span>密钥管理</span>
             </DropdownMenuItem>
-            <DropdownMenuItem className="nubbi-pressable" onClick={handleSignOut}>
+            <DropdownMenuItem onClick={handleSignOut}>
               <LogOut size={16} />
               <span>退出登录</span>
             </DropdownMenuItem>
             <div className="my-1 border-t border-border-row" aria-hidden="true" />
-            <DropdownMenuItem className="nubbi-pressable" destructive
+            <DropdownMenuItem destructive
               onClick={handleRequestAccountDeletion}
             >
               <Trash2 size={16} />

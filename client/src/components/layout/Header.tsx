@@ -14,6 +14,7 @@ export const Header = ({
 
   return (
     <header
+      data-sidebar-preview-boundary
       className={clsx(
         "group sticky top-0 z-20 flex h-12 items-center gap-2 overflow-hidden border-b border-transparent bg-surface/90 px-3 backdrop-blur-md md:h-10 md:gap-4 md:px-2",
         className,

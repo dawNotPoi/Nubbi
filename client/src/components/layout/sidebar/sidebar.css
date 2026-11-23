@@ -1,3 +1,39 @@
+.nubbi-sidebar-preview {
+  position: fixed;
+  inset: var(--sidebar-preview-boundary, 2.5rem) 0 4px;
+  z-index: 40;
+  overflow: clip;
+  pointer-events: none;
+  container: sidebar-preview / size;
+}
+
+.nubbi-sidebar-flyout {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.nubbi-sidebar-flyout .nubbi-sidebar-body {
+  height: auto;
+}
+
+/* 预览根据目录实际内容取高，空间不足时优先压缩目录滚动区。 */
+.nubbi-sidebar-flyout :is(nav, section, .nubbi-sidebar-tree-scroll) {
+  flex: 0 1 auto;
+}
+
+@container sidebar-preview (max-height: 26rem) {
+  .nubbi-sidebar-flyout { overflow-y: auto; overscroll-behavior: contain; }
+  .nubbi-sidebar-flyout > .nubbi-sidebar { flex-shrink: 0; }
+}
+
+.nubbi-sidebar,
+.nubbi-sidebar-menu,
+.nubbi-note-drag-preview {
+  font-family: var(--font-ui-mixed);
+}
+
 /* 浅底色、行状态与深色工具反馈分层，背景不做过渡以避免切换时闪浅。 */
 :is(.nubbi-sidebar-nav, .nubbi-sidebar-tool, .nubbi-sidebar-section-toggle, .nubbi-sidebar-account, .nubbi-note-toggle-slot) > svg,
 .nubbi-sidebar-menu .nubbi-menu-item:not([data-destructive]) > svg {
@@ -80,9 +116,6 @@
 }
 .nubbi-note-row:hover {
   --note-row-surface: var(--bg-row-hover);
-}
-.nubbi-note-row[data-active] {
-  font-weight: 500;
 }
 .nubbi-note-row[data-active],
 .nubbi-note-row:has(> .nubbi-note-link:focus-visible) {

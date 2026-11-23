@@ -364,6 +364,7 @@ export default function Note() {
         >
           <div>
             <div
+              data-sidebar-preview-boundary
               className={`group/title relative inline-grid max-w-full align-top ${
                 !data.cover || data.tags.length === 0 ? "md:pt-[30px]" : ""
               }`}

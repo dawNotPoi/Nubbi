@@ -22,6 +22,7 @@ export default function UserLayout(): ReactElement {
       {isMobile ? null : <SideBar />}
       <div className="h-[100dvh] min-w-0 flex-1 overflow-hidden bg-surface">
         <main
+          data-workspace-content
           className={cn(
             "h-[100dvh] min-w-0 overflow-y-auto bg-surface",
             !isMobile && "pb-10",
