@@ -15,7 +15,6 @@ import {
   isValidImageUrl,
   startImageUpload,
 } from "./upload";
-import "./index.css";
 
 const ImageNodeView = ({
   node,
@@ -124,7 +123,7 @@ const ImageNodeView = ({
 
   if (status === "placeholder" || status === "error") {
     return (
-      <NodeViewWrapper className="image-node-view img-mark">
+      <NodeViewWrapper className="image-node-view">
         <Popover
           open={open}
           onClickOutside={() => {
@@ -157,7 +156,7 @@ const ImageNodeView = ({
   const imageNode = (
     <div className="image-node-view flex justify-center  relative">
       <img
-        className="max-w-full img-mark h-auto rounded-compact block"
+        className="max-w-full h-auto rounded-compact block"
         src={status === "done" ? src ?? "" : previewUrl}
         alt={alt ?? ""}
         title={node.attrs.title ?? undefined}

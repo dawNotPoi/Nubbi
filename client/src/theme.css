@@ -60,22 +60,22 @@
   --workspace-upload: #b77726;
 
   /* 标签保持既有色组与顺序，由名称稳定选择，避免页面间跳色。 */
-  --tag-sky-bg: #e0f2fe;
-  --tag-sky-text: #0369a1;
-  --tag-emerald-bg: #d1fae5;
-  --tag-emerald-text: #047857;
-  --tag-amber-bg: #fef3c7;
-  --tag-amber-text: #b45309;
-  --tag-violet-bg: #ede9fe;
-  --tag-violet-text: #6d28d9;
-  --tag-rose-bg: #ffe4e6;
-  --tag-rose-text: #be123c;
-  --tag-orange-bg: #ffedd5;
-  --tag-orange-text: #c2410c;
-  --tag-cyan-bg: #cffafe;
-  --tag-cyan-text: #0e7490;
-  --tag-lime-bg: #ecfccb;
-  --tag-lime-text: #4d7c0f;
+  --tag-sky-bg: #e8eff6;
+  --tag-sky-text: #435e78;
+  --tag-emerald-bg: #e6efe7;
+  --tag-emerald-text: #41654e;
+  --tag-amber-bg: #f5edda;
+  --tag-amber-text: #765b2e;
+  --tag-violet-bg: #ede9f3;
+  --tag-violet-text: #69567e;
+  --tag-rose-bg: #f5e8eb;
+  --tag-rose-text: #805461;
+  --tag-orange-bg: #f6eadd;
+  --tag-orange-text: #815939;
+  --tag-cyan-bg: #e3efee;
+  --tag-cyan-text: #41696a;
+  --tag-lime-bg: #edf0df;
+  --tag-lime-text: #59683d;
 
   --bg-hover: var(--bg-row-hover);
   --bg-selected: var(--bg-control-focus);

@@ -3,4 +3,4 @@ export const EMPTY_DOC = {
   content: [{ type: "paragraph" as const }],
 };
 
-export const EDITOR_PLACEHOLDER = "Write,press '/' for commands";
+export const EDITOR_PLACEHOLDER = "输入正文，或按 / 选择区块";

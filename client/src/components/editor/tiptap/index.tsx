@@ -1,8 +1,7 @@
-import DragHandle from "@tiptap/extension-drag-handle-react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import clsx from "clsx";
 import "katex/dist/katex.min.css";
-import { GripVertical } from "lucide-react";
+import { BlockDragHandle } from "./BlockDragHandle";
 import { useEffect, useMemo, useRef } from "react";
 import { EMPTY_DOC } from "./constants";
 import { createExtensions } from "./extensions";
@@ -11,13 +10,6 @@ import FormatBubbleMenu from "./FormatBubbleMenu";
 import { useContentSync } from "./hooks/useContentSync";
 import "./index.css";
 import type { TiptapEditorProps } from "./types";
-
-const dragHandleComputePositionConfig = {
-  placement: "left-start" as const,
-  strategy: "absolute" as const,
-};
-
-const noopNodeChange = () => {};
 
 const TiptapEditor = ({
   defaultValue,
@@ -97,17 +89,7 @@ const TiptapEditor = ({
         className,
       )}
     >
-      {editable && (
-        <DragHandle
-          computePositionConfig={dragHandleComputePositionConfig}
-          onNodeChange={noopNodeChange}
-          editor={editor}
-        >
-          <div className="dn-editor__drag-handle flex size-8 items-center justify-center">
-            <GripVertical size={18} strokeWidth={2.2} />
-          </div>
-        </DragHandle>
-      )}
+      {editable && editor && <BlockDragHandle editor={editor} />}
       <EditorContent className={variant === "draft" ? "flex flex-auto flex-col" : undefined} editor={editor} />
       {editable && <FormatBubbleMenu editor={editor} />}
     </div>

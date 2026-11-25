@@ -17,6 +17,7 @@ export function createExtensions() {
   return [
     StarterKit.configure({
       codeBlock: false,
+      dropcursor: { width: 2, color: "var(--brand)", class: "dn-editor__drop-cursor" },
     }),
     Markdown,
     Mathematics.configure({
@@ -32,6 +33,7 @@ export function createExtensions() {
     }),
     TableKit.configure({
       table: {
+        allowTableNodeSelection: true,
         HTMLAttributes: {
           class: "dn-editor__table",
         },

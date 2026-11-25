@@ -3,20 +3,17 @@ import {
   type UpdateNotePropertiesInput,
 } from "@/api/note";
 import { deleteTagAtom, tagListAtom } from "@/store/atom/tagAtom";
-import clsx from "clsx";
 import { useAtomValue } from "jotai";
 import { useCallback } from "react";
 import { Select } from "./Select";
 
 type NoteTagsProps = {
   data: Note;
-  className?: string;
   onUpdate: (newData: UpdateNotePropertiesInput) => void;
 };
 
 export default function NoteTags({
   data,
-  className,
   onUpdate,
 }: NoteTagsProps) {
   const { tags } = data;
@@ -38,21 +35,17 @@ export default function NoteTags({
     [deleteTagMutation],
   );
 
+  if (!tags.length) return null;
   return (
-    <div
-      className={clsx(tags.length > 0 && "mb-2 min-h-7", className)}
-    >
-      {tags.length === 0 ? null : (
-        <Select
-          value={tags}
-          placeholder="添加标签"
-          creatable
-          variant="inline"
-          onChange={handleTagsChange}
-          onDeleteOption={handleDeleteTag}
-          options={tagsQuery.data ?? []}
-        />
-      )}
-    </div>
+    <Select
+      className="mt-2.5"
+      value={tags}
+      placeholder="添加标签"
+      creatable
+      variant="inline"
+      onChange={handleTagsChange}
+      onDeleteOption={handleDeleteTag}
+      options={tagsQuery.data ?? []}
+    />
   );
 }

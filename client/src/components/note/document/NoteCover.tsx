@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import clsx from "clsx";
 import { useCallback, useState, type FormEvent } from "react";
 import { NOTE_COVER_OPTIONS } from "./noteDefaults";
 
@@ -17,7 +16,6 @@ type NoteCoverUpdate = {
 
 type NoteCoverProps = {
   data: NoteCoverData;
-  className?: string;
   editorOpen: boolean;
   onEditorOpenChange: (open: boolean) => void;
   onUpdate: (newData: NoteCoverUpdate) => void;
@@ -26,7 +24,6 @@ type NoteCoverProps = {
 export default function NoteCover({
   data,
   editorOpen,
-  className,
   onEditorOpenChange,
   onUpdate,
 }: NoteCoverProps) {
@@ -90,11 +87,13 @@ export default function NoteCover({
               {NOTE_COVER_OPTIONS.map((item, index) => {
                 return (
                   <button
-                    key={index}
+                    key={item}
+                    aria-label={`选择封面 ${index + 1}`}
+                    aria-pressed={cover === item}
                     onClick={() => {
                       updateCover(item);
                     }}
-                    className="h-20 overflow-hidden rounded-compact"
+                    className="h-20 overflow-hidden rounded-compact focus-visible:ring-2 focus-visible:ring-focus-ring aria-pressed:ring-2 aria-pressed:ring-brand"
                     type="button"
                   >
                     <img
@@ -142,21 +141,15 @@ export default function NoteCover({
   return (
     <>
       {cover ? (
-        <div
-          className={clsx(
-            "group/cover relative h-[24vh] min-h-[140px] max-h-[220px] w-full overflow-hidden md:h-[30vh] md:min-h-[180px] md:max-h-[280px]",
-            className,
-          )}
-        >
-          <div className="absolute right-3 top-3 z-10 flex gap-2 opacity-100 transition-opacity md:opacity-0 md:group-hover/cover:opacity-100">
-            <button
-              className="py-1 rounded-compact border border-neutral-200 bg-white/90 px-2.5 text-[12px] font-medium text-[#37352f] shadow-[0_1px_3px_rgba(15,15,15,0.12)] backdrop-blur-sm transition tool-feedback hover:shadow-[0_2px_6px_rgba(15,15,15,0.16)]"
-              onClick={showModal}
-              type="button"
-            >
-              编辑
-            </button>
-          </div>
+        <div className="note-document__cover group/cover relative overflow-hidden bg-surface-subtle">
+          <Button
+            variant="outline"
+            size="sm"
+            className="absolute right-2 bottom-2 z-10 min-h-8 bg-surface text-xs motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/cover:opacity-100 pointer-fine:group-focus-within/cover:opacity-100 pointer-coarse:min-h-11"
+            onClick={showModal}
+          >
+            编辑封面
+          </Button>
           <img
             className="h-full w-full object-cover"
             src={cover || ""}

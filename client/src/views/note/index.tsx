@@ -79,8 +79,8 @@ function MarkdownEditor({ value, onChange, className }: MarkdownEditorProps) {
 function NoteSkeleton() {
   return (
     <div className="min-w-0 animate-pulse">
-      <main className="w-full items-center pt-10">
-        <div className="mx-auto w-full max-w-[780px] px-4 sm:px-8">
+      <main className="note-document">
+        <div className="note-document__column">
           <div className="h-9 w-2/3 rounded-panel bg-bg-hover md:h-11" />
           <div className="mt-8 space-y-4">
             <div className="h-4 w-full rounded-compact bg-bg-hover" />
@@ -208,7 +208,7 @@ export default function Note() {
 
     if (displayMode === "split" && isMobile) {
       return (
-        <div className="mt-5">
+        <div>
           <div className="mb-3 grid grid-cols-2 rounded-control bg-bg-hover p-1 text-[14px]">
             <button
               className={`min-h-9 rounded-compact ${

@@ -195,7 +195,7 @@ export default function HeadingTOC({
   return (
     <div className="pointer-events-none sticky top-4 z-40 h-0 md:top-40">
       <div
-        className="pointer-events-auto absolute right-2 md:right-[30px]"
+        className="pointer-events-auto absolute right-2"
         onMouseEnter={isMobile ? undefined : handleEnter}
         onMouseLeave={isMobile ? undefined : handleLeave}
       >

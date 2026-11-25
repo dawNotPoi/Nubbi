@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/react/menus";
 import TableMenu from "./components/format-bubble-menu/TableMenu";
 import TextFormatMenu from "./components/format-bubble-menu/TextFormatMenu";
@@ -63,7 +64,7 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps) => {
         appendTo={() => document.body}
         shouldShow={({ state: currentState }) => {
           const { empty, $from } = currentState.selection;
-          return !empty && $from.parent.type.name !== "codeBlock";
+          return currentState.selection instanceof TextSelection && !empty && $from.parent.type.name !== "codeBlock";
         }}
         options={{
           placement: "top",

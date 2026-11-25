@@ -107,13 +107,13 @@ export const CreateNoteDialog = ({ parent, onTrigger, renderTrigger, onOpenChang
     <>
       {renderTrigger(openDraft, draft.creating)}
       <Modal
-        className="h-[min(80dvh,48rem)] md:w-[min(94vw,1120px)] md:max-w-none md:px-6 md:py-4"
+        className="h-[min(80dvh,48rem)] md:w-[min(94vw,1120px)] md:max-w-none md:px-0 md:py-4"
         fixedHeader
         onCancel={closeModal}
         open={open}
         showClose={false}
         title={
-          <div className="flex min-w-0 items-center gap-2 text-sm">
+          <div className="flex min-w-0 items-center gap-2 text-sm md:px-6">
             <button
               aria-label="在完整页面中打开"
               className={clsx(

@@ -1,4 +1,5 @@
 import { Extension } from "@tiptap/core";
+import type { Node } from "@tiptap/pm/model";
 import {
   AllSelection,
   EditorState,
@@ -43,18 +44,6 @@ const CONTENT_SELECTION_NODE_NAMES = new Set([
   "codeBlock",
   "blockquote",
 ]);
-const ALL_SELECTION_BLOCK_NODE_NAMES = new Set([
-  "paragraph",
-  "heading",
-  "bulletList",
-  "orderedList",
-  "listItem",
-  "blockquote",
-  "codeBlock",
-  "image",
-  "table",
-  "horizontalRule",
-]);
 
 const createAllSelectedState = (docSize: number): SmartSelectState => ({
   mode: "all-selected",
@@ -81,27 +70,36 @@ const createBlockSelectionState = (
 const toNodeTypeClass = (nodeType: string) =>
   nodeType.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-const createAllSelectionDecorations = (editorState: EditorState) => {
+/** 将选区装饰加到区块自身，列表子项和内容节点沿用同一套外观。 */
+function decorateBlock(node: Node, pos: number): Decoration {
+  return Decoration.node(pos, pos + node.nodeSize, {
+    class: `dn-editor__block-selection dn-editor__block-selection--${toNodeTypeClass(node.type.name)}`,
+  });
+}
+
+/** 仅为明确的选块动作添加底纹，鼠标划选继续使用原生文字选区。 */
+const createSelectionDecorations = (editorState: EditorState) => {
+  const { doc, selection } = editorState;
   const pluginState = SMART_SELECT_ALL_KEY.getState(editorState) ?? IDLE_STATE;
 
+  if (selection instanceof NodeSelection && selection.node.isBlock) {
+    return DecorationSet.create(doc, [decorateBlock(selection.node, selection.from)]);
+  }
+  if (pluginState.mode === "block-selected" && selection.from > 0) {
+    const pos = selection.from - 1;
+    const node = doc.nodeAt(pos);
+    if (node?.isBlock && node.type.name === pluginState.nodeType && pos + node.nodeSize === selection.to + 1) {
+      return DecorationSet.create(doc, [decorateBlock(node, pos)]);
+    }
+  }
   if (pluginState.mode !== "all-selected") {
     return DecorationSet.empty;
   }
 
   const decorations: Decoration[] = [];
 
-  editorState.doc.descendants((node, pos) => {
-    if (!ALL_SELECTION_BLOCK_NODE_NAMES.has(node.type.name)) {
-      return true;
-    }
-
-    decorations.push(
-      Decoration.node(pos, pos + node.nodeSize, {
-        class: `dn-editor__block-selection dn-editor__block-selection--${toNodeTypeClass(node.type.name)}`,
-      }),
-    );
-
-    return false;
+  doc.forEach((node, pos) => {
+    decorations.push(decorateBlock(node, pos));
   });
 
   return DecorationSet.create(editorState.doc, decorations);
@@ -227,8 +225,8 @@ export const SmartSelectAllExtension = Extension.create({
         const { state, view } = this.editor;
         const pluginState = SMART_SELECT_ALL_KEY.getState(state) ?? IDLE_STATE;
 
-        if (state.selection instanceof AllSelection) {
-          const tr = state.tr.setMeta(
+        if (state.selection instanceof AllSelection || (state.selection instanceof NodeSelection && state.selection.node.isBlock)) {
+          const tr = state.tr.setSelection(new AllSelection(state.doc)).setMeta(
             SMART_SELECT_ALL_KEY,
             createAllSelectedState(state.doc.content.size),
           );
@@ -321,7 +319,7 @@ export const SmartSelectAllExtension = Extension.create({
           },
         },
         props: {
-          decorations: createAllSelectionDecorations,
+          decorations: createSelectionDecorations,
         },
       }),
     ];

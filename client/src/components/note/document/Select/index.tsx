@@ -33,6 +33,7 @@ const mergeDisplayOptions = (
   return Array.from(map.values());
 };
 
+/** 使用相同的排版与色组呈现笔记标签，仅已选项带有移除操作。 */
 function OptionTag({
   option,
   removable,
@@ -45,19 +46,21 @@ function OptionTag({
   return (
     <span
       className={clsx(
-        "inline-flex max-w-full items-center gap-1 rounded-control px-2 py-1 text-base font-medium",
+        "inline-flex min-h-6 min-w-0 max-w-full items-center rounded-compact pl-2 text-[13px] leading-[18px] font-medium",
+        removable ? "gap-0.5 pr-0.5" : "pr-2",
         option.className,
       )}
     >
-      <span className="truncate">{option.label ?? option.value}</span>
+      <span className="truncate" title={option.value}>{option.label ?? option.value}</span>
       {removable ? (
         <button
           type="button"
+          aria-label={`移除标签 ${option.value}`}
           onClick={(event) => {
             event.stopPropagation();
             onRemove?.();
           }}
-          className="flex size-4 items-center justify-center rounded-compact tool-feedback"
+          className="grid size-5 shrink-0 place-items-center rounded-compact tool-feedback focus-visible:outline-2 focus-visible:outline-focus-ring pointer-coarse:size-11"
         >
           <X className="size-3" />
         </button>
@@ -169,26 +172,27 @@ export function Select({
   };
 
   const isInline = variant === "inline";
-  const triggerContent = open ? (
-    <div className={clsx("flex items-center gap-2", isInline ? "min-h-7" : "min-h-9")}>
-      <div className="flex flex-1 flex-wrap items-center gap-1.5">
-        {selectedValues.map((item) => {
-          const option = createOption(item);
-          return (
-            <OptionTag
-              key={item}
-              option={option}
-              removable
-              onRemove={() => {
-                onChange(
-                  selectedValues.filter((valueItem) => valueItem !== item),
-                );
-              }}
-            />
-          );
-        })}
+  const triggerContent = (
+    <div className={clsx("flex min-w-0 flex-wrap items-center gap-1.5", isInline ? "min-h-6" : "min-h-9")}>
+      {selectedValues.map((item) => {
+        const option = createOption(item);
+        return (
+          <OptionTag
+            key={item}
+            option={option}
+            removable
+            onRemove={() => {
+              onChange(
+                selectedValues.filter((valueItem) => valueItem !== item),
+              );
+            }}
+          />
+        );
+      })}
+      {open && (
         <input
           ref={inputRef}
+          aria-label="搜索或添加标签"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -235,35 +239,14 @@ export function Select({
           }}
           placeholder={selectedValues.length ? undefined : placeholder}
           className={clsx(
-            "min-w-[24px] flex-1 border-none bg-transparent text-sm text-stone-700 outline-none",
+            "min-w-16 flex-1 border-none bg-transparent text-sm text-text-primary outline-none placeholder:text-text-subtle",
             isInline ? "py-0.5" : "py-1",
           )}
         />
-      </div>
-    </div>
-  ) : (
-    <div className={clsx("flex items-center gap-2", isInline ? "min-h-7" : "min-h-9")}>
-      <div className="flex flex-1 flex-wrap items-center gap-1.5">
-        {selectedValues.length ? (
-          selectedValues.map((item) => {
-            const option = createOption(item);
-            return (
-              <OptionTag
-                key={item}
-                option={option}
-                removable
-                onRemove={() => {
-                  onChange(
-                    selectedValues.filter((valueItem) => valueItem !== item),
-                  );
-                }}
-              />
-            );
-          })
-        ) : (
-          <span className={clsx("text-sm", isInline ? "text-current" : "text-stone-400")}>{placeholder}</span>
-        )}
-      </div>
+      )}
+      {!open && !selectedValues.length && (
+        <span className="text-sm text-text-subtle">{placeholder}</span>
+      )}
     </div>
   );
 
@@ -272,7 +255,7 @@ export function Select({
       open={open}
       onClickOutside={() => setOpen(false)}
       offset={8}
-      className="border-none bg-transparent shadow-none"
+      className="p-0"
       style={{
         width: "min(320px, calc(100vw - 24px))",
         minWidth: 220,
@@ -287,13 +270,9 @@ export function Select({
             setOpen(true);
           }}
           className={clsx(
-            "rounded-control border border-transparent transition",
-            isInline ? "inline-flex max-w-full" : "w-full px-2 py-1.5",
-            open
-              ? "border-stone-200 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]"
-              : isInline
-                ? ""
-                : "tool-feedback",
+            "max-w-full rounded-control focus-visible:outline-2 focus-visible:outline-focus-ring",
+            isInline ? "w-fit" : "w-full border px-2 py-1.5",
+            !isInline && (open ? "border-border-button bg-surface" : "border-transparent tool-feedback"),
             className,
           )}
         >
@@ -301,7 +280,7 @@ export function Select({
         </div>
       }
     >
-      <div className="flex max-h-[var(--popover-available-height)] w-full flex-col rounded-panel border border-stone-200 bg-white p-2 shadow-[0_18px_40px_rgba(15,23,42,0.08)]">
+      <div className="flex max-h-[var(--popover-available-height)] w-full flex-col p-2">
         {selectedValues.length > 0 ? (
           <div className="mb-2 flex shrink-0 justify-end">
             <button
@@ -310,9 +289,9 @@ export function Select({
                 onChange([]);
                 setOpen(false);
               }}
-              className="rounded-compact px-2 py-1 text-sm text-neutral-400 transition tool-feedback hover:text-neutral-700"
+              className="rounded-compact px-2 py-1 text-xs text-text-muted tool-feedback"
             >
-              移除
+              移除全部已选标签
             </button>
           </div>
         ) : null}
@@ -323,61 +302,61 @@ export function Select({
           {filteredOptions.length ? (
             filteredOptions.map((option, index) => {
               return (
-                <button
+                <div
                   key={option.value}
-                  type="button"
                   data-highlighted={highlightedIndex === index}
-                  onClick={() => toggleValue(option.value)}
                   onMouseEnter={() => {
                     setHighlightedIndex(index);
                   }}
                   className={clsx(
-                    "row-feedback group flex w-full items-center justify-between gap-2 rounded-compact px-2 py-2 text-left text-sm text-stone-700 transition",
+                    "row-feedback group flex items-center gap-1 rounded-compact text-sm text-text-primary",
                     highlightedIndex === index && "bg-control-focus",
                   )}
                 >
-                  <OptionTag option={option} />
+                  <button
+                    type="button"
+                    aria-pressed={selectedValues.includes(option.value)}
+                    onClick={() => toggleValue(option.value)}
+                    className="flex min-h-8 min-w-0 flex-1 items-center rounded-compact px-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-focus-ring pointer-coarse:min-h-11"
+                  >
+                    <OptionTag option={option} />
+                  </button>
                   {onDeleteOption ? (
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onDeleteOption(option.value);
-                      }}
-                      className="flex size-5 shrink-0 items-center justify-center rounded-compact text-stone-400 opacity-0 tool-feedback hover:text-stone-600 group-hover:opacity-100"
+                    <button
+                      type="button"
+                      aria-label={`删除标签 ${option.value}`}
+                      onClick={() => onDeleteOption(option.value)}
+                      className="grid size-7 shrink-0 place-items-center rounded-compact text-text-muted tool-feedback pointer-fine:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:size-11"
                     >
                       <X className="size-3.5" />
-                    </span>
+                    </button>
                   ) : null}
-                </button>
+                </div>
               );
             })
           ) : (
-            <div className="rounded-compact px-3 py-4 text-sm text-stone-400">
-              No matching options
+            <div className="rounded-compact px-3 py-4 text-sm text-text-muted">
+              暂无匹配标签
             </div>
           )}
         </div>
 
         {creatable && createValue ? (
-          <div className="mt-3 shrink-0 border-t border-stone-100 pt-3">
-              <button
-                type="button"
-                data-highlighted={highlightedIndex === filteredOptions.length}
-                onClick={handleCreate}
+          <div className="mt-3 shrink-0 border-t border-border-row pt-3">
+            <button
+              type="button"
+              data-highlighted={highlightedIndex === filteredOptions.length}
+              onClick={handleCreate}
               onMouseEnter={() => {
                 setHighlightedIndex(filteredOptions.length);
               }}
               className={clsx(
-                "flex w-full items-center gap-2 rounded-compact px-2 py-2 text-left text-sm text-stone-700 transition row-feedback",
+                "flex w-full items-center gap-2 rounded-compact px-2 py-2 text-left text-sm text-text-primary transition row-feedback",
                 highlightedIndex === filteredOptions.length && "bg-control-focus",
               )}
             >
-              <span className="rounded-control bg-sky-100 px-2 py-1 text-[12px] font-medium text-sky-700">
-                Create
-              </span>
-              <span className="truncate">{`'${createValue}'`}</span>
+              <span className="shrink-0 text-text-muted">新建标签</span>
+              <OptionTag option={createOption(createValue)} />
             </button>
           </div>
         ) : null}
