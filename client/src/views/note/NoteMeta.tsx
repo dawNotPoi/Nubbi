@@ -5,8 +5,8 @@ import {
 import { deleteTagAtom, tagListAtom } from "@/store/atom/tagAtom";
 import clsx from "clsx";
 import { useAtomValue } from "jotai";
-import { useCallback, useEffect, useState } from "react";
-import { Select } from "./Select";
+import { useCallback } from "react";
+import { Select } from "@/components/note/document/Select";
 
 export default function NoteMeta({
   data,
@@ -19,18 +19,13 @@ export default function NoteMeta({
   mode?: "tags" | "trigger";
   onUpdate: (newData: UpdateNotePropertiesInput) => void;
 }) {
-  const [tags, setTags] = useState<string[]>(() => data.tags);
+  const { tags } = data;
   const tagsQuery = useAtomValue(tagListAtom);
   const deleteTagMutation = useAtomValue(deleteTagAtom);
-
-  useEffect(() => {
-    setTags(data.tags);
-  }, [data.tags]);
 
   /** @param nextTags 选择器返回的完整标签列表。@returns 无返回值。 */
   const handleTagsChange = useCallback(
     (nextTags: string[]): void => {
-      setTags(nextTags);
       onUpdate({ tags: nextTags });
     },
     [onUpdate],
@@ -50,7 +45,7 @@ export default function NoteMeta({
         value={tags}
         className={clsx(
           mode === "trigger" &&
-            "bg-neutral-100 px-2 text-neutral-500 hover:bg-neutral-200",
+            "bg-neutral-100 px-2 text-neutral-500 tool-feedback",
         )}
         placeholder="添加标签"
         creatable

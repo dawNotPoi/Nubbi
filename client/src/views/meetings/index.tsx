@@ -21,7 +21,7 @@ export default function Meetings(): ReactElement {
           action={
             <button
               aria-label="创建会议"
-              className="grid size-11 place-items-center rounded-control text-[var(--brand)] transition-colors active:bg-bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="grid size-11 place-items-center rounded-control text-[var(--brand)] transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={() => setCreateOpen(true)}
               type="button"
             >
@@ -36,7 +36,7 @@ export default function Meetings(): ReactElement {
       <main className="px-4 pb-[max(28px,env(safe-area-inset-bottom))] pt-4 sm:px-6 md:px-10 md:pb-16 md:pt-5 lg:px-[68px]">
         <section className="mx-auto max-w-screen-xl space-y-7 md:space-y-8">
           {!isMobile ? (
-            <div data-sidebar-preview-boundary className="flex flex-wrap items-start justify-between gap-5">
+            <div className="flex flex-wrap items-start justify-between gap-5">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-control bg-[var(--entity-meeting-soft)] text-[var(--entity-meeting)]">
                   <Presentation className="size-[18px]" strokeWidth={1.9} />

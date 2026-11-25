@@ -52,7 +52,7 @@ export default function UploadListWrapper({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="text-xs text-text-muted disabled:opacity-40"
+            className="tool-feedback text-xs text-text-muted disabled:opacity-40"
             disabled={finishedCount === 0}
             onClick={clearFinished}
           >
@@ -61,7 +61,7 @@ export default function UploadListWrapper({
           <button
             type="button"
             aria-label="关闭上传任务"
-            className="grid size-8 place-items-center rounded-full text-text-muted hover:bg-bg-icon-hover"
+            className="grid size-8 place-items-center rounded-full text-text-muted tool-feedback"
             onClick={onClose}
           >
             <X className="size-4" />

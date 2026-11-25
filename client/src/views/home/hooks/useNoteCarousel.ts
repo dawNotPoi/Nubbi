@@ -28,16 +28,17 @@ export function useNoteCarousel(itemCount: number) {
   }, [itemCount]);
 
   /**
-   * 每次翻动一张卡片，减少动画模式下立即定位。
+   * 按列表当前可见宽度翻页，由原生滚动吸附对齐卡片。
    * @param direction 翻动方向。
    * @returns 无返回值。
    */
   const scroll = (direction: -1 | 1): void => {
     const element = ref.current;
     if (!element) return;
-    const card = element.firstElementChild;
-    const step = (card?.getBoundingClientRect().width || 304) + 16;
-    element.scrollBy({ left: step * direction, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    element.scrollBy({
+      left: element.clientWidth * direction,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
   };
 
   return { ref, ...edges, scroll };

@@ -3,7 +3,6 @@ import { collectDroppedFiles, hasDraggedFiles } from "../model/dropFiles";
 import type { FileSelectModifiers, FileSortMode } from "../model/file";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import {
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -75,11 +74,7 @@ export function FileList(props: FileListProps): ReactElement {
   const nameSorted = props.sortMode.startsWith("name");
   const updatedSorted = props.sortMode.startsWith("updated");
 
-  useEffect(() => {
-    setActiveIndex((current) =>
-      current >= props.items.length ? props.items.length - 1 : current,
-    );
-  }, [props.items.length]);
+  if (activeIndex >= props.items.length) setActiveIndex(props.items.length - 1);
 
   /** 把键盘焦点移动到指定行，越界时收敛到列表范围内 */
   const focusRow = (index: number) => {

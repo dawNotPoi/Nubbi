@@ -176,7 +176,13 @@ const FilePreviewModal = ({
   onPrev?: () => void;
   position?: { index: number; total: number };
 }) => {
-  const [previewState, setPreviewState] = useState<PreviewState>({ mode: "idle" });
+  const file = open && record?.kind === "file" ? record : null;
+  const [previousFile, setPreviousFile] = useState(file);
+  const [previewState, setPreviewState] = useState<PreviewState>({ mode: file ? "loading" : "idle" });
+  if (file !== previousFile) {
+    setPreviousFile(file);
+    setPreviewState({ mode: file ? "loading" : "idle" });
+  }
   const hasPrev = Boolean(onPrev) && (position ? position.index > 0 : true);
   const hasNext =
     Boolean(onNext) && (position ? position.index < position.total - 1 : true);
@@ -187,10 +193,8 @@ const FilePreviewModal = ({
   );
 
   useEffect(() => {
-    if (!open || !record || record.kind !== "file") {
-      setPreviewState({ mode: "idle" });
-      return;
-    }
+    if (!file) return;
+    const record = file;
 
     let revokedObjectUrl: string | null = null;
     let cancelled = false;
@@ -230,8 +234,6 @@ const FilePreviewModal = ({
     };
 
     const loadPreview = async () => {
-      setPreviewState({ mode: "loading" });
-
       try {
         const initialCategory = getPreviewCategory(record);
 
@@ -390,7 +392,7 @@ const FilePreviewModal = ({
       controller.abort();
       cleanupObjectUrl();
     };
-  }, [open, record]);
+  }, [file]);
 
   // 弹窗内用左右方向键切换同目录文件；播放器或输入控件聚焦时不触发
   useEffect(() => {
@@ -611,7 +613,7 @@ const FilePreviewModal = ({
         {hasPrev ? (
           <button
             aria-label="上一个文件"
-            className="absolute left-1 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-border-button bg-bg-page text-text-primary shadow-md hover:bg-bg-hover"
+            className="absolute left-1 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-border-button bg-bg-page text-text-primary shadow-md tool-feedback"
             onClick={onPrev}
             type="button"
           >
@@ -622,7 +624,7 @@ const FilePreviewModal = ({
         {hasNext ? (
           <button
             aria-label="下一个文件"
-            className="absolute right-1 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-border-button bg-bg-page text-text-primary shadow-md hover:bg-bg-hover"
+            className="absolute right-1 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-border-button bg-bg-page text-text-primary shadow-md tool-feedback"
             onClick={onNext}
             type="button"
           >

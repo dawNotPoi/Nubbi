@@ -32,7 +32,7 @@ export default function ParticipantSidebar({
         <span className="text-sm font-medium">参会成员 · {participants.length}</span>
         <button
           aria-label="关闭成员列表"
-          className="grid size-9 place-items-center rounded-control hover:bg-bg-hover"
+          className="grid size-9 place-items-center rounded-control tool-feedback"
           onClick={onClose}
           type="button"
         >

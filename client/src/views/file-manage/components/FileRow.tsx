@@ -40,10 +40,11 @@ import { FileRowActions } from "./FileRowActions";
  * 根据文件类型返回对应的 lucide 图标组件。
  * 文件夹返回 Folder；文件按 MIME 类型和扩展名匹配不同图标。
  * @param item 文件或文件夹条目。
- * @returns lucide-react 图标组件类型。
+ * @returns 带类型色的文件图标。
  */
-const getFileIcon = (item: FileListItem) => {
-  if (item.kind === "folder") return Folder;
+const renderFileIcon = (item: FileListItem): ReactElement => {
+  const className = `size-5 shrink-0 ${getFileIconColor(item)}`;
+  if (item.kind === "folder") return <Folder className={className} />;
   const mime = item.mimeType ?? "";
   const ext = item.extension ?? "";
   const codeExts = new Set([
@@ -52,10 +53,10 @@ const getFileIcon = (item: FileListItem) => {
     "yml", "yaml", "toml", "json", "xml", "html", "css", "scss", "less",
     "sql", "graphql", "md", "mdx", "vue", "svelte",
   ]);
-  if (mime.startsWith("image/")) return FileImage;
-  if (mime.startsWith("video/")) return FileVideo;
-  if (mime.startsWith("audio/")) return Music;
-  if (mime === "application/pdf") return FileText;
+  if (mime.startsWith("image/")) return <FileImage className={className} />;
+  if (mime.startsWith("video/")) return <FileVideo className={className} />;
+  if (mime.startsWith("audio/")) return <Music className={className} />;
+  if (mime === "application/pdf") return <FileText className={className} />;
   if (
     mime.startsWith("text/") ||
     mime === "application/msword" ||
@@ -63,7 +64,7 @@ const getFileIcon = (item: FileListItem) => {
     mime.includes("presentation") ||
     mime.includes("spreadsheet")
   )
-    return FileText;
+    return <FileText className={className} />;
   if (
     mime.includes("zip") ||
     mime.includes("rar") ||
@@ -72,9 +73,9 @@ const getFileIcon = (item: FileListItem) => {
     mime.includes("gz") ||
     mime.includes("archive")
   )
-    return FileArchive;
-  if (codeExts.has(ext.toLowerCase())) return FileCode;
-  return File;
+    return <FileArchive className={className} />;
+  if (codeExts.has(ext.toLowerCase())) return <FileCode className={className} />;
+  return <File className={className} />;
 };
 
 /**
@@ -172,8 +173,14 @@ interface FileRowProps {
  * @param props 条目状态和行级操作回调。
  * @returns 文件或文件夹列表行。
  */
-export function FileRow(props: FileRowProps): ReactElement {
+export function FileRow({ rowRef, ...props }: FileRowProps): ReactElement {
+  const editingName = props.editing ? props.item.name : null;
+  const [previousName, setPreviousName] = useState(editingName);
   const [name, setName] = useState(props.item.name);
+  if (editingName !== previousName) {
+    setPreviousName(editingName);
+    if (editingName !== null) setName(editingName);
+  }
   const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const skipBlurRef = useRef(false);
@@ -191,7 +198,6 @@ export function FileRow(props: FileRowProps): ReactElement {
   useEffect(() => {
     if (!props.editing) return;
     skipBlurRef.current = false;
-    setName(props.item.name);
     requestAnimationFrame(() => inputRef.current?.select());
   }, [props.editing, props.item.name]);
 
@@ -248,7 +254,7 @@ export function FileRow(props: FileRowProps): ReactElement {
         onDragStart={props.onRowDragStart}
         onDrop={props.onRowDrop}
         onFocus={() => props.onRowFocus(props.index)}
-        ref={props.rowRef}
+        ref={rowRef}
         tabIndex={-1}
       />}>
         <label className="file-check-cell file-row-check">
@@ -262,11 +268,7 @@ export function FileRow(props: FileRowProps): ReactElement {
         </label>
         <div className="min-w-0 pr-4">
           <div className="flex items-center gap-2.5">
-            {(() => {
-              const Icon = getFileIcon(props.item);
-              const iconColor = getFileIconColor(props.item);
-              return <Icon className={`size-5 shrink-0 ${iconColor}`} />;
-            })()}
+            {renderFileIcon(props.item)}
             {props.editing ? (
               <input
                 aria-label="重命名"
@@ -290,7 +292,7 @@ export function FileRow(props: FileRowProps): ReactElement {
               />
             ) : (
               <button
-                className="flex min-w-0 rounded-compact px-1 py-0.5 text-left text-sm font-medium hover:bg-bg-hover"
+                className="flex min-w-0 rounded-compact px-1 py-0.5 text-left text-sm font-medium tool-feedback"
                 data-file-row-name
                 onClick={(event) =>
                   compact

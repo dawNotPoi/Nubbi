@@ -21,8 +21,14 @@ export const parseCrumbSegment = (segment: string): CrumbItem => {
 export const parseSplatToCrumbs = (splat: string) =>
   splat.split("/").filter(Boolean).map(parseCrumbSegment);
 
-export const getFolderIdFromSplat = (splat: string) =>
-  parseSplatToCrumbs(splat).at(-1)?.id;
+/**
+ * @param splat 文件目录的通配路由路径。
+ * @returns 最末级文件夹 ID，根目录返回 undefined。
+ */
+export const getFolderIdFromSplat = (splat: string) => {
+  const crumbs = parseSplatToCrumbs(splat);
+  return crumbs[crumbs.length - 1]?.id;
+};
 
 export const buildFilePath = (crumbs: CrumbItem[]) => {
   const path = crumbs.map(buildCrumbSegment).join("/");

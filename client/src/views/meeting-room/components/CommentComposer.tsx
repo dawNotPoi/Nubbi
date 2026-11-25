@@ -22,7 +22,19 @@ export default function CommentComposer({
   roomUsers,
   chat,
 }: CommentComposerProps): ReactElement {
-  const composer = useCommentComposer({
+  const {
+    showMentionSuggestions,
+    mentionSuggestions,
+    activeMentionIndex,
+    applyMention,
+    textareaRef,
+    draft,
+    updateDraft,
+    updateCursor,
+    handleKeyDown,
+    sending,
+    send,
+  } = useCommentComposer({
     currentUserName,
     currentUserAvatar,
     roomUsers,
@@ -37,22 +49,22 @@ export default function CommentComposer({
         {audienceLabel}
       </div>
       <div className="relative rounded-control border border-border-toolbar bg-white p-3 shadow-sm transition-shadow focus-within:shadow-md">
-        {composer.showMentionSuggestions && (
+        {showMentionSuggestions && (
           <div className="absolute bottom-[calc(100%+12px)] left-0 right-0 z-10 overflow-hidden rounded-panel border border-border-row bg-white shadow-xl">
             <div className="border-b border-bg-selected px-3 py-2 text-xs text-text-muted">
               选择要提及的成员
             </div>
             <ul className="max-h-52 overflow-y-auto py-1">
-              {composer.mentionSuggestions.map((user, index) => {
-                const active = index === composer.activeMentionIndex;
+              {mentionSuggestions.map((user, index) => {
+                const active = index === activeMentionIndex;
                 return (
                   <li
                     key={`${user.userId}-${user.peerId}`}
                     onMouseDown={(event) => {
                       event.preventDefault();
-                      composer.applyMention(user);
+                      applyMention(user);
                     }}
-                    className={`mx-2 flex cursor-pointer items-center gap-3 rounded-compact px-3 py-2 transition ${active ? "bg-bg-selected" : "hover:bg-bg-hover"}`}
+                    className={`row-feedback mx-2 flex cursor-pointer items-center gap-3 rounded-compact px-3 py-2 transition ${active ? "bg-control-focus" : ""}`}
                   >
                     <Image
                       src={user.image || ""}
@@ -75,21 +87,21 @@ export default function CommentComposer({
         )}
         <textarea
           aria-label="会议聊天消息"
-          ref={composer.textareaRef}
-          value={composer.draft}
+          ref={textareaRef}
+          value={draft}
           onChange={(event) =>
-            composer.updateDraft(
+            updateDraft(
               event.target.value,
               event.target.selectionStart,
             )
           }
           onClick={(event) =>
-            composer.updateCursor(event.currentTarget.selectionStart)
+            updateCursor(event.currentTarget.selectionStart)
           }
           onKeyUp={(event) =>
-            composer.updateCursor(event.currentTarget.selectionStart)
+            updateCursor(event.currentTarget.selectionStart)
           }
-          onKeyDown={composer.handleKeyDown}
+          onKeyDown={handleKeyDown}
           rows={3}
           placeholder={placeholder}
           className="w-full resize-none border-none bg-transparent text-sm leading-6 text-text-primary outline-none placeholder:text-text-subtle"
@@ -100,12 +112,12 @@ export default function CommentComposer({
           </div>
           <button
             type="button"
-            disabled={composer.sending || !composer.draft.trim() || chat.needsResendConfirmation}
-            onClick={() => void composer.send()}
+            disabled={sending || !draft.trim() || chat.needsResendConfirmation}
+            onClick={() => void send()}
             className="inline-flex items-center gap-2 rounded-control bg-text-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-text-subtle"
           >
             <SendHorizontal className="text-sm" />
-            {composer.sending ? "发送中" : chat.needsResendConfirmation ? "请核对记录" : "发送"}
+            {sending ? "发送中" : chat.needsResendConfirmation ? "请核对记录" : "发送"}
           </button>
         </div>
       </div>

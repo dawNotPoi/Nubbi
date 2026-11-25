@@ -19,7 +19,7 @@ export default function ParticipantTile({ participant, isPinned, onTogglePin }: 
     <div className="aspect-video shrink-0"><ParticipantMedia participant={participant} /></div>
     <button type="button" aria-pressed={isPinned} aria-label={`${isPinned ? "取消固定" : "固定"} ${participant.name}`}
       onClick={() => onTogglePin(participant.id)}
-      className="flex min-h-10 w-full shrink-0 items-center justify-center gap-2 text-sm text-text-primary hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-focus-ring">
+      className="flex min-h-10 w-full shrink-0 items-center justify-center gap-2 text-sm text-text-primary tool-feedback focus-visible:ring-2 focus-visible:ring-focus-ring">
       {isPinned ? <PinOff size={14} /> : <Pin size={14} />}
       {isPinned ? "取消固定" : "固定此成员"}
     </button>

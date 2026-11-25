@@ -2,7 +2,8 @@ import { type Note } from "@/api/note";
 import { Modal } from "@/components/ui/dialog";
 import Popover from "@/components/ui/popover";
 import { NoteTargetPickerPanel } from "@/components/note/target-picker/NoteTargetPicker";
-import { useCreateNoteDraft } from "./hooks/useCreateNoteDraft";
+import { NoteDocument } from "@/components/note/document/NoteDocument";
+import { useCreateNoteDraft } from "./useCreateNoteDraft";
 import { getRecentTargetNotes } from "@/lib/note/library";
 import { allNotesAtom, recentNoteAtom } from "@/store/atom/note/noteAtom";
 import clsx from "clsx";
@@ -14,10 +15,10 @@ import { useNavigate } from "react-router-dom";
 const DEFAULT_TITLE = "未命名文档";
 const TiptapEditor = lazy(() => import("@/components/editor/tiptap"));
 
-type WritingModalProps = {
-  parent: Note;
+type CreateNoteDialogProps = {
+  parent?: Note;
   onTrigger?: () => void;
-  renderTrigger: (openDraft: () => void) => ReactNode;
+  renderTrigger: (openDraft: () => void, creating: boolean) => ReactNode;
   onOpenChange?: (open: boolean) => void;
 };
 
@@ -66,10 +67,10 @@ function LazyTargetPicker({
  * @param props 默认父级笔记、触发器渲染与弹窗状态回调。
  * @returns 保留草稿与存放位置的新建笔记入口和弹窗。
  */
-export const WrittingModal = ({ parent, onTrigger, renderTrigger, onOpenChange }: WritingModalProps): ReactElement => {
+export const CreateNoteDialog = ({ parent, onTrigger, renderTrigger, onOpenChange }: CreateNoteDialogProps): ReactElement => {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const draft = useCreateNoteDraft({ parent });
+  const draft = useCreateNoteDraft({ parent: parent ?? null });
   const blockedTargetIds = useMemo(() => {
     return new Set(draft.draftNote ? [draft.draftNote._id] : []);
   }, [draft.draftNote]);
@@ -104,24 +105,20 @@ export const WrittingModal = ({ parent, onTrigger, renderTrigger, onOpenChange }
 
   return (
     <>
-      {renderTrigger(openDraft)}
+      {renderTrigger(openDraft, draft.creating)}
       <Modal
-        className={clsx(
-          "h-[90dvh] w-full !max-h-[90dvh] !overflow-hidden",
-          "rounded-t-sheet border border-border-toolbar bg-white shadow-soft",
-          "md:h-[88dvh] md:!max-h-[860px]",
-          "md:!w-[min(94vw,1120px)] md:max-w-[1120px] md:!rounded-panel",
-        )}
+        className="h-[min(80dvh,48rem)] md:w-[min(94vw,1120px)] md:max-w-none md:px-6 md:py-4"
+        fixedHeader
         onCancel={closeModal}
         open={open}
-        showClose
+        showClose={false}
         title={
-          <div className="flex min-w-0 items-center gap-2 py-1 text-sm">
+          <div className="flex min-w-0 items-center gap-2 text-sm">
             <button
               aria-label="在完整页面中打开"
               className={clsx(
                 "grid size-8 shrink-0 place-items-center rounded-control text-text-muted transition-colors",
-                "hover:bg-bg-icon-hover hover:text-text-primary",
+                "tool-feedback hover:text-text-primary",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               )}
               onClick={createNoteHandler}
@@ -143,7 +140,7 @@ export const WrittingModal = ({ parent, onTrigger, renderTrigger, onOpenChange }
                 <button
                   className={clsx(
                     "flex h-8 min-w-0 items-center gap-2 rounded-control px-2 text-text-muted transition-colors",
-                    "hover:bg-bg-hover hover:text-text-primary",
+                    "tool-feedback hover:text-text-primary",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   )}
                   onClick={() => {
@@ -156,7 +153,7 @@ export const WrittingModal = ({ parent, onTrigger, renderTrigger, onOpenChange }
                   </span>
                   <FileText className="size-4 shrink-0 text-text-subtle" />
                   <span className="max-w-[180px] truncate font-medium text-text-primary sm:max-w-[280px]">
-                    {draft.targetNote?.title || DEFAULT_TITLE}
+                    {draft.targetNote ? draft.targetNote.title || DEFAULT_TITLE : "我的笔记"}
                   </span>
                 </button>
               }
@@ -173,36 +170,20 @@ export const WrittingModal = ({ parent, onTrigger, renderTrigger, onOpenChange }
           </div>
         }
       >
-        <main className="-mx-4 flex h-[calc(90dvh-80px)] min-h-0 flex-col md:h-[calc(88dvh-80px)] md:max-h-[780px]">
-          <section className="min-h-0 flex-1 overflow-y-auto bg-white scrollbar-thin scrollbar-thumb-border">
-            <div className="mx-auto min-h-full w-full max-w-[840px] px-5 py-8 sm:px-10 sm:py-12">
-              <header className="mb-2">
-                <input
-                  autoFocus
-                  className={clsx(
-                    "w-full border-none bg-transparent py-2 text-3xl font-bold tracking-tight text-text-primary outline-none sm:text-4xl",
-                    "placeholder:text-text-placeholder",
-                  )}
-                  onChange={(event) => {
-                    draft.syncTitle(event.target.value);
-                  }}
-                  placeholder={DEFAULT_TITLE}
-                  type="text"
-                  value={draft.title}
-                />
-              </header>
-              {open ? (
-                <Suspense fallback={<div className="min-h-[420px] py-4 text-text-muted" role="status">正在加载编辑器…</div>}>
-                  <TiptapEditor
-                    className="min-h-[420px]"
-                    defaultValue={draft.content}
-                    onChange={draft.syncContent}
-                  />
-                </Suspense>
-              ) : null}
-            </div>
-          </section>
-        </main>
+        {open && draft.draftNote ? (
+          <NoteDocument
+            key={draft.draftNote._id}
+            draft
+            data={draft.draftNote}
+            title={draft.title}
+            onTitleChange={draft.syncTitle}
+            onUpdate={draft.updateDocumentProperties}
+          >
+            <Suspense fallback={<div className="text-text-muted" role="status">正在加载编辑器…</div>}>
+              <TiptapEditor variant="draft" defaultValue={draft.content} onChange={draft.syncContent} />
+            </Suspense>
+          </NoteDocument>
+        ) : null}
       </Modal>
     </>
   );

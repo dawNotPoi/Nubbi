@@ -27,7 +27,7 @@ export default function CommentPanel({
   onClose,
   chat,
 }: CommentPanelProps): ReactElement {
-  const scrolling = useCommentScroll(comments);
+  const { scrollRef, onScroll, unreadCount, showLatest } = useCommentScroll(comments);
   return (
     <aside className="absolute inset-x-0 bottom-0 z-30 flex max-h-[95%] shrink-0 flex-col overflow-hidden rounded-t-sheet border border-border-row bg-bg-panel shadow-2xl md:static md:h-full md:max-h-none md:w-[360px] md:rounded-l-panel md:rounded-tr-none md:border-y-0 md:border-r-0 md:shadow-none">
       <header className="flex items-center justify-between border-b border-border-row px-4 py-3 sm:px-5 sm:py-4">
@@ -48,7 +48,7 @@ export default function CommentPanel({
           </div>
           <button
             aria-label="关闭评论"
-            className="grid size-9 place-items-center rounded-control text-text-muted hover:bg-bg-hover"
+            className="grid size-9 place-items-center rounded-control text-text-muted tool-feedback"
             onClick={onClose}
             type="button"
           >
@@ -57,7 +57,7 @@ export default function CommentPanel({
         </div>
       </header>
 
-      <div ref={scrolling.scrollRef} onScroll={scrolling.onScroll} tabIndex={0} aria-label="会议聊天记录"
+      <div ref={scrollRef} onScroll={onScroll} tabIndex={0} aria-label="会议聊天记录"
         className="min-h-0 flex-1 overflow-y-auto px-4 py-4 [overflow-anchor:none] sm:px-5 sm:py-5">
         <div className="mb-5 flex items-center gap-2 rounded-control border border-border-row bg-white/90 px-4 py-3 text-sm text-text-muted shadow-sm">
           <Sparkles className="shrink-0 text-text-muted" />
@@ -72,9 +72,9 @@ export default function CommentPanel({
       </div>
 
       <div role="status" aria-live="polite" className="shrink-0 text-center">
-        {scrolling.unreadCount > 0 && <button type="button" onClick={scrolling.showLatest}
+        {unreadCount > 0 && <button type="button" onClick={showLatest}
           className="my-2 rounded-full border border-accent-border bg-accent-bg px-4 py-2 text-sm text-accent-text">
-          {scrolling.unreadCount} 条新消息 · 查看最新 ↓
+          {unreadCount} 条新消息 · 查看最新 ↓
         </button>}
       </div>
 

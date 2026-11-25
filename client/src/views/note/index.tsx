@@ -17,21 +17,17 @@ import {
   CheckCircle2,
   Columns2,
   FilePenLine,
-  ImagePlus,
   LoaderCircle,
   MoreHorizontal,
   PanelTop,
-  Tag,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./index.css";
 import MobileNoteDetailSheet, { type MobileNoteDisplayMode } from "./MobileNoteDetailSheet";
 import NoteBreadcrumb from "./NoteBreadcrumb";
-import NoteCover from "./NoteCover";
-import { DEFAULT_NOTE_COVER, DEFAULT_NOTE_TAG } from "./noteDefaults";
-import NoteTags from "./NoteTags";
-import NoteTitleActionButton from "./NoteTitleActionButton";
+import { NoteDocument } from "@/components/note/document/NoteDocument";
+import { DEFAULT_NOTE_COVER, DEFAULT_NOTE_TAG } from "@/components/note/document/noteDefaults";
 
 const DEFAULT_TITLE = "未命名文档";
 const NOTE_DISPLAY_MODE_KEY = "note-display-mode";
@@ -170,13 +166,13 @@ export default function Note() {
   const [mobileSplitPane, setMobileSplitPane] = useState<"source" | "preview">("source");
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const isMobile = useIsMobile();
-  const [coverEditorOpen, setCoverEditorOpen] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
 
-  useEffect(() => {
-    setCoverEditorOpen(false);
+  const [actionsNoteId, setActionsNoteId] = useState(Id);
+  if (actionsNoteId !== Id) {
+    setActionsNoteId(Id);
     setMobileActionsOpen(false);
-  }, [Id]);
+  }
 
   const setDisplayModePersisted = useCallback((nextMode: NoteDisplayMode) => {
     window.localStorage.setItem(NOTE_DISPLAY_MODE_KEY, nextMode);
@@ -297,7 +293,7 @@ export default function Note() {
           <div className="grid h-full grid-cols-[44px_minmax(0,1fr)_76px] items-center gap-1">
             <button
               aria-label="返回笔记"
-              className="grid size-11 place-items-center rounded-control text-text-subtle transition-colors active:bg-bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="grid size-11 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={() => navigate(routes.noteLib)}
               type="button"
             >
@@ -308,7 +304,7 @@ export default function Note() {
               <SaveIndicator compact status={saveStatus} />
               <button
                 aria-label="笔记更多操作"
-                className="grid size-11 place-items-center rounded-control text-text-subtle transition-colors active:bg-bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="grid size-11 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 onClick={() => setMobileActionsOpen(true)}
                 type="button"
               >
@@ -349,65 +345,17 @@ export default function Note() {
         className="min-h-0 flex-1 overflow-y-auto bg-surface pb-[max(28px,env(safe-area-inset-bottom))] md:pb-10"
         data-note-scroll-container
       >
-        <NoteCover
-          className="mb-2"
+        <NoteDocument
+          key={Id}
           data={data}
-          editorOpen={coverEditorOpen}
-          onEditorOpenChange={setCoverEditorOpen}
+          title={title}
+          onTitleChange={setTitle}
           onUpdate={updateProperties}
-        />
-        {editor ? <HeadingTOC editor={editor} isMobile={isMobile} /> : null}
-        <div
-          className={`note-editor-shell mx-auto ${
-            displayMode === "split" ? "note-editor-shell--wide" : ""
-          } ${data.cover ? "" : "pt-4 md:pt-10"}`}
+          wide={displayMode === "split"}
+          outline={editor ? <HeadingTOC editor={editor} isMobile={isMobile} /> : null}
         >
-          <div>
-            <div
-              data-sidebar-preview-boundary
-              className={`group/title relative inline-grid max-w-full align-top ${
-                !data.cover || data.tags.length === 0 ? "md:pt-[30px]" : ""
-              }`}
-            >
-              {!data.cover || data.tags.length === 0 ? (
-                <div className="pointer-events-none absolute left-1 top-0 z-10 hidden opacity-0 transition-opacity md:block md:group-hover/title:opacity-100 md:group-focus-within/title:opacity-100">
-                  <div className="pointer-events-auto flex items-center gap-2">
-                    {!data.cover ? (
-                      <NoteTitleActionButton
-                        icon={<ImagePlus className="size-4" />}
-                        onClick={handleAddCover}
-                      >
-                        添加封面
-                      </NoteTitleActionButton>
-                    ) : null}
-                    {data.tags.length === 0 ? (
-                      <NoteTitleActionButton
-                        icon={<Tag className="size-4" />}
-                        onClick={handleAddTag}
-                      >
-                        添加标签
-                      </NoteTitleActionButton>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-              <span
-                aria-hidden="true"
-                className="invisible col-start-1 row-start-1 max-w-full overflow-hidden whitespace-pre px-1 text-[30px] font-semibold leading-[1.2] tracking-[-0.015em] md:px-2 md:text-[42px] md:leading-[1.15]"
-              >
-                {title || DEFAULT_TITLE}
-              </span>
-              <input
-                className="col-start-1 row-start-1 min-w-0 bg-transparent px-1 text-[30px] font-semibold leading-[1.2] tracking-[-0.015em] outline-none md:px-2 md:text-[42px] md:leading-[1.15]"
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder={DEFAULT_TITLE}
-                value={title}
-              />
-            </div>
-            <NoteTags data={data} onUpdate={updateProperties} />
-          </div>
           {editorContent}
-        </div>
+        </NoteDocument>
       </main>
 
       {isMobile ? (

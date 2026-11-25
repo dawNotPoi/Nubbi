@@ -53,13 +53,13 @@ const SheetContent = React.forwardRef<
           {showClose ? (
             <Drawer.Close
               aria-label="关闭"
-              className="absolute right-2 top-2 grid size-10 place-items-center rounded-control text-text-subtle transition-colors active:bg-bg-selected hover:bg-bg-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="absolute right-2 top-2 grid size-10 place-items-center rounded-control text-text-subtle transition-colors tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <X aria-hidden="true" className="size-5" />
             </Drawer.Close>
           ) : null}
-          {header ? <div className="shrink-0 px-4 pb-2 pr-14 pt-3">{header}</div> : null}
-          <Drawer.Content className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-[max(16px,calc(env(safe-area-inset-bottom)+var(--drawer-keyboard-inset,0px)))] pt-3">
+          {header ? <div className={cn("shrink-0 px-4 pb-2 pt-3", showClose && "pr-14")}>{header}</div> : null}
+          <Drawer.Content className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-4 pb-[max(16px,calc(env(safe-area-inset-bottom)+var(--drawer-keyboard-inset,0px)))] pt-3">
             {children}
           </Drawer.Content>
         </Drawer.Popup>
@@ -114,7 +114,7 @@ const SheetRow = React.forwardRef<
       ref={ref}
       type={type ?? "button"}
       className={cn(
-        "flex min-h-12 w-full items-center gap-3 rounded-control px-2.5 text-left text-[15px] font-normal text-text-primary transition-colors active:bg-bg-selected hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-45 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-text-subtle",
+        "flex min-h-12 w-full items-center gap-3 rounded-control px-2.5 text-left text-[15px] font-normal text-text-primary transition-colors row-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-45 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-text-subtle",
         className,
       )}
     >

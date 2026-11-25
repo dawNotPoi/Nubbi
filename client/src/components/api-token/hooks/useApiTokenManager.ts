@@ -23,7 +23,7 @@ export const EXPIRY_OPTIONS = [
  */
 export function useApiTokenManager(open: boolean) {
   const [tokens, setTokens] = useState<ApiTokenItem[]>([]);
-  const [listLoading, setListLoading] = useState(false);
+  const [listLoading, setListLoading] = useState(open);
   const [listError, setListError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -33,37 +33,47 @@ export function useApiTokenManager(open: boolean) {
   const [createdKey, setCreatedKey] = useState<string | null>(null);
 
   /** 加载结果只写回发起请求的账号，旧账号不再弹出全局提示。 */
-  const loadTokens = useCallback(async (): Promise<void> => {
+  const fetchTokens = useCallback(async (): Promise<void> => {
     const authSession = authClient.$store.atoms.session.get().data;
     if (!authSession) return;
-    setListLoading(true);
-    try {
-      const result = await authClient.apiKey.list();
-      if (!isCurrentSession(authSession)) return;
-      if (result.error) {
-        setListError("无法加载密钥，请稍后重试。");
-        return;
-      }
-      setTokens(normalizeApiTokens(result.data));
-      setListError(null);
-    } catch {
-      if (isCurrentSession(authSession)) setListError("无法加载密钥，请稍后重试。");
-    } finally {
-      if (isCurrentSession(authSession)) setListLoading(false);
-    }
+    await authClient.apiKey.list()
+      .then((result) => {
+        if (!isCurrentSession(authSession)) return;
+        if (result.error) {
+          setListError("无法加载密钥，请稍后重试。");
+          return;
+        }
+        setTokens(normalizeApiTokens(result.data));
+        setListError(null);
+      })
+      .catch(() => {
+        if (isCurrentSession(authSession)) setListError("无法加载密钥，请稍后重试。");
+      })
+      .finally(() => {
+        if (isCurrentSession(authSession)) setListLoading(false);
+      });
   }, []);
 
-  useEffect(() => {
-    if (open) {
-      void loadTokens();
-      return;
-    }
+  const loadTokens = useCallback(() => {
+    setListLoading(true);
+    return fetchTokens();
+  }, [fetchTokens]);
 
-    setTokenName("");
-    setExpiresIn(0);
-    setPurpose("mcp");
-    setCreatedKey(null);
-  }, [loadTokens, open]);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) setListLoading(true);
+    else {
+      setTokenName("");
+      setExpiresIn(0);
+      setPurpose("mcp");
+      setCreatedKey(null);
+    }
+  }
+
+  useEffect(() => {
+    if (open) void fetchTokens();
+  }, [fetchTokens, open]);
 
   /** 使用所选用途创建 Token，保留完整密钥直至关闭弹窗。 */
   const createToken = async (): Promise<void> => {

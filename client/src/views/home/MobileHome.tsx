@@ -25,7 +25,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const headerActionClass =
-  "grid size-11 shrink-0 place-items-center rounded-control text-[var(--brand)] transition-colors active:bg-bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring [&>svg]:size-5";
+  "grid size-11 shrink-0 place-items-center rounded-control text-[var(--brand)] tool-feedback transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring [&>svg]:size-5";
 
 /**
  * 手机首页保留独立列表与 Sheet，作者头像与桌面书架保持一致。
@@ -94,7 +94,7 @@ export default function MobileHome() {
               最近笔记
             </h2>
             <button
-              className="flex min-h-9 items-center gap-1 rounded-control px-2 text-[13px] text-text-muted active:bg-bg-hover"
+              className="tool-feedback flex min-h-11 items-center gap-1 rounded-control px-2 text-[13px] text-text-muted"
               onClick={() => navigate(routes.noteLib)}
               type="button"
             >
@@ -117,7 +117,7 @@ export default function MobileHome() {
               recentNotes.slice(0, 5).map((note) => (
                 <button
                   key={note._id}
-                  className="flex min-h-[64px] w-full items-center gap-3 border-b border-border-row px-3 text-left transition-colors last:border-b-0 active:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+                  className="flex min-h-[64px] w-full items-center gap-3 border-b border-border-row px-3 text-left transition-colors last:border-b-0 row-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
                   onClick={() => navigate(routes.note(note._id))}
                   type="button"
                 >
@@ -135,7 +135,7 @@ export default function MobileHome() {
               ))
             ) : (
               <button
-                className="flex min-h-[76px] w-full items-center justify-center gap-2 px-4 text-[14px] text-[var(--entity-note)] active:bg-bg-hover"
+                className="flex min-h-[76px] w-full items-center justify-center gap-2 px-4 text-[14px] text-[var(--entity-note)] tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
                 onClick={createNote}
                 type="button"
               >
@@ -152,7 +152,7 @@ export default function MobileHome() {
               近期会议
             </h2>
             <button
-              className="flex min-h-9 items-center gap-1 rounded-control px-2 text-[13px] text-text-muted active:bg-bg-hover"
+              className="tool-feedback flex min-h-11 items-center gap-1 rounded-control px-2 text-[13px] text-text-muted"
               onClick={() => navigate(routes.meetings)}
               type="button"
             >
@@ -175,7 +175,7 @@ export default function MobileHome() {
               upcomingMeetings.map((meeting) => (
                 <button
                   key={meeting._id}
-                  className="flex min-h-[66px] w-full items-center gap-3 border-b border-border-row px-3 text-left transition-colors last:border-b-0 active:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+                  className="flex min-h-[66px] w-full items-center gap-3 border-b border-border-row px-3 text-left transition-colors last:border-b-0 row-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
                   onClick={() => navigate(`/meeting/${meeting._id}`)}
                   type="button"
                 >
@@ -195,7 +195,7 @@ export default function MobileHome() {
               ))
             ) : (
               <button
-                className="flex min-h-[76px] w-full items-center justify-center gap-2 px-4 text-[14px] text-[var(--entity-meeting)] active:bg-bg-hover"
+                className="flex min-h-[76px] w-full items-center justify-center gap-2 px-4 text-[14px] text-[var(--entity-meeting)] tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
                 onClick={() => setMeetingCreateOpen(true)}
                 type="button"
               >

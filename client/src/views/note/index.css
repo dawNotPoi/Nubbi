@@ -1,3 +1,5 @@
+@reference "../../index.css";
+
 .container {
   display: flex;
   width: 80vw;
@@ -32,17 +34,8 @@
   }
 }
 
-.note-editor-shell {
-  box-sizing: border-box;
-  width: min(780px, calc(100% - 96px));
-  min-width: 0;
-}
-
-.note-editor-shell--wide {
-  width: min(1200px, calc(100% - 96px));
-}
-
 .note-display-mode-button {
+  @apply tool-feedback;
   display: inline-flex;
   width: 28px;
   height: 28px;
@@ -57,7 +50,6 @@
 }
 
 .note-display-mode-button:hover {
-  background: var(--bg-hover);
   color: var(--text-primary);
 }
 
@@ -123,13 +115,6 @@
 .note-split-editor__preview .dn-editor__content { color: var(--text-primary); }
 
 @media (max-width: 767px) {
-  .note-editor-shell,
-  .note-editor-shell--wide {
-    width: 100%;
-    min-width: 0;
-    padding-inline: 16px;
-  }
-
   .note-markdown-editor {
     margin-top: 18px;
     min-height: 56dvh;

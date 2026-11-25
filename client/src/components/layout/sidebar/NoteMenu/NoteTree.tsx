@@ -19,7 +19,7 @@ import { useParams } from "react-router-dom";
 import { type NoteDragData, noteDragId } from "../NoteDnd/model";
 import { useNoteDropTarget } from "../NoteDnd/useNoteDropTarget";
 import { Button } from "@/components/ui/button";
-import { WrittingModal } from "./WritingModal";
+import { CreateNoteDialog } from "@/components/note/create-note/CreateNoteDialog";
 
 type NoteTreeProps = {
   notes: Note[];
@@ -122,7 +122,7 @@ function NoteTreeNode({ note, ownerId, depth, onMenuOpenChange }: NoteTreeNodePr
 
   const action = (
     <>
-      <WrittingModal
+      <CreateNoteDialog
         parent={note}
         onTrigger={() => setOpen(true)}
         onOpenChange={setDraftOpen}

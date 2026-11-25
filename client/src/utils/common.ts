@@ -1,9 +1,15 @@
-export const debounceWrapper = <T extends (...args: any[]) => any>(
-  fn: T,
+/**
+ * 延迟执行最后一次调用。
+ * @param fn 需要防抖的回调。
+ * @param delay 防抖延迟毫秒数。
+ * @returns 保留调用上下文与入参类型的防抖函数。
+ */
+export const debounceWrapper = <Context, Args extends unknown[]>(
+  fn: (this: Context, ...args: Args) => unknown,
   delay = 1000,
 ) => {
   let timeoutId: ReturnType<typeof setTimeout>;
-  return function (this: ThisParameterType<T>, ...args: Parameters<T>) {
+  return function (this: Context, ...args: Args) {
     clearTimeout(timeoutId);
     timeoutId = setTimeout(() => {
       fn.apply(this, args);
@@ -11,21 +17,27 @@ export const debounceWrapper = <T extends (...args: any[]) => any>(
   };
 };
 
-export const debounceWithControls = <T extends (...args: any[]) => any>(
-  fn: T,
+/**
+ * 延迟执行最后一次调用，支持立即提交或取消。
+ * @param fn 需要防抖的回调。
+ * @param delay 防抖延迟毫秒数。
+ * @returns 保留调用上下文与入参类型的防抖函数。
+ */
+export const debounceWithControls = <Context, Args extends unknown[]>(
+  fn: (this: Context, ...args: Args) => unknown,
   delay = 1000,
 ) => {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let pendingCall:
     | {
-        context: ThisParameterType<T>;
-        args: Parameters<T>;
+        context: Context;
+        args: Args;
       }
     | undefined;
 
   const debounced = function (
-    this: ThisParameterType<T>,
-    ...args: Parameters<T>
+    this: Context,
+    ...args: Args
   ) {
     pendingCall = { context: this, args };
     if (timeoutId) clearTimeout(timeoutId);

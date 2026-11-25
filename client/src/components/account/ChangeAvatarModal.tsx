@@ -28,16 +28,16 @@ export default function ChangeAvatarModal({ open, currentImage, onClose, onConfi
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!file) { setPreviewUrl(""); return; }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
-  useEffect(() => {
-    if (!open) { setFile(null); setLinkUrl(""); setMode("upload"); }
-  }, [open]);
+  if (!open && (file || previewUrl || linkUrl || mode !== "upload")) {
+    setFile(null);
+    setPreviewUrl("");
+    setLinkUrl("");
+    setMode("upload");
+  }
 
   /** 上传结束后只允许原账号继续保存，防止异步上传跨越账号切换。 */
   const handleConfirm = async (): Promise<void> => {
@@ -66,7 +66,7 @@ export default function ChangeAvatarModal({ open, currentImage, onClose, onConfi
     <fieldset disabled={uploading} className="space-y-4">
       <legend className="sr-only">头像来源</legend>
       <div className="flex gap-4 text-sm">{([{ value: "upload", label: "上传图片" }, { value: "link", label: "粘贴链接" }] as const).map(({ value, label }) => <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2">
-        <input type="radio" name="avatar-source" value={value} checked={mode === value} onChange={() => { setMode(value); setFile(null); setLinkUrl(""); }} />{label}
+        <input type="radio" name="avatar-source" value={value} checked={mode === value} onChange={() => { setMode(value); setFile(null); setPreviewUrl(""); setLinkUrl(""); }} />{label}
       </label>)}</div>
       {mode === "upload" ? <div className="flex flex-col items-center gap-3">
         <input ref={inputRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-label="选择头像图片" onChange={(event) => {
@@ -76,6 +76,7 @@ export default function ChangeAvatarModal({ open, currentImage, onClose, onConfi
           if (!selected.type.startsWith("image/")) { toast.error("请选择图片文件"); return; }
           if (selected.size >= 5 * 1024 * 1024) { toast.error("图片大小不能超过 5MB"); return; }
           setFile(selected);
+          setPreviewUrl(URL.createObjectURL(selected));
         }} />
         <Button variant="outline" className="h-auto w-full flex-col gap-3 border-dashed p-6" onClick={() => inputRef.current?.click()}>
           {previewUrl ? <img src={previewUrl} alt="头像预览" className="size-24 rounded-full object-cover" /> : <span className="grid size-24 place-items-center rounded-full bg-bg-hover"><Plus className="size-6 text-text-muted" /></span>}

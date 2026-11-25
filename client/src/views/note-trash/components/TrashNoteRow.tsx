@@ -37,7 +37,7 @@ export function TrashNoteRow({
   const SourceIcon = note.source === "agent" ? Bot : UserRound;
 
   return (
-    <li className="grid min-h-[68px] grid-cols-[44px_minmax(0,1fr)_88px] items-center border-b border-border-row transition-colors hover:bg-bg-hover md:min-h-14 md:grid-cols-[40px_minmax(0,1fr)_112px_148px_176px]">
+    <li className="grid min-h-[68px] grid-cols-[44px_minmax(0,1fr)_88px] items-center border-b border-border-row transition-colors hover:bg-row-hover md:min-h-14 md:grid-cols-[40px_minmax(0,1fr)_112px_148px_176px]">
       <div className="flex h-full min-h-11 items-center justify-center">
         <Checkbox
           aria-label={`选择 ${normalizeNoteTitle(note.title)}`}

@@ -44,7 +44,7 @@ export function useCommentScroll(comments: MeetingComment[]): CommentScroll {
   useLayoutEffect(() => {
     const container = scrollRef.current;
     if (!container) return;
-    const previousLastId = previousIds.current.at(-1);
+    const previousLastId = previousIds.current[previousIds.current.length - 1];
     const previousLastIndex = comments.findIndex((comment) => comment._id === previousLastId);
     const knownIds = new Set(previousIds.current);
     const appendedComments = previousLastIndex < 0 ? [] : comments.slice(previousLastIndex + 1)

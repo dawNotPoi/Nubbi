@@ -65,7 +65,7 @@ export default function FileManager(): ReactElement {
       <Header className="bg-surface/95" />
       <main className="flex min-h-0 flex-1 flex-col px-4 pt-5 sm:px-6 md:px-12 lg:px-[68px]">
         <section className="mb-5 shrink-0">
-          <div data-sidebar-preview-boundary className="mb-5 flex flex-wrap items-start justify-between gap-4">
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-control bg-[var(--entity-file-soft)] text-[var(--entity-file)]">
                 <FolderTree className="size-[18px]" strokeWidth={1.9} />

@@ -29,10 +29,11 @@ export function NoteTargetPickerRow({
 
   return (
     <div
+      aria-disabled={disabled || undefined}
       className={clsx(
         "group flex min-h-9 w-full items-center gap-1 rounded-control pr-2 text-left transition-colors",
-        "hover:bg-bg-hover focus-within:bg-bg-hover",
-        active && "bg-bg-hover",
+        "row-feedback focus-within:bg-control-focus",
+        active && "bg-control-focus",
         disabled && "cursor-wait opacity-70",
       )}
       style={{ paddingLeft: 8 + depth * 16 }}
@@ -41,7 +42,7 @@ export function NoteTargetPickerRow({
         <button
           aria-expanded={expanded}
           aria-label={expanded ? "收起子 note" : "展开子 note"}
-          className="flex size-5 shrink-0 items-center justify-center rounded-compact text-text-subtle hover:bg-bg-icon-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="flex size-5 shrink-0 items-center justify-center rounded-compact text-text-subtle tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           disabled={disabled}
           onClick={(event) => {
             event.stopPropagation();

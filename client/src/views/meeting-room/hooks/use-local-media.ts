@@ -21,7 +21,7 @@ export function useLocalMedia(): LocalMedia {
   const [devices, setDevices] = useState<MediaDevices>({ audio: [], video: [] });
 
   useEffect(() => {
-    state.active = true;
+    state.activate();
     window.addEventListener("pagehide", state.release);
     return () => {
       window.removeEventListener("pagehide", state.release);

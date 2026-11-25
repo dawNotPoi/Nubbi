@@ -39,8 +39,8 @@ const useP2PConnection = (): UseP2PConnectionResult => {
   const [transportConnected, setTransportConnected] = useState(false);
   const [iceWarning, setIceWarning] = useState("");
   const clientSessionIdRef = useRef("");
-  if (!clientSessionIdRef.current) clientSessionIdRef.current = crypto.randomUUID();
-  const { manager: peerManager, peerStatuses } = usePeerManager({ socketRef, setRemoteStreams });
+  const getSocket = useCallback(() => socketRef.current, []);
+  const { manager: peerManager, peerStatuses } = usePeerManager({ getSocket, setRemoteStreams });
   // 主动重建不依赖 Socket 是否恢复旧 ID，用新的客户端会话代次让双方清除旧连接。
   const reconnect = useCallback((): void => {
     clientSessionIdRef.current = crypto.randomUUID();
@@ -82,6 +82,7 @@ const useP2PConnection = (): UseP2PConnectionResult => {
 
   useEffect(() => {
     if (!ownerId || !sessionId) return;
+    clientSessionIdRef.current = crypto.randomUUID();
     const authSession = requireSession();
     const socket = io(SOCKET_URL, {
       withCredentials: true,

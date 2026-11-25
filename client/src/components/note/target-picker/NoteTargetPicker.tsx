@@ -82,18 +82,10 @@ export function NoteTargetPickerPanel({
   );
 
   useEffect(() => {
-    const nextQuery = searchValue.trim();
-    if (!nextQuery) {
-      setSearchResults([]);
-      setIsSearching(false);
-      return;
-    }
-
+    if (!query) return;
     let cancelled = false;
-    setIsSearching(true);
-    setSearchResults([]);
     const timer = window.setTimeout(() => {
-      searchNotes(nextQuery)
+      searchNotes(query)
         .then((response) => {
           if (!cancelled) {
             setSearchResults(response.data || []);
@@ -115,7 +107,7 @@ export function NoteTargetPickerPanel({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [searchValue]);
+  }, [query]);
 
   const selectFirstTarget = () => {
     const firstTarget = visibleTargets[0];
@@ -152,7 +144,14 @@ export function NoteTargetPickerPanel({
           <input
             autoFocus={autoFocus}
             className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-text-primary outline-none placeholder:text-text-placeholder"
-            onChange={(event) => setSearchValue(event.target.value)}
+            onChange={(event) => {
+              const nextValue = event.target.value;
+              setSearchValue(nextValue);
+              if (query !== nextValue.trim()) {
+                setSearchResults([]);
+                setIsSearching(Boolean(nextValue.trim()));
+              }
+            }}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();

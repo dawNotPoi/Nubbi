@@ -1,4 +1,3 @@
-import type { AuthSession } from "@/lib/auth/auth-client";
 import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import type { NoteWithContent } from "@/api/note";
 import { updateNotePropertiesAtom } from "@/store/atom/note/noteMutationAtom";
@@ -30,10 +29,10 @@ export const useNoteEditorDraft = ({
   noteId,
 }: UseNoteEditorDraftOptions) => {
   const propertiesMutation = useAtomValue(updateNotePropertiesAtom);
-  const [title, setTitleState] = useState("");
+  const [draftTitle, setTitleState] = useState<string | null>(null);
   const [titleDebouncing, setTitleDebouncing] = useState(false);
   const [hasAutoSaved, setHasAutoSaved] = useState(false);
-  const activeNoteIdRef = useRef<string | undefined>(undefined);
+  const [activeNoteId, setActiveNoteId] = useState(noteId);
   const updatePropertiesRef = useRef(propertiesMutation.mutate);
   const {
     canApplyExternalContent,
@@ -54,24 +53,7 @@ export const useNoteEditorDraft = ({
   }, [propertiesMutation.mutate]);
 
   const debouncedUpdateTitle = useMemo(
-    () =>
-      debounceWithControls(
-        (
-          nextNoteId: string,
-          parentId: string | null | undefined,
-          nextTitle: string,
-          authSession: AuthSession,
-        ) => {
-          if (!isCurrentSession(authSession)) return;
-          setTitleDebouncing(false);
-          updatePropertiesRef.current({
-            noteId: nextNoteId,
-            parentId,
-            properties: { title: nextTitle },
-          });
-        },
-        300,
-      ),
+    () => debounceWithControls((save: () => void) => save(), 300),
     [],
   );
 
@@ -82,27 +64,16 @@ export const useNoteEditorDraft = ({
     };
   }, [debouncedUpdateTitle, flushContent, noteId]);
 
-  useEffect(() => {
-    const switchedNote = activeNoteIdRef.current !== noteId;
-
-    if (switchedNote) {
-      activeNoteIdRef.current = noteId;
-      setTitleState(data?.title ?? "");
-      setTitleDebouncing(false);
-      setHasAutoSaved(false);
-      return;
-    }
-
-    if (!titleDebouncing && !isPropertiesSaving) {
-      setTitleState(data?.title ?? "");
-    }
-  }, [data?.title, isPropertiesSaving, noteId, titleDebouncing]);
-
-  useEffect(() => {
-    if (!hasAutoSaved && (titleDebouncing || hasContentActivity)) {
-      setHasAutoSaved(true);
-    }
-  }, [hasAutoSaved, hasContentActivity, titleDebouncing]);
+  if (activeNoteId !== noteId) {
+    setActiveNoteId(noteId);
+    setTitleState(null);
+    setTitleDebouncing(false);
+    setHasAutoSaved(false);
+  } else if (!hasAutoSaved && (titleDebouncing || hasContentActivity)) {
+    setHasAutoSaved(true);
+  }
+  if (draftTitle !== null && !titleDebouncing && !isPropertiesSaving) setTitleState(null);
+  const title = draftTitle ?? data?.title ?? "";
 
   const saveStatus: NoteSaveStatus = useMemo(() => {
     if (!hasAutoSaved) return "idle";
@@ -142,7 +113,11 @@ export const useNoteEditorDraft = ({
       patchNoteAcrossCaches(queryClient, authSession.user.id, data?.parentId, noteId, {
         title: nextTitle,
       });
-      debouncedUpdateTitle(noteId, data?.parentId, nextTitle, authSession);
+      debouncedUpdateTitle(() => {
+        if (!isCurrentSession(authSession)) return;
+        setTitleDebouncing(false);
+        updatePropertiesRef.current({ noteId, parentId: data?.parentId, properties: { title: nextTitle } });
+      });
     },
     [data?.parentId, debouncedUpdateTitle, noteId],
   );

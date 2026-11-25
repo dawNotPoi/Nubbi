@@ -16,6 +16,11 @@ export class MediaState {
   camera: MediaStreamTrack | null = null;
   screen: MediaStreamTrack | null = null;
   active = false;
+
+  /** 标记设备会话已挂载，允许后续采集请求。 */
+  activate(): void {
+    this.active = true;
+  }
   generation = 0;
   private listeners = new Set<() => void>();
   private snapshot: MediaSnapshot = {

@@ -36,11 +36,11 @@
   .nubbi-button-primary:hover:not([data-disabled]):not(:disabled) { background: var(--primary-hover); }
   .nubbi-button-primary:active:not([data-disabled]):not(:disabled) { background: var(--primary-active); }
   .nubbi-button-outline { border: 1px solid var(--border-button); background: var(--surface); color: var(--text-primary); }
-  .nubbi-button-outline:hover:not([data-disabled]):not(:disabled) { border-color: var(--border-button-hover); background: var(--bg-hover); }
+  .nubbi-button-outline:hover:not([data-disabled]):not(:disabled) { border-color: var(--border-button-hover); }
   .nubbi-button-secondary { background: var(--bg-selected); color: var(--text-primary); }
-  .nubbi-button-secondary:hover:not([data-disabled]):not(:disabled) { background: var(--bg-icon-hover); }
   .nubbi-button-ghost { background: transparent; color: var(--text-muted); }
-  .nubbi-button-ghost:hover:not([data-disabled]):not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
+  .nubbi-button-ghost:hover:not([data-disabled]):not(:disabled) { color: var(--text-primary); }
+  :is(.nubbi-button-outline, .nubbi-button-secondary, .nubbi-button-ghost) { @apply tool-feedback; }
   .nubbi-button-destructive { background: var(--danger-bg); color: var(--danger-text); }
   .nubbi-button-destructive:hover:not([data-disabled]):not(:disabled) { background: var(--danger-hover); }
   .nubbi-button-link { background: transparent; color: var(--brand); }
@@ -118,7 +118,8 @@
     line-height: 20px;
     user-select: none;
   }
-  .nubbi-menu-item[data-highlighted] { background: var(--bg-hover); }
+  .nubbi-menu-item:not([data-destructive]) { @apply row-feedback; }
+  .nubbi-menu-item:where([data-highlighted]:not([data-disabled])) { background: var(--bg-row-hover); }
   .nubbi-menu-item[data-destructive] { color: var(--danger-text); }
   .nubbi-menu-item[data-destructive][data-highlighted] { background: var(--danger-bg); }
   .nubbi-menu-item:is([data-disabled], [aria-disabled="true"]) { cursor: not-allowed; opacity: 0.5; }
@@ -222,9 +223,10 @@
   .nubbi-toast-close:focus-visible,
   .nubbi-toast-action:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   @media (hover: hover) {
-    .nubbi-toast-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .nubbi-toast-close:hover { color: var(--text-primary); }
     .nubbi-toast-action:hover:not(:disabled) { color: var(--primary); }
   }
+  .nubbi-toast-close { @apply tool-feedback; }
 }
 
 @layer components {

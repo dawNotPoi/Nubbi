@@ -70,12 +70,14 @@ export function useFileManagerController() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
+  const [previousParentId, setPreviousParentId] = useState(parentId);
+  if (previousParentId !== parentId) {
+    setPreviousParentId(parentId);
     setOffset(0);
     setSelectedIds([]);
     setAnchorId(null);
     setEditingId(null);
-  }, [parentId]);
+  }
 
   const query = useQuery({
     queryKey: [
@@ -113,7 +115,7 @@ export function useFileManagerController() {
   const breadcrumbs = data?.breadcrumbs?.length
     ? data.breadcrumbs
     : fallbackBreadcrumbs;
-  const currentFolderName = breadcrumbs.at(-1)?.name ?? "全部文件";
+  const currentFolderName = breadcrumbs[breadcrumbs.length - 1]?.name ?? "全部文件";
   const selectedItems = useMemo(() => {
     const selected = new Set(selectedIds);
     return items.filter((item) => selected.has(item._id));

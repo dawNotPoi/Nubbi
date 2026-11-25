@@ -9,7 +9,7 @@ export function TabsList({ className, ...props }: ComponentProps<typeof BaseTabs
 }
 /** @param props 页签值及名称。 @returns 可键盘操作的页签按钮。 */
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof BaseTabs.Tab>): ReactElement {
-  return <BaseTabs.Tab {...props} className={cn("min-h-10 shrink-0 border-b-2 border-transparent px-3 text-sm text-text-muted outline-none hover:bg-bg-hover data-active:border-primary data-active:text-text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring max-md:min-h-11", typeof className === "string" ? className : undefined)} />;
+  return <BaseTabs.Tab {...props} className={cn("min-h-10 shrink-0 border-b-2 border-transparent px-3 text-sm text-text-muted outline-none tool-feedback data-active:border-primary data-active:text-text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring max-md:min-h-11", typeof className === "string" ? className : undefined)} />;
 }
 /** @param props 页签值与内容。 @returns 有可访问关联的内容面板。 */
 export function TabsContent({ className, ...props }: ComponentProps<typeof BaseTabs.Panel>): ReactElement {

@@ -8,11 +8,15 @@
 
 目录行平时只显示笔记图标和标题。所有笔记均可悬停并点击箭头展开，右侧同时浮现「创建子笔记 / 删除笔记」两个浅灰图标按钮。根目录为空时用「创建第一篇笔记」直接进入根级创建流程。展开时读取直属子笔记，首次等待时显示加载状态，成功且列表为空时在下一层显示浅灰静态行「还没有子笔记哦」，尺寸和标题对齐方式与同层笔记一致，无背景和操作，失败时显示重试入口。创建首篇或移除最后一篇子笔记后，同一展开位置随列表更新。操作区不预留空间，使用当前行底色覆盖标题右侧，不挤压标题，不新增键盘显隐交互。新建仍打开原草稿弹窗并保留存放位置、保存与取消行为，弹窗由目录节点持有。根级创建在「我的笔记」标题旁使用纯图标按钮；回收站位于侧栏底部，原拖放和删除业务语义不变。视觉与尺寸以 UI 重构方案 Phase 4 完整版本为准。
 
+## 新建笔记弹窗
+
+首页与侧栏共用的新建笔记弹窗省略右上角关闭按钮，保留点击遮罩和 Escape 关闭。弹窗按视口确定高度，仅顶部的存放位置和「在完整页面中打开」工具栏固定。弹窗与完整笔记页共用文档编辑区，封面、标题、标签和正文按顺序一起滚动。空草稿和短文档没有滚动条，整篇文档超过可用高度时才纵向滚动。弹窗内的封面与标签写入同一篇草稿，打开完整页面后继续编辑。
+
 ## 客户端目录归属（2026-10-19）
 
 路由加载优化：笔记页与 Sidebar 新建笔记弹窗中的编辑器按需加载；弹窗内显示真实加载提示，标题、草稿 controller 和存放位置继续由原组件持有。切换屏幕尺寸不重挂载笔记页，不改变保存、冲突处理或关闭语义。
 
-笔记库入口、列表、工具栏和页面 controller 归入 `views/note-library/`；回收站归入 `views/note-trash/`；编辑页私有草稿 Hook、目录和封面上传归入 `views/note/`。多个入口使用的目标选择器归入 `components/note/target-picker/`，共享编辑器归入 `components/editor/tiptap/`。Sidebar 专用笔记树和新建笔记 Hook 留在 Sidebar 内部；缓存、查询 key、层级规则等共享非 UI 能力归入 `lib/note/`。详见[目录整理方案](../infrastructure/client-directory-plan.md)，业务行为不变。
+笔记库入口、列表、工具栏和页面 controller 归入 `views/note-library/`，回收站归入 `views/note-trash/`。完整编辑页的草稿 Hook 和目录导航归入 `views/note/`。共享的文档布局、封面上传与标签编辑归入 `components/note/document/`，新建草稿弹窗归入 `components/note/create-note/`，目标选择器归入 `components/note/target-picker/`。正文编辑器归入 `components/editor/tiptap/`，缓存、查询 key 和层级规则归入 `lib/note/`。详见[目录整理方案](../infrastructure/client-directory-plan.md)。
 
 ## 2026-09-28 列表分页
 
@@ -380,7 +384,7 @@ z.object({
 | 文件 | 变更 |
 |------|------|
 | `client/src/store/atom/note/noteAtom.ts` | Jotai 保留展开节点等 UI 状态；`allNotesAtom` 仅服务笔记库和按需目标选择器 |
-| `client/src/store/atom/note/noteMutationAtom.ts` | 创建、移动、删除只乐观更新来源和目标树列表，成功后刷新活跃树分支 |
+| `client/src/store/atom/note/noteMutationAtom.ts` | 创建时将新笔记置于所属目录顶部，按同一 ID 接收服务端结果，避免刷新时从末尾跳到开头。移动、删除只乐观更新来源和目标树列表，成功后刷新活跃树分支 |
 | `client/src/lib/note/cache.ts` | 详情缓存与指定父节点的树列表按职责更新；最近、全部列表和祖先路径通过失效刷新 |
 | `client/src/lib/note/keys.ts` | 根节点和直属子节点使用统一 tree Query Key 前缀；Note Query Key 不包含用户 ID |
 | `client/src/lib/note/hierarchy.ts` | 仅处理标题、排序和已加载节点的移动目标校验，不保存完整树副本 |
@@ -392,7 +396,7 @@ z.object({
 
 ### 标签选择器实现边界（2026-11-06）
 
-- `views/note/Select` 仅服务 NoteTags 与 NoteMeta 的多选标签，值和变更回调统一使用 `string[]`；移除没有调用方的单选模式及字符串 / 数组转换，不把无效输入静默替换为空标签。
+- `components/note/document/Select` 服务 NoteTags 与 NoteMeta 的多选标签，值和变更回调统一使用 `string[]`；移除没有调用方的单选模式及字符串 / 数组转换，不把无效输入静默替换为空标签。
 - 标签显示样式由标签值统一生成，已选标签直接使用同一生成规则，不重复查找选项并重建兜底对象。保留新建、删除、搜索、键盘导航、选中顺序及原有更新请求。
 
 ### 设计思路

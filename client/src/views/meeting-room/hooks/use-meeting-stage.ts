@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { StageParticipant } from "../types";
 
 /** 宫格展示所有可见成员，演示布局放大当前选择。 */
@@ -36,16 +36,17 @@ export function useMeetingStage(participants: StageParticipant[]): MeetingStage 
   const activeParticipant = pinnedParticipant || sharingParticipant || selectedParticipant || fallbackParticipant;
   const followingScreenShare = !pinnedParticipant && Boolean(sharingParticipant);
 
-  useEffect(() => {
-    const memberIds = new Set(participants.map((member) => member.id));
-    if (pinnedParticipantId && !memberIds.has(pinnedParticipantId)) setPinnedParticipantId(undefined);
-    if (selectedParticipantId && !memberIds.has(selectedParticipantId)) setSelectedParticipantId(undefined);
-    // 停止后再次共享属于新的共享周期，允许重新自动展示。
-    setDismissedSharingIds((previous) => {
-      const next = previous.filter((id) => participants.some((member) => member.id === id && member.isScreenSharing));
-      return next.length === previous.length ? previous : next;
-    });
-  }, [participants, pinnedParticipantId, selectedParticipantId]);
+  if (pinnedParticipantId && !participants.some((member) => member.id === pinnedParticipantId)) {
+    setPinnedParticipantId(undefined);
+  }
+  if (selectedParticipantId && !participants.some((member) => member.id === selectedParticipantId)) {
+    setSelectedParticipantId(undefined);
+  }
+  // 停止后再次共享属于新的共享周期，允许重新自动展示。
+  const stillSharing = dismissedSharingIds.filter((id) =>
+    participants.some((member) => member.id === id && member.isScreenSharing),
+  );
+  if (stillSharing.length !== dismissedSharingIds.length) setDismissedSharingIds(stillSharing);
 
   /** @param layout 用户主动选择的布局。@returns 无；宫格选择覆盖当前共享的自动跳转。 */
   const setLayout = useCallback((layout: MeetingLayout): void => {

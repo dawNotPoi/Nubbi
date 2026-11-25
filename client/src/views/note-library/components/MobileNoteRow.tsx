@@ -68,7 +68,7 @@ export function MobileNoteRow({
     <>
       <li
         className={clsx(
-          "grid min-h-[68px] grid-cols-[44px_minmax(0,1fr)_44px] items-center border-b border-border-row transition-colors",
+          "row-feedback grid min-h-[68px] grid-cols-[44px_minmax(0,1fr)_44px] items-center border-b border-border-row transition-colors",
           selected && "bg-bg-selected",
         )}
       >
@@ -79,7 +79,7 @@ export function MobileNoteRow({
               aria-pressed={selected}
               className={clsx(
                 "grid size-10 place-items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                selected ? "text-[var(--brand)]" : "text-text-subtle active:bg-bg-hover",
+                selected ? "text-[var(--brand)]" : "text-text-subtle tool-feedback",
               )}
               onClick={() => onToggleSelection(note, !selected)}
               type="button"
@@ -99,7 +99,7 @@ export function MobileNoteRow({
             <button
               aria-label={expanded ? "收起子笔记" : "展开子笔记"}
               aria-expanded={expanded}
-              className="grid size-10 place-items-center rounded-control text-text-subtle transition-colors active:bg-bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="grid size-10 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={() => onToggleExpand?.(note._id)}
               type="button"
             >
@@ -143,7 +143,7 @@ export function MobileNoteRow({
           {!selecting ? (
             <button
               aria-label={`更多操作：${title}`}
-              className="grid size-10 place-items-center rounded-control text-text-subtle transition-colors active:bg-bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="grid size-10 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={() => setActionsOpen(true)}
               type="button"
             >

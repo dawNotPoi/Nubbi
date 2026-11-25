@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select";
 import { toast as message } from "@/components/ui/toast";
 import dayjs from "dayjs";
 import { useAtomValue } from "jotai";
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import type { MeetingType } from "@/api/meeting";
 import { MeetingInvitationButton } from "./invitation";
 
@@ -28,6 +28,11 @@ type MeetingFormData = {
 // 打开弹窗时默认填入当前时刻，用户可能停留片刻再提交，因此给过去时间留出少量宽限。
 const START_TIME_GRACE_MINUTES = 5;
 
+/** @param title 默认会议标题。@returns 本次打开时的初始表单。 */
+function initialMeetingForm(title: string): MeetingFormData {
+  return { title, startTime: dayjs().format("YYYY-MM-DDTHH:mm"), duration: 30, password: "" };
+}
+
 /**
  * 渲染可复用的创建会议弹窗，并在打开时重置默认表单值。
  * @param open 弹窗是否打开。
@@ -45,24 +50,17 @@ export const CreateMeetingModal = ({
   const [createdMeeting, setCreatedMeeting] = useState<MeetingType | null>(null);
   const [creating, setCreating] = useState(false);
   const submittingRef = useRef(false);
-  const [formData, setFormData] = useState<MeetingFormData>({
-    title: defaultTitle,
-    startTime: dayjs().format("YYYY-MM-DDTHH:mm"),
-    duration: 30,
-    password: "",
-  });
+  const [formData, setFormData] = useState(() => initialMeetingForm(defaultTitle));
 
-  useEffect(() => {
-    if (!open) return;
-    setCreatedMeeting(null);
-
-    setFormData({
-      title: defaultTitle,
-      startTime: dayjs().format("YYYY-MM-DDTHH:mm"),
-      duration: 30,
-      password: "",
-    });
-  }, [defaultTitle, open]);
+  const formOwner = open ? defaultTitle : null;
+  const [previousOwner, setPreviousOwner] = useState(formOwner);
+  if (previousOwner !== formOwner) {
+    setPreviousOwner(formOwner);
+    if (open) {
+      setCreatedMeeting(null);
+      setFormData(initialMeetingForm(defaultTitle));
+    }
+  }
 
   /**
    * 提交会议并根据服务端结果反馈，同时由 mutation 刷新会议列表缓存。

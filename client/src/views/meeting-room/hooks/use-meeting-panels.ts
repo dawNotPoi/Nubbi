@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 
 export type MeetingPanelsResult = {
   isCommentOpen: boolean;
@@ -16,21 +16,14 @@ export const useMeetingPanels = (
   const [isCommentOpen, setIsCommentOpen] = useState(false);
   const [isParticipantOpen, setIsParticipantOpen] = useState(false);
   const [unreadCommentCount, setUnreadCommentCount] = useState(0);
-  const previousCommentCountRef = useRef(0);
-
-  useEffect(() => {
-    if (isCommentOpen) {
-      setUnreadCommentCount(0);
-      previousCommentCountRef.current = commentCount;
-      return;
+  const [previousCount, setPreviousCount] = useState(0);
+  if (previousCount !== commentCount) {
+    setPreviousCount(commentCount);
+    if (!isCommentOpen && commentCount > previousCount) {
+      setUnreadCommentCount(unreadCommentCount + commentCount - previousCount);
     }
-
-    const nextUnreadCount = commentCount - previousCommentCountRef.current;
-    if (nextUnreadCount > 0) {
-      setUnreadCommentCount((previous) => previous + nextUnreadCount);
-    }
-    previousCommentCountRef.current = commentCount;
-  }, [commentCount, isCommentOpen]);
+  }
+  if (isCommentOpen && unreadCommentCount) setUnreadCommentCount(0);
 
   const closeComment = useCallback((): void => {
     setIsCommentOpen(false);

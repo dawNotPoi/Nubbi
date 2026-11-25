@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -140,9 +139,12 @@ export const useCommentComposer = ({
     ],
   );
 
-  useEffect(() => {
+  const keyword = mentionMatch?.keyword;
+  const [previousKeyword, setPreviousKeyword] = useState(keyword);
+  if (previousKeyword !== keyword) {
+    setPreviousKeyword(keyword);
     setActiveMentionIndex(0);
-  }, [mentionMatch?.keyword]);
+  }
 
   return {
     draft,

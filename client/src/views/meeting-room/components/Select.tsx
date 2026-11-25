@@ -36,10 +36,10 @@ export default function Select({ children }: SelectProps) {
         ref={triggerRef}
         onClick={() => setOpen((prev) => !prev)}
         className={clsx(
-          "flex h-full px-1 cursor-pointer items-center justify-center rounded-r-control border-l border-slate-200 text-slate-400 transition-all",
+          "tool-feedback flex h-full px-1 cursor-pointer items-center justify-center rounded-r-control border-l border-slate-200 text-slate-400 transition-all",
           open
-            ? "bg-slate-100 text-slate-700"
-            : "bg-white hover:bg-slate-100 hover:text-slate-700",
+            ? "bg-control-focus text-slate-700"
+            : "bg-white hover:text-slate-700",
         )}
       >
         <ChevronUp

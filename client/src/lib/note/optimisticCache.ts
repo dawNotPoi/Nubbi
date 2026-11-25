@@ -50,6 +50,13 @@ const rollbackTreeLists = (
   });
 };
 
+/**
+ * 新创建的笔记直接置顶，等待服务端补齐创建时间后在原位更新。
+ * @param queryClient 当前账号的查询缓存。
+ * @param authSession 发起创建的认证会话。
+ * @param note 带有最终 ID 的新笔记。
+ * @returns 本次更新前的目录快照。
+ */
 export const optimisticPrependNoteToList = async (
   queryClient: QueryClient,
   authSession: AuthSession,
@@ -63,7 +70,7 @@ export const optimisticPrependNoteToList = async (
   const snapshot = snapshotTreeList(queryClient, ownerId, parentId);
 
   queryClient.setQueryData<Note[]>(queryKey, (old) =>
-    old ? upsertNoteByCreatedAt(old, note) : old,
+    old ? [note, ...old.filter((item) => item._id !== note._id)] : old,
   );
   return snapshot;
 };

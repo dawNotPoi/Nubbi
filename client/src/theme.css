@@ -1,4 +1,7 @@
+@reference "./index.css";
+
 :root {
+  --desktop-header-height: 2.5rem;
   /* 按组件角色统一圆角；品牌图形和用户文档内容不属于界面容器。 */
   --radius-compact: 6px;
   --radius-control: 8px;
@@ -74,11 +77,11 @@
   --tag-lime-bg: #ecfccb;
   --tag-lime-text: #4d7c0f;
 
-  --bg-hover: #f7f7f5;
-  --bg-selected: #f1f1ef;
+  --bg-hover: var(--bg-row-hover);
+  --bg-selected: var(--bg-control-focus);
   /* 持续选中的导航与目录需要比短暂悬停更清晰的中性对比。 */
   --bg-selected-strong: color-mix(in srgb, var(--text-primary) 12%, var(--surface));
-  --bg-icon-hover: #efeeeb;
+  --bg-icon-hover: var(--bg-tool-hover);
   --bg-panel: #faf9f7;
   --bg-page: #ffffff;
 
@@ -95,7 +98,7 @@
   --primary-foreground: #ffffff;
   --focus-border: #2383e2;
   --focus-ring: #8bc1f2;
-  --selected: #f1f1ef;
+  --selected: var(--bg-control-focus);
   --selected-foreground: #37352f;
 
   /* 对象身份色：只用于图标容器、轻量标签和小面积强调，不承担 hover/selected。 */
@@ -164,12 +167,14 @@
 .file-check-cell { display: grid; height: 100%; place-items: center; }
 .file-checkbox { width: 14px; height: 14px; margin: 0; accent-color: var(--brand); }
 .file-row { min-height: 44px; border-bottom: 1px solid var(--border-row); transition: background 120ms ease; }
-.file-row:hover, .file-row:focus-within { background: var(--bg-hover); }
+.file-row:hover { background: var(--bg-row-hover); }
+.file-row:focus-within { background: var(--bg-control-focus); }
 .file-row.is-selected { background: var(--bg-selected); }
+.file-row:active { background: var(--bg-row-pressed); }
 .file-row.is-dragging { opacity: .45; }
 .file-row.is-drop-target, .file-row.is-drop-target:hover { background: var(--bg-selected); box-shadow: inset 2px 0 0 var(--brand); }
 .file-row.is-file-drop-target, .file-row.is-file-drop-target:hover { background: var(--brand-soft); box-shadow: inset 2px 0 0 var(--brand); }
-.file-row:focus-visible { outline: none; background: var(--bg-hover); }
+.file-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .file-head-sort { display: inline-flex; height: 100%; min-width: 0; align-items: center; gap: 4px; border: 0; background: none; color: inherit; font-size: 14px; text-align: left; }
 .file-head-sort:hover { color: var(--text-primary); }
 .file-row-check, .file-row-actions { opacity: 0; transition: opacity 120ms ease; }
@@ -180,22 +185,24 @@
 .file-mobile-meta { display: none; margin: 2px 4px 0; color: var(--text-muted); font-size: 11px; }
 .file-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-right: 8px; }
 .file-open-button { height: 28px; padding: 0 12px; border: 1px solid var(--border-button); border-radius: var(--radius-compact); background: var(--bg-page); font-size: 12px; font-weight: 500; }
-.file-open-button:hover { border-color: var(--border-button-hover); background: var(--bg-hover); }
+.file-open-button:hover { border-color: var(--border-button-hover); }
 .file-more-button, .file-tool-button { display: inline-grid; place-items: center; border: 0; border-radius: var(--radius-compact); background: transparent; color: var(--text-subtle); }
 .file-more-button { width: 28px; height: 28px; }
 .file-tool-button { min-width: 32px; height: 32px; }
-.file-more-button:hover, .file-tool-button:hover { background: var(--bg-icon-hover); color: var(--text-primary); }
+.file-more-button:hover, .file-tool-button:hover:enabled { color: var(--text-primary); }
 .file-tool-button:disabled { cursor: not-allowed; opacity: .55; }
 .file-tool-select { height: 32px; max-width: 126px; border: 0; border-radius: var(--radius-compact); background: transparent; padding: 0 6px; color: var(--text-muted); font-size: 13px; outline: none; }
-.file-tool-select:hover { background: var(--bg-hover); color: var(--text-primary); }
+.file-tool-select:hover { color: var(--text-primary); }
 .file-tool-select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .file-text-action { height: 28px; flex: 0 0 auto; border: 0; border-radius: var(--radius-compact); background: transparent; padding: 0 8px; }
-.file-text-action:hover { background: var(--bg-hover); }
 .file-page-button { display: inline-flex; height: 30px; align-items: center; gap: 3px; border: 1px solid var(--border-button); border-radius: var(--radius-compact); background: var(--bg-page); padding: 0 8px; }
-.file-page-button:hover:not(:disabled), .file-state-button:hover { border-color: var(--border-button-hover); background: var(--bg-hover); }
+.file-page-button:hover:not(:disabled), .file-state-button:hover { border-color: var(--border-button-hover); }
 .file-page-button:disabled { cursor: not-allowed; opacity: .45; }
 .file-state { display: grid; min-height: 260px; place-items: center; align-content: center; gap: 10px; color: var(--text-muted); font-size: 13px; }
 .file-state-button { height: 32px; border: 1px solid var(--border-button); border-radius: var(--radius-compact); background: var(--bg-page); padding: 0 10px; color: var(--text-primary); }
+:is(.file-head-sort, .file-open-button, .file-more-button, .file-tool-button, .file-tool-select, .file-text-action, .file-page-button, .file-state-button) {
+  @apply tool-feedback;
+}
 
 @media (max-width: 1150px) {
   .file-list-grid { grid-template-columns: 40px minmax(180px, 1fr) 140px 100px; }

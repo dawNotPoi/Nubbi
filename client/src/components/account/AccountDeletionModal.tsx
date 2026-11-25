@@ -1,3 +1,4 @@
+import { useDraftValue } from "@/hooks/useDraftValue";
 import { sendAccountDeletionCode, deleteAccountWithCode } from "@/lib/auth/auth-actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -27,21 +28,15 @@ const AccountDeletionModal = ({
   const [code, setCode] = useState("");
   const [sendingCode, setSendingCode] = useState(false);
   const [cooldown, setCooldown] = useState(0);
-  const [email, setEmail] = useState(userEmail || "");
+  const [email, setEmail] = useDraftValue(userEmail || "");
   const [confirmedDeletion, setConfirmedDeletion] = useState(false);
 
-  useEffect(() => {
-    setEmail(userEmail || "");
-  }, [userEmail]);
-
-  useEffect(() => {
-    if (!open) {
-      setCode("");
-      setCooldown(0);
-      setSendingCode(false);
-      setConfirmedDeletion(false);
-    }
-  }, [open]);
+  if (!open && (code || cooldown || sendingCode || confirmedDeletion)) {
+    setCode("");
+    setCooldown(0);
+    setSendingCode(false);
+    setConfirmedDeletion(false);
+  }
 
   useEffect(() => {
     if (cooldown <= 0) return;

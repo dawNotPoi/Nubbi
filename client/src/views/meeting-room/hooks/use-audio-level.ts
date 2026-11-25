@@ -2,9 +2,14 @@ import { useEffect, useState } from "react";
 
 /** @param track 当前麦克风轨道。@param enabled 是否检测。@returns 0–100 的相对音量，不播放本地声音。 */
 export function useAudioLevel(track: MediaStreamTrack | undefined, enabled: boolean): number {
+  const sourceTrack = enabled ? track : undefined;
+  const [previousTrack, setPreviousTrack] = useState(sourceTrack);
   const [level, setLevel] = useState(0);
-  useEffect(() => {
+  if (previousTrack !== sourceTrack) {
+    setPreviousTrack(sourceTrack);
     setLevel(0);
+  }
+  useEffect(() => {
     if (!track || !enabled || track.readyState === "ended") return;
     const context = new AudioContext();
     const source = context.createMediaStreamSource(new MediaStream([track]));
@@ -20,5 +25,5 @@ export function useAudioLevel(track: MediaStreamTrack | undefined, enabled: bool
     void context.resume().catch(() => undefined);
     return () => { window.clearInterval(timer); source.disconnect(); analyser.disconnect(); void context.close(); };
   }, [track, enabled]);
-  return level;
+  return enabled && track && track.readyState !== "ended" ? level : 0;
 }

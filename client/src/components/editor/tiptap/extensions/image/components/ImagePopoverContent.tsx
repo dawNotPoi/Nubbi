@@ -64,7 +64,7 @@ const ImagePopoverContent = ({
             onClick={() => setSelectedTab(tab.value)}
             key={tab.value}
             className={clsx(
-              " hover:bg-[rgba(249,248,247)]  p-1 py-2",
+              "tool-feedback p-1 py-2",
               tab.value === selectedTab && "border-b border-black",
             )}
           >
@@ -76,7 +76,7 @@ const ImagePopoverContent = ({
         {selectedTab === "upload" && (
           <>
             <label htmlFor={fileInputId}>
-              <div className="border cursor-pointer rounded-control py-1 hover:bg-[rgba(249,248,247)] w-full  flex justify-center ">
+              <div className="border cursor-pointer rounded-control py-1 tool-feedback w-full flex justify-center">
                 <Upload className="mr-2" size={16} />
                 <span>{status === "done" ? "替换图片" : "图片上传"}</span>
               </div>

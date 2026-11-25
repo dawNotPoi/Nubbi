@@ -63,7 +63,7 @@ export function FileToolbar(props: FileToolbarProps) {
             {props.search ? (
               <button
                 aria-label="清空搜索"
-                className="absolute right-1 top-1 grid size-6 place-items-center rounded-compact text-text-subtle hover:bg-bg-icon-hover hover:text-text-primary"
+                className="absolute right-1 top-1 grid size-6 place-items-center rounded-compact text-text-subtle tool-feedback hover:text-text-primary"
                 onClick={() => props.onSearchChange("")}
                 type="button"
               >

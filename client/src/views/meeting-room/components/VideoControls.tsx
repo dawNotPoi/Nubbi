@@ -21,7 +21,7 @@ type ActionProps = { label: string; icon: ReactNode; active: boolean; count?: nu
 /** @param props 操作状态和回调。@returns 有明确按压状态的控制按钮。 */
 function ControlAction({ label, icon, active, count, disabled, onClick }: ActionProps): ReactElement {
   return <button type="button" aria-pressed={active} disabled={disabled} onClick={onClick}
-    className={`relative flex min-h-11 min-w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-control border px-2 py-1 text-xs disabled:opacity-50 ${active ? "border-accent-border bg-accent-bg text-accent-text" : "border-border-button bg-surface text-text-primary hover:bg-bg-hover"}`}>
+    className={`tool-feedback relative flex min-h-11 min-w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-control border px-2 py-1 text-xs disabled:opacity-50 ${active ? "border-accent-border bg-accent-bg text-accent-text" : "border-border-button bg-surface text-text-primary"}`}>
     {icon}<span>{label}{count ? ` (${count > 99 ? "99+" : count})` : ""}</span>
   </button>;
 }

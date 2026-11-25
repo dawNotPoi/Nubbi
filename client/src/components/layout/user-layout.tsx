@@ -19,12 +19,11 @@ export default function UserLayout(): ReactElement {
 
   return (
     <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-canvas text-text-primary">
-      {isMobile ? null : <SideBar />}
-      <div className="h-[100dvh] min-w-0 flex-1 overflow-hidden bg-surface">
+      <div className="relative flex h-full min-w-0 flex-1 overflow-hidden bg-surface">
+        {isMobile ? null : <SideBar />}
         <main
-          data-workspace-content
           className={cn(
-            "h-[100dvh] min-w-0 overflow-y-auto bg-surface",
+            "h-full min-w-0 flex-1 overflow-y-auto bg-surface",
             !isMobile && "pb-10",
             showBottomNavigation && "pb-[calc(68px+env(safe-area-inset-bottom))]",
           )}

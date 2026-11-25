@@ -2,13 +2,12 @@ import clsx from "clsx";
 import { useAtomValue, useSetAtom } from "jotai";
 import { PropsWithChildren, useEffect, useRef, useState } from "react";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { usePreviewBounds } from "./usePreviewBounds";
-
-const PREVIEW_EDGE_WIDTH = 24;
 import {
   mobileSideBarOpenedAtom,
   sideBarOpenedAtom,
 } from "@/store/atom/common";
+
+const PREVIEW_EDGE_WIDTH = 24;
 
 /**
  * 管理桌面侧栏宽度和收起后的悬浮唤回，并在账号菜单打开时保持悬浮层可用。
@@ -73,7 +72,6 @@ export default function ResizeTab({
   const setMobileSideBarOpened = useSetAtom(mobileSideBarOpenedAtom);
   const desktopCollapsed = !isMobile && !sideBarOpened;
   const previewRef = useRef<HTMLDivElement>(null);
-  usePreviewBounds(previewRef, desktopCollapsed);
   const opened = isMobile
     ? mobileSideBarOpened
     : sideBarOpened || desktopHovered || holdOpen || focusWithin;
@@ -95,16 +93,15 @@ export default function ResizeTab({
       const layer = previewRef.current;
       const drawer = sidebarRef.current;
       if (!layer || !drawer) return;
+      const bounds = layer.getBoundingClientRect();
+      const x = event.clientX - bounds.left;
+      const inLayer = x >= 0 && x < bounds.width && event.clientY >= bounds.top && event.clientY < bounds.bottom;
       let next: typeof region = null;
-      if (!drawer.inert && event.clientX < sidebarWidth + 8) {
+      if (inLayer && !drawer.inert && x < sidebarWidth + 8) {
         // 滑入途中按最终宽度接住鼠标，避免指针比动画先到而误收回。
-        const rect = drawer.getBoundingClientRect();
-        if (event.clientY >= rect.top && event.clientY < rect.bottom) next = "drawer";
+        next = "drawer";
       }
-      if (!next && event.clientX < PREVIEW_EDGE_WIDTH) {
-        const bounds = layer.getBoundingClientRect();
-        if (event.clientY >= bounds.top && event.clientY < bounds.bottom) next = "edge";
-      }
+      if (!next && inLayer && x < PREVIEW_EDGE_WIDTH) next = "edge";
       if (next === region) return;
       region = next;
       if (next === "drawer") {
@@ -171,7 +168,7 @@ export default function ResizeTab({
       )}
       style={isMobile ? undefined : { width: "100%" }}
     >
-      <div className={clsx("min-w-0", desktopCollapsed ? "flex min-h-0 flex-col" : "h-full", className)}>{children}</div>
+      <div className={clsx("h-full min-w-0", className)}>{children}</div>
       {!isMobile && sideBarOpened ? (
         <div
           role="separator"
@@ -212,27 +209,21 @@ export default function ResizeTab({
           onClick={() => setMobileSideBarOpened(false)}
         />
       ) : null}
-      {desktopCollapsed ? (
-        <div ref={previewRef} className="nubbi-sidebar-preview">
-          <div
-            className={clsx(
-              "relative box-border flex max-h-full flex-col py-2 pl-2 transition-[translate,opacity] duration-150 ease-out motion-reduce:transition-none",
-              opened ? "pointer-events-auto translate-x-0 opacity-100" : "-translate-x-full opacity-0",
-            )}
-            style={{ width: sidebarWidth + 8 }}
-          >
-            {sideBar}
-          </div>
-        </div>
-      ) : isMobile ? (
+      {isMobile ? (
         sideBar
       ) : (
-        <div
-          className={clsx("relative h-full shrink-0", !isResizing && "transition-[width] duration-200 motion-reduce:transition-none")}
-          style={{ width: sideBarOpened ? sidebarWidth : 0 }}
-        >
-          {sideBar}
-        </div>
+        <>
+          <div
+            aria-hidden="true"
+            className={clsx("shrink-0", !isResizing && "transition-[width] duration-200 motion-reduce:transition-none")}
+            style={{ width: sideBarOpened ? sidebarWidth : 0 }}
+          />
+          <div ref={previewRef} className="nubbi-sidebar-preview" data-docked={sideBarOpened || undefined}>
+            <div className="nubbi-sidebar-slide" data-open={opened || undefined} style={{ width: sidebarWidth }}>
+              {sideBar}
+            </div>
+          </div>
+        </>
       )}
     </>
   );

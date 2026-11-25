@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/react";
 
-export type TiptapEditorVariant = "editor" | "preview";
+export type TiptapEditorVariant = "editor" | "preview" | "draft";
 
 export interface TiptapEditorProps {
   defaultValue?: string;

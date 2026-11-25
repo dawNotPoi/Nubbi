@@ -1,3 +1,4 @@
+import { useDraftValue } from "@/hooks/useDraftValue";
 import type { Note } from "@/api/note";
 import {
   formatNoteEditedTime,
@@ -60,14 +61,10 @@ export function NoteLibraryRow({
   const isMobile = useIsMobile();
   const noteTitle = normalizeNoteTitle(note.title);
   const [editing, setEditing] = useState(false);
-  const [draftTitle, setDraftTitle] = useState(noteTitle);
+  const [draftTitle, setDraftTitle] = useDraftValue(noteTitle);
   const inputRef = useRef<HTMLInputElement>(null);
   const skipBlurCommitRef = useRef(false);
   const canExpand = viewMode === "tree" && row.hasChildren;
-
-  useEffect(() => {
-    setDraftTitle(noteTitle);
-  }, [noteTitle]);
 
   useEffect(() => {
     if (!editing) return;
@@ -114,8 +111,8 @@ export function NoteLibraryRow({
   return (
     <li
       className={clsx(
-        "group/note-row grid min-h-[72px] cursor-pointer grid-cols-[44px_minmax(0,1fr)_44px] items-center border-b border-border-row text-[15px] transition-colors duration-150 active:bg-bg-selected md:grid-cols-[40px_minmax(260px,1fr)_minmax(220px,26vw)_minmax(160px,18vw)_132px] md:text-[14px]",
-        "hover:bg-bg-hover focus-within:bg-bg-hover",
+        "group/note-row grid min-h-[72px] cursor-pointer grid-cols-[44px_minmax(0,1fr)_44px] items-center border-b border-border-row text-[15px] transition-colors duration-150 row-feedback md:grid-cols-[40px_minmax(260px,1fr)_minmax(220px,26vw)_minmax(160px,18vw)_132px] md:text-[14px]",
+        "focus-within:bg-control-focus",
         viewMode === "search" ? "py-1" : "md:h-11 md:min-h-0",
         selected && "bg-bg-selected",
       )}
@@ -155,7 +152,7 @@ export function NoteLibraryRow({
             <button
               aria-label={row.expanded ? "收起子笔记" : "展开子笔记"}
               className={clsx(
-                "flex size-9 shrink-0 items-center justify-center rounded-control text-text-subtle transition-[background-color,color,transform] active:scale-[0.95] active:bg-bg-selected hover:bg-bg-icon-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:size-5 md:rounded-compact",
+                "flex size-9 shrink-0 items-center justify-center rounded-control text-text-subtle nubbi-pressable transition-colors tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:size-5 md:rounded-compact",
                 !canExpand && "invisible",
               )}
               onClick={(event) => {
@@ -205,7 +202,7 @@ export function NoteLibraryRow({
               />
             ) : (
               <button
-                className="min-w-0 truncate rounded-compact px-1 py-2 text-left font-medium outline-none active:bg-bg-hover hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-focus-ring md:rounded-compact md:py-1"
+                className="min-w-0 truncate rounded-compact px-1 py-2 text-left font-medium outline-none tool-feedback focus-visible:ring-2 focus-visible:ring-focus-ring md:rounded-compact md:py-1"
                 onClick={(event) => {
                   if (isMobile) {
                     event.stopPropagation();
@@ -274,7 +271,7 @@ export function NoteLibraryRow({
         {viewMode === "search" ? (
           <button
             aria-label="在树中定位"
-            className="flex size-10 items-center justify-center rounded-control text-text-subtle transition-[background-color,color,transform] active:scale-[0.95] active:bg-bg-selected hover:bg-bg-icon-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:size-7 md:rounded-compact"
+            className="flex size-10 items-center justify-center rounded-control text-text-subtle nubbi-pressable transition-colors tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:size-7 md:rounded-compact"
             onClick={(event) => {
               event.stopPropagation();
               onRevealInTree(note._id);

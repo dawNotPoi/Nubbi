@@ -23,7 +23,7 @@ export function useMeetingSession({ roomId, meetingAccessToken, media, onAccessR
   const [attempt, setAttempt] = useState(0);
   const hasJoined = useRef(false);
   const currentMedia = useRef(media);
-  currentMedia.current = media;
+  useEffect(() => { currentMedia.current = media; }, [media]);
   const retryJoin = useCallback((): void => { reconnect(); setAttempt((value) => value + 1); }, [reconnect]);
 
   useEffect(() => {

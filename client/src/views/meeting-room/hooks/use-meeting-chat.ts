@@ -26,6 +26,7 @@ export function useMeetingChat(sendComment: (content: string) => Promise<Comment
   const draftRef = useRef("");
   const draftRevision = useRef(0);
   const sendingRef = useRef(false);
+  const [unconfirmedDraft, setUnconfirmedDraft] = useState<string | null>(null);
   const uncertainContent = useRef<string | null>(null);
   const lifecycleVersion = useRef(0);
 
@@ -62,6 +63,7 @@ export function useMeetingChat(sendComment: (content: string) => Promise<Comment
     if (version !== lifecycleVersion.current) return;
 
     uncertainContent.current = outcome.status === "uncertain" ? content : null;
+    setUnconfirmedDraft(uncertainContent.current);
     if (outcome.status === "sent" && draftRevision.current === sentRevision) updateDraft("");
     setFeedback(outcome);
     sendingRef.current = false;
@@ -72,6 +74,7 @@ export function useMeetingChat(sendComment: (content: string) => Promise<Comment
   const confirmResend = useCallback(async (): Promise<void> => {
     if (sendingRef.current || uncertainContent.current !== draftRef.current.trim()) return;
     uncertainContent.current = null;
+    setUnconfirmedDraft(null);
     await send();
   }, [send]);
 
@@ -79,7 +82,7 @@ export function useMeetingChat(sendComment: (content: string) => Promise<Comment
     draft,
     sending,
     feedback,
-    needsResendConfirmation: uncertainContent.current !== null && uncertainContent.current === draft.trim(),
+    needsResendConfirmation: unconfirmedDraft === draft.trim(),
     updateDraft,
     send,
     confirmResend,

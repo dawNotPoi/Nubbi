@@ -6,6 +6,23 @@
 @config "../tailwind.config.js";
 @source "../index.html";
 
+/* 中性工具和列表共用侧栏的状态色；组件继续负责热区与焦点环。 */
+@utility tool-feedback {
+  &:where(:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"])) {
+    &:focus-visible { background-color: var(--bg-control-focus); }
+    &:hover { background-color: var(--bg-tool-hover); }
+    &:active { background-color: var(--bg-tool-pressed); }
+  }
+}
+
+@utility row-feedback {
+  &:where(:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"])) {
+    &:hover { background-color: var(--bg-row-hover); }
+    &:focus-visible { background-color: var(--bg-control-focus); }
+    &:active { background-color: var(--bg-row-pressed); }
+  }
+}
+
 @theme inline {
   --text-2xs: var(--font-size-2xs);
   --text-xs: var(--font-size-xs);

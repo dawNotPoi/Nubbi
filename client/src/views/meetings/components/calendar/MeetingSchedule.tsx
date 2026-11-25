@@ -25,7 +25,7 @@ export default function MeetingSchedule({ date }: { date?: string }): ReactEleme
         const start = dayjs(item.startTime || item.createdAt);
         const end = start.add(item.duration, "minute");
         return (
-          <li key={item._id} className="flex flex-col gap-3 rounded-control p-2 hover:bg-bg-hover">
+          <li key={item._id} className="flex flex-col gap-3 rounded-control p-2 hover:bg-row-hover">
             <div className="min-w-0">
               <h3 className="truncate font-medium">{item.title}</h3>
               <p className="text-sm text-text-muted">{start.format("M月D日 HH:mm")}–{end.format("HH:mm")}</p>

@@ -28,7 +28,7 @@ type MobileNoteLibraryProps = {
 };
 
 const headerActionClass =
-  "grid size-11 shrink-0 place-items-center rounded-control text-text-subtle transition-colors active:bg-bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring [&>svg]:size-5";
+  "grid size-11 shrink-0 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring [&>svg]:size-5";
 
 export function MobileNoteLibrary({ library }: MobileNoteLibraryProps) {
   const [tab, setTab] = useState<"recent" | "directory">("recent");
@@ -42,9 +42,7 @@ export function MobileNoteLibrary({ library }: MobileNoteLibraryProps) {
     return () => setBottomNavHidden(false);
   }, [searchMode, selecting, setBottomNavHidden]);
 
-  useEffect(() => {
-    if (selecting && library.selectedNotes.length === 0) setSelecting(false);
-  }, [library.selectedNotes.length, selecting]);
+  if (selecting && library.selectedNotes.length === 0) setSelecting(false);
 
   const recentNotes = useMemo(() => {
     const filtered = library.recentNotes.filter((note) => {
@@ -130,7 +128,7 @@ export function MobileNoteLibrary({ library }: MobileNoteLibraryProps) {
         <Header className="border-b border-border-row bg-surface/96">
           <div className="flex h-full items-center justify-between">
             <button
-              className="min-h-11 rounded-control px-2 text-[15px] text-text-muted active:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="min-h-11 rounded-control px-2 text-[15px] text-text-muted tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={leaveSelection}
               type="button"
             >
@@ -207,7 +205,7 @@ export function MobileNoteLibrary({ library }: MobileNoteLibraryProps) {
               {library.filterText ? (
                 <button
                   aria-label="清除搜索"
-                  className="absolute right-0 top-0 grid size-10 place-items-center rounded-control text-text-subtle active:bg-bg-selected"
+                  className="absolute right-0 top-0 grid size-10 place-items-center rounded-control text-text-subtle tool-feedback"
                   onClick={() => library.setFilterText("")}
                   type="button"
                 >
@@ -281,10 +279,10 @@ export function MobileNoteLibrary({ library }: MobileNoteLibraryProps) {
               key={value}
               aria-pressed={tab === value}
               className={clsx(
-                "h-9 rounded-compact text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "tool-feedback h-9 rounded-compact text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 tab === value
                   ? "bg-surface font-medium text-text-primary shadow-[0_1px_2px_rgba(55,53,47,0.08)]"
-                  : "font-normal text-text-muted active:bg-bg-selected",
+                  : "font-normal text-text-muted",
               )}
               onClick={() => setTab(value)}
               type="button"

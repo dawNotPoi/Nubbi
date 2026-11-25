@@ -78,7 +78,7 @@ export const MeetingCard = ({
   useEffect(() => () => confirmationRef.current?.destroy(), [currentUserId]);
 
   return (
-    <article className="rounded-panel border border-border-row bg-surface p-4 transition-colors hover:bg-bg-hover md:p-5">
+    <article className="rounded-panel border border-border-row bg-surface p-4 transition-colors hover:bg-sidebar md:p-5">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex min-w-0 flex-wrap items-center gap-2">

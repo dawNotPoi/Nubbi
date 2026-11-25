@@ -93,6 +93,7 @@ const TiptapEditor = ({
       className={clsx(
         "dn-editor size-full",
         variant === "preview" && "dn-editor--preview",
+        variant === "draft" && "dn-editor--draft",
         className,
       )}
     >
@@ -107,7 +108,7 @@ const TiptapEditor = ({
           </div>
         </DragHandle>
       )}
-      <EditorContent editor={editor} />
+      <EditorContent className={variant === "draft" ? "flex flex-auto flex-col" : undefined} editor={editor} />
       {editable && <FormatBubbleMenu editor={editor} />}
     </div>
   );

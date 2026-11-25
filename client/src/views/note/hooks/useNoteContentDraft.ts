@@ -45,8 +45,8 @@ export const useNoteContentDraft = ({
   const [contentSaving, setContentSaving] = useState(false);
   const [contentError, setContentError] = useState(false);
   const [contentConflict, setContentConflict] = useState(false);
-  const [hasContentActivity, setHasContentActivity] = useState(false);
-  const [, setActiveContent] = useState("");
+  const [editedNoteId, setEditedNoteId] = useState<string>();
+  const [draft, setDraft] = useState<{ noteId: string; content: string }>();
 
   useEffect(() => {
     updateContentRef.current = contentMutation.mutate;
@@ -257,22 +257,8 @@ export const useNoteContentDraft = ({
   );
 
   const debouncedUpdateContent = useMemo(
-    () =>
-      debounceWithControls((
-        nextNoteId: string,
-        nextContent: string,
-        authSession: AuthSession,
-      ) => {
-        if (!isCurrentSession(authSession)) {
-          discardQueuedSession(authSession);
-          return;
-        }
-        if (activeNoteIdRef.current === nextNoteId) {
-          setContentDebouncing(false);
-        }
-        enqueueSave(nextNoteId, nextContent, authSession);
-      }, 800),
-    [discardQueuedSession, enqueueSave],
+    () => debounceWithControls((save: () => void) => save(), 800),
+    [],
   );
 
   useEffect(() => {
@@ -291,8 +277,8 @@ export const useNoteContentDraft = ({
 
       if (!noteId || !data) {
         activeNoteIdRef.current = undefined;
-        setActiveContent("");
-        setHasContentActivity(false);
+        setDraft(undefined);
+        setEditedNoteId(undefined);
         refreshActiveState(undefined);
         return;
       }
@@ -302,8 +288,8 @@ export const useNoteContentDraft = ({
       draftContentByNoteRef.current.set(noteId, serverContent);
       lastSavedContentByNoteRef.current.set(noteId, serverContent);
       baseRevisionByNoteRef.current.set(noteId, getRevision(data));
-      setActiveContent(serverContent);
-      setHasContentActivity(false);
+      setDraft({ noteId, content: serverContent });
+      setEditedNoteId(undefined);
       refreshActiveState(noteId);
       return;
     }
@@ -314,7 +300,7 @@ export const useNoteContentDraft = ({
     draftContentByNoteRef.current.set(noteId, serverContent);
     lastSavedContentByNoteRef.current.set(noteId, serverContent);
     baseRevisionByNoteRef.current.set(noteId, getRevision(data));
-    setActiveContent(serverContent);
+    setDraft({ noteId, content: serverContent });
     refreshActiveState(noteId);
   }, [
     contentDebouncing,
@@ -331,14 +317,14 @@ export const useNoteContentDraft = ({
       const authSession = requireSession();
 
       draftContentByNoteRef.current.set(noteId, nextContent);
-      setActiveContent(nextContent);
+      setDraft({ noteId, content: nextContent });
       setContentDirty(
         nextContent !== (lastSavedContentByNoteRef.current.get(noteId) ?? ""),
       );
       setContentError(false);
       const isConflictBlocked = conflictBlockedNoteIdsRef.current.has(noteId);
       setContentConflict(isConflictBlocked);
-      setHasContentActivity(true);
+      setEditedNoteId(noteId);
 
       if (isConflictBlocked) {
         queuedContentByNoteRef.current.delete(noteId);
@@ -351,9 +337,16 @@ export const useNoteContentDraft = ({
       }
 
       setContentDebouncing(true);
-      debouncedUpdateContent(noteId, nextContent, authSession);
+      debouncedUpdateContent(() => {
+        if (!isCurrentSession(authSession)) {
+          discardQueuedSession(authSession);
+          return;
+        }
+        if (activeNoteIdRef.current === noteId) setContentDebouncing(false);
+        enqueueSave(noteId, nextContent, authSession);
+      });
     },
-    [debouncedUpdateContent, noteId],
+    [debouncedUpdateContent, discardQueuedSession, enqueueSave, noteId],
   );
 
   const flushContent = useCallback(() => {
@@ -367,7 +360,7 @@ export const useNoteContentDraft = ({
     draftContentByNoteRef.current.set(noteId, serverContent);
     lastSavedContentByNoteRef.current.set(noteId, serverContent);
     baseRevisionByNoteRef.current.set(noteId, getRevision(data));
-    setActiveContent(serverContent);
+    setDraft({ noteId, content: serverContent });
     conflictBlockedNoteIdsRef.current.delete(noteId);
     queuedContentByNoteRef.current.delete(noteId);
     queuedSessionByNoteRef.current.delete(noteId);
@@ -383,9 +376,7 @@ export const useNoteContentDraft = ({
   const acceptServerContent = discardLocalDraft;
   const canApplyExternalContent =
     !contentDirty && !contentSaving && !contentDebouncing;
-  const activeContent = noteId
-    ? draftContentByNoteRef.current.get(noteId)
-    : undefined;
+  const activeContent = draft && draft.noteId === noteId ? draft.content : undefined;
 
   return {
     acceptServerContent,
@@ -398,7 +389,7 @@ export const useNoteContentDraft = ({
     contentSaving,
     discardLocalDraft,
     flushContent,
-    hasContentActivity,
+    hasContentActivity: Boolean(noteId && editedNoteId === noteId),
     setContent,
   };
 };

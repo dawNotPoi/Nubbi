@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { Editor } from "@tiptap/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEditorState, type Editor } from "@tiptap/react";
 import { ListTree } from "lucide-react";
 
 interface HeadingEntry {
@@ -24,9 +24,9 @@ function getScrollRoot(editor: Editor): HTMLElement | null {
   );
 }
 
-function extractHeadings(editor: Editor): HeadingEntry[] {
+function extractHeadings(doc: Editor["state"]["doc"]): HeadingEntry[] {
   const headings: HeadingEntry[] = [];
-  editor.state.doc.descendants((node, pos) => {
+  doc.descendants((node, pos) => {
     if (node.type.name === "heading") {
       headings.push({
         level: node.attrs.level as number,
@@ -85,7 +85,12 @@ export default function HeadingTOC({
   editor: Editor;
   isMobile: boolean;
 }) {
-  const [headings, setHeadings] = useState<HeadingEntry[]>([]);
+  const doc = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current.state.doc,
+    equalityFn: Object.is,
+  });
+  const headings = useMemo(() => extractHeadings(doc), [doc]);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -112,19 +117,6 @@ export default function HeadingTOC({
     },
     [editor, isMobile],
   );
-
-  const updateHeadings = useCallback(() => {
-    setHeadings(extractHeadings(editor));
-  }, [editor]);
-
-  useEffect(() => {
-    updateHeadings();
-    const handleUpdate = () => updateHeadings();
-    editor.on("update", handleUpdate);
-    return () => {
-      editor.off("update", handleUpdate);
-    };
-  }, [editor, updateHeadings]);
 
   useEffect(() => {
     if (headings.length < 2) return;
@@ -211,7 +203,7 @@ export default function HeadingTOC({
           <button
             aria-expanded={open}
             aria-label={open ? "收起目录" : "展开目录"}
-            className="flex size-9 items-center justify-center rounded-control border border-neutral-200 bg-white text-neutral-500 shadow-sm transition hover:bg-neutral-50 hover:text-neutral-800 md:hidden"
+            className="flex size-9 items-center justify-center rounded-control border border-neutral-200 bg-white text-neutral-500 shadow-sm transition tool-feedback hover:text-neutral-800 md:hidden"
             onClick={() => setOpen((current) => !current)}
             title={open ? "收起目录" : "展开目录"}
             type="button"
@@ -261,7 +253,7 @@ export default function HeadingTOC({
                   <button
                     key={i}
                     ref={activeId === i ? activeRef : undefined}
-                    className={`block w-full truncate rounded-compact px-2 py-1 text-left text-[13px] leading-relaxed transition hover:bg-neutral-100 ${
+                    className={`block w-full truncate rounded-compact px-2 py-1 text-left text-[13px] leading-relaxed transition row-feedback ${
                       activeId === i
                         ? "font-medium text-neutral-800"
                         : "text-neutral-400"

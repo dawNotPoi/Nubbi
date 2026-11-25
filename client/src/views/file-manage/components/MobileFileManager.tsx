@@ -39,7 +39,7 @@ type MobileFileManagerProps = {
 };
 
 const headerActionClass =
-  "grid size-11 shrink-0 place-items-center rounded-control text-text-subtle transition-colors active:bg-bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring [&>svg]:size-5";
+  "grid size-11 shrink-0 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring [&>svg]:size-5";
 
 export function MobileFileManager({ manager }: MobileFileManagerProps) {
   const [createOpen, setCreateOpen] = useState(false);
@@ -54,9 +54,7 @@ export function MobileFileManager({ manager }: MobileFileManagerProps) {
     return () => setBottomNavHidden(false);
   }, [searchMode, selecting, setBottomNavHidden]);
 
-  useEffect(() => {
-    if (selecting && manager.selectedItems.length === 0) setSelecting(false);
-  }, [manager.selectedItems.length, selecting]);
+  if (selecting && manager.selectedItems.length === 0) setSelecting(false);
 
   const enterSelection = (item: FileListItem) => {
     setSelecting(true);
@@ -111,7 +109,7 @@ export function MobileFileManager({ manager }: MobileFileManagerProps) {
         <Header className="border-b border-border-row bg-surface/98">
           <div className="flex h-full items-center justify-between">
             <button
-              className="min-h-11 rounded-control px-2 text-[15px] text-text-muted active:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="min-h-11 rounded-control px-2 text-[15px] text-text-muted tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={leaveSelection}
               type="button"
             >
@@ -182,7 +180,7 @@ export function MobileFileManager({ manager }: MobileFileManagerProps) {
               {manager.search ? (
                 <button
                   aria-label="清除搜索"
-                  className="absolute right-0 top-0 grid size-10 place-items-center rounded-control text-text-subtle active:bg-bg-selected"
+                  className="absolute right-0 top-0 grid size-10 place-items-center rounded-control text-text-subtle tool-feedback"
                   onClick={() => manager.setSearch("")}
                   type="button"
                 >
@@ -243,7 +241,7 @@ export function MobileFileManager({ manager }: MobileFileManagerProps) {
             <h1 className="truncate text-[20px] font-semibold leading-7">{manager.currentFolderName}</h1>
             {manager.activeUploads > 0 ? (
               <button
-                className="text-[11px] text-[var(--entity-file)]"
+                className="tool-feedback rounded-compact text-[11px] text-[var(--entity-file)]"
                 onClick={() => manager.setUploadOpen(true)}
                 type="button"
               >
@@ -325,7 +323,7 @@ export function MobileFileManager({ manager }: MobileFileManagerProps) {
           <div className="mt-4 flex items-center justify-center gap-3 py-2">
             <button
               aria-label="上一页"
-              className="grid size-10 place-items-center rounded-control text-text-muted transition-colors active:bg-bg-selected disabled:opacity-35"
+              className="grid size-10 place-items-center rounded-control text-text-muted transition-colors tool-feedback disabled:opacity-35"
               disabled={manager.offset <= 0}
               onClick={() => manager.setOffset(Math.max(0, manager.offset - pageSize))}
               type="button"
@@ -335,7 +333,7 @@ export function MobileFileManager({ manager }: MobileFileManagerProps) {
             <span className="min-w-12 text-center text-[13px] text-text-muted">第 {pageNumber} 页</span>
             <button
               aria-label="下一页"
-              className="grid size-10 place-items-center rounded-control text-text-muted transition-colors active:bg-bg-selected disabled:opacity-35"
+              className="grid size-10 place-items-center rounded-control text-text-muted transition-colors tool-feedback disabled:opacity-35"
               disabled={!manager.data?.hasMore}
               onClick={() => manager.setOffset(manager.offset + pageSize)}
               type="button"

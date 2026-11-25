@@ -32,7 +32,7 @@ function FolderTargets({ nodes, selected, onSelect }: {
       {nodes.map((node) => (
         <li key={String(node.key)}>
           <button
-            className={`flex min-h-9 w-full items-center justify-between rounded-control px-3 text-left text-sm hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-45${selected === String(node.key) ? " bg-bg-selected" : ""}`}
+            className={`flex min-h-9 w-full items-center justify-between rounded-control px-3 text-left text-sm row-feedback disabled:cursor-not-allowed disabled:opacity-45${selected === String(node.key) ? " bg-bg-selected" : ""}`}
             disabled={node.targetDisabled}
             onClick={() => onSelect(String(node.key))}
             type="button"
@@ -57,7 +57,7 @@ export function FileMoveDialog({
   onConfirm,
 }: FileMoveDialogProps) {
   const [folders, setFolders] = useState<FolderRecord[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(open);
   const [moving, setMoving] = useState(false);
   const [error, setError] = useState("");
   const [selectedTarget, setSelectedTarget] = useState<string | null>();
@@ -70,12 +70,19 @@ export function FileMoveDialog({
     [disabledIds, folders],
   );
 
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) {
+      setSelectedTarget(undefined);
+      setError("");
+      setLoading(true);
+    }
+  }
+
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setSelectedTarget(undefined);
-    setError("");
-    setLoading(true);
     void getAllFolders()
       .then((response) => {
         if (cancelled) return;
@@ -115,7 +122,7 @@ export function FileMoveDialog({
         当前路径：{breadcrumbs.map((item) => item.name).join(" / ")}
       </div>
       <button
-        className={`mb-1 flex h-9 w-full items-center justify-between rounded-control px-3 text-left text-sm hover:bg-bg-hover${selectedTarget === null ? " bg-bg-selected" : ""}`}
+        className={`mb-1 flex h-9 w-full items-center justify-between rounded-control px-3 text-left text-sm row-feedback${selectedTarget === null ? " bg-bg-selected" : ""}`}
         onClick={() => setSelectedTarget(null)}
         type="button"
       >

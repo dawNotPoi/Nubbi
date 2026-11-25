@@ -1,7 +1,7 @@
 import { NodeViewContent, NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { Select } from "@/components/ui/select";
 import { ChevronRight, Copy } from "lucide-react";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import MermaidPreview from "./components/MermaidPreview";
 
 import {
@@ -18,9 +18,7 @@ const CodeBlockComponent: React.FC<NodeViewProps> = ({
   extension,
   getPos,
 }) => {
-  const [selectedLanguage, setSelectedLanguage] = React.useState(() => {
-    return normalizeCodeBlockLanguage(node.attrs.language);
-  });
+  const selectedLanguage = normalizeCodeBlockLanguage(node.attrs.language);
   const [isExpanded, setIsExpanded] = useState(() => {
     const initialSource = node.textContent;
     return initialSource.length === 0 || !/[\r\n]/.test(initialSource);
@@ -36,17 +34,12 @@ const CodeBlockComponent: React.FC<NodeViewProps> = ({
   const handleLanguageChange = useCallback(
     (newLanguage: string) => {
       const normalizedLanguage = normalizeCodeBlockLanguage(newLanguage);
-      setSelectedLanguage(normalizedLanguage);
       updateAttributes({
         language: normalizedLanguage,
       });
     },
     [updateAttributes],
   );
-
-  useEffect(() => {
-    setSelectedLanguage(normalizeCodeBlockLanguage(node.attrs.language));
-  }, [node.attrs.language]);
 
   const handleCopy = useCallback(() => {
     const codeContent = node.textContent;

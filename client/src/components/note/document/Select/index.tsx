@@ -57,7 +57,7 @@ function OptionTag({
             event.stopPropagation();
             onRemove?.();
           }}
-          className="flex size-4 items-center justify-center rounded-compact hover:bg-black/5"
+          className="flex size-4 items-center justify-center rounded-compact tool-feedback"
         >
           <X className="size-3" />
         </button>
@@ -97,11 +97,7 @@ export function Select({
   const optionsListRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) {
-      setQuery("");
-      setHighlightedIndex(0);
-      return;
-    }
+    if (!open) return;
     const timer = window.setTimeout(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -152,16 +148,8 @@ export function Select({
   const keyboardItemsCount =
     filteredOptions.length + (creatable && createValue ? 1 : 0);
 
-  useEffect(() => {
-    if (!open) return;
-    if (keyboardItemsCount <= 0) {
-      setHighlightedIndex(0);
-      return;
-    }
-    setHighlightedIndex((current) =>
-      Math.min(Math.max(current, 0), keyboardItemsCount - 1),
-    );
-  }, [createValue, creatable, filteredOptions.length, keyboardItemsCount, open]);
+  const lastIndex = Math.max(0, keyboardItemsCount - 1);
+  if (highlightedIndex > lastIndex) setHighlightedIndex(lastIndex);
 
   useEffect(() => {
     if (!open) return;
@@ -292,7 +280,12 @@ export function Select({
       }}
       trigger={
         <div
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            if (open) return;
+            setQuery("");
+            setHighlightedIndex(0);
+            setOpen(true);
+          }}
           className={clsx(
             "rounded-control border border-transparent transition",
             isInline ? "inline-flex max-w-full" : "w-full px-2 py-1.5",
@@ -300,7 +293,7 @@ export function Select({
               ? "border-stone-200 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]"
               : isInline
                 ? ""
-                : "hover:bg-stone-50",
+                : "tool-feedback",
             className,
           )}
         >
@@ -317,7 +310,7 @@ export function Select({
                 onChange([]);
                 setOpen(false);
               }}
-              className="rounded-compact px-2 py-1 text-sm text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
+              className="rounded-compact px-2 py-1 text-sm text-neutral-400 transition tool-feedback hover:text-neutral-700"
             >
               移除
             </button>
@@ -339,10 +332,8 @@ export function Select({
                     setHighlightedIndex(index);
                   }}
                   className={clsx(
-                    "group flex w-full items-center justify-between gap-2 rounded-compact px-2 py-2 text-left text-sm text-stone-700 transition",
-                    highlightedIndex === index
-                      ? "bg-stone-100"
-                      : "hover:bg-stone-50",
+                    "row-feedback group flex w-full items-center justify-between gap-2 rounded-compact px-2 py-2 text-left text-sm text-stone-700 transition",
+                    highlightedIndex === index && "bg-control-focus",
                   )}
                 >
                   <OptionTag option={option} />
@@ -354,7 +345,7 @@ export function Select({
                         event.stopPropagation();
                         onDeleteOption(option.value);
                       }}
-                      className="flex size-5 shrink-0 items-center justify-center rounded-compact text-stone-400 opacity-0 hover:bg-black/5 hover:text-stone-600 group-hover:opacity-100"
+                      className="flex size-5 shrink-0 items-center justify-center rounded-compact text-stone-400 opacity-0 tool-feedback hover:text-stone-600 group-hover:opacity-100"
                     >
                       <X className="size-3.5" />
                     </span>
@@ -379,8 +370,8 @@ export function Select({
                 setHighlightedIndex(filteredOptions.length);
               }}
               className={clsx(
-                "flex w-full items-center gap-2 rounded-compact px-2 py-2 text-left text-sm text-stone-700 transition hover:bg-sky-50",
-                highlightedIndex === filteredOptions.length && "bg-sky-50",
+                "flex w-full items-center gap-2 rounded-compact px-2 py-2 text-left text-sm text-stone-700 transition row-feedback",
+                highlightedIndex === filteredOptions.length && "bg-control-focus",
               )}
             >
               <span className="rounded-control bg-sky-100 px-2 py-1 text-[12px] font-medium text-sky-700">

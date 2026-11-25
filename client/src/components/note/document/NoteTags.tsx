@@ -5,7 +5,7 @@ import {
 import { deleteTagAtom, tagListAtom } from "@/store/atom/tagAtom";
 import clsx from "clsx";
 import { useAtomValue } from "jotai";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { Select } from "./Select";
 
 type NoteTagsProps = {
@@ -19,18 +19,13 @@ export default function NoteTags({
   className,
   onUpdate,
 }: NoteTagsProps) {
-  const [tags, setTags] = useState<string[]>(() => data.tags);
+  const { tags } = data;
   const tagsQuery = useAtomValue(tagListAtom);
   const deleteTagMutation = useAtomValue(deleteTagAtom);
-
-  useEffect(() => {
-    setTags(data.tags);
-  }, [data.tags]);
 
   /** @param nextTags 选择器返回的完整标签列表。@returns 无返回值。 */
   const handleTagsChange = useCallback(
     (nextTags: string[]): void => {
-      setTags(nextTags);
       onUpdate({ tags: nextTags });
     },
     [onUpdate],

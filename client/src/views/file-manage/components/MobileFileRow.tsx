@@ -1,3 +1,4 @@
+import { useDraftValue } from "@/hooks/useDraftValue";
 import type { FileListItem } from "@/api/file";
 import { Input } from "@/components/ui/input";
 import { getFileMobileMeta } from "../model/file";
@@ -39,17 +40,13 @@ export function MobileFileRow({
   selecting,
 }: MobileFileRowProps) {
   const [actionsOpen, setActionsOpen] = useState(false);
-  const [draftName, setDraftName] = useState(item.name);
+  const [draftName, setDraftName] = useDraftValue(item.name);
   const inputRef = useRef<HTMLInputElement>(null);
   const skipBlurCommitRef = useRef(false);
   const { consumeTriggered, longPressProps } = useLongPress<HTMLButtonElement>(
     () => onEnterSelection(item),
     { disabled: selecting || editing },
   );
-
-  useEffect(() => {
-    setDraftName(item.name);
-  }, [item.name]);
 
   useEffect(() => {
     if (!editing) return;
@@ -97,7 +94,7 @@ export function MobileFileRow({
     <>
       <li
         className={clsx(
-          "grid min-h-[68px] grid-cols-[44px_minmax(0,1fr)_44px] items-center border-b border-border-row transition-colors",
+          "row-feedback grid min-h-[68px] grid-cols-[44px_minmax(0,1fr)_44px] items-center border-b border-border-row transition-colors",
           selected && "bg-bg-selected",
         )}
       >
@@ -106,7 +103,7 @@ export function MobileFileRow({
             <button
               aria-label={`${selected ? "取消选择" : "选择"}：${item.name}`}
               aria-pressed={selected}
-              className="grid size-10 place-items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="tool-feedback grid size-10 place-items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={() => onToggleSelection(item, !selected)}
               type="button"
             >
@@ -176,7 +173,7 @@ export function MobileFileRow({
           {!selecting && !editing ? (
             <button
               aria-label={`更多操作：${item.name}`}
-              className="grid size-10 place-items-center rounded-control text-text-subtle transition-colors active:bg-bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="grid size-10 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={() => setActionsOpen(true)}
               type="button"
             >

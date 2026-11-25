@@ -101,9 +101,7 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
     };
   }, [roomId, userId]);
 
-  useEffect(() => {
-    if (userId) setLoginModalOpen(false);
-  }, [userId]);
+  if (userId && loginModalOpen) setLoginModalOpen(false);
 
   /** @returns 携带当前会议地址前往登录，刷新登录页后仍可回到原房间。 */
   const openLoginPage = useCallback((): void => {

@@ -102,10 +102,8 @@ const SuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>(
             key={index}
             ref={selectedIndex === index ? selectedItemRef : undefined}
             className={clsx(
-              "flex h-10 shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-compact px-2 transition-colors",
-              selectedIndex === index
-                ? "bg-[rgba(55,53,47,0.08)]"
-                : "hover:bg-[rgba(55,53,47,0.05)]"
+              "row-feedback flex h-10 shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-compact px-2 transition-colors",
+              selectedIndex === index && "bg-control-focus"
             )}
             onClick={() => selectItem(index)}
           >

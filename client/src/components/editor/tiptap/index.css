@@ -61,6 +61,22 @@
   }
 }
 
+/* 空白处也能点入编辑，长正文自然撑开，滚动由弹窗的编辑区承接。 */
+.dn-editor.dn-editor--draft {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  height: auto;
+  --editor-block-padding-x: 0px;
+}
+
+.dn-editor--draft .dn-editor__content {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+}
+
 .dn-editor.dn-editor--preview {
   @apply h-auto overflow-visible rounded-none bg-transparent;
   --editor-bg: transparent;
@@ -194,7 +210,7 @@
 }
 
 .dn-editor .tiptap-mathematics-render--editable:hover {
-  background: rgb(245, 245, 245);
+  background: var(--bg-row-hover);
 }
 
 .dn-editor .block-math-error,
@@ -383,7 +399,7 @@
 }
 
 .dn-editor .dn-editor__drag-handle {
-  @apply rounded-compact border border-stone-200/80;
+  @apply rounded-compact border border-stone-200/80 tool-feedback;
   z-index: 20;
   color: rgba(55, 53, 47, 0.58);
   background: rgba(255, 255, 255, 0.98);
@@ -400,7 +416,6 @@
 .dn-editor .dn-editor__drag-handle:hover {
   color: rgba(55, 53, 47, 0.78);
   border-color: rgba(55, 53, 47, 0.16);
-  background: rgba(247, 246, 243, 0.98);
   box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
 }
 

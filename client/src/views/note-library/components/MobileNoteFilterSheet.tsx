@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/sheet";
 import type { NoteLibrarySortMode } from "@/lib/note/library";
 import { Check } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import clsx from "clsx";
 
 type PublishedFilter = "all" | "published" | "unpublished";
@@ -50,7 +50,7 @@ const publishedOptions: Array<{ value: PublishedFilter; label: string }> = [
 function ChoiceRow({ checked, label, onClick }: { checked: boolean; label: string; onClick: () => void }) {
   return (
     <button
-      className="flex min-h-11 w-full items-center rounded-control px-2.5 text-left text-[15px] text-text-primary transition-colors active:bg-bg-selected hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className="flex min-h-11 w-full items-center rounded-control px-2.5 text-left text-[15px] text-text-primary transition-colors row-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       onClick={onClick}
       type="button"
     >
@@ -62,9 +62,20 @@ function ChoiceRow({ checked, label, onClick }: { checked: boolean; label: strin
   );
 }
 
-export function MobileNoteFilterSheet({
+/** @param props 面板数据及操作回调。@returns 随面板挂载的筛选表单。 */
+export function MobileNoteFilterSheet(props: MobileNoteFilterSheetProps) {
+  return (
+    <Sheet open={props.open} onOpenChange={props.onOpenChange}>
+      <SheetContent showClose className="max-h-[82dvh]">
+        <NoteFilterForm key={JSON.stringify([props.sortMode, props.statusFilter, props.publishedFilter, props.tagsFilter])} {...props} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/** @param props 当前面板的数据与操作。@returns 本次打开期间的表单内容。 */
+function NoteFilterForm({
   availableTags,
-  open,
   onOpenChange,
   onPublishedFilterChange,
   onSortModeChange,
@@ -79,14 +90,6 @@ export function MobileNoteFilterSheet({
   const [draftStatus, setDraftStatus] = useState<StatusFilter>(statusFilter);
   const [draftPublished, setDraftPublished] = useState<PublishedFilter>(publishedFilter);
   const [draftTags, setDraftTags] = useState<string[]>(tagsFilter);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraftSort(sortMode);
-    setDraftStatus(statusFilter);
-    setDraftPublished(publishedFilter);
-    setDraftTags(tagsFilter);
-  }, [open, publishedFilter, sortMode, statusFilter, tagsFilter]);
 
   const apply = () => {
     onSortModeChange(draftSort);
@@ -110,87 +113,85 @@ export function MobileNoteFilterSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent showClose className="max-h-[82dvh]">
-        <SheetHeader>
-          <SheetTitle>筛选与排序</SheetTitle>
-          <SheetDescription>选择完成后一次应用，避免列表在设置过程中反复重排。</SheetDescription>
-        </SheetHeader>
+    <>
+      <SheetHeader>
+        <SheetTitle>筛选与排序</SheetTitle>
+        <SheetDescription>选择完成后一次应用，避免列表在设置过程中反复重排。</SheetDescription>
+      </SheetHeader>
 
-        <div className="space-y-5 pb-3">
+      <div className="space-y-5 pb-3">
+        <section>
+          <h3 className="mb-1 px-2.5 text-[12px] font-medium text-text-muted">排序</h3>
+          {sortOptions.map((option) => (
+            <ChoiceRow
+              key={option.value}
+              checked={draftSort === option.value}
+              label={option.label}
+              onClick={() => setDraftSort(option.value)}
+            />
+          ))}
+        </section>
+
+        <section>
+          <h3 className="mb-1 px-2.5 text-[12px] font-medium text-text-muted">状态</h3>
+          {statusOptions.map((option) => (
+            <ChoiceRow
+              key={option.value}
+              checked={draftStatus === option.value}
+              label={option.label}
+              onClick={() => setDraftStatus(option.value)}
+            />
+          ))}
+        </section>
+
+        <section>
+          <h3 className="mb-1 px-2.5 text-[12px] font-medium text-text-muted">发布</h3>
+          {publishedOptions.map((option) => (
+            <ChoiceRow
+              key={option.value}
+              checked={draftPublished === option.value}
+              label={option.label}
+              onClick={() => setDraftPublished(option.value)}
+            />
+          ))}
+        </section>
+
+        {availableTags.length > 0 ? (
           <section>
-            <h3 className="mb-1 px-2.5 text-[12px] font-medium text-text-muted">排序</h3>
-            {sortOptions.map((option) => (
-              <ChoiceRow
-                key={option.value}
-                checked={draftSort === option.value}
-                label={option.label}
-                onClick={() => setDraftSort(option.value)}
-              />
-            ))}
+            <h3 className="mb-2 px-2.5 text-[12px] font-medium text-text-muted">标签</h3>
+            <div className="flex flex-wrap gap-2 px-2.5">
+              {availableTags.map(({ tag, count }) => {
+                const selected = draftTags.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={selected}
+                    className={clsx(
+                      "tool-feedback min-h-9 rounded-full border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                      selected
+                        ? "border-[var(--brand)] bg-brand-soft text-[var(--brand)]"
+                        : "border-border-button bg-surface text-text-muted",
+                    )}
+                    onClick={() => toggleTag(tag)}
+                  >
+                    {tag} · {count}
+                  </button>
+                );
+              })}
+            </div>
           </section>
+        ) : null}
+      </div>
 
-          <section>
-            <h3 className="mb-1 px-2.5 text-[12px] font-medium text-text-muted">状态</h3>
-            {statusOptions.map((option) => (
-              <ChoiceRow
-                key={option.value}
-                checked={draftStatus === option.value}
-                label={option.label}
-                onClick={() => setDraftStatus(option.value)}
-              />
-            ))}
-          </section>
-
-          <section>
-            <h3 className="mb-1 px-2.5 text-[12px] font-medium text-text-muted">发布</h3>
-            {publishedOptions.map((option) => (
-              <ChoiceRow
-                key={option.value}
-                checked={draftPublished === option.value}
-                label={option.label}
-                onClick={() => setDraftPublished(option.value)}
-              />
-            ))}
-          </section>
-
-          {availableTags.length > 0 ? (
-            <section>
-              <h3 className="mb-2 px-2.5 text-[12px] font-medium text-text-muted">标签</h3>
-              <div className="flex flex-wrap gap-2 px-2.5">
-                {availableTags.map(({ tag, count }) => {
-                  const selected = draftTags.includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      aria-pressed={selected}
-                      className={clsx(
-                        "min-h-9 rounded-full border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                        selected
-                          ? "border-[var(--brand)] bg-brand-soft text-[var(--brand)]"
-                          : "border-border-button bg-surface text-text-muted active:bg-bg-hover",
-                      )}
-                      onClick={() => toggleTag(tag)}
-                    >
-                      {tag} · {count}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
-        </div>
-
-        <div className="sticky bottom-0 -mx-4 mt-2 flex gap-2 border-t border-border-row bg-surface px-4 pb-1 pt-3">
-          <Button className="h-11 flex-1 rounded-control" variant="ghost" onClick={reset}>
-            重置
-          </Button>
-          <Button className="h-11 flex-1 rounded-control" variant="primary" onClick={apply}>
-            完成
-          </Button>
-        </div>
-      </SheetContent>
-    </Sheet>
+      <div className="sticky bottom-0 -mx-4 mt-2 flex gap-2 border-t border-border-row bg-surface px-4 pb-1 pt-3">
+        <Button className="h-11 flex-1 rounded-control" variant="ghost" onClick={reset}>
+          重置
+        </Button>
+        <Button className="h-11 flex-1 rounded-control" variant="primary" onClick={apply}>
+          完成
+        </Button>
+      </div>
+    </>
   );
 }

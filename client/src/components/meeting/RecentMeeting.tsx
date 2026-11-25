@@ -113,7 +113,7 @@ const RecentMeetings = ({
         ) : upcomingWeekMeetings.length > 0 ? (
           <div className="divide-y divide-border-row">
             {upcomingWeekMeetings.map((meeting) => (
-              <article key={meeting._id} className="flex min-w-0 flex-wrap items-center gap-5 px-5 py-4 transition-colors hover:bg-bg-hover motion-reduce:transition-none">
+              <article key={meeting._id} className="flex min-w-0 flex-wrap items-center gap-5 px-5 py-4 transition-colors hover:bg-row-hover motion-reduce:transition-none">
                 <div className="flex w-14 shrink-0 flex-col items-center rounded-control bg-bg-selected py-2 text-text-muted">
                   <span className="text-xs">{dayjs(meeting.startTime).format("M月")}</span>
                   <span className="text-2xl font-semibold leading-8 text-text-primary">{dayjs(meeting.startTime).format("DD")}</span>
@@ -166,7 +166,7 @@ const RecentMeetings = ({
         <div className="overflow-hidden rounded-panel border border-border-row bg-surface md:max-h-[400px] md:overflow-y-auto">
           {upcomingWeekMeetings.map((meeting) => (
             <article
-              className="grid gap-2.5 border-b border-border-row px-3 py-3.5 last:border-b-0 hover:bg-bg-hover md:grid-cols-[116px_minmax(0,1fr)_auto] md:items-center md:gap-3 md:px-4 md:py-4"
+              className="grid gap-2.5 border-b border-border-row px-3 py-3.5 last:border-b-0 hover:bg-row-hover md:grid-cols-[116px_minmax(0,1fr)_auto] md:items-center md:gap-3 md:px-4 md:py-4"
               key={meeting._id}
             >
               <div className="text-[12px] text-text-muted md:text-sm">
