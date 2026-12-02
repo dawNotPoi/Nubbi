@@ -10,8 +10,10 @@ import image from "./image";
 import { ListIndentExtension } from "./list-indent";
 import { SlashCommandExtension } from "./slash-command";
 import { SmartSelectAllExtension } from "./smart-select-all";
+import { BlockMarqueeExtension } from "./block-marquee/selection";
 import { PasteMarkdownExtension } from "./paste-markdown";
 import { EDITOR_PLACEHOLDER } from "../constants";
+import { LegacyBlockMath, LegacyInlineMath } from "./mathematics/legacyMath";
 
 export function createExtensions() {
   return [
@@ -20,6 +22,8 @@ export function createExtensions() {
       dropcursor: { width: 2, color: "var(--brand)", class: "dn-editor__drop-cursor" },
     }),
     Markdown,
+    LegacyBlockMath,
+    LegacyInlineMath,
     Mathematics.configure({
       katexOptions: {
         strict: false,
@@ -62,14 +66,12 @@ export function createExtensions() {
       },
     }),
     image.configure({
-      uploadHandler: async (file: File) => {
-        const url = await imgToGitCloud(file);
-        return url;
-      },
+      uploadHandler: imgToGitCloud,
     }),
     SlashCommandExtension,
     ListIndentExtension,
     SmartSelectAllExtension,
+    BlockMarqueeExtension,
     PasteMarkdownExtension,
   ];
 }

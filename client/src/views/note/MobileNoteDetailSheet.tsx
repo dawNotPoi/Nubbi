@@ -4,15 +4,12 @@ import {
   SheetDescription,
   SheetHeader,
   SheetRow,
-  SheetSeparator,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Check, Eye, FilePenLine, ImagePlus, PanelTop, Tag } from "lucide-react";
-
-export type MobileNoteDisplayMode = "render" | "markdown" | "split";
+import { Check, Eye, ImagePlus, Tag } from "lucide-react";
+import { useRef } from "react";
 
 type MobileNoteDetailSheetProps = {
-  displayMode: MobileNoteDisplayMode;
   hasCover: boolean;
   hasTags: boolean;
   open: boolean;
@@ -20,40 +17,37 @@ type MobileNoteDetailSheetProps = {
   title: string;
   onAddCover: () => void;
   onAddTag: () => void;
-  onDisplayModeChange: (mode: MobileNoteDisplayMode) => void;
   onOpenChange: (open: boolean) => void;
   onPublishedChange: (published: boolean) => void;
 };
 
-const modeItems: Array<{
-  mode: MobileNoteDisplayMode;
-  label: string;
-  Icon: typeof Eye;
-}> = [
-  { mode: "render", label: "富文本编辑", Icon: Eye },
-  { mode: "markdown", label: "Markdown", Icon: FilePenLine },
-  { mode: "split", label: "Markdown / 预览", Icon: PanelTop },
-];
-
+/**
+ * 显示手机笔记属性，并在属性抽屉关闭后进入标签编辑。
+ * @param props 当前笔记属性与对应的操作回调。
+ * @returns 手机笔记操作抽屉。
+ */
 export default function MobileNoteDetailSheet({
-  displayMode,
   hasCover,
   hasTags,
   onAddCover,
   onAddTag,
-  onDisplayModeChange,
   onOpenChange,
   onPublishedChange,
   open,
   published,
   title,
 }: MobileNoteDetailSheetProps) {
+  const openTagsAfterClose = useRef(false);
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(isOpen) => {
+      if (isOpen || !openTagsAfterClose.current) return;
+      openTagsAfterClose.current = false;
+      onAddTag();
+    }}>
       <SheetContent showClose>
         <SheetHeader>
           <SheetTitle className="truncate">{title}</SheetTitle>
-          <SheetDescription>笔记属性与编辑方式</SheetDescription>
+          <SheetDescription>笔记属性</SheetDescription>
         </SheetHeader>
 
         <section className="space-y-0.5">
@@ -71,32 +65,11 @@ export default function MobileNoteDetailSheet({
             </SheetRow>
           ) : null}
           {!hasTags ? (
-            <SheetRow onClick={() => { onOpenChange(false); onAddTag(); }}>
+            <SheetRow onClick={() => { openTagsAfterClose.current = true; onOpenChange(false); }}>
               <Tag />
               <span>添加标签</span>
             </SheetRow>
           ) : null}
-        </section>
-
-        <SheetSeparator />
-
-        <section>
-          <h3 className="mb-1 px-2.5 text-[12px] font-medium text-text-muted">编辑方式</h3>
-          {modeItems.map(({ Icon, label, mode }) => (
-            <SheetRow
-              key={mode}
-              onClick={() => {
-                onDisplayModeChange(mode);
-                onOpenChange(false);
-              }}
-            >
-              <Icon />
-              <span className="flex-1">{label}</span>
-              <span className="grid size-6 place-items-center text-[var(--brand)]">
-                {displayMode === mode ? <Check className="size-[18px]" strokeWidth={2.2} /> : null}
-              </span>
-            </SheetRow>
-          ))}
         </section>
       </SheetContent>
     </Sheet>

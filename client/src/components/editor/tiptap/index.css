@@ -23,7 +23,6 @@
   --editor-code-toolbar-bg: rgba(255, 255, 255, 0.66);
   --editor-selection: rgba(35, 131, 226, 0.18);
   --editor-block-selection: color-mix(in srgb, var(--brand) 9%, transparent);
-  --editor-block-outline: color-mix(in srgb, var(--brand) 48%, var(--surface));
   --editor-accent: #60a5fa;
   --editor-accent-strong: #3b82f6;
   --editor-accent-soft: rgba(96, 165, 250, 0.12);
@@ -74,15 +73,6 @@
   padding: 0;
 }
 
-.dn-editor.dn-editor--preview {
-  @apply h-auto overflow-visible rounded-none bg-transparent;
-  --editor-bg: transparent;
-}
-
-.dn-editor.dn-editor--preview .dn-editor__content {
-  @apply h-auto min-h-0 p-0;
-}
-
 .dn-editor .dn-editor__content::selection,
 .dn-editor .dn-editor__content *::selection {
   background: var(--editor-selection);
@@ -100,7 +90,9 @@
 
 .dn-editor .dn-editor__content ul,
 .dn-editor .dn-editor__content ol {
-  padding: 0 0 0 2rem;
+  --editor-list-indent: 2rem;
+  padding: 0;
+  padding-inline-start: var(--editor-list-indent);
   margin: 0;
 }
 
@@ -110,7 +102,7 @@
 
 .dn-editor .dn-editor__content ol {
   list-style: decimal;
-  padding-left: max(2rem, calc(var(--editor-marker-digits, 0ch) + 1em));
+  --editor-list-indent: max(2rem, calc(var(--editor-marker-digits, 0ch) + 1em));
   --editor-marker-digits: 0ch;
 }
 
@@ -222,37 +214,42 @@
 }
 
 .dn-editor .dn-editor__content blockquote {
+  --editor-quote-rule-width: 2px;
   padding: 2px 0 2px 14px;
   margin: 0;
-  border-left: 2px solid var(--editor-blockquote-border);
+  border-inline-start: var(--editor-quote-rule-width) solid var(--editor-blockquote-border);
   color: var(--editor-text);
 }
 
 .dn-editor .dn-editor__content blockquote > :not(:first-child) { margin-top: 8px; }
 
 .dn-editor .dn-editor__block-selection {
+  position: relative;
   border-radius: var(--radius-compact);
   outline: none;
 }
 
-.dn-editor .dn-editor__block-selection:not(
-  .dn-editor__block-selection--code-block, .dn-editor__block-selection--image, .dn-editor__block-selection--table
-) {
-  background-color: var(--editor-block-selection);
+.dn-editor .dn-editor__content .dn-editor__block-selection::after {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 0;
+  border-radius: inherit;
+  background: var(--editor-block-selection);
+  content: "";
+  pointer-events: none;
 }
 
-.dn-editor .dn-editor__block-selection:is(
-  .dn-editor__block-selection--code-block,
-  .dn-editor__block-selection--image:not(:has(img)),
-  .dn-editor__block-selection--table
-) {
-  outline: 1px solid var(--editor-block-outline);
-  outline-offset: -1px;
+.dn-editor .dn-editor__content li.dn-editor__block-selection::after {
+  inset-inline-start: calc(0px - var(--editor-list-indent));
 }
 
-.dn-editor .dn-editor__block-selection--image img {
-  outline: 1px solid var(--editor-block-outline);
-  outline-offset: -1px;
+.dn-editor .dn-editor__content blockquote.dn-editor__block-selection::after {
+  inset-inline-start: calc(0px - var(--editor-quote-rule-width));
+}
+
+.dn-editor .dn-editor__block-selection > .ProseMirror-selectednode {
+  outline: none;
 }
 
 .dn-editor__content--dragging .dn-editor__block-selection {
@@ -260,71 +257,11 @@
 }
 
 .dn-editor .dn-editor__content hr {
+  height: 12px;
   padding: 0;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--editor-divider);
-}
-
-.dn-editor .dn-editor__content .tableWrapper {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.dn-editor .dn-editor__content table {
-  width: 100%;
-  min-width: 480px;
-  table-layout: fixed;
-  border-collapse: collapse;
-  border: 1px solid var(--editor-border-strong);
-  border-radius: 0.5rem;
-  background: var(--surface);
-}
-
-.dn-editor .dn-editor__content th,
-.dn-editor .dn-editor__content td {
-  position: relative;
-  min-width: 120px;
-  border: 1px solid var(--editor-border);
-  padding: 0.55rem 0.7rem;
-  vertical-align: top;
-  overflow-wrap: break-word;
-}
-
-.dn-editor .dn-editor__content th {
-  background: var(--surface-subtle);
-  color: var(--editor-heading);
-  font-weight: 600;
-}
-
-.dn-editor .dn-editor__content th p,
-.dn-editor .dn-editor__content td p {
-  padding: 0.075rem 0;
-  margin: 1px 0;
-}
-
-.dn-editor .dn-editor__content .selectedCell::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: rgba(96, 165, 250, 0.14);
-  pointer-events: none;
-}
-
-.dn-editor .dn-editor__content .column-resize-handle {
-  position: absolute;
-  top: 0;
-  right: -2px;
-  bottom: -1px;
-  z-index: 2;
-  width: 4px;
-  background: var(--editor-accent-strong);
-  pointer-events: none;
-}
-
-.dn-editor .dn-editor__content.resize-cursor {
-  cursor: col-resize;
+  background: linear-gradient(var(--editor-divider), var(--editor-divider)) center / 100% 1px no-repeat;
 }
 
 .dn-editor .dn-editor__content p.is-editor-empty:first-child::before,
@@ -360,6 +297,29 @@
 
 .dn-editor__drop-cursor {
   border-radius: var(--radius-compact);
+}
+
+/* 预览层独立于可编辑 DOM，正文滚动时跟随内容，鼠标仍可命中原控件。 */
+.dn-editor__marquee-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  user-select: none;
+}
+
+.dn-editor__marquee-layer > div { position: absolute; inset: 0 auto auto 0; }
+.dn-editor__marquee {
+  border: 1px solid var(--brand);
+  background: color-mix(in srgb, var(--brand) 7%, transparent);
+}
+.dn-editor__marquee-fill {
+  border-radius: var(--radius-compact);
+  background: var(--editor-block-selection);
+}
+.dn-editor--reselecting .dn-editor__content {
+  --editor-block-selection: transparent;
+  --editor-selection: transparent;
 }
 
 @media (hover: none) {

@@ -21,12 +21,20 @@ async function fetchFileLink(path: string, signal?: AbortSignal): Promise<FileLi
   };
 }
 
-export const imgToGitCloud = async (file: File): Promise<string> => {
+/**
+ * 将图片上传到图床。
+ * @param file 待上传的图片。
+ * @param signal 取消本次上传的信号。
+ * @returns 已上传图片的访问地址。
+ */
+export const imgToGitCloud = async (file: File, signal?: AbortSignal): Promise<string> => {
   const formData = new FormData();
   formData.append("file", file);
   const response = await requestWithNoJson<{ url: string }>(
     "/image/github",
     formData,
+    "post",
+    { signal },
   );
   if (response.code !== 1 || !response.data?.url) {
     throw new Error(response.message || "GitHub 图床上传失败");

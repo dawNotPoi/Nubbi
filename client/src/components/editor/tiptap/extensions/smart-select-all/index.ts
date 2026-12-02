@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core";
-import type { Node } from "@tiptap/pm/model";
+import { decorateBlock } from "../block-marquee/selection";
 import {
   AllSelection,
   EditorState,
@@ -66,16 +66,6 @@ const createBlockSelectionState = (
   kind: target.kind,
   nodeType: target.nodeType,
 });
-
-const toNodeTypeClass = (nodeType: string) =>
-  nodeType.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-
-/** 将选区装饰加到区块自身，列表子项和内容节点沿用同一套外观。 */
-function decorateBlock(node: Node, pos: number): Decoration {
-  return Decoration.node(pos, pos + node.nodeSize, {
-    class: `dn-editor__block-selection dn-editor__block-selection--${toNodeTypeClass(node.type.name)}`,
-  });
-}
 
 /** 仅为明确的选块动作添加底纹，鼠标划选继续使用原生文字选区。 */
 const createSelectionDecorations = (editorState: EditorState) => {

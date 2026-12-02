@@ -1,16 +1,15 @@
-import { paginationQuerySchema } from "@/common/pagination";
-import { createTag, deleteTag, listTags } from "@/controller/tag";
+import { createTag, deleteTag, listTagDefinitions, listTags, updateTagColor } from "@/controller/tag";
 import {
   requireAuthenticatedUser,
   type AuthenticatedUser,
 } from "@/lib/authUser";
 import { requireAuthWithApiKey as requireAuth } from "@/middleware/session";
 import { createJsonRouteRegistrar } from "@/routes/infrastructure/json-route-registrar";
-import { tagNameBodySchema } from "@/routes/tag/schemas";
+import { existingTagBodySchema, tagColorBodySchema, tagListQuerySchema, tagNameBodySchema } from "@/routes/tag/schemas";
 import express from "express";
 
 const router = express.Router();
-type TagAction = "read" | "create" | "delete";
+type TagAction = "read" | "create" | "update" | "delete";
 
 const tagRoutes = createJsonRouteRegistrar<TagAction, AuthenticatedUser>(
   router,
@@ -22,9 +21,12 @@ const tagRoutes = createJsonRouteRegistrar<TagAction, AuthenticatedUser>(
 
 tagRoutes.get("/list", {
   action: "read",
-  query: paginationQuerySchema,
+  query: tagListQuerySchema,
   message: "query success",
-  handler: ({ actor, query }) => listTags(actor.id, query),
+  handler: async ({ actor, query }) => {
+    if (query.includeColor) return listTagDefinitions(actor.id, query);
+    return listTags(actor.id, query);
+  },
 });
 
 tagRoutes.post("/create", {
@@ -34,9 +36,16 @@ tagRoutes.post("/create", {
   handler: ({ actor, body }) => createTag(actor.id, body.name),
 });
 
+tagRoutes.put("/color", {
+  action: "update",
+  body: tagColorBodySchema,
+  message: "update success",
+  handler: ({ actor, body }) => updateTagColor(actor.id, body),
+});
+
 tagRoutes.delete("/delete", {
   action: "delete",
-  body: tagNameBodySchema,
+  body: existingTagBodySchema,
   message: "delete success",
   handler: async ({ actor, body }) => {
     await deleteTag(actor.id, body.name);

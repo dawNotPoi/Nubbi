@@ -1,3 +1,4 @@
+import { NoteTag } from "@/components/note/NoteTag";
 import type { NoteStatus } from "@/api/note";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -180,7 +181,8 @@ export function NoteLibraryToolbar({
                     <span className="inline-flex size-4 items-center justify-center">
                       {selected ? <Check aria-hidden="true" className="size-3.5" /> : null}
                     </span>
-                    <span>{tag} ({count})</span>
+                    <NoteTag name={tag} />
+                    <span className="ml-auto shrink-0 text-xs tabular-nums text-text-muted">{count}</span>
                   </DropdownMenuItem>
                 );
               })}

@@ -5,10 +5,12 @@ import { BlockDragHandle } from "./BlockDragHandle";
 import { useEffect, useMemo, useRef } from "react";
 import { EMPTY_DOC } from "./constants";
 import { createExtensions } from "./extensions";
-import { normalizeMathMarkdown } from "./extensions/mathematics/normalizeMathMarkdown";
+import { ImageViewProvider } from "./extensions/image/ImageViewProvider";
+import { bindBlockMarquee } from "./extensions/block-marquee/gesture";
 import FormatBubbleMenu from "./FormatBubbleMenu";
 import { useContentSync } from "./hooks/useContentSync";
 import "./index.css";
+import "./extensions/table/table.css";
 import type { TiptapEditorProps } from "./types";
 
 const TiptapEditor = ({
@@ -17,19 +19,14 @@ const TiptapEditor = ({
   canApplyExternalContent = true,
   className,
   onChange,
-  editable = true,
   variant = "editor",
   onEditorReady,
 }: TiptapEditorProps) => {
-  const externalValue = serverValue ?? defaultValue;
-  const normalizedExternalValue = useMemo(
-    () => normalizeMathMarkdown(externalValue ?? ""),
-    [externalValue],
-  );
+  const externalValue = serverValue ?? defaultValue ?? "";
   const extensions = useMemo(() => createExtensions(), []);
 
   const initialContent = useMemo(() => {
-    const content = normalizedExternalValue.trim();
+    const content = externalValue.trim();
     if (content.length === 0) {
       return {
         content: EMPTY_DOC,
@@ -38,16 +35,15 @@ const TiptapEditor = ({
     }
 
     return {
-      content: normalizedExternalValue,
+      content: externalValue,
       contentType: "markdown" as const,
     };
-  }, [normalizedExternalValue]);
+  }, [externalValue]);
 
-  const contentRef = useRef(normalizedExternalValue);
+  const contentRef = useRef(externalValue);
 
   const editor = useEditor({
     extensions,
-    editable,
     editorProps: {
       attributes: {
         autocapitalize: "off",
@@ -67,14 +63,14 @@ const TiptapEditor = ({
 
   useContentSync(
     editor,
-    normalizedExternalValue,
+    externalValue,
     contentRef,
     canApplyExternalContent,
   );
 
   useEffect(() => {
-    editor?.setEditable(editable);
-  }, [editable, editor]);
+    if (editor && !editor.isDestroyed) return bindBlockMarquee(editor.view);
+  }, [editor]);
 
   useEffect(() => {
     if (editor) onEditorReady?.(editor);
@@ -84,14 +80,15 @@ const TiptapEditor = ({
     <div
       className={clsx(
         "dn-editor size-full",
-        variant === "preview" && "dn-editor--preview",
         variant === "draft" && "dn-editor--draft",
         className,
       )}
     >
-      {editable && editor && <BlockDragHandle editor={editor} />}
-      <EditorContent className={variant === "draft" ? "flex flex-auto flex-col" : undefined} editor={editor} />
-      {editable && <FormatBubbleMenu editor={editor} />}
+      {editor && <BlockDragHandle editor={editor} />}
+      <ImageViewProvider>
+        <EditorContent className={variant === "draft" ? "flex flex-auto flex-col" : undefined} editor={editor} />
+      </ImageViewProvider>
+      <FormatBubbleMenu editor={editor} />
     </div>
   );
 };

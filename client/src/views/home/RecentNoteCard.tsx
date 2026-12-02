@@ -1,4 +1,4 @@
-import { getTagStyle } from "@/lib/note/tag-style";
+import { NoteTag } from "@/components/note/NoteTag";
 import { getNoteAncestors, getNoteDetail, type Note } from "@/api/note";
 import { useQuery } from "@tanstack/react-query";
 import { noteKeys } from "@/lib/note/keys";
@@ -79,9 +79,9 @@ export function RecentNoteCard({ note, authorName, authorImage }: RecentNoteCard
           <span className="mt-1 min-h-12 line-clamp-2 text-sm leading-6 text-text-muted [overflow-wrap:anywhere]">
             {isPending ? "正在读取内容…" : isError ? "打开笔记查看内容" : excerpt || "还没有正文，继续写下你的想法"}
           </span>
-          <span className="mt-2 flex h-6 min-w-0 gap-1.5 overflow-hidden">
+          <span className="mt-2 flex h-[var(--tag-height)] min-w-0 gap-1.5 overflow-hidden">
             {(note.tags || []).slice(0, 2).map((tag, index) => (
-              <span key={`${tag}-${index}`} title={tag} className={`max-w-[105px] truncate rounded-compact px-2 py-1 text-xs leading-4 ${getTagStyle(tag)}`}>{tag}</span>
+              <NoteTag key={`${tag}-${index}`} name={tag} className="max-w-[105px]" />
             ))}
             {note.tags?.length > 2 ? <span className="shrink-0 py-1 text-xs text-text-muted">+{note.tags.length - 2}</span> : null}
           </span>

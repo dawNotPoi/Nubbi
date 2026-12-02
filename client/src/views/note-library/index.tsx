@@ -1,5 +1,6 @@
 import { Header } from "@/components/layout/Header";
 import { MarkdownImportButton } from "./components/MarkdownImportButton";
+import { LibraryTagManager } from "./components/LibraryTagManager";
 import { MobileNoteLibrary } from "./components/MobileNoteLibrary";
 import { NoteLibraryTable } from "./components/NoteLibraryTable";
 import { NoteLibraryToolbar } from "./components/NoteLibraryToolbar";
@@ -14,6 +15,8 @@ import type { ReactElement } from "react";
 export default function NoteLibrary(): ReactElement {
   const library = useNoteLibraryController();
   const isMobile = useIsMobile();
+  const tagManager = <LibraryTagManager key={library.owner} disabled={!library.owner} compact={isMobile}
+    onDelete={names => library.setTagsFilter(current => current.filter(value => !names.includes(value)))} />;
 
   const moveOverlay = (
     <NoteTargetPickerOverlay
@@ -32,7 +35,7 @@ export default function NoteLibrary(): ReactElement {
     return (
       <>
         {library.contextHolder}
-        <MobileNoteLibrary library={library} />
+        <MobileNoteLibrary library={library} tagManager={tagManager} />
         {moveOverlay}
       </>
     );
@@ -60,6 +63,7 @@ export default function NoteLibrary(): ReactElement {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {tagManager}
               <MarkdownImportButton
                 disabled={!library.owner}
                 importing={library.importingMarkdown}

@@ -1,69 +1,28 @@
-import CodeBlockLowlight, {
-  CodeBlockLowlightOptions,
-} from "@tiptap/extension-code-block-lowlight";
+import BaseCodeBlock, { type CodeBlockOptions as BaseOptions } from "@tiptap/extension-code-block";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { common, createLowlight } from "lowlight";
 import CodeBlockComponent from "./CodeBlockComponent";
-import { mermaidLanguage } from "./mermaid-language";
+import { highlightRange } from "./highlight";
+import { normalizeCodeBlockLanguage } from "./languages";
 
-const lowlight = createLowlight(common);
-
-lowlight.register("mermaid", mermaidLanguage);
-
-lowlight.registerAlias({
-  html: "xml",
-  js: "javascript",
-  ts: "typescript",
-  shell: "bash",
-  sh: "bash",
-  zsh: "bash",
-  yml: "yaml",
-  mmd: "mermaid",
-});
-
-export interface CodeBlockOptions extends CodeBlockLowlightOptions {
+/** 保留基础代码块的键盘行为，支持显示复制成功反馈。 */
+export interface CodeBlockOptions extends BaseOptions {
   onCopy?: (content: string) => void;
 }
 
-export const CODE_BLOCK_LANGUAGES = [
-  { label: "Plain Text", value: "plaintext" },
-  { label: "JavaScript", value: "javascript" },
-  { label: "TypeScript", value: "typescript" },
-  { label: "Python", value: "python" },
-  { label: "HTML", value: "xml" },
-  { label: "CSS", value: "css" },
-  { label: "JSON", value: "json" },
-  { label: "Bash", value: "bash" },
-  { label: "Markdown", value: "markdown" },
-  { label: "Mermaid", value: "mermaid" },
-] as const;
-
-export const normalizeCodeBlockLanguage = (language?: string | null) => {
-  if (!language || language === "auto") {
-    return "plaintext";
-  }
-
-  const normalized = language.toLowerCase();
-
-  if (normalized === "html") return "xml";
-  if (normalized === "js") return "javascript";
-  if (normalized === "ts") return "typescript";
-  if (normalized === "shell" || normalized === "sh" || normalized === "zsh") {
-    return "bash";
-  }
-  if (normalized === "yml") return "yaml";
-  if (normalized === "mmd") return "mermaid";
-
-  return normalized;
-};
-
-export const CodeBlock = CodeBlockLowlight.extend<CodeBlockOptions>({
+/** 使用 Markdown 分词结果构建代码块，源码、编辑视图与着色装饰各自独立。 */
+export const CodeBlock = BaseCodeBlock.extend<CodeBlockOptions>({
   selectable: true,
   draggable: true,
-  addOptions() {
+  parseMarkdown: (token, helpers) => helpers.createNode(
+    "codeBlock",
+    { language: token.lang || null },
+    token.text ? [helpers.createTextNode(token.text)] : [],
+  ),
+  addDecorations() {
     return {
-      ...CodeBlockLowlight.options,
-      onCopy: () => {},
+      update: "changedRanges",
+      create: ({ state }) => highlightRange(state.doc, 0, state.doc.content.size),
+      createInRange: ({ state, from, to }) => highlightRange(state.doc, from, to),
     };
   },
   renderMarkdown: (node) => {
@@ -73,10 +32,10 @@ export const CodeBlock = CodeBlockLowlight.extend<CodeBlockOptions>({
         ?.map((child) => child.text ?? "")
         .join("") ?? "";
     const infoString = language === "plaintext" ? "" : language;
-    const longestBacktickRun = Math.max(
-      2,
-      ...Array.from(content.matchAll(/`+/g), (match) => match[0].length),
-    );
+    let longestBacktickRun = 2;
+    for (const match of content.matchAll(/`+/g)) {
+      longestBacktickRun = Math.max(longestBacktickRun, match[0].length);
+    }
     const fence = "`".repeat(longestBacktickRun + 1);
 
     return `${fence}${infoString}\n${content}\n${fence}`;
@@ -85,6 +44,5 @@ export const CodeBlock = CodeBlockLowlight.extend<CodeBlockOptions>({
     return ReactNodeViewRenderer(CodeBlockComponent);
   },
 }).configure({
-  lowlight,
   enableTabIndentation: true,
 });

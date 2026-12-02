@@ -9,4 +9,3 @@ export const NOTE_COVER_OPTIONS = [
 ];
 
 export const DEFAULT_NOTE_COVER = NOTE_COVER_OPTIONS[0];
-export const DEFAULT_NOTE_TAG = "note";

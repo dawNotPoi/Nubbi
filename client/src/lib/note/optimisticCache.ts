@@ -162,14 +162,15 @@ export const rollbackOptimisticNotePropertiesUpdate = (
   queryClient: QueryClient,
   ownerId: string,
   noteId: string,
-  snapshot?: NotePropertiesSnapshot,
+  snapshot: NotePropertiesSnapshot,
+  properties: UpdateNotePropertiesVariables["properties"],
 ) => {
-  if (!snapshot) return;
   rollbackTreeLists(queryClient, snapshot.lists);
-  if (snapshot.previousDetail !== undefined) {
-    queryClient.setQueryData(
+  const previous = snapshot.previousDetail;
+  if (previous !== undefined) {
+    queryClient.setQueryData<NoteWithContent>(
       noteKeys.detail(ownerId, noteId),
-      snapshot.previousDetail,
+      (current) => current && properties.tags === undefined ? { ...previous, tags: current.tags } : previous,
     );
   }
 };

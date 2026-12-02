@@ -14,6 +14,13 @@ export const PasteMarkdownExtension = Extension.create({
             const text = event.clipboardData?.getData("text/plain");
             if (!text) return false;
 
+            const { $from, $to } = view.state.selection;
+            if ($from.sameParent($to) && $from.parent.type.spec.code) {
+              const tr = view.state.tr.insertText(text.replace(/\r\n?/g, "\n"));
+              view.dispatch(tr.setMeta("paste", true).setMeta("uiEvent", "paste").scrollIntoView());
+              return true;
+            }
+
             const html = event.clipboardData?.getData("text/html");
             if (html) {
               // Skip if the HTML has meaningful structure beyond wrapping plain text.

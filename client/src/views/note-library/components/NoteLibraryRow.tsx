@@ -1,3 +1,4 @@
+import { NoteTag } from "@/components/note/NoteTag";
 import { useDraftValue } from "@/hooks/useDraftValue";
 import type { Note } from "@/api/note";
 import {
@@ -227,9 +228,7 @@ export function NoteLibraryRow({
               <span aria-hidden="true">·</span>
               <span className="shrink-0">{note.status}</span>
               {note.tags[0] ? (
-                <span className="truncate rounded-compact bg-bg-selected px-1.5 py-0.5">
-                  {note.tags[0]}
-                </span>
+                <NoteTag name={note.tags[0]} />
               ) : null}
             </div>
           </div>
@@ -258,13 +257,7 @@ export function NoteLibraryRow({
           </span>
         ) : null}
         {note.tags.slice(0, 2).map((tag) => (
-          <span
-            className="max-w-[86px] truncate rounded-compact bg-bg-selected px-1.5 py-0.5 text-xs text-text-muted"
-            key={tag}
-            title={tag}
-          >
-            {tag}
-          </span>
+          <NoteTag key={tag} name={tag} className="max-w-[86px]" />
         ))}
       </div>
       <div className="flex items-center justify-end gap-1 pr-0.5 opacity-100 transition-opacity md:pr-2 md:opacity-0 md:group-hover/note-row:opacity-100 md:group-focus-within/note-row:opacity-100">

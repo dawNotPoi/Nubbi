@@ -2,6 +2,127 @@
 /* 将页面与 body 下的 Portal 分隔到不同堆叠上下文。 */
 #root { isolation: isolate; }
 @layer components {
+  .nubbi-tag {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    height: var(--tag-height);
+    padding-inline: var(--tag-padding-inline);
+    background-color: var(--tag-bg);
+    color: var(--tag-text);
+    border: 1px solid transparent;
+    border-radius: var(--tag-radius);
+    font: var(--tag-font-weight) var(--tag-font-size)/var(--tag-line-height) var(--font-ui);
+    vertical-align: middle;
+  }
+
+  .searchable-select {
+    --bg-tool-hover: color-mix(in srgb, var(--text-primary) var(--picker-hover-strength), var(--surface));
+    --bg-tool-pressed: color-mix(in srgb, var(--text-primary) var(--picker-press-strength), var(--surface));
+    --bg-row-hover: var(--bg-tool-hover);
+    --bg-row-pressed: var(--bg-tool-pressed);
+    --bg-control-focus: var(--bg-tool-hover);
+  }
+
+  .picker-chip-trigger {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: var(--tag-radius);
+  }
+  @media (hover: hover) {
+    .picker-chip-trigger:hover .nubbi-tag {
+      background-color: color-mix(in srgb, var(--text-primary) var(--picker-hover-strength), var(--tag-bg));
+    }
+  }
+  .picker-chip-trigger:active .nubbi-tag {
+    background-color: color-mix(in srgb, var(--text-primary) var(--picker-press-strength), var(--tag-bg));
+  }
+  .picker-chip-trigger:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
+  .picker-summary { --picker-action-size: 1.5rem; }
+  .picker-summary > .picker-chip-trigger {
+    flex: none;
+    max-width: calc(100% - var(--picker-action-size) - var(--spacing) * 1.5);
+  }
+  .picker-summary[data-single-line] > .picker-chip-trigger {
+    max-width: calc(100% - 2 * var(--picker-action-size) - 3 * var(--spacing));
+  }
+  .picker-summary[data-chip-trigger] > .picker-chip-trigger { max-width: 100%; }
+  .picker-summary[data-chip-trigger][data-single-line] > .picker-chip-trigger {
+    max-width: calc(100% - var(--picker-action-size) - var(--spacing) * 1.5);
+  }
+  .picker-summary > [data-overflow-hidden] {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    visibility: hidden;
+  }
+  .picker-search:has(input:focus-visible) {
+    background-color: var(--bg-control-focus);
+  }
+  .picker-search:has(input:focus-visible) svg {
+    color: var(--primary);
+  }
+  .picker-search input { min-width: 0; }
+  .picker-entry {
+    display: grid;
+    font-size: var(--font-size-sm);
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 46px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border-row);
+    background: var(--surface-subtle);
+    cursor: text;
+  }
+  .picker-entry:focus-within { border-bottom-color: color-mix(in srgb, var(--focus-border) 32%, var(--border-row)); }
+  .picker-entry input { min-inline-size: min(6em, 100%); height: var(--tag-height); }
+  .picker-heading {
+    padding: 6px 8px 4px;
+    font-size: var(--font-size-xs);
+    color: var(--picker-secondary);
+  }
+  .picker-heading:not(:first-child) { border-top: 1px solid var(--border-row); }
+  .picker-option {
+    --option-bg: var(--surface);
+    display: flex;
+    width: 100%;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-compact);
+    background-color: var(--option-bg);
+  }
+  .picker-option[aria-selected="true"] {
+    --option-bg: var(--picker-selected);
+  }
+  .picker-option[data-query-match="true"] { --option-bg: var(--bg-row-hover); }
+  @media (hover: hover) {
+    .picker-option:hover {
+      background-color: color-mix(in srgb, var(--text-primary) var(--picker-hover-strength), var(--option-bg));
+    }
+  }
+  .picker-option:is([data-keyboard-focus="true"], :focus-visible) {
+    background-color: color-mix(in srgb, var(--primary) var(--picker-press-strength), var(--option-bg));
+    outline: 2px solid var(--focus-border);
+    outline-offset: -2px;
+  }
+  .picker-option:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--picker-press-strength), var(--option-bg));
+  }
+  @media (forced-colors: active) {
+    .picker-option { forced-color-adjust: none; color: CanvasText; background-color: Canvas; }
+    .picker-option .nubbi-tag { forced-color-adjust: auto; }
+    .picker-option[aria-selected="true"] { background-color: Highlight; color: HighlightText; }
+    .picker-option:is([data-keyboard-focus="true"], :focus-visible) { background-color: ButtonText; color: ButtonFace; }
+    .picker-search:has(input:focus-visible) svg { color: LinkText; }
+  }
+  @media (pointer: coarse) {
+    .picker-summary { --picker-action-size: 2.75rem; }
+    .picker-chip-trigger { min-height: 44px; min-width: 44px; justify-content: center; }
+  }
   .nubbi-button {
     cursor: pointer;
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
@@ -62,6 +183,15 @@
   .nubbi-input[aria-invalid="true"],
   .nubbi-input[data-invalid] { border-color: var(--danger-text); }
   .nubbi-input:disabled { cursor: not-allowed; opacity: 0.5; }
+
+  .tag-directory-search:focus-visible { background: var(--surface-subtle); }
+  .tag-directory-search::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+  @media (forced-colors: active) {
+    .tag-directory-search::selection { background-color: Highlight; color: HighlightText; }
+  }
 
   .nubbi-checkbox {
     position: relative;

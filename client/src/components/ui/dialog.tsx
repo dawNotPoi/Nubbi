@@ -8,6 +8,10 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./sheet";
 
 /** 对话框组合原语。 */
 export const Dialog = BaseDialog.Root;
+/** 将自定义对话框内容放到页面浮层。 */
+export const DialogPortal = BaseDialog.Portal;
+/** 自定义布局的模态容器，沿用对话框的焦点管理。 */
+export const DialogPopup = BaseDialog.Popup;
 /** 对话框触发器，使用 render 组合已有按钮。 */
 export const DialogTrigger = BaseDialog.Trigger;
 /** 对话框关闭动作。 */

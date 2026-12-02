@@ -1,6 +1,8 @@
 import Image from "@tiptap/extension-image";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { ReactNodeViewRenderer } from "@tiptap/react";
+import type { DOMOutputSpec } from "@tiptap/pm/model";
+import { GalleryMarkdown, imageMarkdown, markdownImageAttrs, packImages, readImages } from "./gallery";
 import type { Command } from "@tiptap/react";
 import { toast } from "@/components/ui/toast";
 import ImageComponent from "./ImageComponent";
@@ -11,7 +13,7 @@ import {
   getImageFileValidationError,
   getImageFiles,
   isValidImageUrl,
-  startImageUpload,
+  uploadImageBatch,
 } from "./upload";
 
 declare module "@tiptap/core" {
@@ -22,6 +24,7 @@ declare module "@tiptap/core" {
         src: string,
         attrs?: Partial<ImageNodeAttrs>,
       ) => ReturnType;
+      uploadImages: (files: File[]) => ReturnType;
       uploadImage: (file: File) => ReturnType;
     };
   }
@@ -38,9 +41,25 @@ const DImage = Image.extend<DImageOptions>({
     };
   },
 
+  addExtensions() { return [GalleryMarkdown]; },
+
+  parseHTML() {
+    return [{
+      tag: "figure[data-nubbi-gallery]",
+      getAttrs: element => {
+        const images = Array.from(element.querySelectorAll("img[src]"), img => ({
+          src: img.getAttribute("src"), alt: img.getAttribute("alt"), title: img.getAttribute("title"),
+        }));
+        return images.length ? packImages(images, element.querySelector("figcaption")?.textContent) : false;
+      },
+    }, ...(this.parent?.() ?? [])];
+  },
+
   addAttributes() {
     return {
       ...this.parent?.(),
+      additionalImages: { default: [], rendered: false },
+      galleryCaption: { default: null, rendered: false },
       status: {
         default: "done",
         parseHTML: () => "done",
@@ -68,29 +87,16 @@ const DImage = Image.extend<DImageOptions>({
   },
 
   renderHTML({ node, HTMLAttributes }) {
-    const { status, src } = node.attrs;
-
-    if (status !== "done" || !src) {
-      return ["span", { "data-type": "image-placeholder" }, ""];
-    }
-
-    return ["div", ["img", HTMLAttributes]];
+    const images = readImages(node.attrs).filter(image => image.src);
+    if (!images.length) return ["span", { "data-type": "image-placeholder" }, ""];
+    if (images.length === 1) return ["div", ["img", { ...HTMLAttributes, src: images[0].src, alt: images[0].alt, title: images[0].title }]];
+    const children: DOMOutputSpec[] = images.map(({ src, alt, title }) => ["img", { src, alt, title }]);
+    if (node.attrs.galleryCaption) children.push(["figcaption", node.attrs.galleryCaption]);
+    return ["figure", { "data-nubbi-gallery": "" }, ...children];
   },
 
-  renderMarkdown: (node) => {
-    const { alt = "", src, status, title = "" } = node.attrs ?? {};
-
-    if (status !== "done" || !src) {
-      return "";
-    }
-
-    const escapedAlt = String(alt).replace(/[[\]\\]/g, "\\$&");
-    const escapedTitle = String(title).replace(/([\\"])/g, "\\$1");
-
-    return escapedTitle
-      ? `![${escapedAlt}](${src} "${escapedTitle}")`
-      : `![${escapedAlt}](${src})`;
-  },
+  renderMarkdown: node => imageMarkdown(node.attrs ?? {}),
+  parseMarkdown: (token, helpers) => helpers.createNode("image", { ...markdownImageAttrs(token) }),
 
   addNodeView() {
     return ReactNodeViewRenderer(ImageComponent);
@@ -125,15 +131,14 @@ const DImage = Image.extend<DImageOptions>({
             },
           });
         },
-      uploadImage:
-        (file): Command =>
-        () =>
-          startImageUpload({
-            editor: this.editor,
-            file,
-            maxFileSize: this.options.maxFileSize,
-            uploadHandler: this.options.uploadHandler,
-          }),
+      uploadImage: file => ({ commands }) => commands.uploadImages([file]),
+      uploadImages: files => ({ commands, dispatch }) => {
+        if (!dispatch) return files.length > 0 && files.every(file => !getImageFileValidationError(file, this.options.maxFileSize));
+        return uploadImageBatch({
+          editor: this.editor, files, maxFileSize: this.options.maxFileSize, uploadHandler: this.options.uploadHandler,
+          apply: images => commands.insertContent({ type: this.name, attrs: packImages(images) }),
+        });
+      },
     };
   },
 
@@ -143,6 +148,7 @@ const DImage = Image.extend<DImageOptions>({
         key: new PluginKey("imageUploadHandler"),
         props: {
           handlePaste: (_view, event) => {
+            if (!this.editor.isEditable) return false;
             const items = Array.from(event.clipboardData?.items || []);
             const imageFiles = items
               .filter((item) => item.type.startsWith("image/"))
@@ -151,7 +157,7 @@ const DImage = Image.extend<DImageOptions>({
 
             if (imageFiles.length === 0) return false;
 
-            imageFiles.forEach((file) => {
+            const validFiles = imageFiles.filter((file) => {
               const error = getImageFileValidationError(
                 file,
                 this.options.maxFileSize,
@@ -159,15 +165,15 @@ const DImage = Image.extend<DImageOptions>({
 
               if (error) {
                 toast.warning(error);
-                return;
+                return false;
               }
-
-              this.editor.commands.uploadImage(file);
+              return true;
             });
-
+            if (validFiles.length) this.editor.commands.uploadImages(validFiles);
             return true;
           },
           handleDrop: (view, event) => {
+            if (!this.editor.isEditable) return false;
             const imageFiles = getImageFiles(event.dataTransfer?.files || []);
             if (imageFiles.length === 0) return false;
 
@@ -202,16 +208,14 @@ const DImage = Image.extend<DImageOptions>({
               );
             }
 
-            validFiles.forEach((file) => {
-              this.editor.commands.uploadImage(file);
-            });
+            this.editor.commands.uploadImages(validFiles);
 
             return true;
           },
         },
-        appendTransaction: (transactions) => {
+        appendTransaction: (transactions, _previous, next) => {
           if (transactions.some((transaction) => transaction.docChanged)) {
-            cleanupDetachedUploadTasks(this.editor);
+            cleanupDetachedUploadTasks(this.editor, next.doc);
           }
 
           return null;

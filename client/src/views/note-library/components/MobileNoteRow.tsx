@@ -1,3 +1,4 @@
+import { NoteTag } from "@/components/note/NoteTag";
 import type { Note } from "@/api/note";
 import { useLongPress } from "@/hooks/useLongPress";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
@@ -134,7 +135,7 @@ export function MobileNoteRow({
                 <span className="truncate">{pathLabel}</span>
               </>
             ) : note.tags[0] ? (
-              <span className="truncate rounded-compact bg-bg-hover px-1.5 py-0.5">{note.tags[0]}</span>
+              <NoteTag name={note.tags[0]} />
             ) : null}
           </div>
         </button>

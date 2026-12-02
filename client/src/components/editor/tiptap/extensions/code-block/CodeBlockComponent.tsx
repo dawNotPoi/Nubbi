@@ -6,9 +6,10 @@ import MermaidPreview from "./components/MermaidPreview";
 
 import {
   CODE_BLOCK_LANGUAGES,
-  CodeBlockOptions,
+  MAX_HIGHLIGHT_LENGTH,
   normalizeCodeBlockLanguage,
-} from "./index";
+} from "./languages";
+import type { CodeBlockOptions } from "./index";
 import "./index.css";
 
 const CodeBlockComponent: React.FC<NodeViewProps> = ({
@@ -29,7 +30,7 @@ const CodeBlockComponent: React.FC<NodeViewProps> = ({
   const isMermaid = selectedLanguage === "mermaid";
   const canCollapse = /[\r\n]/.test(source);
   const isSourceVisible = isExpanded || !canCollapse;
-  const firstLine = source.split(/\r?\n/, 1)[0] ?? "";
+  const summary = isSourceVisible ? "" : source.match(/^[^\S\r\n]*\S[^\r\n]*/m)?.[0];
 
   const handleLanguageChange = useCallback(
     (newLanguage: string) => {
@@ -87,7 +88,7 @@ const CodeBlockComponent: React.FC<NodeViewProps> = ({
       data-language={selectedLanguage}
       data-expanded={isSourceVisible ? "true" : "false"}
     >
-      <header className="toolbar flex items-center px-2 py-2">
+      <header contentEditable={false} className="toolbar flex items-center px-2 py-2">
         {canCollapse ? (
           <button
             type="button"
@@ -105,9 +106,13 @@ const CodeBlockComponent: React.FC<NodeViewProps> = ({
           </button>
         ) : null}
         <div className="flex-1"></div>
+        {isSourceVisible && selectedLanguage !== "plaintext" && source.length > MAX_HIGHLIGHT_LENGTH && (
+          <span className="px-2 text-xs text-text-muted">长代码已暂停高亮</span>
+        )}
         <div className="codeToolbar flex h-[32px] items-center gap-1 overflow-hidden rounded-control p-0.5">
           {isEditable ? (
             <Select
+              aria-label="代码语言"
               className="codeToolbarSelect h-[28px] overflow-hidden rounded-compact text-[13px]"
               value={selectedLanguage}
               onValueChange={(value) => {
@@ -134,6 +139,7 @@ const CodeBlockComponent: React.FC<NodeViewProps> = ({
       {canCollapse && !isExpanded ? (
         <pre
           aria-label="展开并编辑代码"
+          contentEditable={false}
           className="blockCodeContent blockCodeSummary"
           onClick={handleExpand}
           onKeyDown={(event) => {
@@ -145,7 +151,7 @@ const CodeBlockComponent: React.FC<NodeViewProps> = ({
           role="button"
           tabIndex={0}
         >
-          {firstLine || " "}
+          {summary || " "}
         </pre>
       ) : null}
       <pre

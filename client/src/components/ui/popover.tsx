@@ -1,5 +1,5 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import { isValidElement, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { isValidElement, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 
 /** 项目浮层接口，定位和焦点交给 Base UI。 */
@@ -8,8 +8,11 @@ export interface PopoverProps {
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
-  offset?: number;
+  offset?: BasePopover.Positioner.Props["sideOffset"];
+  initialFocus?: BasePopover.Popup.Props["initialFocus"];
   matchTriggerWidth?: boolean;
+  /** 整组控件共用一个面板时，以组底边定位，组内操作可继续编辑。 */
+  anchorGroup?: RefObject<HTMLElement | null>;
   onOpen?: () => void;
   onClose?: () => void;
   open?: boolean;
@@ -20,13 +23,24 @@ export interface PopoverProps {
  * @param props 触发内容、受控状态、定位和内容。
  * @returns 自动避让视口且支持键盘关闭的浮层。
  */
-export function Popover({ trigger, children, className, style, offset = 6, matchTriggerWidth = false, onOpen, onClose, open, onClickOutside }: PopoverProps): ReactElement {
+export function Popover({ trigger, children, className, style, offset = 6, initialFocus, matchTriggerWidth = false, anchorGroup, onOpen, onClose, open, onClickOutside }: PopoverProps): ReactElement {
   const element = isValidElement(trigger) ? trigger : <span>{trigger}</span>;
-  return <BasePopover.Root open={open} onOpenChange={(next) => { if (next) onOpen?.(); else { onClose?.(); onClickOutside?.(); } }}>
+  return <BasePopover.Root open={open} onOpenChange={(next, details) => {
+    const target = details.reason === "focus-out" && details.event instanceof FocusEvent
+      ? details.event.relatedTarget : details.event.target;
+    if (!next && (details.reason === "outside-press" || details.reason === "focus-out") &&
+      target instanceof Node && anchorGroup?.current?.contains(target)) {
+      details.cancel();
+      return;
+    }
+    if (next) onOpen?.(); else { onClose?.(); onClickOutside?.(); }
+  }}>
     <BasePopover.Trigger render={element} nativeButton={element.type === "button"} />
     <BasePopover.Portal>
-      <BasePopover.Positioner align="start" sideOffset={offset} collisionPadding={12} className="z-[1200]" style={{ "--popover-available-height": "var(--available-height)" } as CSSProperties}>
-        <BasePopover.Popup className={cn("max-h-[var(--available-height)] min-w-24 overflow-auto rounded-panel border border-border-row bg-surface p-2 text-text-primary shadow-[var(--shadow-popover)] outline-none", className)} style={{ width: matchTriggerWidth ? "var(--anchor-width)" : undefined, ...style }} onClick={(event) => event.stopPropagation()}>
+      <BasePopover.Positioner anchor={anchorGroup} align="start" sideOffset={offset} collisionPadding={12}
+        collisionAvoidance={anchorGroup ? { side: "none", align: "shift" } : undefined}
+        className="z-[1200] data-[anchor-hidden]:invisible" style={{ "--popover-available-height": "var(--available-height)" } as CSSProperties}>
+        <BasePopover.Popup initialFocus={initialFocus} className={cn("max-h-[var(--available-height)] min-w-24 overflow-auto rounded-panel border border-border-row bg-surface p-2 text-text-primary shadow-[var(--shadow-popover)] outline-none", className)} style={{ width: matchTriggerWidth ? "var(--anchor-width)" : undefined, ...style }} onClick={(event) => event.stopPropagation()}>
           {children}
         </BasePopover.Popup>
       </BasePopover.Positioner>

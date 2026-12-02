@@ -30,6 +30,7 @@ import {
   updateNoteProperties,
 } from "../../../api/note";
 import { queryClient } from "../../../utils/queryClient";
+import { tagListQueryKey } from "../tagAtom";
 
 /** 统一失效树列表、全部列表和最近编辑三处缓存 */
 const invalidateTreeLists = (authSession: AuthSession): void => {
@@ -70,6 +71,9 @@ export const createNoteAtom = atomWithMutation(() => ({
   onSuccess: (response, variables, context) => {
     if (!context || !isCurrentSession(context.authSession)) return;
     const nextNote = response.data || variables.note;
+    if (nextNote.tags.length) {
+      queryClient.invalidateQueries({ queryKey: tagListQueryKey(context.authSession.user.id) });
+    }
     replaceNoteInTreeCache(
       queryClient,
       context.authSession.user.id,
@@ -141,7 +145,7 @@ export const publishNoteAtom = atomWithMutation(() => ({
         queryClient,
         context.authSession.user.id,
         variables.noteId,
-        response.data,
+        { published: response.data.published, updatedAt: response.data.updatedAt },
       );
     }
     queryClient.invalidateQueries({ queryKey: noteKeys.allLists(context.authSession.user.id) });
@@ -212,6 +216,7 @@ export const updateNotePropertiesAtom = atomWithMutation(() => ({
       context.authSession.user.id,
       variables.noteId,
       context.snapshot,
+      variables.properties,
     );
     queryClient.invalidateQueries({ queryKey: noteKeys.treeRoot(context.authSession.user.id) });
     queryClient.invalidateQueries({
@@ -223,16 +228,22 @@ export const updateNotePropertiesAtom = atomWithMutation(() => ({
     if (!context || !isCurrentSession(context.authSession)) return;
     const ownerId = context.authSession.user.id;
     if (response.data) {
+      // 标签已在本地更新；属性接口返回的整篇笔记可能早于下一次点击。
+      const confirmed: Partial<typeof response.data> = { ...response.data };
+      delete confirmed.tags;
       patchNoteAcrossCaches(
         queryClient,
         ownerId,
         context.snapshot.nextParentId ?? variables.parentId,
         variables.noteId,
-        response.data,
+        confirmed,
       );
     }
     if (Object.prototype.hasOwnProperty.call(variables.properties, "parentId")) {
       queryClient.invalidateQueries({ queryKey: noteKeys.treeRoot(ownerId) });
+    }
+    if (variables.properties.tags?.length) {
+      queryClient.invalidateQueries({ queryKey: tagListQueryKey(ownerId) });
     }
     queryClient.invalidateQueries({ queryKey: noteKeys.allLists(ownerId) });
     queryClient.invalidateQueries({ queryKey: noteKeys.recent(ownerId) });

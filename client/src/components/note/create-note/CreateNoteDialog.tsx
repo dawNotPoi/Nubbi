@@ -107,7 +107,7 @@ export const CreateNoteDialog = ({ parent, onTrigger, renderTrigger, onOpenChang
     <>
       {renderTrigger(openDraft, draft.creating)}
       <Modal
-        className="h-[min(80dvh,48rem)] md:w-[min(94vw,1120px)] md:max-w-none md:px-0 md:py-4"
+        className="h-[min(80dvh,48rem)] md:aspect-[4/3] md:h-[min(86dvh,48rem)] md:w-auto md:max-w-full md:px-0 md:py-4"
         fixedHeader
         onCancel={closeModal}
         open={open}

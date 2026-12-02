@@ -123,7 +123,8 @@ export const applySuccessfulNoteContentUpdate = (
   result?: UpdateNoteContentResult,
 ) => {
   if (result?.note) {
-    patchNoteDetailCache(queryClient, ownerId, noteId, result.note);
+    const { content, contentRevision, updatedAt, status } = result.note;
+    patchNoteDetailCache(queryClient, ownerId, noteId, { content, contentRevision, updatedAt, status });
   }
   queryClient.invalidateQueries({ queryKey: noteKeys.allLists(ownerId) });
   queryClient.invalidateQueries({ queryKey: noteKeys.recent(ownerId) });

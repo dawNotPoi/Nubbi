@@ -16,6 +16,11 @@
 
   --canvas: #ffffff;
   --surface: #ffffff;
+  /* 看图时使用稳定的深色衬底，控件与照片边缘保持可辨。 */
+  --photo-viewer-surface: #1c1b1a;
+  --photo-viewer-ink: #faf9f6;
+  --photo-viewer-muted: #bcbab5;
+  --photo-viewer-control: #363532;
   --surface-subtle: #fbfbfa;
   --sidebar: var(--surface-subtle);
   --font-size-2xs: 0.625rem;
@@ -60,22 +65,37 @@
   --workspace-upload: #b77726;
 
   /* 标签保持既有色组与顺序，由名称稳定选择，避免页面间跳色。 */
-  --tag-sky-bg: #e8eff6;
-  --tag-sky-text: #435e78;
-  --tag-emerald-bg: #e6efe7;
-  --tag-emerald-text: #41654e;
-  --tag-amber-bg: #f5edda;
-  --tag-amber-text: #765b2e;
-  --tag-violet-bg: #ede9f3;
-  --tag-violet-text: #69567e;
-  --tag-rose-bg: #f5e8eb;
-  --tag-rose-text: #805461;
-  --tag-orange-bg: #f6eadd;
-  --tag-orange-text: #815939;
-  --tag-cyan-bg: #e3efee;
-  --tag-cyan-text: #41696a;
-  --tag-lime-bg: #edf0df;
-  --tag-lime-text: #59683d;
+  --tag-height: 24px;
+  --tag-radius: 4px;
+  --tag-padding-inline: 8px;
+  --tag-font-size: 13px;
+  --document-tag-height: 28px;
+  --document-tag-padding-inline: 10px;
+  --document-tag-font-size: 15px;
+  --document-tag-line-height: 20px;
+  --tag-line-height: 18px;
+  --tag-font-weight: 600;
+  /* 标签与面板操作在各自底色上叠加同一中性色。 */
+  --picker-selected: #f8f8f6;
+  --picker-hover-strength: 4%;
+  --picker-press-strength: 8%;
+  --picker-secondary: color-mix(in srgb, var(--text-muted) 90%, var(--text-primary));
+  --tag-sky-bg: #deebfb;
+  --tag-sky-text: #365981;
+  --tag-emerald-bg: #dff0e2;
+  --tag-emerald-text: #3b6549;
+  --tag-amber-bg: #faebca;
+  --tag-amber-text: #795421;
+  --tag-violet-bg: #eae2f8;
+  --tag-violet-text: #68488b;
+  --tag-rose-bg: #f8e0e7;
+  --tag-rose-text: #86485c;
+  --tag-orange-bg: #fbe5d5;
+  --tag-orange-text: #824d30;
+  --tag-cyan-bg: #d9efee;
+  --tag-cyan-text: #326562;
+  --tag-lime-bg: #e7efd4;
+  --tag-lime-text: #526635;
 
   --bg-hover: var(--bg-row-hover);
   --bg-selected: var(--bg-control-focus);

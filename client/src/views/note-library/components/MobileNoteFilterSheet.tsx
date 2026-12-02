@@ -1,3 +1,4 @@
+import { NoteTag } from "@/components/note/NoteTag";
 import type { NoteStatus } from "@/api/note";
 import { Button } from "@/components/ui/button";
 import {
@@ -167,15 +168,12 @@ function NoteFilterForm({
                     key={tag}
                     type="button"
                     aria-pressed={selected}
-                    className={clsx(
-                      "tool-feedback min-h-9 rounded-full border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                      selected
-                        ? "border-[var(--brand)] bg-brand-soft text-[var(--brand)]"
-                        : "border-border-button bg-surface text-text-muted",
-                    )}
+                    className="row-feedback inline-flex min-h-11 min-w-11 max-w-full items-center gap-1.5 rounded-compact px-1.5 aria-pressed:bg-bg-selected focus-visible:outline-2 focus-visible:outline-focus-ring"
                     onClick={() => toggleTag(tag)}
                   >
-                    {tag} · {count}
+                    <NoteTag name={tag} />
+                    <span className="shrink-0 text-xs tabular-nums text-text-muted">{count}</span>
+                    <Check aria-hidden="true" className={clsx("size-3.5 shrink-0", !selected && "invisible")} />
                   </button>
                 );
               })}

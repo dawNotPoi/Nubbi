@@ -16,7 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactElement } from "react";
 import clsx from "clsx";
 import { MobileNoteFilterSheet } from "./MobileNoteFilterSheet";
 import { MobileNoteRow } from "./MobileNoteRow";
@@ -25,12 +25,13 @@ type NoteLibraryController = ReturnType<typeof useNoteLibraryController>;
 
 type MobileNoteLibraryProps = {
   library: NoteLibraryController;
+  tagManager: ReactElement;
 };
 
 const headerActionClass =
   "grid size-11 shrink-0 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring [&>svg]:size-5";
 
-export function MobileNoteLibrary({ library }: MobileNoteLibraryProps) {
+export function MobileNoteLibrary({ library, tagManager }: MobileNoteLibraryProps) {
   const [tab, setTab] = useState<"recent" | "directory">("recent");
   const [filterOpen, setFilterOpen] = useState(false);
   const [selecting, setSelecting] = useState(false);
@@ -239,6 +240,7 @@ export function MobileNoteLibrary({ library }: MobileNoteLibraryProps) {
       <Header className="border-b border-border-row bg-surface/98">
         <div className="flex h-full items-center gap-1">
           <h1 className="min-w-0 flex-1 truncate text-[20px] font-semibold leading-7">笔记</h1>
+          {tagManager}
           <button
             aria-label="搜索笔记"
             className={headerActionClass}

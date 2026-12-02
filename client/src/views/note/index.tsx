@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { Editor } from "@tiptap/react";
 import { useNoteEditorDraft } from "./hooks/useNoteEditorDraft";
+import { useNoteTagSelection } from "./hooks/useNoteTagSelection";
 import type { NoteSaveStatus } from "@/lib/note/types";
 import { noteKeys } from "@/lib/note/keys";
 import { getNoteAncestors, getNoteDetail } from "@/api/note";
@@ -15,67 +16,18 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
-  Columns2,
-  FilePenLine,
   LoaderCircle,
   MoreHorizontal,
-  PanelTop,
 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./index.css";
-import MobileNoteDetailSheet, { type MobileNoteDisplayMode } from "./MobileNoteDetailSheet";
+import MobileNoteDetailSheet from "./MobileNoteDetailSheet";
 import NoteBreadcrumb from "./NoteBreadcrumb";
 import { NoteDocument } from "@/components/note/document/NoteDocument";
-import { DEFAULT_NOTE_COVER, DEFAULT_NOTE_TAG } from "@/components/note/document/noteDefaults";
+import { DEFAULT_NOTE_COVER } from "@/components/note/document/noteDefaults";
 
 const DEFAULT_TITLE = "未命名文档";
-const NOTE_DISPLAY_MODE_KEY = "note-display-mode";
-const noteDisplayModes = ["render", "markdown", "split"] as const;
-type NoteDisplayMode = MobileNoteDisplayMode;
-
-type MarkdownEditorProps = {
-  value: string;
-  onChange: (value: string) => void;
-  className?: string;
-};
-
-const isNoteDisplayMode = (value: string | null): value is NoteDisplayMode =>
-  noteDisplayModes.includes(value as NoteDisplayMode);
-
-const getStoredNoteDisplayMode = (): NoteDisplayMode => {
-  if (typeof window === "undefined") return "render";
-  const storedMode = window.localStorage.getItem(NOTE_DISPLAY_MODE_KEY);
-  return isNoteDisplayMode(storedMode) ? storedMode : "render";
-};
-
-const getNextDisplayMode = (mode: NoteDisplayMode): NoteDisplayMode => {
-  if (mode === "render") return "markdown";
-  if (mode === "markdown") return "split";
-  return "render";
-};
-
-const displayModeButtonMeta: Record<
-  NoteDisplayMode,
-  { Icon: typeof FilePenLine; label: string }
-> = {
-  render: { Icon: FilePenLine, label: "Switch to Markdown edit" },
-  markdown: { Icon: Columns2, label: "Switch to split preview" },
-  split: { Icon: PanelTop, label: "Switch to rendered edit" },
-};
-
-function MarkdownEditor({ value, onChange, className }: MarkdownEditorProps) {
-  return (
-    <textarea
-      aria-label="Markdown editor"
-      className={`note-markdown-editor ${className ?? ""}`}
-      onChange={(event) => onChange(event.target.value)}
-      spellCheck={false}
-      value={value}
-    />
-  );
-}
-
 function NoteSkeleton() {
   return (
     <div className="min-w-0 animate-pulse">
@@ -128,6 +80,7 @@ function SaveIndicator({ compact = false, status }: { compact?: boolean; status:
 export default function Note() {
   const { Id } = useParams();
   const ownerId = requireSession().user.id;
+  const { pendingTags, saveTags } = useNoteTagSelection(ownerId, Id);
   const navigate = useNavigate();
   const { data, isLoading } = useQuery({
     queryKey: noteKeys.detail(ownerId, Id!),
@@ -162,9 +115,8 @@ export default function Note() {
     defaultTitle: DEFAULT_TITLE,
     noteId: Id,
   });
-  const [displayMode, setDisplayMode] = useState<NoteDisplayMode>(getStoredNoteDisplayMode);
-  const [mobileSplitPane, setMobileSplitPane] = useState<"source" | "preview">("source");
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false);
   const isMobile = useIsMobile();
   const [editor, setEditor] = useState<Editor | null>(null);
 
@@ -172,117 +124,12 @@ export default function Note() {
   if (actionsNoteId !== Id) {
     setActionsNoteId(Id);
     setMobileActionsOpen(false);
+    setTagsOpen(false);
   }
-
-  const setDisplayModePersisted = useCallback((nextMode: NoteDisplayMode) => {
-    window.localStorage.setItem(NOTE_DISPLAY_MODE_KEY, nextMode);
-    setDisplayMode(nextMode);
-  }, []);
-
-  const switchDisplayMode = useCallback(() => {
-    setDisplayMode((currentMode) => {
-      const nextMode = getNextDisplayMode(currentMode);
-      window.localStorage.setItem(NOTE_DISPLAY_MODE_KEY, nextMode);
-      return nextMode;
-    });
-  }, []);
-
-  const displayModeMeta = displayModeButtonMeta[displayMode];
-  const DisplayModeIcon = displayModeMeta.Icon;
 
   const handleAddCover = useCallback(() => {
     if (!data?.cover) updateProperties({ cover: DEFAULT_NOTE_COVER });
   }, [data?.cover, updateProperties]);
-
-  const handleAddTag = useCallback(() => {
-    if (!data || data.tags.length > 0) return;
-    updateProperties({ tags: [DEFAULT_NOTE_TAG] });
-  }, [data, updateProperties]);
-
-  const editorContent = useMemo(() => {
-    if (isLoading || !Id || !data) return null;
-
-    if (displayMode === "markdown") {
-      return <MarkdownEditor onChange={setContent} value={content} />;
-    }
-
-    if (displayMode === "split" && isMobile) {
-      return (
-        <div>
-          <div className="mb-3 grid grid-cols-2 rounded-control bg-bg-hover p-1 text-[14px]">
-            <button
-              className={`min-h-9 rounded-compact ${
-                mobileSplitPane === "source" ? "bg-surface font-medium shadow-[0_1px_2px_rgba(55,53,47,0.08)]" : "text-text-muted"
-              }`}
-              onClick={() => setMobileSplitPane("source")}
-              type="button"
-            >
-              Markdown
-            </button>
-            <button
-              className={`min-h-9 rounded-compact ${
-                mobileSplitPane === "preview" ? "bg-surface font-medium shadow-[0_1px_2px_rgba(55,53,47,0.08)]" : "text-text-muted"
-              }`}
-              onClick={() => setMobileSplitPane("preview")}
-              type="button"
-            >
-              预览
-            </button>
-          </div>
-          {mobileSplitPane === "source" ? (
-            <MarkdownEditor onChange={setContent} value={content} />
-          ) : (
-            <div className="note-split-editor__preview">
-              <TiptapEditor
-                key={`${Id}:mobile-preview`}
-                editable={false}
-                serverValue={content}
-                variant="preview"
-              />
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    if (displayMode === "split") {
-      return (
-        <div className="note-split-editor">
-          <div className="note-split-editor__pane">
-            <MarkdownEditor onChange={setContent} value={content} />
-          </div>
-          <div className="note-split-editor__pane note-split-editor__preview">
-            <TiptapEditor
-              key={`${Id}:preview`}
-              editable={false}
-              serverValue={content}
-              variant="preview"
-            />
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <TiptapEditor
-        key={Id}
-        canApplyExternalContent={canApplyExternalContent}
-        onChange={setContent}
-        onEditorReady={setEditor}
-        serverValue={content}
-      />
-    );
-  }, [
-    Id,
-    canApplyExternalContent,
-    content,
-    displayMode,
-    isLoading,
-    isMobile,
-    mobileSplitPane,
-    data,
-    setContent,
-  ]);
 
   if (!Id || isLoading || !data) return <NoteSkeleton />;
 
@@ -327,48 +174,43 @@ export default function Note() {
                 />
               </label>
               <SaveIndicator status={saveStatus} />
-              <button
-                aria-label={displayModeMeta.label}
-                className="note-display-mode-button"
-                onClick={switchDisplayMode}
-                title={displayModeMeta.label}
-                type="button"
-              >
-                <DisplayModeIcon className="size-4" />
-              </button>
             </div>
           </div>
         )}
       </Header>
 
-      <main
-        className="min-h-0 flex-1 overflow-y-auto bg-surface pb-[max(28px,env(safe-area-inset-bottom))] md:pb-10"
-        data-note-scroll-container
-      >
+      <main className="min-h-0 flex-1 overflow-hidden bg-surface">
         <NoteDocument
           key={Id}
-          data={data}
+          data={pendingTags ? { ...data, tags: pendingTags } : data}
           title={title}
           onTitleChange={setTitle}
-          onUpdate={updateProperties}
-          wide={displayMode === "split"}
+          onUpdate={(properties) => {
+            if (properties.tags !== undefined) saveTags(properties.tags);
+            if (properties.cover !== undefined) updateProperties({ cover: properties.cover });
+          }}
+          tagsOpen={tagsOpen}
+          onTagsOpenChange={setTagsOpen}
           outline={editor ? <HeadingTOC editor={editor} isMobile={isMobile} /> : null}
         >
-          {editorContent}
+          <TiptapEditor
+            canApplyExternalContent={canApplyExternalContent}
+            onChange={setContent}
+            onEditorReady={setEditor}
+            serverValue={content}
+          />
         </NoteDocument>
       </main>
 
       {isMobile ? (
         <MobileNoteDetailSheet
-          displayMode={displayMode}
           hasCover={Boolean(data.cover)}
-          hasTags={data.tags.length > 0}
+          hasTags={(pendingTags ?? data.tags).length > 0}
           open={mobileActionsOpen}
           published={data.published}
           title={headerTitle}
           onAddCover={handleAddCover}
-          onAddTag={handleAddTag}
-          onDisplayModeChange={setDisplayModePersisted}
+          onAddTag={() => setTagsOpen(true)}
           onOpenChange={setMobileActionsOpen}
           onPublishedChange={(published) => updateProperties({ published })}
         />

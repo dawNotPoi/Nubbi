@@ -8,6 +8,8 @@ export interface ImageNodeAttrs {
   src?: string | null;
   status?: ImageStatus;
   title?: string | null;
+  width?: number | null;
+  height?: number | null;
   uploadId?: string | null;
 }
 

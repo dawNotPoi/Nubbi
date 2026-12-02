@@ -57,11 +57,17 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps) => {
     return null;
   }
 
+  /** 工具栏跟随当前对话框的交互层，弹窗中的按钮也能接收鼠标和键盘事件。 */
+  const menuContainer = (): HTMLElement => {
+    if (editor.isDestroyed) return document.body;
+    return editor.view.dom.closest<HTMLElement>('[role="dialog"]') ?? document.body;
+  };
+
   return (
     <>
       <BubbleMenu
         editor={editor}
-        appendTo={() => document.body}
+        appendTo={menuContainer}
         shouldShow={({ state: currentState }) => {
           const { empty, $from } = currentState.selection;
           return currentState.selection instanceof TextSelection && !empty && $from.parent.type.name !== "codeBlock";
@@ -79,7 +85,7 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps) => {
 
       <BubbleMenu
         editor={editor}
-        appendTo={() => document.body}
+        appendTo={menuContainer}
         shouldShow={({ editor: currentEditor }) =>
           currentEditor.isEditable && currentEditor.isActive("table")
         }
@@ -89,7 +95,7 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps) => {
           flip: true,
           shift: { padding: 12 },
         }}
-        className="dn-editor__bubble-menu"
+        className="dn-editor__bubble-menu dn-editor__table-menu"
       >
         <TableMenu editor={editor} state={state} />
       </BubbleMenu>
