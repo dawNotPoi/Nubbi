@@ -150,13 +150,20 @@ export const applyOptimisticNotePropertiesUpdate = async (
   } else {
     patchNoteTreeCache(queryClient, ownerId, currentParentId, noteId, properties);
   }
-  patchNoteDetailCache(queryClient, ownerId, noteId, {
-    ...properties,
-    parentId: nextParentId,
-  });
+  patchNoteDetailCache(queryClient, ownerId, noteId, properties);
 
   return { lists, nextParentId, previousDetail };
 };
+
+/**
+ * 从详情快照中仅取本次属性请求涉及的字段。
+ * @param note 返回或回滚所用的笔记快照。
+ * @param properties 实际提交的属性。
+ * @returns 可独立合并的属性补丁。
+ */
+export function pickNoteProperties(note: Note, properties: UpdateNotePropertiesVariables["properties"]): Partial<Note> {
+  return Object.fromEntries(Object.keys(properties).map(key => [key, note[key as keyof typeof properties]]));
+}
 
 export const rollbackOptimisticNotePropertiesUpdate = (
   queryClient: QueryClient,
@@ -165,12 +172,14 @@ export const rollbackOptimisticNotePropertiesUpdate = (
   snapshot: NotePropertiesSnapshot,
   properties: UpdateNotePropertiesVariables["properties"],
 ) => {
-  rollbackTreeLists(queryClient, snapshot.lists);
+  if (snapshot.lists.length > 1) {
+    rollbackTreeLists(queryClient, snapshot.lists);
+  } else {
+    const previous = snapshot.lists[0].previousNotes?.find(note => note._id === noteId);
+    if (previous) patchNoteTreeCache(queryClient, ownerId, snapshot.nextParentId, noteId, pickNoteProperties(previous, properties));
+  }
   const previous = snapshot.previousDetail;
   if (previous !== undefined) {
-    queryClient.setQueryData<NoteWithContent>(
-      noteKeys.detail(ownerId, noteId),
-      (current) => current && properties.tags === undefined ? { ...previous, tags: current.tags } : previous,
-    );
+    patchNoteDetailCache(queryClient, ownerId, noteId, pickNoteProperties(previous, properties));
   }
 };

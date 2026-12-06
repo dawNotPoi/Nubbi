@@ -50,72 +50,76 @@ const TextFormatMenu = ({ editor, state }: EditorMenuProps) => (
     >
       <Code2 size={16} />
     </MenuButton>
-    <Separator />
-    <MenuButton
-      label="正文"
-      active={state?.isParagraph}
-      onClick={() => editor.chain().focus().setParagraph().run()}
-    >
-      <Pilcrow size={16} />
-    </MenuButton>
-    <MenuButton
-      label="标题一"
-      active={state?.isHeading1}
-      onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-    >
-      <Heading1 size={16} />
-    </MenuButton>
-    <MenuButton
-      label="标题二"
-      active={state?.isHeading2}
-      onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-    >
-      <Heading2 size={16} />
-    </MenuButton>
-    <MenuButton
-      label="标题三"
-      active={state?.isHeading3}
-      onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-    >
-      <Heading3 size={16} />
-    </MenuButton>
-    <Separator />
-    <MenuButton
-      label="无序列表"
-      active={state?.isBulletList}
-      onClick={() => editor.chain().focus().toggleBulletList().run()}
-    >
-      <List size={16} />
-    </MenuButton>
-    <MenuButton
-      label="有序列表"
-      active={state?.isOrderedList}
-      onClick={() => editor.chain().focus().toggleOrderedList().run()}
-    >
-      <ListOrdered size={16} />
-    </MenuButton>
-    <MenuButton
-      label="引用"
-      active={state?.isBlockquote}
-      onClick={() => editor.chain().focus().toggleBlockquote().run()}
-    >
-      <Quote size={16} />
-    </MenuButton>
-    <Separator />
-    <MenuButton
-      label="缩进"
-      disabled={!state?.canIndent}
-      onClick={() => editor.chain().focus().sinkListItem("listItem").run()}
-    >
-      <IndentIncrease size={16} />
-    </MenuButton>
-    <MenuButton
-      label="取消缩进"
-      disabled={!state?.canOutdent}
-      onClick={() => editor.chain().focus().liftListItem("listItem").run()}
-    >
-      <IndentDecrease size={16} />
-    </MenuButton>
+    {!state?.isInTable && (
+      <>
+        <Separator />
+        <MenuButton
+          label="正文"
+          active={state?.isParagraph}
+          onClick={() => editor.chain().focus().setParagraph().run()}
+        >
+          <Pilcrow size={16} />
+        </MenuButton>
+        <MenuButton
+          label="标题一"
+          active={state?.isHeading1}
+          onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
+        >
+          <Heading1 size={16} />
+        </MenuButton>
+        <MenuButton
+          label="标题二"
+          active={state?.isHeading2}
+          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+        >
+          <Heading2 size={16} />
+        </MenuButton>
+        <MenuButton
+          label="标题三"
+          active={state?.isHeading3}
+          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+        >
+          <Heading3 size={16} />
+        </MenuButton>
+        <Separator />
+        <MenuButton
+          label="无序列表"
+          active={state?.isBulletList}
+          onClick={() => editor.chain().focus().toggleBulletList().run()}
+        >
+          <List size={16} />
+        </MenuButton>
+        <MenuButton
+          label="有序列表"
+          active={state?.isOrderedList}
+          onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        >
+          <ListOrdered size={16} />
+        </MenuButton>
+        <MenuButton
+          label="引用"
+          active={state?.isBlockquote}
+          onClick={() => editor.chain().focus().toggleBlockquote().run()}
+        >
+          <Quote size={16} />
+        </MenuButton>
+        <Separator />
+        <MenuButton
+          label="缩进"
+          disabled={!state?.canIndent}
+          onClick={() => editor.chain().focus().sinkListItem("listItem").run()}
+        >
+          <IndentIncrease size={16} />
+        </MenuButton>
+        <MenuButton
+          label="取消缩进"
+          disabled={!state?.canOutdent}
+          onClick={() => editor.chain().focus().liftListItem("listItem").run()}
+        >
+          <IndentDecrease size={16} />
+        </MenuButton>
+      </>
+    )}
   </div>
 );
 

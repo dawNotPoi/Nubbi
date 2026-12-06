@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
+import { findTable } from "@tiptap/pm/tables";
 import { BubbleMenu } from "@tiptap/react/menus";
 import TableMenu from "./components/format-bubble-menu/TableMenu";
 import TextFormatMenu from "./components/format-bubble-menu/TextFormatMenu";
@@ -25,7 +26,6 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps) => {
       isOrderedList: currentEditor?.isActive("orderedList") ?? false,
       isBlockquote: currentEditor?.isActive("blockquote") ?? false,
       isInTable: currentEditor?.isActive("table") ?? false,
-      isTableHeader: currentEditor?.isActive("tableHeader") ?? false,
       canIndent:
         currentEditor?.can().chain().focus().sinkListItem("listItem").run() ??
         false,
@@ -44,10 +44,6 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps) => {
         currentEditor?.can().chain().focus().addRowAfter().run() ?? false,
       canDeleteRow:
         currentEditor?.can().chain().focus().deleteRow().run() ?? false,
-      canMergeCells:
-        currentEditor?.can().chain().focus().mergeCells().run() ?? false,
-      canSplitCell:
-        currentEditor?.can().chain().focus().splitCell().run() ?? false,
       canDeleteTable:
         currentEditor?.can().chain().focus().deleteTable().run() ?? false,
     }),
@@ -67,6 +63,7 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps) => {
     <>
       <BubbleMenu
         editor={editor}
+        data-format-menu-owner={editor.instanceId}
         appendTo={menuContainer}
         shouldShow={({ state: currentState }) => {
           const { empty, $from } = currentState.selection;
@@ -85,15 +82,24 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps) => {
 
       <BubbleMenu
         editor={editor}
+        data-format-menu-owner={editor.instanceId}
         appendTo={menuContainer}
-        shouldShow={({ editor: currentEditor }) =>
-          currentEditor.isEditable && currentEditor.isActive("table")
+        shouldShow={({ editor: currentEditor, state: { selection } }) =>
+          currentEditor.isEditable && currentEditor.isActive("table") &&
+          !(selection instanceof TextSelection && !selection.empty)
         }
+        getReferencedVirtualElement={() => {
+          const { selection } = editor.state;
+          const table = editor.view.nodeDOM(findTable(selection.$from)?.pos ?? selection.from);
+          return table instanceof HTMLElement
+            ? { contextElement: table, getBoundingClientRect: () => table.getBoundingClientRect() }
+            : null;
+        }}
         options={{
-          placement: "bottom",
-          offset: 10,
+          placement: "bottom-start",
+          offset: 6,
           flip: true,
-          shift: { padding: 12 },
+          shift: { padding: 12, crossAxis: true },
         }}
         className="dn-editor__bubble-menu dn-editor__table-menu"
       >

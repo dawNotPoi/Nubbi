@@ -170,7 +170,7 @@ export const CreateNoteDialog = ({ parent, onTrigger, renderTrigger, onOpenChang
           </div>
         }
       >
-        {open && draft.draftNote ? (
+        {open && draft.ready && draft.draftNote ? (
           <NoteDocument
             key={draft.draftNote._id}
             draft
@@ -179,6 +179,8 @@ export const CreateNoteDialog = ({ parent, onTrigger, renderTrigger, onOpenChang
             onTitleChange={draft.syncTitle}
             onUpdate={draft.updateDocumentProperties}
           >
+            {draft.saveStatus === "error" && <p className="text-sm text-text-muted" role="status">保存失败，草稿已保留。</p>}
+            {draft.saveStatus === "conflict" && <p className="text-sm text-text-muted" role="status">正文版本已变化，可在完整页面中处理。</p>}
             <Suspense fallback={<div className="text-text-muted" role="status">正在加载编辑器…</div>}>
               <TiptapEditor variant="draft" defaultValue={draft.content} onChange={draft.syncContent} />
             </Suspense>

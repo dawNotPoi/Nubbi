@@ -1,5 +1,6 @@
 import { imgToGitCloud } from "@/api/file";
-import { TableKit } from "@tiptap/extension-table";
+import { TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import { MarkdownTable } from "./table/markdownTable";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
@@ -35,27 +36,18 @@ export function createExtensions() {
         toast.success("复制成功");
       },
     }),
-    TableKit.configure({
-      table: {
-        allowTableNodeSelection: true,
-        HTMLAttributes: {
-          class: "dn-editor__table",
-        },
-        cellMinWidth: 120,
-        lastColumnResizable: false,
-        renderWrapper: true,
-        resizable: true,
-      },
-      tableCell: {
-        HTMLAttributes: {
-          class: "dn-editor__table-cell",
-        },
-      },
-      tableHeader: {
-        HTMLAttributes: {
-          class: "dn-editor__table-header",
-        },
-      },
+    MarkdownTable.configure({
+      allowTableNodeSelection: true,
+      HTMLAttributes: { class: "dn-editor__table" },
+      cellMinWidth: 120,
+      renderWrapper: true,
+    }),
+    TableRow,
+    TableCell.extend({ content: "paragraph+" }).configure({
+      HTMLAttributes: { class: "dn-editor__table-cell" },
+    }),
+    TableHeader.extend({ content: "paragraph+" }).configure({
+      HTMLAttributes: { class: "dn-editor__table-header" },
     }),
     Placeholder.configure({
       placeholder: ({ node }) => {

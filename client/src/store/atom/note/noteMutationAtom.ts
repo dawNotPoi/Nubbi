@@ -13,6 +13,7 @@ import {
   applyOptimisticNotePropertiesUpdate,
   optimisticPrependNoteToList,
   optimisticRemoveNoteFromList,
+  pickNoteProperties,
   rollbackNoteListSnapshot,
   rollbackOptimisticNotePropertiesUpdate,
 } from "@/lib/note/optimisticCache";
@@ -229,7 +230,7 @@ export const updateNotePropertiesAtom = atomWithMutation(() => ({
     const ownerId = context.authSession.user.id;
     if (response.data) {
       // 标签已在本地更新；属性接口返回的整篇笔记可能早于下一次点击。
-      const confirmed: Partial<typeof response.data> = { ...response.data };
+      const confirmed = pickNoteProperties(response.data, variables.properties);
       delete confirmed.tags;
       patchNoteAcrossCaches(
         queryClient,

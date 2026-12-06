@@ -1,8 +1,17 @@
 import { Extension } from "@tiptap/core";
-import type { Node } from "@tiptap/pm/model";
-import { AllSelection, NodeSelection, Plugin, Selection } from "@tiptap/pm/state";
+import type { Node, ResolvedPos } from "@tiptap/pm/model";
+import { AllSelection, NodeSelection, Plugin, Selection, TextSelection } from "@tiptap/pm/state";
 import type { Mappable } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+
+/**
+ * 退出选块时优先寻找可输入的位置，允许光标越过相邻图片。
+ * @param position 原选区边界或点击位置。
+ * @returns 附近的折叠文字选区，文档无文字位置时沿用编辑器的回退选区。
+ */
+export function cursorNear(position: ResolvedPos): Selection {
+  return TextSelection.between(position, position);
+}
 
 /** 连续的完整区块范围，复制和替换通过编辑器的文档位置执行。 */
 export class BlockRangeSelection extends Selection {
@@ -19,7 +28,7 @@ export class BlockRangeSelection extends Selection {
     const to = doc.resolve(mapping.map(this.to, -1));
     return from.pos < to.pos && !from.parent.inlineContent && !to.parent.inlineContent
       ? new BlockRangeSelection(from, to)
-      : Selection.near(from);
+      : cursorNear(from);
   }
 
   /** 序列化编辑器选区。 */
@@ -79,7 +88,7 @@ export const BlockMarqueeExtension = Extension.create({
           const marquee = range instanceof BlockRangeSelection;
           if (event.key === "Escape" && (marquee || range instanceof AllSelection || (range instanceof NodeSelection && range.node.isBlock))) {
             event.stopPropagation();
-            view.dispatch(state.tr.setSelection(Selection.near(state.selection.$from)));
+            view.dispatch(state.tr.setSelection(cursorNear(range.$from)));
           } else if (marquee && (event.key === "Delete" || event.key === "Backspace")) {
             view.dispatch(state.tr.deleteSelection().scrollIntoView());
           } else {

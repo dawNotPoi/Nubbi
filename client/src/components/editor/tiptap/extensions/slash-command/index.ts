@@ -19,6 +19,7 @@ const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
   char: "/",
   pluginKey: slashCommandPluginKey,
   allowedPrefixes: null,
+  allow: ({ editor }) => !editor.isActive("table"),
   decorationClass: "dn-editor__slash-command-match",
   decorationEmptyClass: "dn-editor__slash-command-match--empty",
   initialItems: getSuggestions({ query: "" }),

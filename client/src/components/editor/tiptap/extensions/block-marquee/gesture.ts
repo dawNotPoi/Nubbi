@@ -1,7 +1,6 @@
 import type { EditorView } from "@tiptap/pm/view";
-import { Selection } from "@tiptap/pm/state";
 import { ownRowBounds, rangeEdges, visibleBlocks } from "./geometry";
-import { BlockRangeSelection } from "./selection";
+import { BlockRangeSelection, cursorNear } from "./selection";
 
 type VerticalRange = { top: number; bottom: number };
 type PreviewBlock = VerticalRange & { element: Element; left: number; width: number; rows?: VerticalRange[] };
@@ -93,7 +92,7 @@ export function bindBlockMarquee(view: EditorView): () => void {
       }
     }
     const body = content.getBoundingClientRect();
-    if (!title) event.preventDefault();
+    if (inEditor) event.preventDefault();
     cancel?.();
     const layerHost = host;
     const initialDoc = view.state.doc;
@@ -214,11 +213,9 @@ export function bindBlockMarquee(view: EditorView): () => void {
         if (inEditor) {
           const hit = view.posAtCoords({ left: event.clientX, top: event.clientY });
           if (hit) {
-            view.dispatch(view.state.tr.setSelection(Selection.near(view.state.doc.resolve(hit.pos))));
+            view.dispatch(view.state.tr.setSelection(cursorNear(view.state.doc.resolve(hit.pos))));
             view.focus();
           }
-        } else if (!view.state.selection.empty) {
-          view.dispatch(view.state.tr.setSelection(Selection.near(view.state.selection.$from)));
         }
         return;
       }
@@ -229,7 +226,7 @@ export function bindBlockMarquee(view: EditorView): () => void {
       const intersects = reachesColumn(Math.min(originX, e.clientX), Math.max(originX, e.clientX), rect);
       const edges = intersects ? rangeEdges(content, Math.min(anchor, end), Math.max(anchor, end)) : null;
       if (edges) commitRange(view, ...edges);
-      else if (!view.state.selection.empty) view.dispatch(view.state.tr.setSelection(Selection.near(view.state.selection.$from)));
+      else if (!view.state.selection.empty) view.dispatch(view.state.tr.setSelection(cursorNear(view.state.selection.$from)));
     }
     /** 关闭弹窗、失焦或取消拖动时一起释放所有临时资源。 */
     function stop(): void {
@@ -242,6 +239,8 @@ export function bindBlockMarquee(view: EditorView): () => void {
       cancel = undefined;
     }
     cancel = stop;
+    // 文章留白交由浏览器转移焦点，起拖时只拦截与框选冲突的文字选择。
+    if (!inEditor && !title) container.addEventListener("selectstart", e => e.preventDefault(), options);
     // 从已划选的标题文字再次拖出时，让指针继续驱动框选。
     title?.addEventListener("dragstart", (e) => e.preventDefault(), options);
     window.addEventListener("pointermove", move, options);

@@ -21,6 +21,7 @@
   --photo-viewer-ink: #faf9f6;
   --photo-viewer-muted: #bcbab5;
   --photo-viewer-control: #363532;
+  --shadow-editor-image: 0 1px 4px rgb(40 35 28 / 6%);
   --surface-subtle: #fbfbfa;
   --sidebar: var(--surface-subtle);
   --font-size-2xs: 0.625rem;

@@ -3,7 +3,6 @@ import { Modal } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import Popover from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Ellipsis, ImagePlus, SlidersHorizontal } from "lucide-react";
@@ -15,7 +14,7 @@ import { imageViewContext } from "./imageViewContext";
 import { packImages, readImages } from "./gallery";
 import type { DImageOptions, ImageNodeAttrs } from "./types";
 import {
-  cancelImageUpload, getImageFileValidationError, getImageUploadPreviewUrl,
+  getImageFileValidationError, getImageUploadPreviewUrl,
   rememberUploadSize, uploadImageBatch,
 } from "./upload";
 
@@ -30,7 +29,6 @@ export default function ImageNodeView({
   const images = readImages(node.attrs);
   const gallery = images.length > 1;
   const src = images[0].src;
-  const title = gallery ? node.attrs.galleryCaption as string | null : images[0].title;
   const view = useContext(imageViewContext);
   const [panel, setPanel] = useState<"actions" | "add" | "replace" | "manage" | "details" | null>(null);
   const [position, setItemIndex] = useState(0);
@@ -39,7 +37,6 @@ export default function ImageNodeView({
   const { alt, errorMessage, status, uploadId, width, height } = item;
   const photos = images.map(image => ({ ...image, src: getImageUploadPreviewUrl(image.uploadId) || image.src }));
   const swipe = usePhotoSwipe(step => setItemIndex(Math.max(0, Math.min(itemIndex + step, images.length - 1))));
-  const [editingCaption, setEditingCaption] = useState(false);
   const { maxFileSize, uploadHandler } = extension.options as DImageOptions;
   const localPreview = status === "uploading" ? getImageUploadPreviewUrl(uploadId) : "";
   const uploading = Boolean(localPreview);
@@ -51,7 +48,6 @@ export default function ImageNodeView({
     const next = images.slice();
     if (panel === "replace" && item) {
       const first = entries[0];
-      cancelImageUpload(item.uploadId, editor);
       next[itemIndex] = first.uploadId && item.src
         ? { ...item, uploadId: first.uploadId, status: "uploading", errorMessage: null }
         : { ...first, alt: item.alt ?? (item.src ? null : first.alt), title: item.title };
@@ -71,7 +67,7 @@ export default function ImageNodeView({
     if (!uploadHandler) { toast.error("未配置图片上传方法"); return; }
     const error = files.map(file => getImageFileValidationError(file, maxFileSize)).find(Boolean);
     if (error) { toast.warning(error); return; }
-    uploadImageBatch({ editor, files, maxFileSize, uploadHandler, apply: applySources });
+    uploadImageBatch({ editor, files, uploadHandler, apply: applySources });
   }
 
   /** 移动整条图片数据，保留其尺寸、说明以及进行中的上传任务。 */
@@ -82,10 +78,9 @@ export default function ImageNodeView({
     updateAttributes(packImages(next, node.attrs.galleryCaption));
   }
 
-  /** 剩一张图时返回单图，原有的单图图注随之恢复。 */
+  /** 移除当前项后保持有效选区，剩一张时恢复单图布局。 */
   function removeItem(): void {
     if (!item || !gallery) return;
-    cancelImageUpload(item.uploadId, editor);
     updateAttributes(packImages(images.filter((_, index) => index !== itemIndex), node.attrs.galleryCaption));
     setItemIndex(Math.min(itemIndex, images.length - 2));
     setPanel(images.length > 2 ? "manage" : null);
@@ -98,15 +93,10 @@ export default function ImageNodeView({
     catch { toast.error("复制失败"); }
   }
 
-  /** 图注获得焦点时也选中整块，同时保留输入光标。 */
-  function selectImage(): void {
+  /** 通过留白或工具选中整块，并让键盘焦点回到编辑器。 */
+  function activateImage(): void {
     const pos = getPos();
     if (!selected && typeof pos === "number") editor.commands.setNodeSelection(pos);
-  }
-
-  /** 点击图片或结束编辑时，将键盘焦点交还正文。 */
-  function activateImage(): void {
-    selectImage();
     editor.view.focus();
   }
 
@@ -119,7 +109,7 @@ export default function ImageNodeView({
   /** 将原图交给编辑器共享的预览层。 */
   function previewImage(trigger: HTMLElement): void {
     const available = images.flatMap((image, position) => image.src ? [{
-      src: image.src, alt: image.alt ?? "", title: image.title, position,
+      src: image.src, alt: image.alt ?? "", position,
     }] : []);
     const index = available.findIndex(image => image.position === itemIndex);
     if (index >= 0) view?.preview(available, index, next => setItemIndex(available[next].position), trigger);
@@ -131,7 +121,7 @@ export default function ImageNodeView({
         className="flex min-h-16 w-full items-center justify-center gap-2 rounded-control border border-dashed border-border-button bg-canvas text-sm text-text-muted row-feedback focus-visible:ring-2 focus-visible:ring-focus-ring">
         <ImagePlus size={20} /><span>{error ? error + " · 重新选择" : "添加图片"}</span>
       </button>;
-  const panelTitle = panel === "manage" ? "管理图片" : panel === "details" ? (gallery ? "图片说明" : "替代文本")
+  const panelTitle = panel === "manage" ? "管理图片" : panel === "details" ? "替代文本"
     : panel === "actions" ? "图片操作" : panel === "replace" ? "替换图片" : "添加图片";
   const menuItem = "w-full justify-start";
   let content: ReactElement | null = null;
@@ -149,9 +139,9 @@ export default function ImageNodeView({
       onFiles={uploadFiles} onLinks={urls => applySources(urls.map(url => ({ src: url })))} />;
   } else if (panel === "manage") {
     /** 编辑与正文共享当前项，逐次写入可避免切换缩略图时丢失输入。 */
-    const edit = (changes: Partial<ImageNodeAttrs>): void => {
+    const editAlt = (value: string): void => {
       const next = images.slice();
-      next[itemIndex] = { ...item, ...changes };
+      next[itemIndex] = { ...item, alt: value || null };
       updateAttributes(packImages(next, node.attrs.galleryCaption));
     };
     content = <div className="grid min-w-0 gap-3 p-2">
@@ -161,8 +151,7 @@ export default function ImageNodeView({
         <Button variant="ghost" size="icon" aria-label="更多图片集操作" title="更多图片集操作" onClick={() => setPanel("actions")}><Ellipsis /></Button>
       </div>
       <ImageStrip photos={photos} index={itemIndex} onSelect={setItemIndex} label="管理缩略图" />
-      <label className="grid gap-1 text-xs text-text-muted">图注<Input value={item.title ?? ""} onChange={event => edit({ title: event.target.value || null })} /></label>
-      <label className="grid gap-1 text-xs text-text-muted">替代文本<Input value={item.alt ?? ""} onChange={event => edit({ alt: event.target.value || null })} /></label>
+      <label className="grid gap-1 text-xs text-text-muted">替代文本<Input value={item.alt ?? ""} onChange={event => editAlt(event.target.value)} /></label>
       <div className="flex items-center gap-1 border-t border-border-row pt-2">
         <Button variant="ghost" size="icon" aria-label="前移当前图片" title="前移" disabled={!itemIndex} onClick={() => moveImage(itemIndex, itemIndex - 1)}><ArrowLeft /></Button>
         <Button variant="ghost" size="icon" aria-label="后移当前图片" title="后移" disabled={itemIndex === images.length - 1} onClick={() => moveImage(itemIndex, itemIndex + 1)}><ArrowRight /></Button>
@@ -181,7 +170,6 @@ export default function ImageNodeView({
     </form>;
   }
   const showTools = editor.isEditable && (gallery || !uploading);
-  const captionLayout = "w-full px-2 py-1 text-center text-sm leading-5 whitespace-pre-wrap [overflow-wrap:anywhere] max-md:py-3";
   const management = editor.isEditable && ((!gallery && !imageSrc) || showTools) && (view?.mobile
     ? <Modal open={panel !== null} onOpenChange={openEditor} trigger={trigger} title={panelTitle}>{content}</Modal>
     : <Popover open={panel !== null} onOpen={() => openEditor(true)} onClose={() => setPanel(null)}
@@ -193,15 +181,15 @@ export default function ImageNodeView({
     {!gallery && !imageSrc ? management : <figure className="m-0">
       <div {...(gallery ? swipe : {})}
         className={gallery
-          ? "relative grid aspect-[3/2] max-h-[min(56dvh,30rem)] w-full touch-pan-y grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden rounded-control bg-surface-subtle [container-type:size]"
+          ? "relative grid aspect-[3/2] max-h-[min(56dvh,30rem)] w-full touch-pan-y grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center rounded-control bg-surface-subtle [container-type:size]"
           : "relative grid min-h-12 grid-cols-[minmax(0,1fr)] place-items-center"}
         onClick={event => { if (editor.isEditable && event.target === event.currentTarget) activateImage(); }}>
         {imageSrc && <button type="button" disabled={uploading} aria-label="预览当前图片"
-          className="grid w-fit min-w-0 max-w-full cursor-zoom-in place-items-center rounded-compact focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+          className="grid w-fit min-w-0 max-w-full cursor-zoom-in place-items-center rounded-[4px] shadow-(--shadow-editor-image) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
           onClick={event => previewImage(event.currentTarget)}>
           <img src={imageSrc} alt={alt ?? ""} draggable={false} decoding="async" loading={uploading ? "eager" : "lazy"}
             width={uploading ? undefined : width ?? undefined} height={uploading ? undefined : height ?? undefined}
-            className={gallery ? "block h-auto max-h-[100cqh] w-auto max-w-full object-contain" : "block h-auto max-h-[70dvh] w-auto max-w-full rounded-compact object-contain"}
+            className={`block h-auto w-auto max-w-full rounded-[inherit] object-contain ${gallery ? "max-h-[100cqh]" : "max-h-[70dvh]"}`}
             onLoad={uploading && uploadId ? event => rememberUploadSize(uploadId, event.currentTarget) : undefined} />
         </button>}
         {uploading && <span role="status" className="absolute bottom-2 right-2 rounded-control bg-surface p-1.5"><Spinner className="size-4" /><span className="sr-only">上传中</span></span>}
@@ -215,27 +203,6 @@ export default function ImageNodeView({
           <Button variant="ghost" size="icon" disabled={itemIndex === images.length - 1} aria-label="后一张图片" onClick={() => setItemIndex(itemIndex + 1)}><ChevronRight /></Button>
         </div>
       </div>}
-      {(title || (editor.isEditable && (selected || editingCaption))) && <figcaption className="mt-1 text-center text-sm text-text-muted">
-        {!editor.isEditable || (!gallery && uploading) ? <span className="break-words">{title}</span>
-          : !editingCaption ? <button type="button" aria-label="编辑图注"
-              className={`rounded-compact hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-current ${captionLayout}`}
-              onClick={() => { selectImage(); setEditingCaption(true); }}>{title || "添加图注…"}</button>
-          : <div className="relative">
-            {/* 由同排版的文本撑开整行，输入框聚焦前后以及容器变宽变窄时都随其换行。 */}
-            <span aria-hidden="true" className={`invisible block ${captionLayout}`}>{title || "添加图注…"}</span>
-            <Textarea autoFocus rows={1} aria-label="图注" value={title ?? ""} placeholder="添加图注…"
-              className={`absolute inset-0 h-full min-h-0 resize-none overflow-hidden rounded-compact border-0 bg-transparent outline-1 outline-text-muted ${captionLayout}`}
-              onChange={event => updateAttributes({ [gallery ? "galleryCaption" : "title"]: event.target.value.replace(/[\r\n]+/g, " ") || null })}
-              onBlur={() => setEditingCaption(false)}
-              onKeyDown={event => {
-                event.stopPropagation();
-                if (!event.nativeEvent.isComposing && (event.key === "Enter" || event.key === "Escape")) {
-                  event.preventDefault();
-                  activateImage();
-                }
-              }} />
-          </div>}
-      </figcaption>}
       {showTools && <div role="group" aria-label="图片工具"
         className={`absolute right-1 top-1 z-4 flex items-center rounded-control border border-border-row bg-surface p-0.5 shadow-sm ${selected || panel ? "" : "md:pointer-events-none md:opacity-0 md:group-hover/image:pointer-events-auto md:group-hover/image:opacity-100 md:group-focus-within/image:pointer-events-auto md:group-focus-within/image:opacity-100"}`}>
         <Button size="icon" variant="ghost" aria-label="追加图片" title="添加图片" onClick={() => { activateImage(); setPanel("add"); }}><ImagePlus /></Button>

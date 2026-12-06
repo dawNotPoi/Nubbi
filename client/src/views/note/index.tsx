@@ -11,6 +11,7 @@ import { noteKeys } from "@/lib/note/keys";
 import { getNoteAncestors, getNoteDetail } from "@/api/note";
 import { routes } from "@/utils/routes";
 import { useQuery } from "@tanstack/react-query";
+import SaveConflictNotice from "./SaveConflictNotice";
 import { Switch } from "@/components/ui/switch";
 import {
   AlertCircle,
@@ -103,6 +104,8 @@ export default function Note() {
   });
   const {
     canApplyExternalContent,
+    loadRemoteAfterBackup,
+    isContentReady,
     content,
     headerTitle,
     saveStatus,
@@ -131,7 +134,7 @@ export default function Note() {
     if (!data?.cover) updateProperties({ cover: DEFAULT_NOTE_COVER });
   }, [data?.cover, updateProperties]);
 
-  if (!Id || isLoading || !data) return <NoteSkeleton />;
+  if (!Id || isLoading || !data || !isContentReady) return <NoteSkeleton />;
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-hidden">
@@ -178,6 +181,7 @@ export default function Note() {
           </div>
         )}
       </Header>
+      {saveStatus === "conflict" && <SaveConflictNotice content={content} loadRemoteAfterBackup={loadRemoteAfterBackup} />}
 
       <main className="min-h-0 flex-1 overflow-hidden bg-surface">
         <NoteDocument

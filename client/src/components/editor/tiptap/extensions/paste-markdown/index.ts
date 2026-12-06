@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core";
-import { Fragment } from "@tiptap/pm/model";
-import { Plugin, PluginKey, Selection } from "@tiptap/pm/state";
+import { Fragment, Slice } from "@tiptap/pm/model";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 
 export const PasteMarkdownExtension = Extension.create({
   name: "pasteMarkdown",
@@ -35,22 +35,16 @@ export const PasteMarkdownExtension = Extension.create({
               const json = this.editor.markdown?.parse(text);
               if (!json?.content?.length) return false;
 
-              const { state, dispatch } = view;
-              const { selection } = state;
-              const nodes = json.content.map((item) =>
-                state.schema.nodeFromJSON(item),
-              );
-              const fragment = Fragment.fromArray(nodes);
-              let tr = state.tr.replaceWith(
-                selection.from,
-                selection.to,
-                fragment,
-              );
-              const endPos = selection.from + fragment.size;
-              tr = tr.setSelection(
-                Selection.near(tr.doc.resolve(endPos)),
-              );
-              dispatch(tr);
+              const { state } = view;
+              const nodes = json.content.map(item => state.schema.nodeFromJSON(item));
+              const paragraph = nodes.length === 1 && nodes[0].type === state.schema.nodes.paragraph
+                ? nodes[0] : null;
+              // 普通文字沿用原生粘贴，保留当前文字样式及表格的单元格选择语义。
+              if (paragraph && paragraph.children.every(child => child.isText && !child.marks.length)) return false;
+              const slice = paragraph
+                ? new Slice(paragraph.content, 0, 0)
+                : new Slice(Fragment.fromArray(nodes), 0, 0);
+              view.dispatch(state.tr.replaceSelection(slice).setMeta("paste", true).setMeta("uiEvent", "paste").scrollIntoView());
               return true;
             } catch {
               return false;

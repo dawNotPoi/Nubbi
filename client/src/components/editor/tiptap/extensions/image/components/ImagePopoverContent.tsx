@@ -1,3 +1,4 @@
+import { IMAGE_UPLOAD_TYPES } from "../../../../../../../../shared/image-formats";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,7 +31,7 @@ export default function ImagePopoverContent({ maxFileSize, multiple, onFiles, on
     </TabsList>
     <TabsContent value="upload" className="grid gap-2 px-3 pt-4">
       <Button variant="primary" onClick={() => fileInput.current?.click()}>选择图片文件</Button>
-      <input ref={fileInput} type="file" accept="image/*" multiple={multiple} hidden aria-label="本地图片文件"
+      <input ref={fileInput} type="file" accept={Array.from(IMAGE_UPLOAD_TYPES).join(",")} multiple={multiple} hidden aria-label="本地图片文件"
         onChange={event => {
           const files = Array.from(event.target.files ?? []);
           event.target.value = "";

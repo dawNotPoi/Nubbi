@@ -11,7 +11,7 @@ RUN pnpm install --frozen-lockfile --prod --filter nubbi-server... --ignore-scri
 
 COPY server/tsconfig.json ./server/tsconfig.json
 COPY server/app ./server/app
-COPY shared/note-tag-color.ts ./shared/note-tag-color.ts
+COPY shared/note-tag-color.ts shared/image-formats.ts ./shared/
 COPY server/scripts ./server/scripts
 
 WORKDIR /app/server

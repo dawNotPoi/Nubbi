@@ -2,6 +2,9 @@ import type { ImageOptions } from "@tiptap/extension-image";
 
 export type ImageStatus = "placeholder" | "uploading" | "done" | "error";
 
+/** 仅存在于编辑器和撤销历史中的本次导入标识。 */
+export interface ImageUploadId { readonly id: string }
+
 export interface ImageNodeAttrs {
   alt?: string | null;
   errorMessage?: string | null;
@@ -10,7 +13,7 @@ export interface ImageNodeAttrs {
   title?: string | null;
   width?: number | null;
   height?: number | null;
-  uploadId?: string | null;
+  uploadId?: ImageUploadId | null;
 }
 
 export interface DImageOptions extends ImageOptions {

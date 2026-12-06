@@ -1,3 +1,4 @@
+import { isHistoryTransaction } from "@tiptap/pm/history";
 import Image from "@tiptap/extension-image";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { ReactNodeViewRenderer } from "@tiptap/react";
@@ -8,8 +9,8 @@ import { toast } from "@/components/ui/toast";
 import ImageComponent from "./ImageComponent";
 import type { DImageOptions, ImageNodeAttrs } from "./types";
 import {
-  cleanupDetachedUploadTasks,
-  cleanupEditorUploadTasks,
+  cleanupImageUploads,
+  resumeHistoryUploads,
   getImageFileValidationError,
   getImageFiles,
   isValidImageUrl,
@@ -37,7 +38,6 @@ const DImage = Image.extend<DImageOptions>({
     return {
       ...Image.options,
       maxFileSize: 5 * 1024 * 1024,
-      uploadHandler: async () => "",
     };
   },
 
@@ -50,7 +50,8 @@ const DImage = Image.extend<DImageOptions>({
         const images = Array.from(element.querySelectorAll("img[src]"), img => ({
           src: img.getAttribute("src"), alt: img.getAttribute("alt"), title: img.getAttribute("title"),
         }));
-        return images.length ? packImages(images, element.querySelector("figcaption")?.textContent) : false;
+        const caption = element.getAttribute("data-gallery-caption") ?? element.querySelector("figcaption")?.textContent;
+        return images.length ? packImages(images, caption) : false;
       },
     }, ...(this.parent?.() ?? [])];
   },
@@ -91,8 +92,7 @@ const DImage = Image.extend<DImageOptions>({
     if (!images.length) return ["span", { "data-type": "image-placeholder" }, ""];
     if (images.length === 1) return ["div", ["img", { ...HTMLAttributes, src: images[0].src, alt: images[0].alt, title: images[0].title }]];
     const children: DOMOutputSpec[] = images.map(({ src, alt, title }) => ["img", { src, alt, title }]);
-    if (node.attrs.galleryCaption) children.push(["figcaption", node.attrs.galleryCaption]);
-    return ["figure", { "data-nubbi-gallery": "" }, ...children];
+    return ["figure", { "data-nubbi-gallery": "", "data-gallery-caption": node.attrs.galleryCaption }, ...children];
   },
 
   renderMarkdown: node => imageMarkdown(node.attrs ?? {}),
@@ -133,9 +133,11 @@ const DImage = Image.extend<DImageOptions>({
         },
       uploadImage: file => ({ commands }) => commands.uploadImages([file]),
       uploadImages: files => ({ commands, dispatch }) => {
-        if (!dispatch) return files.length > 0 && files.every(file => !getImageFileValidationError(file, this.options.maxFileSize));
+        const { uploadHandler, maxFileSize } = this.options;
+        if (!uploadHandler || !files.length || files.some(file => getImageFileValidationError(file, maxFileSize))) return false;
+        if (!dispatch) return true;
         return uploadImageBatch({
-          editor: this.editor, files, maxFileSize: this.options.maxFileSize, uploadHandler: this.options.uploadHandler,
+          editor: this.editor, files, uploadHandler,
           apply: images => commands.insertContent({ type: this.name, attrs: packImages(images) }),
         });
       },
@@ -143,6 +145,13 @@ const DImage = Image.extend<DImageOptions>({
   },
 
   addProseMirrorPlugins() {
+    /** 从粘贴或拖入的批次中保留可上传文件，逐项提示被跳过的原因。 */
+    const keepValidFiles = (files: File[]): File[] => files.filter(file => {
+      const error = getImageFileValidationError(file, this.options.maxFileSize);
+      if (error) toast.warning(error);
+      return !error;
+    });
+
     return [
       new Plugin({
         key: new PluginKey("imageUploadHandler"),
@@ -157,18 +166,7 @@ const DImage = Image.extend<DImageOptions>({
 
             if (imageFiles.length === 0) return false;
 
-            const validFiles = imageFiles.filter((file) => {
-              const error = getImageFileValidationError(
-                file,
-                this.options.maxFileSize,
-              );
-
-              if (error) {
-                toast.warning(error);
-                return false;
-              }
-              return true;
-            });
+            const validFiles = keepValidFiles(imageFiles);
             if (validFiles.length) this.editor.commands.uploadImages(validFiles);
             return true;
           },
@@ -179,19 +177,7 @@ const DImage = Image.extend<DImageOptions>({
 
             event.preventDefault();
 
-            const validFiles = imageFiles.filter((file) => {
-              const error = getImageFileValidationError(
-                file,
-                this.options.maxFileSize,
-              );
-
-              if (error) {
-                toast.warning(error);
-                return false;
-              }
-
-              return true;
-            });
+            const validFiles = keepValidFiles(imageFiles);
 
             if (validFiles.length === 0) return true;
 
@@ -215,14 +201,15 @@ const DImage = Image.extend<DImageOptions>({
         },
         appendTransaction: (transactions, _previous, next) => {
           if (transactions.some((transaction) => transaction.docChanged)) {
-            cleanupDetachedUploadTasks(this.editor, next.doc);
+            cleanupImageUploads(this.editor, next.doc);
+            if (transactions.some(isHistoryTransaction)) resumeHistoryUploads(next.doc);
           }
 
           return null;
         },
         view: () => ({
           destroy: () => {
-            cleanupEditorUploadTasks(this.editor);
+            cleanupImageUploads(this.editor);
           },
         }),
       }),

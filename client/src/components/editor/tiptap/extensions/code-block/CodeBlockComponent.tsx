@@ -109,11 +109,11 @@ const CodeBlockComponent: React.FC<NodeViewProps> = ({
         {isSourceVisible && selectedLanguage !== "plaintext" && source.length > MAX_HIGHLIGHT_LENGTH && (
           <span className="px-2 text-xs text-text-muted">长代码已暂停高亮</span>
         )}
-        <div className="codeToolbar flex h-[32px] items-center gap-1 overflow-hidden rounded-control p-0.5">
+        <div className="codeToolbar flex h-[32px] shrink-0 items-center gap-1 overflow-hidden rounded-control p-0.5">
           {isEditable ? (
             <Select
               aria-label="代码语言"
-              className="codeToolbarSelect h-[28px] overflow-hidden rounded-compact text-[13px]"
+              className="codeToolbarSelect h-[28px] w-32 overflow-hidden rounded-compact text-[13px]"
               value={selectedLanguage}
               onValueChange={(value) => {
                 handleLanguageChange(value);

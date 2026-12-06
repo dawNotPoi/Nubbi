@@ -4,7 +4,6 @@ import { createContext } from "react";
 export interface PreviewImage {
   src: string;
   alt: string;
-  title?: string | null;
 }
 
 /** 在同一篇笔记中共享移动端断点和图片预览入口。 */

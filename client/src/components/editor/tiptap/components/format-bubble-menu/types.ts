@@ -9,9 +9,7 @@ export interface FormatBubbleMenuState {
   canDeleteRow: boolean;
   canDeleteTable: boolean;
   canIndent: boolean;
-  canMergeCells: boolean;
   canOutdent: boolean;
-  canSplitCell: boolean;
   isBlockquote: boolean;
   isBold: boolean;
   isBulletList: boolean;
@@ -24,7 +22,6 @@ export interface FormatBubbleMenuState {
   isOrderedList: boolean;
   isParagraph: boolean;
   isStrike: boolean;
-  isTableHeader: boolean;
 }
 
 export interface EditorMenuProps {

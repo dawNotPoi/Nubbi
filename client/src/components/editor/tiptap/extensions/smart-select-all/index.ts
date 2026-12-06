@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core";
-import { decorateBlock } from "../block-marquee/selection";
+import { cursorNear, decorateBlock } from "../block-marquee/selection";
 import {
   AllSelection,
   EditorState,
@@ -8,81 +8,73 @@ import {
   PluginKey,
   TextSelection,
 } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
-type SmartSelectMode = "idle" | "block-selected" | "all-selected";
+type SmartSelectMode = "idle" | "line-selected" | "all-selected";
 
-interface SmartSelectState {
-  mode: SmartSelectMode;
-  from: number | null;
-  to: number | null;
-  kind: "text" | "node" | null;
-  nodeType: string | null;
+const SMART_SELECT_ALL_KEY = new PluginKey<SmartSelectMode>("smartSelectAll");
+
+/**
+ * 使用浏览器排版后的行边界，折行交界处沿用光标实际停留的一侧。
+ * @param view 接收快捷键的正文视图。
+ * @param selection 当前文字选区，已有划选时以活动端所在行为准。
+ * @returns 限于当前文本块内一行的文字选区。
+ */
+function selectCurrentLine(view: EditorView, selection: TextSelection): TextSelection {
+  const native = view.dom.ownerDocument.getSelection();
+  if (!native?.focusNode || !view.dom.contains(native.focusNode)) return selection;
+  // 点击后立即按快捷键时，浏览器光标可能先于编辑器的选区更新。
+  const caret = view.state.doc.resolve(view.posAtDOM(native.focusNode, native.focusOffset));
+  const $head = caret.parent.inlineContent ? caret : selection.$head;
+  // 源码视图按原始换行横向滚动，直接取文档边界也能避开折叠预览和着色节点。
+  if ($head.parent.type.name === "codeBlock") {
+    const source = $head.parent.textContent;
+    const offset = $head.parentOffset;
+    const start = offset === 0 ? 0 : source.lastIndexOf("\n", offset - 1) + 1;
+    const newline = source.indexOf("\n", offset);
+    const end = newline < 0 ? source.length : newline;
+    return TextSelection.create(view.state.doc, $head.start() + start, $head.start() + end);
+  }
+  if (!native.isCollapsed) native.collapse(native.focusNode, native.focusOffset);
+  native.modify("move", "backward", "lineboundary");
+  native.modify("extend", "forward", "lineboundary");
+  if (!native.rangeCount) return selection;
+
+  const range = native.getRangeAt(0);
+  const from = Math.max($head.start(), view.posAtDOM(range.startContainer, range.startOffset));
+  const to = Math.min($head.end(), view.posAtDOM(range.endContainer, range.endOffset));
+  return from <= to ? TextSelection.create(view.state.doc, from, to) : selection;
 }
 
-interface TextSelectionTarget {
-  selection: TextSelection | NodeSelection;
-  mode: Extract<SmartSelectMode, "block-selected">;
-  from: number;
-  to: number;
-  kind: "text" | "node";
-  nodeType: string;
+/** 文字由浏览器高亮；仅给选中的代码边缘补上内边距遮罩。 */
+function inlineCodeEdges(state: EditorState, selection: TextSelection): DecorationSet {
+  if (selection.empty) return DecorationSet.empty;
+  const code = state.schema.marks.code;
+  const edges: Decoration[] = [];
+  state.doc.nodesBetween(selection.from, selection.to, (node, pos, parent, index) => {
+    if (!node.isText || !code.isInSet(node.marks) || !parent) return;
+    const end = pos + node.nodeSize;
+    const classes: string[] = [];
+    if (selection.from <= pos && !code.isInSet(parent.maybeChild(index - 1)?.marks ?? [])) {
+      classes.push("dn-editor__code-start-selected");
+    }
+    if (selection.to >= end && !code.isInSet(parent.maybeChild(index + 1)?.marks ?? [])) {
+      classes.push("dn-editor__code-end-selected");
+    }
+    if (classes.length) edges.push(Decoration.inline(pos, end, { class: classes.join(" ") }));
+  });
+  return DecorationSet.create(state.doc, edges);
 }
 
-const SMART_SELECT_ALL_KEY = new PluginKey<SmartSelectState>("smartSelectAll");
-
-const IDLE_STATE: SmartSelectState = {
-  mode: "idle",
-  from: null,
-  to: null,
-  kind: null,
-  nodeType: null,
-};
-
-const CONTENT_SELECTION_NODE_NAMES = new Set([
-  "listItem",
-  "codeBlock",
-  "blockquote",
-]);
-
-const createAllSelectedState = (docSize: number): SmartSelectState => ({
-  mode: "all-selected",
-  from: 0,
-  to: docSize,
-  kind: "text",
-  nodeType: "doc",
-});
-
-const isSameSelection = (state: SmartSelectState, from: number, to: number) => {
-  return state.mode === "block-selected" && state.from === from && state.to === to;
-};
-
-const createBlockSelectionState = (
-  target: TextSelectionTarget,
-): SmartSelectState => ({
-  mode: target.mode,
-  from: target.from,
-  to: target.to,
-  kind: target.kind,
-  nodeType: target.nodeType,
-});
-
-/** 仅为明确的选块动作添加底纹，鼠标划选继续使用原生文字选区。 */
+/** 按选区类型绘制文字边缘或整块遮罩。 */
 const createSelectionDecorations = (editorState: EditorState) => {
   const { doc, selection } = editorState;
-  const pluginState = SMART_SELECT_ALL_KEY.getState(editorState) ?? IDLE_STATE;
 
+  if (selection instanceof TextSelection) return inlineCodeEdges(editorState, selection);
   if (selection instanceof NodeSelection && selection.node.isBlock) {
     return DecorationSet.create(doc, [decorateBlock(selection.node, selection.from)]);
   }
-  if (pluginState.mode === "block-selected" && selection.from > 0) {
-    const pos = selection.from - 1;
-    const node = doc.nodeAt(pos);
-    if (node?.isBlock && node.type.name === pluginState.nodeType && pos + node.nodeSize === selection.to + 1) {
-      return DecorationSet.create(doc, [decorateBlock(node, pos)]);
-    }
-  }
-  if (pluginState.mode !== "all-selected") {
+  if (SMART_SELECT_ALL_KEY.getState(editorState) !== "all-selected") {
     return DecorationSet.empty;
   }
 
@@ -95,117 +87,6 @@ const createSelectionDecorations = (editorState: EditorState) => {
   return DecorationSet.create(editorState.doc, decorations);
 };
 
-const isManualCrossBlockSelection = (
-  editorState: EditorState,
-  pluginState: SmartSelectState,
-  target: TextSelectionTarget | null,
-) => {
-  const { selection } = editorState;
-
-  if (selection.empty || selection instanceof NodeSelection) {
-    return false;
-  }
-
-  if (target && isSameSelection(pluginState, target.from, target.to)) {
-    return false;
-  }
-
-  return !selection.$from.sameParent(selection.$to);
-};
-
-const resolveTextSelectTarget = (
-  editorState: EditorState,
-): TextSelectionTarget | null => {
-  const { selection, doc } = editorState;
-
-  if (selection instanceof NodeSelection && selection.node.isAtom) {
-    return {
-      selection,
-      mode: "block-selected",
-      from: selection.from,
-      to: selection.to,
-      kind: "node",
-      nodeType: selection.node.type.name,
-    };
-  }
-
-  const $from = selection.$from;
-  let preferredTextRange: { from: number; to: number; nodeType: string } | null =
-    null;
-  let preferredNodeTarget: { pos: number; nodeType: string } | null = null;
-
-  for (let depth = $from.depth; depth > 0; depth -= 1) {
-    const node = $from.node(depth);
-    const before = $from.before(depth);
-    const start = $from.start(depth);
-    const end = $from.end(depth);
-
-    if (CONTENT_SELECTION_NODE_NAMES.has(node.type.name)) {
-      if (node.isTextblock || node.isBlock) {
-        return {
-          selection: TextSelection.create(doc, start, end),
-          mode: "block-selected",
-          from: start,
-          to: end,
-          kind: "text",
-          nodeType: node.type.name,
-        };
-      }
-    }
-
-    if (
-      preferredNodeTarget === null &&
-      (node.isAtom || node.type.name === "image")
-    ) {
-      preferredNodeTarget = {
-        pos: before,
-        nodeType: node.type.name,
-      };
-    }
-
-    if (
-      preferredTextRange === null &&
-      node.isTextblock &&
-      node.type.name !== "codeBlock"
-    ) {
-      preferredTextRange = {
-        from: start,
-        to: end,
-        nodeType: node.type.name,
-      };
-    }
-  }
-
-  if (preferredNodeTarget !== null) {
-    const nodeSelection = NodeSelection.create(doc, preferredNodeTarget.pos);
-    return {
-      selection: nodeSelection,
-      mode: "block-selected",
-      from: nodeSelection.from,
-      to: nodeSelection.to,
-      kind: "node",
-      nodeType: preferredNodeTarget.nodeType,
-    };
-  }
-
-  if (preferredTextRange) {
-    return {
-      selection: TextSelection.create(
-        doc,
-        preferredTextRange.from,
-        preferredTextRange.to,
-      ),
-      mode: "block-selected",
-      from: preferredTextRange.from,
-      to: preferredTextRange.to,
-      kind: "text",
-      nodeType: preferredTextRange.nodeType,
-    };
-  }
-
-  return null;
-};
-
 export const SmartSelectAllExtension = Extension.create({
   name: "smartSelectAll",
 
@@ -213,103 +94,64 @@ export const SmartSelectAllExtension = Extension.create({
     return {
       "Mod-a": () => {
         const { state, view } = this.editor;
-        const pluginState = SMART_SELECT_ALL_KEY.getState(state) ?? IDLE_STATE;
-
-        if (state.selection instanceof AllSelection || (state.selection instanceof NodeSelection && state.selection.node.isBlock)) {
-          const tr = state.tr.setSelection(new AllSelection(state.doc)).setMeta(
-            SMART_SELECT_ALL_KEY,
-            createAllSelectedState(state.doc.content.size),
-          );
-          view.dispatch(tr);
-          return true;
+        const { selection } = state;
+        const tr = state.tr;
+        if (selection instanceof TextSelection && selection.$from.sameParent(selection.$to)) {
+          if (SMART_SELECT_ALL_KEY.getState(state) !== "line-selected") {
+            tr.setSelection(selectCurrentLine(view, selection)).setMeta(SMART_SELECT_ALL_KEY, "line-selected");
+            view.dispatch(tr.scrollIntoView());
+            return true;
+          }
+          if (selection.$head.parent.type.name === "codeBlock") {
+            view.dispatch(tr.setSelection(NodeSelection.create(state.doc, selection.$head.before())).scrollIntoView());
+            return true;
+          }
         }
-
-        const target = resolveTextSelectTarget(state);
-
-        if (isManualCrossBlockSelection(state, pluginState, target)) {
-          const tr = state.tr
-            .setSelection(new AllSelection(state.doc))
-            .setMeta(
-              SMART_SELECT_ALL_KEY,
-              createAllSelectedState(state.doc.content.size),
-            );
-          view.dispatch(tr);
-          return true;
-        }
-
-        if (!target) {
-          const tr = state.tr
-            .setSelection(new AllSelection(state.doc))
-            .setMeta(
-              SMART_SELECT_ALL_KEY,
-              createAllSelectedState(state.doc.content.size),
-            );
-          view.dispatch(tr);
-          return true;
-        }
-
-        if (isSameSelection(pluginState, target.from, target.to)) {
-          const tr = state.tr
-            .setSelection(new AllSelection(state.doc))
-            .setMeta(
-              SMART_SELECT_ALL_KEY,
-              createAllSelectedState(state.doc.content.size),
-            );
-          view.dispatch(tr);
-          return true;
-        }
-
-        const tr = state.tr
-          .setSelection(target.selection)
-          .setMeta(SMART_SELECT_ALL_KEY, createBlockSelectionState(target));
-        view.dispatch(tr.scrollIntoView());
+        view.dispatch(tr.setSelection(new AllSelection(state.doc)).setMeta(SMART_SELECT_ALL_KEY, "all-selected"));
         return true;
       },
     };
   },
 
   addProseMirrorPlugins() {
+    const menuSelector = `[data-format-menu-owner="${this.editor.instanceId}"]`;
     return [
-      new Plugin<SmartSelectState>({
+      new Plugin<SmartSelectMode>({
         key: SMART_SELECT_ALL_KEY,
         state: {
-          init: () => IDLE_STATE,
-          apply: (tr, pluginState) => {
-            const meta = tr.getMeta(SMART_SELECT_ALL_KEY) as
-              | SmartSelectState
-              | undefined;
-
-            if (meta) {
-              return meta;
-            }
-
-            if (tr.docChanged) {
-              return IDLE_STATE;
-            }
-
-            if (!tr.selectionSet) {
-              return pluginState;
-            }
-
-            if (tr.selection instanceof AllSelection) {
-              return pluginState.mode === "all-selected"
-                ? pluginState
-                : IDLE_STATE;
-            }
-
-            if (
-              pluginState.mode === "block-selected" &&
-              tr.selection.from === pluginState.from &&
-              tr.selection.to === pluginState.to
-            ) {
-              return pluginState;
-            }
-
-            return IDLE_STATE;
+          init: () => "idle",
+          apply(tr, mode, previous) {
+            const next = tr.getMeta(SMART_SELECT_ALL_KEY) as SmartSelectMode | undefined;
+            if (next) return next;
+            if (tr.docChanged || (tr.selectionSet && !tr.selection.eq(previous.selection))) return "idle";
+            return mode;
           },
         },
         props: {
           decorations: createSelectionDecorations,
+        },
+        view(view) {
+          const doc = view.dom.ownerDocument;
+
+          /** 格式菜单挂在弹层中，键盘移入当前编辑器的菜单时仍可操作原选区。 */
+          function ownsFocus(target: EventTarget | null): boolean {
+            return target instanceof Element && (view.dom.contains(target) || !!target.closest(menuSelector));
+          }
+
+          /** 离开编辑范围时同时释放文档选区和浏览器留在正文中的文字高亮。 */
+          function onFocusOut(event: FocusEvent): void {
+            if (!ownsFocus(event.target) || ownsFocus(event.relatedTarget)) return;
+            const { state } = view;
+            const native = doc.getSelection();
+            if (native && !native.isCollapsed && view.dom.contains(native.anchorNode) && view.dom.contains(native.focusNode)) {
+              native.removeAllRanges();
+            }
+            if (!state.selection.empty || SMART_SELECT_ALL_KEY.getState(state) === "line-selected") {
+              view.dispatch(state.tr.setSelection(cursorNear(state.selection.$from)).setMeta(SMART_SELECT_ALL_KEY, "idle"));
+            }
+          }
+          doc.addEventListener("focusout", onFocusOut);
+          return { destroy: () => doc.removeEventListener("focusout", onFocusOut) };
         },
       }),
     ];

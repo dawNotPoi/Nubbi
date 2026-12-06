@@ -187,7 +187,7 @@
   border: none;
   border-radius: 0.4rem;
   background: var(--editor-inline-code-bg);
-  padding: 0.16em 0.42em;
+  padding: 0.16em 0;
   font-size: 0.875em;
   font-family:
     "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Menlo, Monaco,
@@ -198,8 +198,27 @@
 }
 
 .dn-editor .dn-editor__content :not(pre) > code {
+  --editor-code-inline-padding: 0.42em;
+  position: relative;
+  padding-inline: var(--editor-code-inline-padding);
+  line-height: 1lh;
+  /* 共用正文行框的起点，避免等宽字体的基线差撑高原生选区。 */
+  vertical-align: top;
   white-space: break-spaces;
 }
+
+/* 原生选区覆盖字符，首尾的半透明遮罩只补齐选中的内边距。 */
+.dn-editor__content code:has(.dn-editor__code-start-selected)::before,
+.dn-editor__content code:has(.dn-editor__code-end-selected)::after {
+  content: "";
+  position: absolute;
+  inline-size: var(--editor-code-inline-padding);
+  block-size: 1lh;
+  background: var(--editor-selection);
+  pointer-events: none;
+}
+.dn-editor__content code:has(.dn-editor__code-start-selected)::before { inset-inline-start: 0; }
+.dn-editor__content code:has(.dn-editor__code-end-selected)::after { inset-inline-end: 0; }
 
 .dn-editor .dn-editor__content pre {
   padding: 0.6rem 0;

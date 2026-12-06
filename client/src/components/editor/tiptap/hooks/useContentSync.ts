@@ -25,9 +25,9 @@ export function useContentSync(
       ? { content: nextValue, contentType: "markdown" as const }
       : { content: EMPTY_DOC, contentType: "json" as const };
 
-    editor.commands.setContent(nextContent.content, {
+    editor.chain().setMeta("addToHistory", false).setContent(nextContent.content, {
       contentType: nextContent.contentType,
       emitUpdate: false,
-    });
+    }).run();
   }, [canApplyExternalContent, externalValue, editor, contentRef]);
 }

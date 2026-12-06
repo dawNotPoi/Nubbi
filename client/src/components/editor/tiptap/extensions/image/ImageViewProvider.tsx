@@ -1,12 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Scan, X, ZoomIn } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogPopup, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { imageViewContext, type PreviewImage } from "./imageViewContext";
 import { ImageStrip } from "./components/ImageStrip";
-import { usePhotoSwipe } from "./usePhotoSwipe";
 
 interface Album {
   images: PreviewImage[];
@@ -15,6 +14,8 @@ interface Album {
 }
 
 const CONTROL = "size-11 rounded-full bg-[var(--photo-viewer-control)] text-[var(--photo-viewer-ink)] hover:brightness-125 focus-visible:ring-2 focus-visible:ring-current disabled:opacity-30";
+const HOLD_MS = 160;
+const TAP_SLOP = 10;
 
 /**
  * 独立的全屏看图层，编辑器与手机共用同一套缩放和翻页状态。
@@ -57,9 +58,35 @@ function PhotoViewer({ album, closeRef, close }: {
   const [attempt, setAttempt] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLImageElement>(null);
+  const holdTimer = useRef<number | undefined>(undefined);
+  const offset = useRef({ x: 0, y: 0 });
+  const [grabbing, setGrabbing] = useState(false);
   const focal = useRef({ x: 0.5, y: 0.5, screenX: 0, screenY: 0 });
-  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const press = useRef<{
+    id: number; started: number; x: number; y: number; lastX: number; lastY: number;
+    onImage: boolean; movedEarly: boolean; held: boolean;
+  } | null>(null);
   const photo = images[index];
+
+  /** 松手、切图或多指操作都结束当前手势，防止上一次长按影响下一张。 */
+  function endPress(): void {
+    window.clearTimeout(holdTimer.current);
+    press.current = null;
+    setGrabbing(false);
+  }
+  useEffect(() => () => window.clearTimeout(holdTimer.current), []);
+
+  /** 超出窗口的方向通过滚动查看细节，其余方向可移动图片，但中心始终留在窗口内。 */
+  function pan(dx: number, dy: number): void {
+    const area = stage.current, image = img.current;
+    if (!area || !image) return;
+    const limitX = area.clientWidth / 2, limitY = area.clientHeight / 2;
+    const scrollX = image.offsetWidth > area.clientWidth, scrollY = image.offsetHeight > area.clientHeight;
+    if (!scrollX) offset.current.x = Math.max(-limitX, Math.min(limitX, offset.current.x + dx));
+    if (!scrollY) offset.current.y = Math.max(-limitY, Math.min(limitY, offset.current.y + dy));
+    image.style.translate = `${offset.current.x}px ${offset.current.y}px`;
+    area.scrollBy(scrollX ? -dx : 0, scrollY ? -dy : 0);
+  }
 
   /** 新图总是从适应窗口开始，并将当前页同步到正文图片集。 */
   function navigate(next: number): void {
@@ -68,10 +95,9 @@ function PhotoViewer({ album, closeRef, close }: {
     setZoomWidth(0);
     setLoaded(false);
     setFailed(false);
-    drag.current = null;
+    endPress();
     album.onNavigate(next);
   }
-  const swipe = usePhotoSwipe(direction => navigate(index + direction));
 
   /** 放大后保持所点的位置可见，工具栏触发时使用图像中心。 */
   function toggleZoom(x?: number, y?: number): void {
@@ -88,6 +114,8 @@ function PhotoViewer({ album, closeRef, close }: {
   useLayoutEffect(() => {
     const area = stage.current;
     if (!area) return;
+    offset.current = { x: 0, y: 0 };
+    if (img.current) img.current.style.translate = "";
     area.scrollTo(0, 0);
     if (!zoomWidth || !img.current) return;
     const r = img.current.getBoundingClientRect();
@@ -106,33 +134,64 @@ function PhotoViewer({ album, closeRef, close }: {
     <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 px-3 md:px-6">
       <span aria-live="polite" className="pl-2 text-sm tabular-nums text-[var(--photo-viewer-muted)]">{index + 1} / {images.length}</span>
       <div className="flex gap-2">
-        <Button size="icon" className={CONTROL} disabled={!loaded} aria-label={zoomWidth ? "适应窗口" : "放大查看"} onClick={() => toggleZoom()}>{zoomWidth ? <Scan /> : <ZoomIn />}</Button>
+        <Button size="icon" className={CONTROL} disabled={!loaded} aria-label={zoomWidth ? "缩小至适应窗口" : "放大查看"} title={zoomWidth ? "缩小至适应窗口" : "放大查看"} onClick={() => toggleZoom()}>{zoomWidth ? <ZoomOut /> : <ZoomIn />}</Button>
         <Button ref={closeRef} size="icon" className={CONTROL} aria-label="关闭预览" onClick={close}><X /></Button>
       </div>
     </header>
     <div className="relative min-h-0 flex-1">
       <div ref={stage} role="region" tabIndex={0} aria-label="预览图像"
-        className={`absolute inset-0 overflow-auto overscroll-contain focus-visible:outline-focus-ring ${zoomWidth ? "touch-auto cursor-grab active:cursor-grabbing" : "touch-pan-y"}`}
-        {...(!zoomWidth && swipe)}
+        className={`absolute inset-0 touch-pinch-zoom overflow-auto overscroll-contain select-none focus-visible:outline-focus-ring ${grabbing ? "cursor-grabbing" : ""}`}
+        onContextMenu={event => { if (press.current) event.preventDefault(); }}
         onPointerDown={event => {
-          if (!zoomWidth || event.pointerType !== "mouse" || event.button !== 0) return;
+          if (!event.isPrimary) { endPress(); return; }
+          if (event.button !== 0 || event.target instanceof Element && event.target.closest("button")) return;
           const area = event.currentTarget;
-          drag.current = { x: event.clientX, y: event.clientY, left: area.scrollLeft, top: area.scrollTop };
+          press.current = { id: event.pointerId, started: event.timeStamp, x: event.clientX, y: event.clientY,
+            lastX: event.clientX, lastY: event.clientY, onImage: event.target === img.current, movedEarly: false, held: false };
+          if (loaded && press.current.onImage) {
+            holdTimer.current = window.setTimeout(() => {
+              if (!press.current) return;
+              press.current.held = true;
+              setGrabbing(true);
+            }, HOLD_MS);
+          }
           area.setPointerCapture(event.pointerId);
         }}
         onPointerMove={event => {
-          const d = drag.current;
-          if (d) event.currentTarget.scrollTo(d.left + d.x - event.clientX, d.top + d.y - event.clientY);
+          const p = press.current;
+          if (!p || p.id !== event.pointerId) return;
+          const dx = event.clientX - p.x, dy = event.clientY - p.y;
+          if (p.held) {
+            pan(event.clientX - p.lastX, event.clientY - p.lastY);
+          } else if (Math.hypot(dx, dy) > TAP_SLOP) {
+            p.movedEarly = true;
+            if (event.pointerType === "touch" && !zoomWidth && images.length > 1) window.clearTimeout(holdTimer.current);
+          }
+          p.lastX = event.clientX;
+          p.lastY = event.clientY;
         }}
-        onLostPointerCapture={() => { drag.current = null; }}>
-        <div className={zoomWidth ? "grid min-h-full w-max min-w-full place-items-center" : "grid h-full w-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center px-2 md:px-16"}>
+        onPointerUp={event => {
+          const p = press.current;
+          if (!p || p.id !== event.pointerId) return;
+          endPress();
+          const dx = event.clientX - p.x, dy = event.clientY - p.y;
+          if (p.held) return;
+          if (!zoomWidth && event.pointerType === "touch" && p.movedEarly && Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            navigate(index + (dx < 0 ? 1 : -1));
+          } else if (loaded && p.onImage && !p.movedEarly && event.timeStamp - p.started < HOLD_MS && Math.hypot(dx, dy) <= TAP_SLOP) {
+            toggleZoom(event.clientX, event.clientY);
+          }
+        }}
+        onLostPointerCapture={event => {
+          if (press.current?.id === event.pointerId) endPress();
+        }}>
+        <div className={zoomWidth ? "grid min-h-full w-max min-w-full place-items-center overflow-clip" : "grid h-full w-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center overflow-clip px-2 md:px-16"}>
           {failed ? <div role="status" className="grid justify-items-center gap-3"><span>图片加载失败</span>
             <Button variant="secondary" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>重试</Button></div> :
             <img key={index + "-" + attempt} ref={img} draggable={false} alt={photo.alt} src={photo.src}
               onLoad={() => setLoaded(true)} onError={() => { setLoaded(false); setFailed(true); }}
-              onClick={event => { if (!zoomWidth && loaded) toggleZoom(event.clientX, event.clientY); }}
               style={zoomWidth ? { width: zoomWidth } : undefined}
-              className={zoomWidth ? "block h-auto max-w-none" : "block h-auto max-h-full w-auto max-w-full cursor-zoom-in object-contain"} />}
+              className={`block h-auto [-webkit-touch-callout:none] ${grabbing ? "cursor-grabbing" : zoomWidth ? "cursor-zoom-out" : "cursor-zoom-in"} ${zoomWidth ? "max-w-none" : "max-h-full w-auto max-w-full object-contain"}`} />}
         </div>
       </div>
       {!loaded && !failed && <Spinner aria-label="加载图片" className="pointer-events-none absolute top-1/2 left-1/2 size-5" />}
@@ -141,9 +200,8 @@ function PhotoViewer({ album, closeRef, close }: {
         <Button size="icon" className={`${CONTROL} absolute right-2 top-1/2 hidden -translate-y-1/2 md:inline-flex`} aria-label="下一张" disabled={index === images.length - 1} onClick={() => navigate(index + 1)}><ChevronRight /></Button>
       </>}
     </div>
-    <footer className="grid shrink-0 justify-items-center gap-1 px-4 py-2 md:py-3">
-      {photo.title && <p className="max-h-[12dvh] max-w-prose overflow-auto break-words text-center text-sm">{photo.title}</p>}
-      {images.length > 1 && <ImageStrip photos={images} index={index} onSelect={navigate} label="预览缩略图" />}
-    </footer>
+    {images.length > 1 && <footer className="grid shrink-0 justify-items-center px-4 py-2 md:py-3">
+      <ImageStrip photos={images} index={index} onSelect={navigate} label="预览缩略图" />
+    </footer>}
   </div>;
 }

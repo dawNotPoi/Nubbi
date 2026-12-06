@@ -3,15 +3,12 @@ import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { newNote, type Note, type NoteWithContent } from "@/api/note";
 import {
   createNoteAtom,
-  updateNoteContentAtom,
   updateNotePropertiesAtom,
 } from "@/store/atom/note/noteMutationAtom";
-import { patchNoteAcrossCaches } from "@/lib/note/cache";
-import { queryClient } from "@/utils/queryClient";
+import { useNoteDraft } from "@/hooks/useNoteDraft";
 import { toast } from "@/components/ui/toast";
-import { debounceWithControls } from "@/utils/common";
 import { useAtomValue } from "jotai";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 type SubmitDraftOptions = {
   onCreated?: (note: NoteWithContent) => void;
@@ -38,80 +35,30 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
   const [targetNote, setTargetNote] = useState<Note | null>(null);
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
   const [draftNote, setDraftNote] = useState<NoteWithContent | null>(null);
+  const [creation, setCreation] = useState<Promise<boolean>>();
   const [title, setTitleState] = useState("");
-  const [content, setContentState] = useState("");
-  const titleRef = useRef("");
-  const contentRef = useRef("");
   const draftNoteRef = useRef<NoteWithContent | null>(null);
   const draftSessionRef = useRef<AuthSession | null>(null);
   const documentSaveRef = useRef<{
     confirmed: DocumentProperties;
     pending: Promise<boolean>;
   } | null>(null);
-  const createdNoteIdsRef = useRef(new Set<string>());
-  const pendingContentSaveRef = useRef(new Map<string, string>());
-  const pendingTitleSaveRef = useRef(
-    new Map<string, { parentId?: string | null; title: string }>(),
-  );
   const createNoteMutation = useAtomValue(createNoteAtom);
-  const contentMutation = useAtomValue(updateNoteContentAtom);
   const propertiesMutation = useAtomValue(updateNotePropertiesAtom);
-  const updateContentRef = useRef(contentMutation.mutate);
-  const updatePropertiesRef = useRef(propertiesMutation.mutate);
+  const draft = useNoteDraft(draftNote ?? undefined, creation);
   const resolvedTargetNote = targetNote ?? parent;
 
-  useEffect(() => {
-    updateContentRef.current = contentMutation.mutate;
-  }, [contentMutation.mutate]);
-
-  useEffect(() => {
-    updatePropertiesRef.current = propertiesMutation.mutate;
-  }, [propertiesMutation.mutate]);
-
-  const debouncedUpdateTitle = useMemo(
-    () => debounceWithControls((save: () => void) => save(), 300),
-    [],
-  );
-
-  const debouncedUpdateContent = useMemo(
-    () => debounceWithControls((save: () => void) => save(), 800),
-    [],
-  );
-
-  useEffect(() => {
-    return () => {
-      debouncedUpdateTitle.flush();
-      debouncedUpdateContent.flush();
-    };
-  }, [debouncedUpdateContent, debouncedUpdateTitle]);
-
-  useEffect(() => {
-    titleRef.current = title;
-  }, [title]);
-
-  useEffect(() => {
-    contentRef.current = content;
-  }, [content]);
-
+  /** 关闭视图后，由共享草稿完成尚未确认的写入。 */
   const resetDraft = useCallback(() => {
-    const currentDraftNoteId = draftNoteRef.current?._id;
-
-    debouncedUpdateTitle.flush();
-    debouncedUpdateContent.flush();
-    titleRef.current = "";
-    contentRef.current = "";
     draftNoteRef.current = null;
     draftSessionRef.current = null;
     documentSaveRef.current = null;
-    if (currentDraftNoteId) {
-      createdNoteIdsRef.current.delete(currentDraftNoteId);
-    }
     setTargetPickerOpen(false);
     setDraftNote(null);
+    setCreation(undefined);
     setTitleState("");
-    setContentState("");
     setTargetNote(null);
-  }, [debouncedUpdateContent, debouncedUpdateTitle]);
+  }, []);
 
   /** 创建请求同时决定该草稿何时可以写入封面与标签。 */
   const createDraftNote = () => {
@@ -123,51 +70,22 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
 
     const authSession = requireSession();
     const note = newNote({
-      content: contentRef.current,
+      content: "",
       parentId: resolvedTargetNote?._id ?? null,
-      title: normalizeDraftTitle(titleRef.current),
+      title: DEFAULT_DRAFT_TITLE,
     });
 
     draftNoteRef.current = note;
     draftSessionRef.current = authSession;
     setDraftNote(note);
-    createdNoteIdsRef.current.delete(note._id);
     const created = createNoteMutation.mutateAsync({ note }).then(
+      () => isCurrentSession(authSession),
       () => {
-        if (!isCurrentSession(authSession)) return false;
-        createdNoteIdsRef.current.add(note._id);
-
-        const pendingTitle = pendingTitleSaveRef.current.get(note._id);
-        if (pendingTitle !== undefined) {
-          pendingTitleSaveRef.current.delete(note._id);
-          updatePropertiesRef.current({
-            noteId: note._id,
-            parentId: pendingTitle.parentId,
-            properties: { title: pendingTitle.title },
-          });
-        }
-
-        const pendingContent = pendingContentSaveRef.current.get(note._id);
-        if (pendingContent != null) {
-          pendingContentSaveRef.current.delete(note._id);
-          updateContentRef.current({
-            content: pendingContent,
-            noteId: note._id,
-          });
-        }
-
-        if (draftNoteRef.current?._id !== note._id) {
-          createdNoteIdsRef.current.delete(note._id);
-        }
-        return true;
-      },
-      () => {
-        pendingContentSaveRef.current.delete(note._id);
-        pendingTitleSaveRef.current.delete(note._id);
         if (isCurrentSession(authSession)) toast.error("笔记创建失败");
         return false;
       },
     );
+    setCreation(created);
     documentSaveRef.current = { confirmed: { cover: note.cover, tags: note.tags }, pending: created };
 
     return note;
@@ -224,63 +142,17 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
     };
     draftNoteRef.current = nextNote;
     setDraftNote(nextNote);
-    updatePropertiesRef.current({
+    propertiesMutation.mutate({
       noteId: currentNote._id,
       parentId: currentNote.parentId,
       properties: { parentId: nextParent._id },
     });
   };
 
+  /** 标题输入允许临时留空，持久化沿用新建笔记的默认标题。 */
   const syncTitle = (nextTitle: string) => {
-    const currentNote = draftNoteRef.current;
-    const authSession = draftSessionRef.current;
-    if (currentNote && (!authSession || !isCurrentSession(authSession))) return;
-
-    titleRef.current = nextTitle;
     setTitleState(nextTitle);
-
-    if (!currentNote || !authSession) return;
-
-    const nextDraftTitle = normalizeDraftTitle(nextTitle);
-    const nextNote = { ...currentNote, title: nextDraftTitle };
-    draftNoteRef.current = nextNote;
-    setDraftNote(nextNote);
-    patchNoteAcrossCaches(
-      queryClient,
-      authSession.user.id,
-      currentNote.parentId,
-      currentNote._id,
-      { title: nextDraftTitle },
-    );
-    debouncedUpdateTitle(() => {
-      if (!isCurrentSession(authSession)) return;
-      const { _id: noteId, parentId } = currentNote;
-      if (!createdNoteIdsRef.current.has(noteId)) {
-        pendingTitleSaveRef.current.set(noteId, { parentId, title: nextDraftTitle });
-        return;
-      }
-      updatePropertiesRef.current({ noteId, parentId, properties: { title: nextDraftTitle } });
-    });
-  };
-
-  const syncContent = (nextContent: string) => {
-    const currentNote = draftNoteRef.current;
-    const authSession = draftSessionRef.current;
-    if (currentNote && (!authSession || !isCurrentSession(authSession))) return;
-
-    contentRef.current = nextContent;
-    setContentState(nextContent);
-
-    if (!currentNote || !authSession) return;
-
-    debouncedUpdateContent(() => {
-      if (!isCurrentSession(authSession)) return;
-      if (!createdNoteIdsRef.current.has(currentNote._id)) {
-        pendingContentSaveRef.current.set(currentNote._id, nextContent);
-        return;
-      }
-      updateContentRef.current({ noteId: currentNote._id, content: nextContent });
-    });
+    draft?.edit("title", normalizeDraftTitle(nextTitle));
   };
 
   /** 在完整页面接管前等待当前草稿的封面和标签写入。 */
@@ -289,8 +161,7 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
     const authSession = draftSessionRef.current;
     if (!note || !authSession || !isCurrentSession(authSession)) return;
 
-    debouncedUpdateTitle.flush();
-    debouncedUpdateContent.flush();
+    void draft?.flush();
     const save = documentSaveRef.current;
     if (!save) return;
     let pending: Promise<boolean>;
@@ -307,13 +178,15 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions) => {
   return {
     createDraftNote,
     creating: createNoteMutation.isPending,
-    content,
+    content: draft?.content ?? "",
+    ready: Boolean(draft),
+    saveStatus: draft?.status,
     draftNote,
     resetDraft,
     selectParent,
     setTargetPickerOpen,
     submitDraft,
-    syncContent,
+    syncContent: (value: string) => draft?.edit("content", value),
     syncTitle,
     updateDocumentProperties,
     targetNote: resolvedTargetNote,

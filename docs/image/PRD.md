@@ -45,7 +45,7 @@ Image {
 ```
 客户端选择图片
   → POST /image/github (FormData)
-  → 服务端先校验登录态、图片 MIME 和 5MB 大小上限
+  → 服务端先校验登录态、文件大小上限和实际文件头，格式须与声明的 MIME 一致；编辑器及封面均接受 AVIF、GIF、JPEG、PNG、WebP
   → 服务端将图片转为 base64，通过 GitHub API 写入仓库
   → 保存 ownerId、remotePath 和 remoteSha 归属记录
   → 返回 GitHub raw URL

@@ -11,6 +11,7 @@ const loadMermaid = async () => {
   if (!mermaidInitialized) {
     mermaid.initialize({
       startOnLoad: false,
+      suppressErrorRendering: true,
       securityLevel: "strict",
       theme: "default",
       themeVariables: {
@@ -48,43 +49,21 @@ const MermaidPreview = ({ onRenderError, source }: MermaidPreviewProps) => {
 
       try {
         const mermaid = await loadMermaid();
-        const parseResult = await mermaid.parse(source, {
-          suppressErrors: true,
-        });
-
         if (cancelled) return;
-
-        if (parseResult === false) {
-          setSvg("");
-          setStatus("error");
-          onRenderError?.();
-          return;
-        }
 
         const id = `mermaid-preview-${Math.random().toString(36).slice(2)}`;
         const result = await mermaid.render(id, source);
 
         if (cancelled) return;
 
-        if (
-          !result.svg.includes("<svg") ||
-          /syntax error|mermaid version/i.test(result.svg)
-        ) {
-          setSvg("");
-          setStatus("error");
-          onRenderError?.();
-          return;
-        }
-
         setSvg(result.svg);
         setStatus("ready");
-      } catch (renderError) {
+      } catch {
         if (cancelled) return;
 
         setSvg("");
         setStatus("error");
         onRenderError?.();
-        console.warn("Mermaid render failed", renderError);
       }
     };
 

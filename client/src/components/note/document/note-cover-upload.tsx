@@ -1,16 +1,10 @@
+import { IMAGE_UPLOAD_TYPES } from "../../../../../shared/image-formats";
 import { imgToGitCloud } from "@/api/file";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import type { DragEventHandler, ReactElement } from "react";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/avif",
-  "image/gif",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
 
 type ImgToGitUploadProps = {
   onFinish?: (url: string) => void;
@@ -18,7 +12,7 @@ type ImgToGitUploadProps = {
 };
 
 const getValidationError = (file: File): string | null => {
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) return "不支持该图片格式";
+  if (!IMAGE_UPLOAD_TYPES.has(file.type)) return "不支持该图片格式";
   if (file.size > MAX_IMAGE_SIZE) return "图片大小不能超过 5MB";
   return null;
 };
@@ -74,7 +68,7 @@ const ImgToGitupload = ({
   const getFile = () => {
     const fileInput = document.createElement("input");
     fileInput.type = "file";
-    fileInput.accept = Array.from(ALLOWED_IMAGE_TYPES).join(",");
+    fileInput.accept = Array.from(IMAGE_UPLOAD_TYPES).join(",");
     fileInput.onchange = (event: Event) => {
       const target = event.target as HTMLInputElement;
       const file = target.files?.[0];

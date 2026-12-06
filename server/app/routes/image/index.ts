@@ -1,3 +1,5 @@
+import { matchesImageSignature } from "./signature";
+import { IMAGE_UPLOAD_TYPES } from "../../../../shared/image-formats";
 import { httpError } from "@/common/http-error";
 import {
   createImage,
@@ -22,14 +24,6 @@ import {
 import express from "express";
 import type { RequestHandler } from "express";
 import multer from "multer";
-
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/avif",
-  "image/gif",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
 
 const router = express.Router();
 type ImageAction = "create" | "read" | "delete";
@@ -97,7 +91,7 @@ router.post(
     if (!req.file) {
       throw httpError(400, "请选择图片文件");
     }
-    if (!ALLOWED_IMAGE_TYPES.has(req.file.mimetype)) {
+    if (!IMAGE_UPLOAD_TYPES.has(req.file.mimetype) || !matchesImageSignature(req.file.buffer, req.file.mimetype)) {
       throw httpError(400, "不支持该图片格式");
     }
     successResponse(
