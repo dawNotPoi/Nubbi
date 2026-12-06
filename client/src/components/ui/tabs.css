@@ -1,0 +1,40 @@
+/* 位置与宽度由 Base UI 测量；同一条指示线在各个标签之间移动。 */
+.nubbi-underline-tabs {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.nubbi-underline-tabs > [role="tab"] {
+  flex: none;
+  min-height: 44px;
+  padding: 0 1px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transform: none;
+}
+.nubbi-underline-tabs > [role="tab"][aria-selected="true"],
+.nubbi-underline-tabs > [role="tab"]:hover { color: var(--text-primary); }
+.nubbi-underline-tabs > [role="tab"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
+.nubbi-tab-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--active-tab-width);
+  height: 2px;
+  transform: translateX(var(--active-tab-left));
+  border-radius: 2px;
+  background: var(--text-primary);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nubbi-tab-indicator { transition: transform 200ms cubic-bezier(.2,.8,.2,1), width 200ms ease-out; }
+}

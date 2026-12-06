@@ -2,7 +2,6 @@ import {
   createMeeting,
   deleteHostedMeeting,
   validateMeetingAccess,
-  vetHostedMeeting,
 } from "@/controller/meeting/commands";
 import {
   findAllMeetings,
@@ -28,14 +27,13 @@ import {
   meetingIdQuerySchema,
   meetingCommentsQuerySchema,
   validateMeetingAccessBodySchema,
-  vetMeetingSchema,
 } from "@/routes/meeting/schemas";
 import { paginationQuerySchema } from "@/common/pagination";
 import express from "express";
 
 const router = express.Router();
 /** 会议路由：需要登录的操作 */
-type MeetingAction = "create" | "read" | "update" | "delete";
+type MeetingAction = "create" | "read" | "delete";
 
 const meetingRoutes = createJsonRouteRegistrar<
   MeetingAction,
@@ -74,13 +72,6 @@ meetingRoutes.post("/findByPage", {
   action: "read",
   body: legacyMeetingPageSchema,
   handler: ({ body }) => findLegacyMeetingPage(body),
-});
-
-/** 审核 / 更新会议信息 */
-meetingRoutes.post("/vetMeeting", {
-  action: "update",
-  body: vetMeetingSchema,
-  handler: ({ actor, body }) => vetHostedMeeting(actor, body),
 });
 
 /** 公开：查询全部会议 */

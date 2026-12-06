@@ -30,12 +30,14 @@ const SheetContent = React.forwardRef<
   React.ComponentRef<typeof Drawer.Popup>,
   React.ComponentPropsWithoutRef<typeof Drawer.Popup> & {
     showClose?: boolean;
+    /** 将嵌套面板保留在外层原生模态框内。 */
+    portalContainer?: HTMLElement | null;
     /** 固定在滚动正文之外的标题区域。 */
     header?: React.ReactNode;
   }
->(function SheetContent({ className, children, header, showClose = false, ...props }, ref) {
+>(function SheetContent({ className, children, header, showClose = false, portalContainer, ...props }, ref) {
   return (
-    <Drawer.Portal>
+    <Drawer.Portal container={portalContainer ?? undefined}>
       <Drawer.Backdrop className="nubbi-sheet-backdrop absolute inset-0 z-[70] bg-black/30" onClick={(event) => event.stopPropagation()} />
       <Drawer.Viewport className="fixed inset-0 z-[71] flex items-end justify-center" onClick={(event) => event.stopPropagation()}>
         <Drawer.Popup

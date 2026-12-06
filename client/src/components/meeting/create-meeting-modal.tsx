@@ -5,7 +5,9 @@ import { createMeetingAtom } from "@/store/atom/meetingAtom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Select } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
+import { TimePicker } from "@/components/ui/time-picker";
+import "./meeting-form.css";
 import { toast as message } from "@/components/ui/toast";
 import dayjs from "dayjs";
 import { useAtomValue } from "jotai";
@@ -16,11 +18,14 @@ import { MeetingInvitationButton } from "./invitation";
 type CreateMeetingModalProps = {
   open: boolean;
   onClose: () => void;
+  initialDate?: string | null;
+  onCreated?: (meeting: MeetingType) => void;
 };
 
 type MeetingFormData = {
   title: string;
-  startTime: string;
+  date: string;
+  time: string;
   duration: number;
   password: string;
 };
@@ -28,20 +33,23 @@ type MeetingFormData = {
 // 打开弹窗时默认填入当前时刻，用户可能停留片刻再提交，因此给过去时间留出少量宽限。
 const START_TIME_GRACE_MINUTES = 5;
 
-/** @param title 默认会议标题。@returns 本次打开时的初始表单。 */
-function initialMeetingForm(title: string): MeetingFormData {
-  return { title, startTime: dayjs().format("YYYY-MM-DDTHH:mm"), duration: 30, password: "" };
+/** 根据打开表单时的本地时刻和列表选中的有效日期预填排期。 */
+function initialMeetingForm(title: string, initialDate?: string | null): MeetingFormData {
+  const now = dayjs();
+  const today = now.format("YYYY-MM-DD");
+  return { title, date: initialDate && initialDate >= today ? initialDate : today, time: now.format("HH:mm"), duration: 30, password: "" };
 }
 
 /**
  * 渲染可复用的创建会议弹窗，并在打开时重置默认表单值。
- * @param open 弹窗是否打开。
- * @param onClose 关闭弹窗的回调。
+ * @param props 打开状态、所选日期与创建完成、关闭回调。
  * @returns 创建会议弹窗。
  */
 export const CreateMeetingModal = ({
   open,
   onClose,
+  initialDate,
+  onCreated,
 }: CreateMeetingModalProps): ReactElement => {
   const { data: session } = authClient.useSession();
   const user = session?.user;
@@ -50,7 +58,7 @@ export const CreateMeetingModal = ({
   const [createdMeeting, setCreatedMeeting] = useState<MeetingType | null>(null);
   const [creating, setCreating] = useState(false);
   const submittingRef = useRef(false);
-  const [formData, setFormData] = useState(() => initialMeetingForm(defaultTitle));
+  const [formData, setFormData] = useState(() => initialMeetingForm(defaultTitle, initialDate));
 
   const formOwner = open ? defaultTitle : null;
   const [previousOwner, setPreviousOwner] = useState(formOwner);
@@ -58,7 +66,7 @@ export const CreateMeetingModal = ({
     setPreviousOwner(formOwner);
     if (open) {
       setCreatedMeeting(null);
-      setFormData(initialMeetingForm(defaultTitle));
+      setFormData(initialMeetingForm(defaultTitle, initialDate));
     }
   }
 
@@ -69,17 +77,18 @@ export const CreateMeetingModal = ({
   const handleCreate = async (): Promise<void> => {
     if (submittingRef.current) return;
     if (!formData.title.trim()) { message.warning("请输入会议标题"); return; }
-    const startTime = dayjs(formData.startTime);
-    if (!formData.startTime || !startTime.isValid()) { message.warning("请选择有效的开始时间"); return; }
-    // 保留旧 DatePicker 的 minDate 约束：本地时间输入没有选择器限制，提交前再校验一次。
+    const localStart = formData.date + "T" + formData.time;
+    const startTime = dayjs(localStart);
+    if (!formData.time || !startTime.isValid() || startTime.format("YYYY-MM-DDTHH:mm") !== localStart) { message.warning("请选择有效的开始时间"); return; }
+    // 提交时重新计算下限，避免弹窗停留后提交过期排期。
     if (startTime.isBefore(dayjs().subtract(START_TIME_GRACE_MINUTES, "minute"))) { message.warning("开始时间不能早于当前时间"); return; }
     const authSession = requireSession();
     submittingRef.current = true; setCreating(true);
     try {
-      const response = await createMeetingMutation.mutateAsync({ ...formData, startTime: startTime.valueOf(), title: formData.title.trim() });
+      const response = await createMeetingMutation.mutateAsync({ title: formData.title.trim(), password: formData.password, duration: formData.duration, startTime: startTime.valueOf() });
       if (!isCurrentSession(authSession)) return;
       if (response.code !== 1) { message.error(response.message || "创建会议失败"); return; }
-      setCreatedMeeting(response.data); message.success("创建会议成功，可以邀请参会了"); onClose();
+      setCreatedMeeting(response.data); onCreated?.(response.data); message.success("创建会议成功，可以邀请参会了"); onClose();
     } catch {
       if (!isCurrentSession(authSession)) return;
       message.error("创建结果未确认，表单已保留。请先检查会议列表，避免重复创建。");
@@ -91,89 +100,44 @@ export const CreateMeetingModal = ({
     }
   };
 
-  // 本地日期时间输入没有日期面板，用 min 挡掉过去时间；宽限与提交校验保持一致。
-  const minStartTime = dayjs()
-    .subtract(START_TIME_GRACE_MINUTES, "minute")
-    .format("YYYY-MM-DDTHH:mm");
+  const minimum = dayjs().subtract(START_TIME_GRACE_MINUTES, "minute");
+  const minDate = minimum.format("YYYY-MM-DD");
+  const titleRef = useRef<HTMLInputElement>(null);
 
-  return (
-    <><Modal
-      className="md:max-w-[440px]"
-      onCancel={() => { if (!creating) onClose(); }}
-      maskClosable={!creating}
-      open={open}
-      showClose={!creating}
-      title="创建会议"
-    >
-      <form className="space-y-4 pb-2 pt-4" onSubmit={(event) => { event.preventDefault(); void handleCreate(); }}>
-        <fieldset disabled={creating} className="space-y-4">
-        <label className="grid gap-2 text-sm text-text-muted" htmlFor="meeting-title">
-          会议标题
-          <Input
-            id="meeting-title"
-            onChange={(event) =>
-              setFormData((value) => ({ ...value, title: event.target.value }))
-            }
-            placeholder="请输入会议标题"
-            value={formData.title}
-          />
+  return <><Modal className="home-workspace md:max-w-[448px]" title="创建会议" open={open}
+    onCancel={onClose} confirmLoading={creating} maskClosable={!creating} showClose={!creating} initialFocus={titleRef}>
+    <form className="meeting-form" onSubmit={event => { event.preventDefault(); void handleCreate(); }}>
+      <fieldset disabled={creating} className="meeting-form-fields">
+        <label className="meeting-field">会议名称
+          <Input ref={titleRef} required maxLength={200} placeholder="输入会议名称" value={formData.title}
+            onChange={event => setFormData({ ...formData, title: event.target.value })} />
         </label>
-
-        <label className="grid gap-2 text-sm text-text-muted" htmlFor="meeting-start-time">
-          开始时间
-          <Input
-            className="w-full"
-            type="datetime-local"
-            min={minStartTime}
-            required
-            id="meeting-start-time"
-            onChange={(event) => {
-              setFormData((current) => ({
-                ...current,
-                startTime: event.target.value,
-              }));
-            }}
-            value={formData.startTime}
-          />
-        </label>
-
-        <label className="grid gap-2 text-sm text-text-muted" htmlFor="meeting-duration">
-          会议时长
-          <Select
-            id="meeting-duration"
-            onValueChange={(duration) =>
-              setFormData((value) => ({ ...value, duration: Number(duration) }))
-            }
-            options={[
-              { label: "30 分钟", value: "30" },
-              { label: "45 分钟", value: "45" },
-              { label: "1 小时", value: "60" },
-              { label: "2 小时", value: "120" },
-            ]}
-            value={String(formData.duration)}
-            disabled={creating}
-          />
-        </label>
-
-        <label className="grid gap-2 text-sm text-text-muted" htmlFor="meeting-password">
-          入会密码（可选）
-          <PasswordInput
-            id="meeting-password"
-            onChange={(event) =>
-              setFormData((value) => ({
-                ...value,
-                password: event.target.value,
-              }))
-            }
-            placeholder="留空表示无需密码"
-            value={formData.password}
-          />
-        </label>
+        <div className="meeting-schedule-fields">
+          <div className="meeting-field"><label htmlFor="meeting-date">会议日期</label>
+            <DatePicker id="meeting-date" label="会议日期" value={formData.date} minDate={minDate} disabled={creating}
+              onChange={date => { if (date) setFormData({ ...formData, date }); }} />
+          </div>
+          <div className="meeting-field"><label htmlFor="meeting-start-time">开始时间</label>
+            <TimePicker id="meeting-start-time" label="选择开始时间" value={formData.time} disabled={creating}
+              min={formData.date === minDate ? minimum.format("HH:mm") : undefined}
+              onChange={time => setFormData({ ...formData, time })} />
+          </div>
+        </div>
+        <fieldset className="meeting-duration"><legend>时长（分钟）</legend>
+          <div className="duration-options">{[30, 45, 60, 120].map(duration => <label className="duration-option" key={duration}>
+            <input type="radio" name="duration" value={duration} checked={formData.duration === duration}
+              onChange={() => setFormData({ ...formData, duration })} /><span>{duration}</span>
+          </label>)}</div>
         </fieldset>
-        <div className="flex justify-end gap-2"><Button variant="outline" disabled={creating} onClick={onClose}>取消</Button><Button variant="primary" type="submit" loading={creating}>创建会议</Button></div>
-      </form>
-    </Modal>
+        <div className="meeting-field"><label htmlFor="meeting-password">入会密码 <small>选填</small></label>
+          <PasswordInput id="meeting-password" autoComplete="new-password" maxLength={200} value={formData.password}
+            onChange={event => setFormData({ ...formData, password: event.target.value })} />
+        </div>
+      </fieldset>
+      <div className="meeting-form-actions"><Button variant="outline" disabled={creating} onClick={onClose}>取消</Button>
+        <Button variant="primary" type="submit" loading={creating}>创建会议</Button></div>
+    </form>
+  </Modal>
     {createdMeeting && <MeetingInvitationButton key={createdMeeting._id} initiallyOpen hideTrigger id={createdMeeting._id} title={createdMeeting.title} startTime={createdMeeting.startTime} />}
-    </>
-  );
+  </>;
 };

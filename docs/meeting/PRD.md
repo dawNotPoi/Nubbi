@@ -37,7 +37,6 @@
   passwordHash: string     // scrypt 入会密码哈希
   password?: string        // 仅兼容旧数据，首次成功验证后清空
   endedAt:   Date | null   // 结束时间（过期自动结束）
-  status:    'unreviewd' | 'approved' | 'rejected'
   createdAt: Date
   updatedAt: Date
 }
@@ -70,28 +69,25 @@
 | GET | `/meeting/findAllMeeting` | 所有会议 |
 | GET | `/meeting/findById` | 按 ID 查询。query: `id` |
 | DELETE | `/meeting/delete` | 主持人删除自己的会议。query: `_id` |
-| POST | `/meeting/vetMeeting` | 主持人变更自己会议的兼容状态入口 |
 | POST | `/meeting/validateAccess` | 登录用户验证入会密码并取得有效期覆盖当前会议生命周期的入会凭证。body: `{ id, password }` |
 | GET | `/meeting/comments` | 主持人获取自己会议的历史评论。query: `id` |
 
 内部列表接口统一采用 `limit/offset`：`limit` 默认 20、范围 1–50，`offset` 默认 0；响应 `data` 为 `{ items, total, count, limit, offset, hasMore, nextOffset }`。会议读取 DTO 不返回 `password` 或 `passwordHash`，只返回 `hasPassword`；旧 `/meeting/findByPage` 暂保留原分页包裹结构作为兼容入口。
 
-项目采用多用户、单一普通用户身份，不设置系统管理员，因此状态变更、删除和
-历史评论不能仅凭“已登录”授权。`vetMeeting` 保留现有主持人归属校验，主持人
-是会议内职责而非系统管理员；认证重构不新增管理员审核流程。
+会议创建后即可邀请。登录用户通过现有密码与有效期校验后取得入会凭证，主持人可结束或删除自己的会议、查看历史评论。列表和详情使用 `endedAt` 表示结束；创建、查询、HTTP 入会及 Socket 加入共用这一生命周期。
+
+旧数据在读取时兼容：已明确拒绝的会议按已结束处理，优先保留原结束时间，其次取旧记录的更新时间。其余历史会议按原排期、密码和结束时间处理。新记录和读接口均省去原审批字段。
 
 ---
 
 ## 客户端页面
 
 ### 会议列表 `/meetings`
-- 首页「创建会议」复用现有创建表单及默认值，不绕过确认、密码或时间校验；它只是标题区快捷入口，不增加独立创建 API。
-- `client/src/views/meetings/` — 会议列表、创建会议
-- 页面采用统一的蓝灰主题：顶部展示页面标题、说明和创建会议主操作，下面依次展示近期会议与会议管理。
-- 使用组件：`components/meeting/`（Meetingmanage, RecentMeeting, CreateMeetingModal, MeetingSchedule, addMeeting）
-- 创建会议表单契约（`CreateMeetingModal`；`addMeeting` 仅作入口转发）：标题必填；开始时间使用本地 `datetime-local` 输入，`min` 取「当前时间 − 5 分钟」，提交前按同一宽限再校验一次，不得创建早于当前时间的会议；提交时把本地时间转成 `startTime` 毫秒时间戳；时长用受控下拉（30/45/60/120 分钟）；密码可选，不参与时间校验。
-- 5 分钟宽限的理由：弹窗打开时默认填入当前时刻，用户填写标题后默认值已略早于提交时刻；若选择器下限与提交校验都用严格的 `now`，会拦掉合法默认值。两处必须共用同一宽限值，避免口径不一致。
-- 旧 `DatePicker minDate={dayjs()}` 是这项约束的来源；换成原生输入后必须同时保留 `min` 与提交校验，不能只保留其一。
+- 正式路由采用已确认的会议画板。一个按本地日期分组的议程承载「全部会议 / 我主持的」、日期及状态筛选。默认显示待举行和进行中的会议；全部状态下先看当前与未来日期，再回看历史。组标题显示星期、今天或明天及实际场数，日历标记与页签、状态联动。
+- 行内显示起止时刻、标题、时长、主持人与密码提示，以及常显的进入会议或主持人历史评论入口。更多操作包含详情、邀请和主持人删除；窄屏使用 Sheet。删除保留二次确认。初次加载、失败重试与筛选空态分别呈现。
+- 从列表进入先显示会议摘要，有密码时在此验证。服务端签发的入会凭证仅在当前页面内存向当前帐号的同一会议交接一次；直接访问和刷新继续走房间守卫。设备准备及主动加入仍在会议室内完成。
+- 首页和会议路由共用创建表单。标题必填、密码选填；日期与开始时间并列，时长沿用 30/45/60/120 分钟的滑动分段单选。日期选择后即收起；桌面时间可直接输入或从时分浮层选择。列表已筛日期时预填该日期，其余使用当前本地日期和时刻。
+- 选择器与提交校验沿用「当前时间 − 5 分钟」宽限，以免填写期间默认值过期。提交组合本地日期与时刻为 `startTime` 毫秒时间戳，成功后刷新列表并允许复制邀请；失败保留表单。首页继续提供近期会议。
 
 ### 视频会议室 `/meeting/:roomId`
 - `client/src/views/meeting-room/index.tsx` — 主视频组件
@@ -122,6 +118,8 @@
 ---
 
 ## 实时通信（Socket.IO + WebRTC）
+
+通信架构图：[本地白板](./communication-architecture.whiteboard.html) · [高清 PNG](./communication-architecture.png) · [手绘 SVG](./communication-architecture.svg) · [可编辑源图](./communication-architecture.excalidraw) · [绘图输入](./communication-architecture.scene.json)。图中分别展示入会授权、房间信令、媒体直连与可选中继，以及评论写入和广播。此版为项目手绘图的样式参考，后续绘图可直接使用[本地绘图命令](../../.agent/tools/excalidraw.md)。
 
 ### 连接可靠性优化
 
@@ -177,7 +175,7 @@ TURN 用户名为 `到期秒数:用户ID`，密码为共享密钥计算的 HMAC-
 - 只有主持人可以结束会议，数据库更新同时带 `hostId` 条件。
 - 入会密码使用 scrypt 哈希；旧明文记录在首次成功校验后自动升级。
 - 密码失败按 `meetingId + userId` 和会议总量限流，避免持续暴力尝试。
-- 会议到期由房间计时器关闭；拒绝或删除会议会广播关闭，敏感实时事件还会二次检查会议状态。
+- 会议到期由房间计时器关闭。主持人结束或删除会议时广播关闭，敏感实时事件还会二次检查会议是否已结束。
 - Socket 断线重连后客户端自动使用原入会凭证重新加入；凭证失效时退回访问校验。
 - `signal` 必须携带当前 `connectionId`，服务端拒绝旧代次和非法信令类型；新旧版本客户端需与服务端一起发布，旧客户端不能参与新协商协议。
 - Socket ack 在调用前做运行时函数校验，离开成员时销毁对应 WebRTC Peer。

@@ -1,11 +1,19 @@
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import type { ComponentProps, ReactElement } from "react";
 import { cn } from "@/lib/utils";
+import "./tabs.css";
 /** 页签受控状态容器。 */
 export const Tabs = BaseTabs.Root;
-/** @param props 列表内容与布局。 @returns 支持方向键导航的页签容器。 */
-export function TabsList({ className, ...props }: ComponentProps<typeof BaseTabs.List>): ReactElement {
-  return <BaseTabs.List {...props} className={cn("flex gap-1 overflow-x-auto border-b border-border-row", typeof className === "string" ? className : undefined)} />;
+/** @param props 页签列表内容与样式，underline 为带滑动指示线的标签栏。 @returns 支持键盘导航的页签列表。 */
+export function TabsList({ variant, className, children, ...props }: ComponentProps<typeof BaseTabs.List> & { variant?: "default" | "underline" }): ReactElement {
+  const underline = variant === "underline";
+  const base = underline ? "nubbi-underline-tabs" : "flex gap-1 overflow-x-auto border-b border-border-row";
+  return (
+    <BaseTabs.List {...props} className={state => cn(base, typeof className === "function" ? className(state) : className)}>
+      {children}
+      {underline && <BaseTabs.Indicator className="nubbi-tab-indicator" />}
+    </BaseTabs.List>
+  );
 }
 /** @param props 页签值及名称。 @returns 可键盘操作的页签按钮。 */
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof BaseTabs.Tab>): ReactElement {

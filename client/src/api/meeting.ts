@@ -10,7 +10,6 @@ export interface MeetingType {
   duration: number;
   hasPassword?: boolean;
   endedAt?: string | Date | null;
-  status?: "unreviewd" | "approved" | "rejected";
 }
 
 export interface MeetingComment {
@@ -31,7 +30,6 @@ export interface MeetingAccessResult {
     | "OK"
     | "INVALID_PASSWORD"
     | "NOT_FOUND"
-    | "NOT_APPROVED"
     | "MEETING_ENDED";
   accessToken?: string;
   expiresInSeconds?: number;
@@ -66,13 +64,6 @@ export async function getMeetingList(
   pagination: PaginationParams = {},
 ): Promise<ApiResponse<PaginatedResult<MeetingType>>> {
   return Get<PaginatedResult<MeetingType>>("meeting/list", pagination);
-}
-
-export async function vetMeeting(
-  id: string,
-  status: "approved" | "rejected",
-): Promise<ApiResponse<unknown>> {
-  return request("meeting/vetMeeting", { id, status });
 }
 
 /** @returns 逐页读取的会议列表，保留现有页面集合行为。 */

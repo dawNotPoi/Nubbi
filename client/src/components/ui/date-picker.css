@@ -1,0 +1,61 @@
+/* 触发器与菜单均使用工作区控件色，嵌入表单时只绘制一层轮廓。 */
+.nubbi-date-trigger {
+  display: inline-flex; align-items: center; gap: 9px; min-width: 0; width: 100%; min-height: 40px;
+  padding: 0 11px; border: 1px solid var(--border-button); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 400;
+  cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.nubbi-date-trigger svg { width: 16px; height: 16px; color: var(--auth-text-secondary); flex: none; }
+.nubbi-date-trigger .nubbi-date-chevron { width: 13px; height: 13px; margin-inline-start: auto; }
+.nubbi-date-trigger time { border-inline-start: 1px solid var(--border-row); padding-inline-start: 10px; color: var(--auth-text-secondary); }
+.nubbi-date-trigger[data-compact] { width: auto; min-height: 32px; padding-inline: 9px; border-color: transparent; background: transparent; font-size: 13px; }
+.nubbi-date-trigger[data-compact][data-selected="true"] { background: var(--surface); border-color: var(--border-row); }
+.nubbi-date-trigger:focus-visible, .nubbi-calendar button:focus-visible, .nubbi-calendar input:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: -2px; box-shadow: none;
+}
+.nubbi-date-popover { width: min(300px, calc(100vw - 24px)); max-height: var(--available-height); overflow: auto; padding: 13px; border: 1px solid var(--border-row); border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-popover); outline: none; }
+.nubbi-calendar { --grid-height: 226px; color: var(--text-primary); font: 14px/1.45 var(--font-ui-mixed); font-variant-numeric: tabular-nums; }
+.nubbi-calendar-head, .nubbi-calendar-nav, .nubbi-calendar-footer, .nubbi-calendar-time, .nubbi-calendar-time > span { display: flex; align-items: center; }
+.nubbi-calendar-head, .nubbi-calendar-time { justify-content: space-between; }
+.nubbi-calendar button { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: inherit; }
+.nubbi-calendar button:not(.nubbi-button) { appearance: none; border: 0; background: transparent; color: inherit; border-radius: var(--radius-compact); }
+.nubbi-calendar .nubbi-calendar-caption { gap: 6px; padding-inline: 6px; min-height: 32px; font-size: 15px; font-weight: 600; }
+.nubbi-calendar-caption svg, .nubbi-calendar-nav svg { color: var(--auth-text-secondary); }
+.nubbi-calendar-nav { gap: 4px; }
+.nubbi-calendar-nav button { width: 32px; height: 32px; }
+.nubbi-calendar-nav svg { width: 16px; height: 16px; }
+.nubbi-calendar-grid, .nubbi-calendar-months { display: grid; margin: 8px 0; height: var(--grid-height); }
+.nubbi-calendar-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.nubbi-weekday { align-self: center; text-align: center; font-size: 12px; color: var(--auth-text-secondary); }
+.nubbi-calendar .nubbi-calendar-day { min-width: 0; padding: 0; }
+.nubbi-calendar-day span { display: grid; place-items: center; width: 31px; height: 31px; position: relative; border-radius: var(--radius-control); }
+.nubbi-calendar-day[aria-current="date"] span { color: var(--primary); font-weight: 600; }
+.nubbi-calendar-day[aria-pressed="true"] span, .nubbi-calendar-months button[aria-pressed="true"]:not(.nubbi-button) { background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+.nubbi-calendar-day i { position: absolute; bottom: 2px; width: 3px; height: 3px; background: var(--date-mark-color, var(--primary)); border-radius: 50%; }
+.nubbi-calendar-day[aria-pressed="true"] i { background: currentColor; }
+.nubbi-calendar-months { grid-template-columns: repeat(3, 1fr); align-items: center; gap: 4px; }
+.nubbi-calendar-months button { height: 36px; }
+.nubbi-calendar-time { gap: 12px; padding: 10px 4px; border-top: 1px solid var(--border-row); }
+.nubbi-calendar-time > span { gap: 7px; font-size: 13px; color: var(--auth-text-secondary); }
+.nubbi-calendar-time input { min-width: 94px; height: 32px; padding-inline: 9px; font: inherit; border: 1px solid var(--border-button); border-radius: var(--radius-compact); color: var(--text-primary); background: var(--surface); }
+.nubbi-calendar-time input::-webkit-calendar-picker-indicator { display: none; }
+.nubbi-calendar-footer { justify-content: flex-end; gap: 4px; padding-top: 8px; border-top: 1px solid var(--border-row); }
+.nubbi-calendar-footer .nubbi-calendar-today:not(.nubbi-button) { background: var(--surface-subtle); font-weight: 500; }
+.nubbi-calendar-footer button { padding: 0 10px; min-height: 32px; font-size: 13px; }
+.nubbi-calendar-footer .nubbi-button-primary { border: 0; background: var(--primary); color: var(--primary-foreground); border-radius: var(--radius-compact); }
+.nubbi-calendar-footer .nubbi-button:disabled { opacity: .5; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) {
+  .nubbi-date-trigger:hover { border-color: var(--border-button-hover); }
+  .nubbi-calendar-nav button:hover, .nubbi-calendar .nubbi-calendar-caption:hover, .nubbi-calendar-footer button:not(.nubbi-button):hover,
+  .nubbi-calendar-months button:not([aria-pressed="true"]):hover, .nubbi-calendar-day:not([aria-pressed="true"]):hover span { background: var(--bg-row-hover); }
+  .nubbi-calendar-footer .nubbi-button-primary:hover { background: var(--primary-hover); }
+}
+@media (max-width: 767px) {
+  .nubbi-date-trigger, .nubbi-date-trigger[data-compact], .nubbi-calendar-nav button, .nubbi-calendar-footer button, .nubbi-calendar-time input, .nubbi-calendar-months button { min-height: 44px; }
+  .nubbi-calendar-nav button { width: 44px; }
+  .nubbi-calendar { --grid-height: 286px; }
+  .nubbi-calendar-day span { width: 35px; height: 35px; }
+  .nubbi-calendar-time input { font-size: 16px; }
+}
+
+.nubbi-calendar button:disabled { opacity: .4; cursor: default; }

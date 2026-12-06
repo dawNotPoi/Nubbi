@@ -13,8 +13,9 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   getAccessErrorMessage,
   isMeetingEnded,
-  meetingRequiresPassword,
-} from "../helpers/meeting-access";
+  takeRoomEntry,
+} from "@/components/meeting/access";
+import { meetingRequiresPassword } from "../helpers/meeting-access";
 
 export type UseMeetingAccessResult = {
   meeting: MeetingType | null;
@@ -45,6 +46,7 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
   const [signingIn, setSigningIn] = useState(false);
   const authLoading = isPending || signingIn;
   const userId = user?.id;
+  const sessionId = session?.session.id;
   const [meeting, setMeeting] = useState<MeetingType | null>(null);
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(true);
@@ -74,7 +76,10 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
           setLoginModalOpen(true);
           return;
         }
-        if (!meetingRequiresPassword(nextMeeting)) {
+        const prepared = sessionId && takeRoomEntry(roomId, sessionId);
+        if (prepared) {
+          setMeetingAccessToken(prepared);
+        } else if (!meetingRequiresPassword(nextMeeting)) {
           const accessResponse = await validateMeetingAccess(roomId);
           if (cancelled) return;
           if (
@@ -99,7 +104,7 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
     return () => {
       cancelled = true;
     };
-  }, [roomId, userId]);
+  }, [roomId, userId, sessionId]);
 
   if (userId && loginModalOpen) setLoginModalOpen(false);
 

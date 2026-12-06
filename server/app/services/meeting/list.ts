@@ -35,15 +35,10 @@ export const getMeetingPage = async (
 export const getLegacyMeetingPage = async (
   input: LegacyMeetingPageInput,
 ): Promise<LegacyMeetingPageResult> => {
-  const { page, pageSize, _id, hostId, status, title } = input;
+  const { page, pageSize, _id, hostId, title } = input;
   const filter = {
     ...(_id ? { _id } : {}),
     ...(hostId ? { hostId } : {}),
-    ...(status === "approved"
-      ? { status: { $in: ["approved", null] } }
-      : status
-        ? { status }
-        : {}),
     ...(title ? { title } : {}),
   };
   const offset = (page - 1) * pageSize;

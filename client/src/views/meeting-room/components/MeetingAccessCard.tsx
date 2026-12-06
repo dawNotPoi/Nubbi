@@ -3,10 +3,8 @@ import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Clock3, LoaderCircle, Video } from "lucide-react";
 import type { ReactElement } from "react";
-import {
-  isMeetingEnded,
-  meetingRequiresPassword,
-} from "../helpers/meeting-access";
+import { isMeetingEnded } from "@/components/meeting/access";
+import { meetingRequiresPassword } from "../helpers/meeting-access";
 
 type MeetingAccessCardProps = {
   meeting: MeetingType | null;

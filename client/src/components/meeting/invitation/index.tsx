@@ -6,7 +6,7 @@ import { useState, type ReactElement } from "react";
 import { buildMeetingInvitation, type MeetingInvitation } from "./model";
 
 /** @param props 公开会议信息。@returns 邀请入口及始终可手动复制的邀请文本。 */
-export function MeetingInvitationButton(props: MeetingInvitation & { initiallyOpen?: boolean; hideTrigger?: boolean }): ReactElement {
+export function MeetingInvitationButton(props: MeetingInvitation & { initiallyOpen?: boolean; hideTrigger?: boolean; onClose?: () => void }): ReactElement {
   const [open, setOpen] = useState(props.initiallyOpen ?? false);
   const [copying, setCopying] = useState(false);
   const invitation = buildMeetingInvitation(props, window.location.origin);
@@ -19,7 +19,7 @@ export function MeetingInvitationButton(props: MeetingInvitation & { initiallyOp
   };
   return <>
     {!props.hideTrigger && <Button variant="outline" onClick={() => setOpen(true)}>邀请参会</Button>}
-    <Modal open={open} onCancel={() => setOpen(false)} title="邀请参会" showClose className="md:w-[480px]">
+    <Modal open={open} onCancel={() => { setOpen(false); props.onClose?.(); }} title="邀请参会" showClose className="home-workspace md:w-[480px]">
       <div className="space-y-3 py-4">
         <Textarea aria-label="会议邀请内容" readOnly value={invitation} rows={6} onFocus={(event) => event.target.select()} />
         <Button variant="primary" loading={copying} onClick={() => void copy()}>复制邀请</Button>

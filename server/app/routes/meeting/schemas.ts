@@ -36,7 +36,6 @@ export const legacyMeetingPageSchema = z
     pageSize: z.coerce.number().int().min(1).max(50).default(10),
     _id: meetingIdSchema.optional(),
     hostId: z.string().trim().min(1).max(200).optional(),
-    status: z.enum(["unreviewd", "approved", "rejected"]).optional(),
     title: z.string().trim().min(1).max(200).optional(),
   })
   .strict()
@@ -45,13 +44,6 @@ export const legacyMeetingPageSchema = z
       (page - 1) * pageSize <= Number.MAX_SAFE_INTEGER,
     "Pagination offset is too large",
   );
-
-export const vetMeetingSchema = z
-  .object({
-    id: meetingIdSchema,
-    status: z.enum(["approved", "rejected"]),
-  })
-  .strict();
 
 export type CreateMeetingBody = z.infer<typeof createMeetingBodySchema>;
 

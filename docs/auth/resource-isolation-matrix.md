@@ -35,7 +35,7 @@
 | 路由 | 凭证与 actor | Controller / Service → 查询证据 | 授权与拒绝契约 | 写入保护 / 例外 |
 | --- | --- | --- | --- | --- |
 | `POST /meeting/create`；`GET /meeting/findMyMeeting` | 普通凭证；`actor.id` | `controller/meeting/commands.ts` 创建时最后设置 `hostId:actor.id`；`queries.findMyMeetings` 用 `{hostId:actor.id}` | 我的列表只含本人主持项；密码哈希不进入 DTO | create 有账号写锁；读取可能执行过期自动结束 |
-| `POST /meeting/vetMeeting`；`DELETE /meeting/delete`；`GET /meeting/comments` | 同上 | commands 的 exists 与最终 update/delete 均 `{_id,hostId:actor.id}`；comments 先校验该条件后才查 `meetingComment.roomId` | 非主持人/不存在 404；不会执行关闭广播或删除评论 | 写接口有账号写锁；拒绝/删除先执行会议关闭栅栏，等待在途评论 |
+| `DELETE /meeting/delete`；`GET /meeting/comments` | 同上 | commands 的 exists 与最终 delete 均 `{_id,hostId:actor.id}`；comments 先校验该条件后才查 `meetingComment.roomId` | 非主持人/不存在 404；不会执行关闭广播或删除评论 | 写接口有账号写锁；删除先执行会议关闭栅栏，等待在途评论 |
 | `GET /meeting/list`；`POST /meeting/findByPage` | 普通凭证；无 owner 限定 | `queries.ts` → `services/meeting/list.ts` 有意查询全站会议信息；旧筛选只接收 schema 白名单标量 | 允许看其他主持人的会议发现信息；DTO 去除 password/passwordHash，只留 hasPassword | 现有 PRD 明确的会议发现功能；不是 owner 漏滤。旧 POST 有账号写锁；自动结束是按时间的内部生命周期更新 |
 | `GET /meeting/findAllMeeting, /findById` | 无需凭证 | `queries.findAllMeetings/findMeetingById` → `meeting.find()/findById()` → `list-dto.serializeMeetingListItem` | 公共发现/详情；不存在详情为 200/null；无密码明文/哈希 | 明确公开例外；可能触发过期自动结束，不授予修改会议/读历史评论权限 |
 | `POST /meeting/validateAccess`；Socket 入会/评论/结束 | HTTP 普通凭证；Socket 已认证 actor | `commands.validateMeetingAccess` 校验状态/时效/密码，签发 `meetingId+userId` token；`realtime.authorizeMeetingJoin` 比较 token 两个绑定值；结束用 `{_id,hostId}`；评论 identity 来自 actor | 登录用户可凭会议密码加入其他主持人的会议；错误密码回 `passed:false`，限流 429；冒用他人 token 返回 INVALID_ACCESS | HTTP POST 账号写锁；Socket 评论有账号写锁+会议栅栏；主持人职责与参与者职责保留 |

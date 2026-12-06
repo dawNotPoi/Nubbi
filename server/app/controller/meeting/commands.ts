@@ -35,12 +35,6 @@ type CreateMeetingInput = {
   password?: string;
 };
 
-/** 审核会议输入参数 */
-type VetMeetingInput = {
-  id: string;
-  status: "approved" | "rejected";
-};
-
 /** 校验会议访问输入参数 */
 type ValidateMeetingAccessInput = {
   id: string;
@@ -59,42 +53,6 @@ export async function createMeeting(
     passwordHash: await hashMeetingPassword(normalizedPassword),
   });
   return serializeMeetingListItem(created);
-}
-
-/** 审核会议：批准直接更新状态，拒绝则同时触发会议房间关闭通知 */
-export async function vetHostedMeeting(
-  actor: AuthenticatedUser,
-  input: VetMeetingInput,
-): Promise<MeetingListItem> {
-  const owned = await meeting.exists({ _id: input.id, hostId: actor.id });
-  if (!owned) throw httpError(404, "Meeting not found");
-
-  if (input.status !== "rejected") {
-    const updated = await meeting.findOneAndUpdate(
-      { _id: input.id, hostId: actor.id },
-      { $set: { status: input.status } },
-      { new: true },
-    );
-    if (!updated) throw httpError(404, "Meeting not found");
-    return serializeMeetingListItem(updated);
-  }
-
-  await beginMeetingClosures([input.id]);
-  try {
-    const updated = await meeting.findOneAndUpdate(
-      { _id: input.id, hostId: actor.id },
-      { $set: { status: input.status } },
-      { new: true },
-    );
-    if (!updated) throw httpError(404, "Meeting not found");
-    await notifyMeetingRoomClosure({
-      roomId: String(updated._id),
-      endedBy: actor.id,
-    });
-    return serializeMeetingListItem(updated);
-  } finally {
-    cancelMeetingClosures([input.id]);
-  }
 }
 
 /** 删除自己主持的会议：触发房间关闭通知并清理评论 */
@@ -121,7 +79,7 @@ export async function deleteHostedMeeting(
   }
 }
 
-/** 校验会议访问权限：过期/密码/审批校验，通过后签发访问令牌 */
+/** 校验会议访问权限：结束时间与密码校验，通过后签发访问令牌 */
 export async function validateMeetingAccess(
   actor: AuthenticatedUser,
   input: ValidateMeetingAccessInput,
@@ -129,9 +87,6 @@ export async function validateMeetingAccess(
   const item = await autoEndExpiredMeeting(await meeting.findById(input.id));
   if (!item) return { passed: false, reason: "NOT_FOUND" };
   if (item.endedAt) return { passed: false, reason: "MEETING_ENDED" };
-  if (item.status && item.status !== "approved") {
-    return { passed: false, reason: "NOT_APPROVED" };
-  }
   const meetingExpiresAt = getMeetingEndTimestamp(item);
   if (
     meetingExpiresAt === null ||

@@ -46,7 +46,7 @@ export function useMeetingSession({ roomId, meetingAccessToken, media, onAccessR
       if (response.ok) { hasJoined.current = true; setStatus("joined"); return; }
       const reason = getJoinErrorMessage(response.reason);
       setStatus("failed"); setConnectionError(reason);
-      if (["INVALID_ACCESS", "MEETING_ENDED", "MEETING_NOT_FOUND", "MEETING_NOT_APPROVED"].includes(response.reason || "")) {
+      if (["INVALID_ACCESS", "MEETING_ENDED", "MEETING_NOT_FOUND"].includes(response.reason || "")) {
         currentMedia.current.release(); message.error(reason); onAccessRejected();
       }
     });

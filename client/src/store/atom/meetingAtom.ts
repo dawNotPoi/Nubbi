@@ -72,7 +72,7 @@ export const AllMeetingAtom = atomWithQuery(
 /** 创建会议 mutation，成功后刷新近期和全部会议列表 */
 export const createMeetingAtom = atomWithMutation(() => ({
   mutationFn: (
-    meeting: Pick<MeetingType, "title" | "startTime" | "duration">
+    meeting: Parameters<typeof createMeeting>[0]
   ) => {
     return createMeeting(meeting);
   },
