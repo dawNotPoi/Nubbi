@@ -7,6 +7,7 @@
 
 1. 按下方路由表，根据**场景 + 变更文件路径**匹配需要读取的规范文件。
 2. 规范文件内部标注了生效路径，agent 可根据变更文件判断是否适用。
+3. 用户要求出 UI 设计稿、交互原型、看效果，或调用「Nubbi 内部设计工具」时，即使只做设计，先读 [Artideck 调用说明](docs/ui/artideck.md)，优先用仓库中的 Artideck CLI 打开或创建设计画板。用户指定其他工具时按其要求执行。
 
 ## 技术栈
 
@@ -63,10 +64,12 @@ Assistant API（NestJS + Fastify）已过 `chore: 移除 assistant 并独立为�
 | 服务端编码细节           | `server/**`                  | `.agent/skills/code.md`          |
 | 客户端编码细节           | `client/**`                  | `.agent/skills/code.md`          |
 | UI / Tailwind / 组件选型 | `client/src/**`              | `.agent/skills/style.md`         |
+| UI 设计稿 / 交互原型预览 | `**/*`（含纯设计任务）       | `docs/ui/artideck.md`            |
 | 全站 UI 重构 / 品牌方向  | `client/**`（涉及 UI 重构时） | `docs/ui/rebuild-plan.md`        |
 | 工作流或 changes 格式    | `**/*`（任务涉及代码变更时） | `.agent/skills/workflow.md`      |
 | code review              | `**/*`（review 阶段）        | `.agent/skills/review.md`        |
 | 长方案讨论需要沉淀       | `docs/**`（讨论时）          | `.agent/rules/discussion-log.md` |
+| 用户说「画一张架构图 / 流程图 / 通信图」「按上次的手绘风格生图」或要求可编辑白板 | 按图所属模块定位源码和 PRD | 读取 `.agent/tools/excalidraw.md`，默认使用已定稿的会议白板样式，运行 `pnpm diagram <输入文件>` |
 
 原则：先读入口和匹配路径的规范文件，不要为了简单改动读取所有 agent 文档。
 

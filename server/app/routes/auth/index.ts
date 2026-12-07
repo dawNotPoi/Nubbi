@@ -2,7 +2,7 @@ import {
   confirmAccountDeletion,
   sendAccountDeletionCode,
 } from "@/controller/auth/account-deletion";
-import { createMcpApiKey } from "@/controller/auth/api-key";
+import { createMcpApiKey, listAccountApiKeys } from "@/controller/auth/api-key";
 import {
   resendEmailVerificationCode,
   verifyEmailByCode,
@@ -143,6 +143,11 @@ const trustedRoutes = createJsonRouteRegistrar<
 >(trustedRouter, {
   authorize: () => requireAuth,
   resolveActor: requireAuthenticatedUser,
+});
+
+trustedRoutes.post("/directory", {
+  action: "api-key",
+  handler: ({ actor }) => listAccountApiKeys(actor.id),
 });
 
 trustedRoutes.post("/mcp", {

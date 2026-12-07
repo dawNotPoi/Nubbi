@@ -57,7 +57,7 @@ export function MarkdownImportButton({
         type="file"
       />
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
         loading={importing}
         icon={<Upload aria-hidden="true" className="size-[18px] md:size-4" />}

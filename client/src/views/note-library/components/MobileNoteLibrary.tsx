@@ -281,9 +281,9 @@ export function MobileNoteLibrary({ library, tagManager }: MobileNoteLibraryProp
               key={value}
               aria-pressed={tab === value}
               className={clsx(
-                "tool-feedback h-9 rounded-compact text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "tool-feedback min-h-11 rounded-compact text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 tab === value
-                  ? "bg-surface font-medium text-text-primary shadow-[0_1px_2px_rgba(55,53,47,0.08)]"
+                  ? "bg-surface font-medium text-text-primary shadow-sm"
                   : "font-normal text-text-muted",
               )}
               onClick={() => setTab(value)}
@@ -324,7 +324,7 @@ export function MobileNoteLibrary({ library, tagManager }: MobileNoteLibraryProp
                 <span className="grid size-12 place-items-center rounded-control bg-[var(--entity-note-soft)] text-[var(--entity-note)]">
                   <FileText className="size-6" />
                 </span>
-                <p className="mt-3 text-[14px] text-text-muted">暂无最近笔记</p>
+                <p className="mt-3 text-[14px] text-text-muted">{library.hasFilters ? "没有符合筛选条件的最近笔记" : "暂无最近笔记"}</p>
               </div>
             </div>
           )
@@ -344,7 +344,7 @@ export function MobileNoteLibrary({ library, tagManager }: MobileNoteLibraryProp
               <span className="grid size-12 place-items-center rounded-control bg-[var(--entity-note-soft)] text-[var(--entity-note)]">
                 <FileText className="size-6" />
               </span>
-              <p className="mt-3 text-[14px] text-text-muted">暂无笔记</p>
+              <p className="mt-3 text-[14px] text-text-muted">{library.hasFilters ? "没有符合筛选条件的笔记" : "暂无笔记"}</p>
             </div>
           </div>
         )}

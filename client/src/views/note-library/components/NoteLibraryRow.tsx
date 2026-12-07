@@ -25,8 +25,8 @@ import {
   MoreHorizontal,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent, type ReactElement } from "react";
-import { useIsMobile } from "@/hooks/useIsMobile";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement } from "react";
+import { STATUS_LABELS } from "../model/filterOptions";
 
 type NoteLibraryRowProps = {
   row: NoteLibraryRowModel;
@@ -42,7 +42,7 @@ type NoteLibraryRowProps = {
 };
 
 /**
- * 保留桌面点击选择、标题重命名及移动端点击打开的交互分工。
+ * 桌面记录提供行选择、原位重命名和独立的打开入口。
  * @param props 行模型、选中状态及原业务回调。
  * @returns 带统一基础控件的笔记行。
  */
@@ -59,7 +59,6 @@ export function NoteLibraryRow({
   viewMode,
 }: NoteLibraryRowProps): ReactElement {
   const { note } = row;
-  const isMobile = useIsMobile();
   const noteTitle = normalizeNoteTitle(note.title);
   const [editing, setEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useDraftValue(noteTitle);
@@ -112,21 +111,17 @@ export function NoteLibraryRow({
   return (
     <li
       className={clsx(
-        "group/note-row grid min-h-[72px] cursor-pointer grid-cols-[44px_minmax(0,1fr)_44px] items-center border-b border-border-row text-[15px] transition-colors duration-150 row-feedback md:grid-cols-[40px_minmax(260px,1fr)_minmax(220px,26vw)_minmax(160px,18vw)_132px] md:text-[14px]",
-        "focus-within:bg-control-focus",
-        viewMode === "search" ? "py-1" : "md:h-11 md:min-h-0",
+        "note-library__grid note-library__row cursor-pointer row-feedback focus-within:bg-control-focus",
         selected && "bg-bg-selected",
       )}
-      onClick={() => {
-        if (isMobile) {
-          onOpen(note);
-          return;
-        }
-        onToggle(!selected, note._id);
-      }}
+      data-selected={selected || undefined}
+      style={{
+        "--note-indent": viewMode === "tree" ? `min(${row.depth * 14}px, 22%)` : "0px",
+      } as CSSProperties}
+      onClick={() => onToggle(!selected, note._id)}
     >
       <div
-        className="flex h-full min-h-11 items-center justify-center"
+        className="note-library__select flex h-full items-center justify-center"
         onClick={(event) => {
           event.stopPropagation();
           onToggle(!selected, note._id);
@@ -135,22 +130,18 @@ export function NoteLibraryRow({
         <Checkbox
           aria-label={`选择笔记：${noteTitle}`}
           checked={selected}
-          className={clsx(
-            "opacity-100 transition-opacity md:opacity-0",
-            "md:group-hover/note-row:opacity-100 md:group-focus-within/note-row:opacity-100",
-            selected && "opacity-100 md:opacity-100",
-          )}
           onClick={(event) => event.stopPropagation()}
           onCheckedChange={(checked) => onToggle(checked, note._id)}
         />
       </div>
-      <div className="flex min-w-0 items-center pr-2 text-text-primary md:pr-4">
+      <div className="note-library__name flex min-w-0 items-center">
         <div
-          className="flex min-w-0 flex-1 items-center gap-2"
-          style={{ paddingLeft: viewMode === "tree" ? row.depth * 18 : 0 }}
+          className="flex min-w-0 flex-1 items-center gap-1.5"
+          style={{ paddingLeft: "var(--note-indent)" }}
         >
           {viewMode === "tree" ? (
             <button
+              aria-expanded={canExpand ? row.expanded : undefined}
               aria-label={row.expanded ? "收起子笔记" : "展开子笔记"}
               className={clsx(
                 "flex size-9 shrink-0 items-center justify-center rounded-control text-text-subtle nubbi-pressable transition-colors tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:size-5 md:rounded-compact",
@@ -172,7 +163,7 @@ export function NoteLibraryRow({
               />
             </button>
           ) : null}
-          <FileText className="size-5 shrink-0 text-[var(--entity-note)]" strokeWidth={1.9} />
+          <FileText aria-hidden="true" className="note-library__doc-icon size-[18px] shrink-0" strokeWidth={1.9} />
           <div className="flex min-w-0 flex-1 flex-col justify-center">
             {editing ? (
               <Input
@@ -203,16 +194,9 @@ export function NoteLibraryRow({
               />
             ) : (
               <button
-                className="min-w-0 truncate rounded-compact px-1 py-2 text-left font-medium outline-none tool-feedback focus-visible:ring-2 focus-visible:ring-focus-ring md:rounded-compact md:py-1"
-                onClick={(event) => {
-                  if (isMobile) {
-                    event.stopPropagation();
-                    onOpen(note);
-                    return;
-                  }
-                  startRename(event);
-                }}
-                title={isMobile ? "打开笔记" : "重命名"}
+                className="max-w-full self-start truncate rounded-compact px-1 py-1 text-left font-medium tool-feedback focus-visible:outline-2 focus-visible:outline-focus-ring"
+                onClick={startRename}
+                title={`重命名：${noteTitle}`}
                 type="button"
               >
                 {noteTitle}
@@ -223,44 +207,28 @@ export function NoteLibraryRow({
                 {row.pathLabel}
               </span>
             ) : null}
-            <div className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden px-1 text-[12px] text-text-muted md:hidden">
-              <span className="shrink-0">{formatNoteEditedTime(note)}</span>
-              <span aria-hidden="true">·</span>
-              <span className="shrink-0">{note.status}</span>
-              {note.tags[0] ? (
-                <NoteTag name={note.tags[0]} />
-              ) : null}
-            </div>
           </div>
         </div>
       </div>
-      <span className="hidden truncate text-text-muted md:block">
-        {formatNoteEditedTime(note)}
-      </span>
-      <div className="hidden min-w-0 flex-wrap items-center gap-1 pr-2 md:flex">
-        <span
-          className={clsx(
-            "rounded-compact px-1.5 py-0.5 text-xs font-medium",
-            note.status === "inbox" &&
-              "bg-[var(--status-inbox-bg)] text-[var(--status-inbox-text)]",
-            note.status === "active" &&
-              "bg-[var(--status-active-bg)] text-[var(--status-active-text)]",
-            note.status === "archived" &&
-              "bg-[var(--status-archived-bg)] text-[var(--status-archived-text)]",
-          )}
-        >
-          {note.status}
+      <div className="note-library__metadata">
+        <span className="note-library__time truncate text-xs tabular-nums text-text-muted">
+          {formatNoteEditedTime(note)}
         </span>
-        {note.published ? (
-          <span className="rounded-compact bg-[var(--status-published-bg)] px-1.5 py-0.5 text-xs font-medium text-[var(--status-published-text)]">
-            published
+        <div className="note-library__status flex min-w-0 flex-wrap items-center gap-1">
+          <span className="note-library__state" data-status={note.status}>
+            {STATUS_LABELS[note.status] ?? note.status}
           </span>
-        ) : null}
-        {note.tags.slice(0, 2).map((tag) => (
-          <NoteTag key={tag} name={tag} className="max-w-[86px]" />
-        ))}
+          {note.published ? (
+            <span className="rounded-compact bg-[var(--status-published-bg)] px-1.5 py-0.5 text-xs font-medium text-[var(--status-published-text)]">
+              已发布
+            </span>
+          ) : null}
+          {note.tags.slice(0, 2).map((tag) => (
+            <NoteTag key={tag} name={tag} className="max-w-[86px]" />
+          ))}
+        </div>
       </div>
-      <div className="flex items-center justify-end gap-1 pr-0.5 opacity-100 transition-opacity md:pr-2 md:opacity-0 md:group-hover/note-row:opacity-100 md:group-focus-within/note-row:opacity-100">
+      <div className="note-library__actions flex items-center justify-end gap-0.5 text-text-muted">
         {viewMode === "search" ? (
           <button
             aria-label="在树中定位"
@@ -276,9 +244,9 @@ export function NoteLibraryRow({
           </button>
         ) : null}
         <Button
-          variant="outline"
+          variant="ghost"
           size="xs"
-          className="hidden rounded-control px-3 font-medium md:inline-flex"
+          className="px-2 text-text-muted"
           onClick={(event) => {
             event.stopPropagation();
             onOpen(note);

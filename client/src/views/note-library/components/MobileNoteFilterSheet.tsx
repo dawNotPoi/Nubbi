@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -12,6 +11,7 @@ import type { NoteLibrarySortMode } from "@/lib/note/library";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import clsx from "clsx";
+import { PUBLISHED_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS } from "../model/filterOptions";
 
 type PublishedFilter = "all" | "published" | "unpublished";
 type StatusFilter = "all" | NoteStatus;
@@ -30,35 +30,17 @@ type MobileNoteFilterSheetProps = {
   onTagsFilterChange: (value: string[]) => void;
 };
 
-const sortOptions: Array<{ value: NoteLibrarySortMode; label: string }> = [
-  { value: "updated-desc", label: "最近修改" },
-  { value: "updated-asc", label: "最早修改" },
-  { value: "name-asc", label: "名称 A–Z" },
-  { value: "name-desc", label: "名称 Z–A" },
-];
-const statusOptions: Array<{ value: StatusFilter; label: string }> = [
-  { value: "all", label: "全部状态" },
-  { value: "inbox", label: "Inbox" },
-  { value: "active", label: "Active" },
-  { value: "archived", label: "Archived" },
-];
-const publishedOptions: Array<{ value: PublishedFilter; label: string }> = [
-  { value: "all", label: "全部发布状态" },
-  { value: "published", label: "Published" },
-  { value: "unpublished", label: "Unpublished" },
-];
-
+/** @returns 带有选中状态的筛选项。 */
 function ChoiceRow({ checked, label, onClick }: { checked: boolean; label: string; onClick: () => void }) {
   return (
     <button
-      className="flex min-h-11 w-full items-center rounded-control px-2.5 text-left text-[15px] text-text-primary transition-colors row-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      aria-pressed={checked}
+      className="flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-control border border-border-row px-2 text-sm text-text-muted transition-colors row-feedback aria-pressed:border-border-button aria-pressed:bg-bg-selected aria-pressed:font-medium aria-pressed:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       onClick={onClick}
       type="button"
     >
-      <span className="flex-1">{label}</span>
-      <span className="grid size-6 place-items-center text-[var(--brand)]">
-        {checked ? <Check aria-hidden="true" className="size-[18px]" strokeWidth={2.2} /> : null}
-      </span>
+      {checked && <Check aria-hidden="true" className="size-3.5 shrink-0" />}
+      <span>{label}</span>
     </button>
   );
 }
@@ -117,44 +99,49 @@ function NoteFilterForm({
     <>
       <SheetHeader>
         <SheetTitle>筛选与排序</SheetTitle>
-        <SheetDescription>选择完成后一次应用，避免列表在设置过程中反复重排。</SheetDescription>
       </SheetHeader>
 
       <div className="space-y-5 pb-3">
         <section>
-          <h3 className="mb-1 px-2.5 text-[12px] font-medium text-text-muted">排序</h3>
-          {sortOptions.map((option) => (
-            <ChoiceRow
-              key={option.value}
-              checked={draftSort === option.value}
-              label={option.label}
-              onClick={() => setDraftSort(option.value)}
-            />
-          ))}
+          <h3 className="mb-2 text-xs font-medium text-text-muted">排序</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {SORT_OPTIONS.map((option) => (
+              <ChoiceRow
+                key={option.value}
+                checked={draftSort === option.value}
+                label={option.label}
+                onClick={() => setDraftSort(option.value)}
+              />
+            ))}
+          </div>
         </section>
 
         <section>
-          <h3 className="mb-1 px-2.5 text-[12px] font-medium text-text-muted">状态</h3>
-          {statusOptions.map((option) => (
-            <ChoiceRow
-              key={option.value}
-              checked={draftStatus === option.value}
-              label={option.label}
-              onClick={() => setDraftStatus(option.value)}
-            />
-          ))}
+          <h3 className="mb-2 text-xs font-medium text-text-muted">状态</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {STATUS_OPTIONS.map((option) => (
+              <ChoiceRow
+                key={option.value}
+                checked={draftStatus === option.value}
+                label={option.label}
+                onClick={() => setDraftStatus(option.value)}
+              />
+            ))}
+          </div>
         </section>
 
         <section>
-          <h3 className="mb-1 px-2.5 text-[12px] font-medium text-text-muted">发布</h3>
-          {publishedOptions.map((option) => (
-            <ChoiceRow
-              key={option.value}
-              checked={draftPublished === option.value}
-              label={option.label}
-              onClick={() => setDraftPublished(option.value)}
-            />
-          ))}
+          <h3 className="mb-2 text-xs font-medium text-text-muted">发布</h3>
+          <div className="grid grid-cols-3 gap-2">
+            {PUBLISHED_OPTIONS.map((option) => (
+              <ChoiceRow
+                key={option.value}
+                checked={draftPublished === option.value}
+                label={option.value === "all" ? "全部" : option.label}
+                onClick={() => setDraftPublished(option.value)}
+              />
+            ))}
+          </div>
         </section>
 
         {availableTags.length > 0 ? (

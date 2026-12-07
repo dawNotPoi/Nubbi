@@ -1,4 +1,5 @@
 import { getDirectChildren, getRootNotes } from "@/api/note";
+import { sortNoteTreeSiblings } from "@/lib/note/hierarchy";
 import { noteKeys } from "@/lib/note/keys";
 import { useQuery } from "@tanstack/react-query";
 
@@ -20,6 +21,7 @@ export const useNoteTreeQuery = (
       return response.data ?? [];
     },
     enabled,
+    select: sortNoteTreeSiblings,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });

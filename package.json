@@ -5,6 +5,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "diagram": "python .agent/tools/haklex/diagram.py",
     "turn:init": "node scripts/turn/configure.mjs",
     "turn:up": "docker compose up -d --build --no-deps --wait turn",
     "turn:down": "docker compose stop turn",

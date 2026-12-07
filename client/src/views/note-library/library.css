@@ -1,0 +1,150 @@
+.note-library {
+  font-family: var(--font-ui-mixed);
+}
+
+.note-library__content {
+  container: note-library / inline-size;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: 32px clamp(20px, 3vw, 48px) 56px;
+}
+
+.note-library__toolbar,
+.note-library__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.note-library__toolbar {
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-bottom: 16px;
+}
+
+.note-library__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 180px;
+  max-width: 280px;
+}
+
+.note-library__search input:not(:focus-visible) {
+  border-color: transparent;
+  background: var(--bg-panel);
+}
+
+.note-library__search input:hover:not(:focus-visible) {
+  background: var(--bg-row-hover);
+}
+
+.note-library__filters {
+  gap: 4px;
+}
+
+.note-library__filters button {
+  gap: 6px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.note-library__filters button[data-filtered="true"] {
+  color: var(--text-primary);
+  background: var(--bg-selected);
+}
+
+.note-library__filters .lucide-chevron-down {
+  width: 12px;
+}
+
+.note-library__grid {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) minmax(80px, .28fr) minmax(120px, .54fr) 110px;
+  align-items: center;
+  column-gap: 8px;
+  padding-inline: 8px;
+}
+
+.note-library__columns {
+  min-height: 36px;
+  border-bottom: 1px solid var(--border-row);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.note-library__row {
+  min-height: 46px;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--border-row);
+  font-size: 14px;
+  transition: background-color 120ms ease;
+}
+
+.note-library__name-heading { padding-left: var(--note-name-offset); }
+
+.note-library__doc-icon { color: var(--sidebar-icon); }
+.note-library__row:is(:hover, :focus-within, [data-selected]) .note-library__doc-icon {
+  color: var(--entity-note);
+}
+
+.note-library__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.note-library__state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-archived-text);
+}
+.note-library__state[data-status="active"]::before { background: var(--status-active-text); }
+.note-library__state[data-status="inbox"]::before { background: var(--status-inbox-text); }
+
+/* 控件占位固定，鼠标与键盘进入时只改变可见度。 */
+@media (hover: hover) and (pointer: fine) {
+  li.note-library__row:not(:hover, :focus-within, [data-selected]) .note-library__select,
+  li.note-library__row:not(:hover, :focus-within, :has([aria-expanded="true"].nubbi-button)) .note-library__actions {
+    opacity: 0;
+  }
+}
+
+.note-library__metadata { display: contents; }
+
+/* 侧栏可拖宽，按记录实际可用宽度切换排列。 */
+@container note-library (max-width: 660px) {
+  .note-library__grid {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+  }
+  .note-library__row {
+    grid-template-areas:
+      "select name actions"
+      "select metadata actions";
+    row-gap: 4px;
+  }
+  .note-library__select { grid-area: select; }
+  .note-library__name { grid-area: name; }
+  .note-library__metadata {
+    grid-area: metadata;
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding-left: calc(var(--note-indent, 0px) + var(--note-name-offset, 0px));
+  }
+  .note-library__actions { grid-area: actions; }
+  .note-library__time-heading,
+  .note-library__status-heading { display: none; }
+}
+
+@container note-library (max-width: 540px) {
+  .note-library__search { flex-basis: 100%; max-width: none; }
+}

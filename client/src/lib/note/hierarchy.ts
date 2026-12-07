@@ -2,6 +2,19 @@ import type { Note, SearchNote } from "@/api/note";
 
 export const DEFAULT_NOTE_TITLE = "未命名文档";
 
+/**
+ * 与根目录和子目录接口一致，按创建时间和 ID 倒序排列同级笔记。
+ * @param notes 当前目录的缓存列表。
+ * @returns 排序后的新数组，保留原缓存供其他读取方使用。
+ */
+export function sortNoteTreeSiblings(notes: Note[]): Note[] {
+  return [...notes].sort((first, second) => {
+    const firstTime = Date.parse(first.createdAt ?? "") || 0;
+    const secondTime = Date.parse(second.createdAt ?? "") || 0;
+    return secondTime - firstTime || second._id.localeCompare(first._id);
+  });
+}
+
 export const normalizeNoteTitle = (title?: string) => {
   const value = title?.trim();
   return value || DEFAULT_NOTE_TITLE;

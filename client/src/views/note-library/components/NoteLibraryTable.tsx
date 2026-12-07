@@ -3,18 +3,18 @@ import type {
   NoteLibraryRow as NoteLibraryRowModel,
   NoteLibraryViewMode,
 } from "@/lib/note/library";
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CircleAlert, Clock, FileText, NotebookPen, Plus } from "lucide-react";
+import { CircleAlert, NotebookPen, Plus, Search } from "lucide-react";
 import { NoteLibraryBatchActionBar } from "./NoteLibraryBatchActionBar";
 import { NoteLibraryRow } from "./NoteLibraryRow";
 import { NoteLibrarySkeleton } from "./NoteLibrarySkeleton";
 
 type NoteLibraryTableProps = {
   allVisibleSelected: boolean;
-  emptyDescription: string;
-  filterText: string;
+  hasFilters: boolean;
+  onClearFilters: () => void;
   isError: boolean;
   isLoading: boolean;
   moving: boolean;
@@ -39,14 +39,14 @@ type NoteLibraryTableProps = {
 };
 
 /**
- * 保留原表格的列宽、批量操作及空态，只替换基础控件。
+ * 共用自适应列轨道，选择记录时在表头显示批量操作。
  * @param props 表格数据、选择状态和原有业务回调。
  * @returns 笔记库表格及其加载、错误和空状态。
  */
 export function NoteLibraryTable({
   allVisibleSelected,
-  emptyDescription,
-  filterText,
+  hasFilters,
+  onClearFilters,
   isError,
   isLoading,
   moving,
@@ -72,19 +72,8 @@ export function NoteLibraryTable({
   const hasSelection = selectedNotes.length > 0;
 
   return (
-    <section className={hasSelection ? "pb-20 md:pb-0" : undefined}>
-      {hasSelection ? (
-        <div className="fixed bottom-[calc(72px+env(safe-area-inset-bottom))] left-3 right-3 z-40 md:hidden">
-          <NoteLibraryBatchActionBar
-            moving={moving}
-            selectedCount={selectedNotes.length}
-            onClear={onClearSelection}
-            onDelete={() => onDelete(selectedNotes)}
-            onMove={() => onMove(selectedNotes)}
-          />
-        </div>
-      ) : null}
-      <div className="hidden h-11 grid-cols-[40px_minmax(260px,1fr)_minmax(220px,26vw)_minmax(160px,18vw)_132px] items-center border-b border-border-row text-[13px] font-medium text-text-muted md:grid">
+    <section aria-label="笔记目录" style={{ "--note-name-offset": viewMode === "tree" ? "54px" : "28px" } as CSSProperties}>
+      <div className="note-library__grid note-library__columns">
         <div className="flex items-center justify-center">
           <Checkbox
             aria-label="选择全部可见笔记"
@@ -95,7 +84,7 @@ export function NoteLibraryTable({
           />
         </div>
         {hasSelection ? (
-          <div className="col-span-4 flex min-w-0 items-center">
+          <div className="flex min-w-0 items-center [grid-column:2/-1]">
             <NoteLibraryBatchActionBar
               moving={moving}
               selectedCount={selectedNotes.length}
@@ -106,16 +95,10 @@ export function NoteLibraryTable({
           </div>
         ) : (
           <>
-            <div className="flex min-w-0 items-center gap-2">
-              <FileText className="size-4 shrink-0 text-[var(--entity-note)]" strokeWidth={1.9} />
-              <span className="truncate">Note name</span>
-            </div>
-            <div className="flex min-w-0 items-center gap-2">
-              <Clock className="size-4 shrink-0 text-text-subtle" strokeWidth={1.9} />
-              <span className="truncate">Last edited time</span>
-            </div>
-            <div className="truncate">Status / Tags</div>
-            <div />
+            <span className="note-library__name-heading">笔记名称</span>
+            <span className="note-library__time-heading">修改时间</span>
+            <span className="note-library__status-heading">状态与标签</span>
+            <span className="justify-self-end pr-2">操作</span>
           </>
         )}
       </div>
@@ -132,25 +115,16 @@ export function NoteLibraryTable({
           <Button className="mt-4" onClick={onRetry} variant="outline" size="sm">重试</Button>
         </div>
       ) : rows.length === 0 ? (
-        <div className="flex min-h-[260px] flex-col items-center justify-center px-6 text-center">
-          <span className="grid size-11 place-items-center rounded-control bg-[var(--entity-note-soft)] text-[var(--entity-note)]">
-            <NotebookPen className="size-5" />
+        <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 px-6 text-center">
+          <span className="grid size-11 place-items-center rounded-control bg-bg-panel text-text-muted">
+            {hasFilters ? <Search className="size-5" /> : <NotebookPen className="size-5" />}
           </span>
-          <p className="mt-3 text-sm font-medium text-text-primary">{emptyDescription}</p>
-          <p className="mt-1 text-[13px] text-text-muted">
-            {filterText.trim() ? "调整搜索或筛选条件后再试。" : "创建一篇笔记，开始整理内容。"}
-          </p>
-          {!filterText.trim() ? (
-            <Button
-              className="mt-4"
-              icon={<Plus />}
-              onClick={onCreate}
-              variant="primary"
-              size="sm"
-            >
-              新页面
-            </Button>
-          ) : null}
+          <p className="text-sm font-medium">{hasFilters ? "没有匹配的笔记" : "还没有笔记"}</p>
+          {hasFilters ? (
+            <Button onClick={onClearFilters} size="sm" variant="outline">清除搜索与筛选</Button>
+          ) : (
+            <Button icon={<Plus />} onClick={onCreate} size="sm" variant="primary">新建笔记</Button>
+          )}
         </div>
       ) : (
         <ul>

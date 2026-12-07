@@ -57,21 +57,21 @@ function SaveIndicator({ compact = false, status }: { compact?: boolean; status:
   if (compact && !isSaving && !isError && !isConflict) return null;
 
   const label = isSaving
-    ? "Saving..."
+    ? "正在保存"
     : isConflict
-      ? "Remote version changed"
+      ? "远端版本已更新"
       : isError
-        ? "Save failed"
-        : "Saved";
+        ? "保存失败"
+        : "已保存";
 
   return (
-    <div className="flex items-center gap-1 text-xs text-text-muted sm:gap-2" title={label}>
+    <div role="status" className="flex items-center gap-1.5 text-xs text-text-muted" title={label}>
       {isSaving ? (
         <LoaderCircle className="size-4 animate-spin text-text-muted" />
       ) : isError || isConflict ? (
-        <AlertCircle className="size-4 text-amber-500" />
+        <AlertCircle className="size-4 text-[var(--status-inbox-text)]" />
       ) : (
-        <CheckCircle2 className="size-4 text-emerald-600" />
+        <CheckCircle2 className="size-4 text-[var(--status-active-text)]" />
       )}
       <span className={compact ? "sr-only" : "hidden sm:inline"}>{label}</span>
     </div>
@@ -140,7 +140,7 @@ export default function Note() {
     <div className="flex h-full min-w-0 flex-col overflow-hidden">
       <Header className="border-b border-border-row bg-surface/98">
         {isMobile ? (
-          <div className="grid h-full grid-cols-[44px_minmax(0,1fr)_76px] items-center gap-1">
+          <div className="grid h-full grid-cols-[68px_minmax(0,1fr)_68px] items-center gap-1">
             <button
               aria-label="返回笔记"
               className="grid size-11 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
@@ -163,14 +163,14 @@ export default function Note() {
             </div>
           </div>
         ) : (
-          <div className="flex min-w-0 items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center justify-between gap-4 px-2">
             <NoteBreadcrumb
               ancestors={ancestors}
               current={{ _id: Id, title: headerTitle }}
             />
             <div className="flex shrink-0 items-center gap-3">
               <label className="flex items-center gap-2 text-xs text-text-muted">
-                <span>Published</span>
+                <span>公开发布</span>
                 <Switch
                   checked={data.published}
                   onCheckedChange={(published) => updateProperties({ published })}

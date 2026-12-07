@@ -1,5 +1,7 @@
 import { TokenCreateForm } from "./components/TokenCreateForm";
 import { TokenList } from "./components/TokenList";
+import { DesktopTokenManager } from "./components/desktop-token-manager";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useApiTokenManager } from "./hooks/useApiTokenManager";
 import type { ApiTokenItem } from "./model";
 import { Alert } from "@/components/ui/alert";
@@ -21,11 +23,16 @@ type ApiTokenModalProps = {
  * @returns Token 管理弹窗。
  */
 export default function ApiTokenModal({ open, onClose }: ApiTokenModalProps): ReactElement {
-  const manager = useApiTokenManager(open);
   const { data: session } = authClient.useSession();
-  const user = session?.user;
+  return <>{open && session?.user && <TokenSession key={session.user.id} onClose={onClose} />}</>;
+}
+
+/** 关闭或切换账号时卸载该会话持有的列表、草稿与一次性凭证。 */
+function TokenSession({ onClose }: Pick<ApiTokenModalProps, "onClose">): ReactElement {
+  const manager = useApiTokenManager();
+  const mobile = useIsMobile();
   const confirmation = useRef<ReturnType<typeof confirmDialog> | null>(null);
-  useEffect(() => () => confirmation.current?.destroy(), [user?.id, open]);
+  useEffect(() => () => confirmation.current?.destroy(), []);
 
   /** 删除前说明外部调用会失效，失败时保留确认框。 */
   const confirmDelete = (token: ApiTokenItem): void => {
@@ -40,11 +47,13 @@ export default function ApiTokenModal({ open, onClose }: ApiTokenModalProps): Re
     });
   };
 
+  if (!mobile) return <DesktopTokenManager manager={manager} onClose={onClose} onDelete={confirmDelete} />;
+
   return (
     <Modal
       footer={null}
       onCancel={onClose}
-      open={open}
+      open
       confirmLoading={manager.creating || manager.deletingId !== null}
       title="密钥管理"
       fixedHeader

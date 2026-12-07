@@ -3,7 +3,7 @@ import { normalizeNoteTitle } from "@/lib/note/hierarchy";
 import { routes } from "@/utils/routes";
 import clsx from "clsx";
 import { Fragment, ReactNode, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 export type NoteBreadcrumbItem = NotePathItem;
 
@@ -63,7 +63,7 @@ export const getNoteBreadcrumbItems = (
 };
 
 function BreadcrumbSeparator() {
-  return <span className="shrink-0 text-neutral-300">/</span>;
+  return <span aria-hidden="true" className="shrink-0 text-text-subtle">/</span>;
 }
 
 export default function NoteBreadcrumb({
@@ -88,12 +88,16 @@ export default function NoteBreadcrumb({
 
   return (
     <nav
-      aria-label="Note path"
+      aria-label="笔记路径"
       className={clsx(
-        "flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-sm text-neutral-500",
+        "flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-[13px] text-text-muted",
         className,
       )}
     >
+      <Link to={routes.noteLib} className="shrink-0 rounded-control px-1.5 py-1 tool-feedback focus-visible:outline-2 focus-visible:outline-focus-ring">
+        笔记
+      </Link>
+      <BreadcrumbSeparator />
       {displayItems.map((displayItem, index) => (
         <Fragment
           key={
@@ -105,7 +109,7 @@ export default function NoteBreadcrumb({
           {index > 0 ? <BreadcrumbSeparator /> : null}
           {displayItem.type === "ellipsis" ? (
             <span
-              className="shrink-0 rounded-control px-1.5 py-1 text-neutral-400"
+              className="shrink-0 rounded-control px-1.5 py-1 text-text-subtle"
               title={displayItem.hiddenItems
                 .map((item) => normalizeNoteTitle(item.title))
                 .join(" / ")}
@@ -114,14 +118,15 @@ export default function NoteBreadcrumb({
             </span>
           ) : displayItem.current ? (
             <span
-              className="min-w-0 truncate rounded-control px-1.5 py-1 text-neutral-600"
+              aria-current="page"
+              className="min-w-0 truncate rounded-control px-1.5 py-1 text-text-primary"
               title={normalizeNoteTitle(displayItem.item.title)}
             >
               {normalizeNoteTitle(displayItem.item.title)}
             </span>
           ) : (
             <button
-              className="max-w-[160px] shrink min-w-0 truncate rounded-control px-1.5 py-1 text-left transition-colors tool-feedback hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300"
+              className="max-w-[160px] shrink min-w-0 truncate rounded-control px-1.5 py-1 text-left transition-colors tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={() => {
                 selectItem(displayItem.item);
               }}

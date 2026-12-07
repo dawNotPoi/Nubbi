@@ -96,6 +96,8 @@ export default function HeadingTOC({
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
 
   const handleEnter = useCallback(() => {
     if (closeTimer.current) {
@@ -106,7 +108,10 @@ export default function HeadingTOC({
   }, []);
 
   const handleLeave = useCallback(() => {
-    closeTimer.current = setTimeout(() => setOpen(false), 150);
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => {
+      if (!navRef.current?.querySelector(":focus-visible")) setOpen(false);
+    }, 150);
   }, []);
 
   const handleHeadingClick = useCallback(
@@ -174,7 +179,11 @@ export default function HeadingTOC({
     };
   }, [editor, headings]);
 
-  // Auto-scroll the TOC panel to keep the active heading visible
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+  }, []);
+
+  // 打开目录或阅读位置变化时，将当前标题滚入面板可视区。
   useEffect(() => {
     const activeElement = activeRef.current;
     const nav = navRef.current;
@@ -188,22 +197,36 @@ export default function HeadingTOC({
     } else if (activeRect.bottom > navRect.bottom) {
       nav.scrollTop += activeRect.bottom - navRect.bottom;
     }
-  }, [activeId]);
+  }, [activeId, open]);
 
   if (headings.length < 2) return null;
 
   return (
     <div className="pointer-events-none sticky top-4 z-40 h-0 md:top-40">
       <div
-        className="pointer-events-auto absolute right-2"
+        className="note-outline pointer-events-auto absolute right-2"
+        onFocus={isMobile ? undefined : handleEnter}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !open) return;
+          event.preventDefault();
+          if (isMobile) mobileTriggerRef.current?.focus();
+          else if (navRef.current?.contains(event.target as Node)) {
+            railRef.current?.querySelector<HTMLButtonElement>('[aria-current="location"]')?.focus();
+          }
+          setOpen(false);
+        }}
         onMouseEnter={isMobile ? undefined : handleEnter}
         onMouseLeave={isMobile ? undefined : handleLeave}
       >
         <div className="relative flex items-start justify-end">
           <button
+            ref={mobileTriggerRef}
             aria-expanded={open}
             aria-label={open ? "收起目录" : "展开目录"}
-            className="flex size-9 items-center justify-center rounded-control border border-neutral-200 bg-white text-neutral-500 shadow-sm transition tool-feedback hover:text-neutral-800 md:hidden"
+            className="flex size-11 items-center justify-center rounded-control border border-border-row bg-surface text-text-muted shadow-sm transition tool-feedback hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring md:hidden"
             onClick={() => setOpen((current) => !current)}
             title={open ? "收起目录" : "展开目录"}
             type="button"
@@ -211,52 +234,39 @@ export default function HeadingTOC({
             <ListTree className="size-[18px]" />
           </button>
 
-          {/* vertical bar indicator — always visible */}
-          <div className="relative z-10 hidden shrink-0 flex-col items-end gap-[3px] px-1.5 py-3 md:flex">
+          <div ref={railRef} className="note-outline__rail">
             {headings.map((h, i) => (
               <button
                 key={i}
-                className={`rounded-full transition-all duration-200 ${
-                  activeId === i
-                    ? "bg-neutral-700"
-                    : "bg-neutral-300"
-                }`}
-                style={{
-                  width:
-                    activeId === i
-                      ? 18
-                      : h.level === 1
-                        ? 14
-                        : h.level === 2
-                          ? 10
-                          : 6,
-                  height: activeId === i ? 5 : h.level === 1 ? 4 : 3,
-                }}
+                className="note-outline__marker tool-feedback"
+                aria-current={activeId === i ? "location" : undefined}
                 type="button"
                 title={h.text}
-                aria-label={`跳转到: ${h.text}`}
+                aria-label={`跳转到：${h.text}`}
                 onClick={() => handleHeadingClick(h.pos, i)}
-              />
+              >
+                <span aria-hidden="true" style={{ width: activeId === i ? 18 : Math.max(6, 16 - h.level * 2) }} />
+              </button>
             ))}
           </div>
 
-          {/* expanded text panel — on hover, slides left */}
           <div
-            className={`absolute right-0 top-11 z-10 transition-opacity duration-150 md:right-full md:-top-3 md:mr-2 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            hidden={!open}
+            className="absolute right-0 top-11 z-10 md:right-full md:-top-3 md:mr-2"
           >
-            <div className="w-[min(18rem,calc(100vw-1rem))] rounded-panel border border-neutral-200/80 bg-white shadow-lg backdrop-blur md:w-52">
-              <div className="px-3 pb-2 pt-3 text-xs font-medium text-neutral-400">
+            <div className="w-[min(18rem,calc(100vw-1rem))] rounded-panel border border-border-row bg-surface shadow-popover md:w-56">
+              <div className="px-3 pb-2 pt-3 text-xs font-medium text-text-muted">
                 目录
               </div>
-              <nav ref={navRef} className="max-h-[50vh] overflow-y-auto px-1 pb-2">
+              <nav aria-label="正文目录" ref={navRef} className="max-h-[50vh] overflow-y-auto px-1 pb-2">
                 {headings.map((h, i) => (
                   <button
                     key={i}
                     ref={activeId === i ? activeRef : undefined}
-                    className={`block w-full truncate rounded-compact px-2 py-1 text-left text-[13px] leading-relaxed transition row-feedback ${
+                    className={`block w-full truncate rounded-compact px-2 py-1 text-left text-[13px] leading-relaxed transition row-feedback focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:-outline-offset-2 ${
                       activeId === i
-                        ? "font-medium text-neutral-800"
-                        : "text-neutral-400"
+                        ? "bg-bg-selected font-medium text-text-primary"
+                        : "text-text-muted"
                     }`}
                     style={{ paddingLeft: `${8 + (h.level - 1) * 12}px` }}
                     type="button"

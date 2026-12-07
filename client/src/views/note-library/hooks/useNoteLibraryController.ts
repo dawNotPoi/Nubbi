@@ -91,7 +91,14 @@ export const useNoteLibraryController = () => {
     visibleIds.length > 0 && visibleSelectedCount === visibleIds.length;
   const partiallyVisibleSelected =
     visibleSelectedCount > 0 && visibleSelectedCount < visibleIds.length;
-  const emptyDescription = filterText.trim() ? "没有匹配的页面" : "暂无页面";
+  const hasFilters = Boolean(filterText.trim() || statusFilter !== "all" || publishedFilter !== "all" || tagsFilter.length);
+  /** 清除影响结果的条件，保留用户选择的排列顺序。 */
+  const clearFilters = () => {
+    setFilterText("");
+    setTagsFilter([]);
+    setStatusFilter("all");
+    setPublishedFilter("all");
+  };
   const actions = useNoteLibraryActions({
     allNotes,
     blockedMoveTargetIds,
@@ -161,7 +168,8 @@ export const useNoteLibraryController = () => {
     blockedMoveTargetIds,
     clearSelection,
     contextHolder: null,
-    emptyDescription,
+    hasFilters,
+    clearFilters,
     filterText,
     libraryRows,
     allNotes,

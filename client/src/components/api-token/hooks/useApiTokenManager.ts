@@ -2,7 +2,7 @@ import { isCurrentSession } from "@/lib/auth/auth-navigation";
 import request from "@/api/request";
 import { authClient } from "@/lib/auth/auth-client";
 import { toast as messageApi } from "@/components/ui/toast";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   normalizeApiTokens,
   type ApiTokenItem,
@@ -18,28 +18,34 @@ export const EXPIRY_OPTIONS = [
 
 /**
  * 管理 Token 列表和创建后只展示一次的完整密钥。
- * @param open 管理弹窗是否打开。
  * @returns 创建、删除、复制动作及表单状态。
  */
-export function useApiTokenManager(open: boolean) {
+export function useApiTokenManager() {
   const [tokens, setTokens] = useState<ApiTokenItem[]>([]);
-  const [listLoading, setListLoading] = useState(open);
+  const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [tokenName, setTokenName] = useState("");
   const [expiresIn, setExpiresIn] = useState(0);
   const [purpose, setPurpose] = useState<TokenPurpose>("mcp");
-  const [createdKey, setCreatedKey] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{ key: string; name: string } | null>(null);
+  const createdKey = receipt?.key ?? null;
+  const latestListRequest = useRef<symbol | null>(null);
+  const createPending = useRef(false);
 
   /** 加载结果只写回发起请求的账号，旧账号不再弹出全局提示。 */
   const fetchTokens = useCallback(async (): Promise<void> => {
     const authSession = authClient.$store.atoms.session.get().data;
     if (!authSession) return;
-    await authClient.apiKey.list()
+    const version = Symbol();
+    latestListRequest.current = version;
+    /** 后发的列表刷新优先，避免旧响应覆盖创建或删除后的目录。 */
+    const canApply = (): boolean => version === latestListRequest.current && isCurrentSession(authSession);
+    await request<unknown>("auth/api-key/directory")
       .then((result) => {
-        if (!isCurrentSession(authSession)) return;
-        if (result.error) {
+        if (!canApply()) return;
+        if (result.code !== 1 || !Array.isArray(result.data)) {
           setListError("无法加载密钥，请稍后重试。");
           return;
         }
@@ -47,10 +53,10 @@ export function useApiTokenManager(open: boolean) {
         setListError(null);
       })
       .catch(() => {
-        if (isCurrentSession(authSession)) setListError("无法加载密钥，请稍后重试。");
+        if (canApply()) setListError("无法加载密钥，请稍后重试。");
       })
       .finally(() => {
-        if (isCurrentSession(authSession)) setListLoading(false);
+        if (canApply()) setListLoading(false);
       });
   }, []);
 
@@ -59,25 +65,22 @@ export function useApiTokenManager(open: boolean) {
     return fetchTokens();
   }, [fetchTokens]);
 
-  const [wasOpen, setWasOpen] = useState(open);
-  if (wasOpen !== open) {
-    setWasOpen(open);
-    if (open) setListLoading(true);
-    else {
-      setTokenName("");
-      setExpiresIn(0);
-      setPurpose("mcp");
-      setCreatedKey(null);
-    }
+  /** 取消或完成创建时清理草稿和一次性明文。 */
+  function resetCreation(): void {
+    setTokenName("");
+    setExpiresIn(0);
+    setPurpose("mcp");
+    setReceipt(null);
   }
 
   useEffect(() => {
-    if (open) void fetchTokens();
-  }, [fetchTokens, open]);
+    void fetchTokens();
+    return () => { latestListRequest.current = null; };
+  }, [fetchTokens]);
 
   /** 使用所选用途创建 Token，保留完整密钥直至关闭弹窗。 */
   const createToken = async (): Promise<void> => {
-    if (creating) return;
+    if (createPending.current) return;
     const authSession = authClient.$store.atoms.session.get().data;
     if (!authSession) return;
     const name = tokenName.trim();
@@ -86,6 +89,7 @@ export function useApiTokenManager(open: boolean) {
       return;
     }
 
+    createPending.current = true;
     setCreating(true);
     try {
       const body = { name, ...(expiresIn > 0 ? { expiresIn } : {}) };
@@ -107,13 +111,19 @@ export function useApiTokenManager(open: boolean) {
         }
         key = result.data?.key || null;
       }
-      setCreatedKey(key);
+      if (!key) {
+        messageApi.error("未收到完整密钥，请刷新目录核对创建结果");
+        void loadTokens();
+        return;
+      }
+      setReceipt({ key, name });
       setTokenName("");
       messageApi.success("Token 创建成功");
-      await loadTokens();
+      void loadTokens();
     } catch {
       if (isCurrentSession(authSession)) messageApi.error("Token 创建失败");
     } finally {
+      createPending.current = false;
       setCreating(false);
     }
   };
@@ -151,8 +161,11 @@ export function useApiTokenManager(open: boolean) {
   };
 
   return {
-    copyCreatedKey, createToken, createdKey, creating,
+    copyCreatedKey, createToken, createdKey, createdName: receipt?.name, creating, resetCreation,
     deleteToken, deletingId, expiresIn, listLoading, listError, loadTokens, purpose, setExpiresIn,
     setPurpose, setTokenName, tokenName, tokens,
   };
 }
+
+/** 桌面与手机共用的凭证操作和表单状态。 */
+export type ApiTokenManager = ReturnType<typeof useApiTokenManager>;

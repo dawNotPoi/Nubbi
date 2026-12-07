@@ -24,7 +24,7 @@ export function LibraryTagManager({ compact, disabled, onDelete }: {
   onDelete: (names: string[]) => void;
 }): ReactElement {
   return <Modal title="标签管理" fixedHeader trigger={
-    <Button aria-label="标签管理" disabled={disabled} icon={<Tags />} variant={compact ? "ghost" : "outline"}
+    <Button aria-label="标签管理" disabled={disabled} icon={<Tags />} variant="ghost"
       size={compact ? "icon" : "lg"}>{!compact && "标签管理"}</Button>
   }><TagDirectory onDelete={onDelete} /></Modal>;
 }

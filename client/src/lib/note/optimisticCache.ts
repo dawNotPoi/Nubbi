@@ -19,14 +19,6 @@ export type NotePropertiesSnapshot = {
   previousDetail?: NoteWithContent;
 };
 
-const getCreatedAtTime = (note: Note) =>
-  new Date(note.createdAt ?? 0).getTime() || 0;
-
-const upsertNoteByCreatedAt = (notes: Note[], note: Note) =>
-  [note, ...notes.filter((cachedNote) => cachedNote._id !== note._id)].sort(
-    (first, second) => getCreatedAtTime(second) - getCreatedAtTime(first),
-  );
-
 const snapshotTreeList = (
   queryClient: QueryClient,
   ownerId: string,
@@ -51,7 +43,7 @@ const rollbackTreeLists = (
 };
 
 /**
- * 新创建的笔记直接置顶，等待服务端补齐创建时间后在原位更新。
+ * 给目录中的新笔记临时补齐创建时间，保存成功后由服务端时间覆盖。
  * @param queryClient 当前账号的查询缓存。
  * @param authSession 发起创建的认证会话。
  * @param note 带有最终 ID 的新笔记。
@@ -69,8 +61,9 @@ export const optimisticPrependNoteToList = async (
   assertCurrentSession(authSession);
   const snapshot = snapshotTreeList(queryClient, ownerId, parentId);
 
+  const pendingNote = { ...note, createdAt: note.createdAt ?? new Date().toISOString() };
   queryClient.setQueryData<Note[]>(queryKey, (old) =>
-    old ? [note, ...old.filter((item) => item._id !== note._id)] : old,
+    old ? [pendingNote, ...old.filter((item) => item._id !== note._id)] : old,
   );
   return snapshot;
 };
@@ -144,7 +137,7 @@ export const applyOptimisticNotePropertiesUpdate = async (
         parentId: nextParentId,
       } as Note;
       queryClient.setQueryData<Note[]>(nextKey, (old) =>
-        old ? upsertNoteByCreatedAt(old, nextNote) : old,
+        old ? [nextNote, ...old.filter((item) => item._id !== noteId)] : old,
       );
     }
   } else {

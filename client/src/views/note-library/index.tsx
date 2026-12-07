@@ -8,10 +8,11 @@ import { NoteTargetPickerOverlay } from "./components/NoteTargetPickerOverlay";
 import { useNoteLibraryController } from "./hooks/useNoteLibraryController";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { Button } from "@/components/ui/button";
-import { NotebookPen } from "lucide-react";
+import { NotebookPen, Plus } from "lucide-react";
 import type { ReactElement } from "react";
+import "./library.css";
 
-/** Desktop 保留高密度 NoteLibrary；Mobile 使用独立任务流。 */
+/** @returns 桌面笔记目录或手机笔记工作区。 */
 export default function NoteLibrary(): ReactElement {
   const library = useNoteLibraryController();
   const isMobile = useIsMobile();
@@ -42,25 +43,25 @@ export default function NoteLibrary(): ReactElement {
   }
 
   return (
-    <div className="min-w-0 bg-surface text-text-primary">
+    <div className="note-library min-h-full min-w-0 bg-surface text-text-primary">
       {library.contextHolder}
-      <Header className="bg-surface/95" />
+      <Header>
+        <nav aria-label="面包屑" className="flex items-center gap-2 px-2 text-[13px] text-text-muted">
+          <span>工作区</span><span aria-hidden="true">/</span><span aria-current="page">笔记</span>
+        </nav>
+      </Header>
 
-      <main className="px-4 pb-16 pt-5 sm:px-6 md:px-12 lg:px-[68px]">
-        <section className="mb-5">
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-control bg-[var(--entity-note-soft)] text-[var(--entity-note)]">
-                <NotebookPen className="size-[18px]" strokeWidth={1.9} />
+      <main className="note-library__content">
+        <section>
+          <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="grid size-[38px] place-items-center rounded-control bg-[var(--entity-note-soft)] text-[var(--entity-note)]">
+                <NotebookPen className="size-5" aria-hidden="true" />
               </span>
-              <div className="min-w-0">
-                <h1 className="text-[28px] font-semibold leading-8 tracking-[-0.015em] text-text-primary">
-                  Notes
-                </h1>
-                <p className="mt-1 text-[13px] leading-5 text-text-muted">
-                  浏览、筛选并整理你的笔记空间。
-                </p>
-              </div>
+              <h1 className="text-[28px] font-semibold leading-tight">笔记</h1>
+              {library.owner && !library.isLoading && !library.isError && (
+                <span className="self-end pb-1 text-xs tabular-nums text-text-muted">共 {library.allNotes.length} 篇</span>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {tagManager}
@@ -71,26 +72,25 @@ export default function NoteLibrary(): ReactElement {
               />
               <Button
                 className="h-9 rounded-control px-4 font-medium"
+                icon={<Plus />}
                 onClick={() => void library.createRootNote()}
                 variant="primary"
-                size="sm"
+                size="lg"
               >
-                新页面
+                新建笔记
               </Button>
             </div>
-          </div>
+          </header>
 
           <NoteLibraryToolbar
             availableTags={library.availableTags}
             filterText={library.filterText}
             publishedFilter={library.publishedFilter}
-            searchOpen={library.searchOpen}
             sortMode={library.sortMode}
             statusFilter={library.statusFilter}
             tagsFilter={library.tagsFilter}
             onFilterTextChange={library.setFilterText}
             onPublishedFilterChange={library.setPublishedFilter}
-            onSearchOpenChange={library.setSearchOpen}
             onSortModeChange={library.setSortMode}
             onStatusFilterChange={library.setStatusFilter}
             onTagsFilterChange={library.setTagsFilter}
@@ -99,8 +99,8 @@ export default function NoteLibrary(): ReactElement {
 
         <NoteLibraryTable
           allVisibleSelected={library.allVisibleSelected}
-          emptyDescription={library.emptyDescription}
-          filterText={library.filterText}
+          hasFilters={library.hasFilters}
+          onClearFilters={library.clearFilters}
           isError={library.isError}
           isLoading={library.isLoading}
           moving={library.moving}

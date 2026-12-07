@@ -6,6 +6,7 @@ import { formatNoteEditedTime } from "@/lib/note/library";
 import { Check, ChevronRight, FileText, MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import clsx from "clsx";
+import { STATUS_LABELS } from "../model/filterOptions";
 import { MobileNoteActionsSheet } from "./MobileNoteActionsSheet";
 
 type MobileNoteRowProps = {
@@ -79,7 +80,7 @@ export function MobileNoteRow({
               aria-label={`${selected ? "取消选择" : "选择"}：${title}`}
               aria-pressed={selected}
               className={clsx(
-                "grid size-10 place-items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "grid size-11 place-items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 selected ? "text-[var(--brand)]" : "text-text-subtle tool-feedback",
               )}
               onClick={() => onToggleSelection(note, !selected)}
@@ -100,7 +101,7 @@ export function MobileNoteRow({
             <button
               aria-label={expanded ? "收起子笔记" : "展开子笔记"}
               aria-expanded={expanded}
-              className="grid size-10 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="grid size-11 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={() => onToggleExpand?.(note._id)}
               type="button"
             >
@@ -127,7 +128,7 @@ export function MobileNoteRow({
             <span className="shrink-0">{formatNoteEditedTime(note)}</span>
             <span aria-hidden="true">·</span>
             <span className={clsx("shrink-0 rounded-compact px-1.5 py-0.5 text-[11px] font-medium", statusClass[note.status])}>
-              {note.status}
+              {STATUS_LABELS[note.status] ?? note.status}
             </span>
             {pathLabel ? (
               <>
@@ -144,7 +145,7 @@ export function MobileNoteRow({
           {!selecting ? (
             <button
               aria-label={`更多操作：${title}`}
-              className="grid size-10 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="grid size-11 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={() => setActionsOpen(true)}
               type="button"
             >
