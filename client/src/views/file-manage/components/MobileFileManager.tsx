@@ -241,7 +241,7 @@ export function MobileFileManager({ manager }: MobileFileManagerProps) {
             <h1 className="truncate text-[20px] font-semibold leading-7">{manager.currentFolderName}</h1>
             {manager.activeUploads > 0 ? (
               <button
-                className="tool-feedback rounded-compact text-[11px] text-[var(--entity-file)]"
+                className="tool-feedback rounded-compact text-[11px] text-text-muted"
                 onClick={() => manager.setUploadOpen(true)}
                 type="button"
               >

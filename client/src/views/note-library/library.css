@@ -1,46 +1,17 @@
-.note-library {
-  font-family: var(--font-ui-mixed);
-}
-
 .note-library__content {
   container: note-library / inline-size;
-  max-width: 1180px;
-  margin-inline: auto;
-  padding: 32px clamp(20px, 3vw, 48px) 56px;
 }
 
-.note-library__toolbar,
 .note-library__filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-}
-
-.note-library__toolbar {
-  justify-content: space-between;
-  gap: 10px 16px;
-  padding-bottom: 16px;
+  gap: 4px;
 }
 
 .note-library__search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 1 1 180px;
-  max-width: 280px;
-}
-
-.note-library__search input:not(:focus-visible) {
-  border-color: transparent;
-  background: var(--bg-panel);
-}
-
-.note-library__search input:hover:not(:focus-visible) {
-  background: var(--bg-row-hover);
-}
-
-.note-library__filters {
-  gap: 4px;
+  width: 100%;
+  max-width: 260px;
 }
 
 .note-library__filters button {

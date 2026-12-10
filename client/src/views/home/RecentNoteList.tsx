@@ -57,7 +57,7 @@ export default function RecentNoteList(): ReactElement {
             ? Array.from({ length: 5 }, (_, index) => <RecentNoteCardSkeleton key={index} />)
             : data.slice(0, 5).map((note) => <RecentNoteCard key={note._id} note={note} authorName={user?.name || "我"} authorImage={user?.image || ""} />)}
         </ul>
-        {next ? <div aria-hidden="true" className="pointer-events-none absolute top-1 right-0 h-[236px] w-14 bg-[linear-gradient(to_right,transparent,var(--surface))]" /> : null}
+        {next ? <div aria-hidden="true" className="pointer-events-none absolute top-1 right-0 h-[236px] w-14 bg-[linear-gradient(to_right,transparent,var(--canvas))]" /> : null}
         <div className="mt-2 flex justify-end gap-1">
           <Button variant="ghost" size="icon" pressable aria-label="上一页笔记" aria-controls="home-note-carousel" disabled={!previous} onClick={() => scroll(-1)}><ChevronLeft /></Button>
           <Button variant="ghost" size="icon" pressable aria-label="下一页笔记" aria-controls="home-note-carousel" disabled={!next} onClick={() => scroll(1)}><ChevronRight /></Button>

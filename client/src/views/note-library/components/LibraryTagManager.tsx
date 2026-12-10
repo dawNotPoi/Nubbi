@@ -1,3 +1,7 @@
+import {
+  useWorkspaceSecondaryVariant,
+  type WorkspaceSecondaryVariant,
+} from "@/components/layout/workspace-page/context";
 import { NoteTag } from "@/components/note/NoteTag";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -17,14 +21,18 @@ const COLOR_NAMES: Record<NoteTagColor, string> = {
   sky: "天蓝", emerald: "翠绿", amber: "琥珀", violet: "紫", rose: "玫瑰", orange: "橙", cyan: "青", lime: "黄绿",
 };
 
-/** @param props 工具栏外观、账号可用状态及筛选同步回调。@returns 标签管理入口与面板。 */
-export function LibraryTagManager({ compact, disabled, onDelete }: {
+/** @param props 工具栏外观、账号可用状态、按钮风格覆写及筛选同步回调。@returns 标签管理入口与面板。 */
+export function LibraryTagManager({ compact, disabled, variant, onDelete }: {
   compact: boolean;
   disabled: boolean;
+  variant?: WorkspaceSecondaryVariant;
   onDelete: (names: string[]) => void;
 }): ReactElement {
+  const secondaryVariant = useWorkspaceSecondaryVariant(variant);
   return <Modal title="标签管理" fixedHeader trigger={
-    <Button aria-label="标签管理" disabled={disabled} icon={<Tags />} variant="ghost"
+    <Button aria-label="标签管理" disabled={disabled} icon={<Tags />}
+      variant={compact ? "ghost" : secondaryVariant}
+      className={compact ? undefined : "h-9 rounded-control px-3.5 font-medium"}
       size={compact ? "icon" : "lg"}>{!compact && "标签管理"}</Button>
   }><TagDirectory onDelete={onDelete} /></Modal>;
 }

@@ -19,8 +19,8 @@ function DesktopHome(): ReactElement {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "上午好" : hour < 18 ? "下午好" : "晚上好";
   return (
-    <div className="home-workspace min-h-full bg-surface text-text-primary">
-      <Header className="bg-surface/95" />
+    <div className="home-workspace min-h-full bg-canvas text-text-primary">
+      <Header className="bg-canvas/95" />
       <main className="mx-auto max-w-[1120px] space-y-10 px-7 pb-14 pt-5 lg:px-10 lg:pt-10">
         <div className="pb-1">
           <div className="min-w-0 max-w-full">

@@ -56,7 +56,7 @@ export function RecentNoteCard({ note, authorName, authorImage }: RecentNoteCard
     <li className="w-[304px] shrink-0 snap-start">
       <button
         type="button"
-        className="flex h-[236px] w-full flex-col overflow-hidden rounded-control border border-border-row bg-surface p-5 text-left transition-colors hover:bg-sidebar focus-visible:bg-control-focus active:bg-row-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring motion-reduce:transition-none"
+        className="flex h-[236px] w-full flex-col overflow-hidden rounded-control border border-border-button bg-surface p-5 text-left transition-[background-color,border-color,scale] duration-100 hover:border-border-button-hover hover:bg-sidebar focus-visible:bg-control-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring motion-safe:active:scale-[var(--press-scale-row)] motion-reduce:transition-none"
         onClick={() => navigate(routes.note(note._id))}
         aria-label={`打开笔记：${normalizeNoteTitle(note.title)}`}
         aria-describedby={`recent-note-path-${note._id}`}
@@ -102,7 +102,7 @@ export function RecentNoteCard({ note, authorName, authorImage }: RecentNoteCard
  */
 export function RecentNoteCardSkeleton(): ReactElement {
   return (
-    <li aria-hidden="true" className="flex h-[236px] w-[304px] shrink-0 snap-start flex-col overflow-hidden rounded-control border border-border-row bg-surface">
+    <li aria-hidden="true" className="flex h-[236px] w-[304px] shrink-0 snap-start flex-col overflow-hidden rounded-control border border-border-button bg-surface">
       <div className="flex flex-1 flex-col p-5">
         <div className="mb-1 h-4 w-1/3 animate-pulse rounded-compact bg-skeleton motion-reduce:animate-none" />
         <div className="h-4 w-3/4 animate-pulse rounded-compact bg-skeleton motion-reduce:animate-none" />

@@ -1,18 +1,25 @@
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type ReactElement } from "react";
 
 interface FileUploadButtonProps {
   className?: string;
   label?: string;
+  variant?: "primary" | "outline" | "ghost";
   onSelect: (files: File[]) => void;
 }
 
+/**
+ * 触发多文件选择并透传按钮样式，供页头主操作与空态次操作共用。
+ * @param props 按钮样式、文案、变体与选中文件回调。
+ * @returns 带隐藏文件输入控件的上传按钮。
+ */
 export function FileUploadButton({
   className,
   label = "上传文件",
+  variant = "outline",
   onSelect,
-}: FileUploadButtonProps) {
+}: FileUploadButtonProps): ReactElement {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -24,7 +31,7 @@ export function FileUploadButton({
         icon={<Upload />}
         onClick={() => inputRef.current?.click()}
         size="lg"
-        variant="outline"
+        variant={variant}
       >
         {label}
       </Button>

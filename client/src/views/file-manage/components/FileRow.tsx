@@ -272,7 +272,7 @@ export function FileRow({ rowRef, ...props }: FileRowProps): ReactElement {
             {props.editing ? (
               <input
                 aria-label="重命名"
-                className="h-8 w-full max-w-[360px] rounded-compact border border-border-button bg-white px-2 text-sm outline-none focus:border-border-button-hover focus:ring-2 focus:ring-focus-ring"
+                className="h-8 w-full max-w-[360px] rounded-compact border border-border-button bg-surface px-2 text-sm outline-none focus:border-border-button-hover focus:ring-2 focus:ring-focus-ring"
                 disabled={saving}
                 onBlur={() => {
                   if (skipBlurRef.current) { skipBlurRef.current = false; return; }

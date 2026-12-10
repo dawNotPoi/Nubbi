@@ -1,11 +1,22 @@
 import type { FileBreadcrumb, FileCategory } from "@/api/file";
+import {
+  WorkspacePageToolbar,
+  WorkspaceSearchInput,
+} from "@/components/layout/workspace-page";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { FileSortMode } from "../model/file";
 import {
   CATEGORY_OPTIONS,
   SORT_OPTIONS,
 } from "../model/file";
-import { RefreshCw, Search, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowUpDown, Check, ChevronDown, RefreshCw } from "lucide-react";
+import type { ReactElement } from "react";
 import { FileBreadcrumbs } from "./FileBreadcrumbs";
 
 interface FileToolbarProps {
@@ -26,110 +37,119 @@ interface FileToolbarProps {
   onTransferOpen: () => void;
 }
 
-export function FileToolbar(props: FileToolbarProps) {
-  const [searchOpen, setSearchOpen] = useState(Boolean(props.search));
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (searchOpen) inputRef.current?.focus();
-  }, [searchOpen]);
-
-  const toggleSearch = () => {
-    if (searchOpen && !props.search) setSearchOpen(false);
-    else setSearchOpen(true);
-  };
+/**
+ * 复用统一工作区工具栏与 outline 搜索框，左侧保留可拖拽目录面包屑，右侧统一共享下拉筛选。
+ * @param props 文件列表的目录、筛选、上传计数与刷新回调。
+ * @returns 对齐工作区基线的文件工具栏。
+ */
+export function FileToolbar(props: FileToolbarProps): ReactElement {
+  const currentCategoryLabel =
+    CATEGORY_OPTIONS.find((item) => item.value === props.category)?.label ?? "全部类型";
+  const currentSortLabel =
+    SORT_OPTIONS.find((item) => item.value === props.sortMode)?.label ?? "最近修改";
 
   return (
-    <div className="mb-1 flex min-h-9 flex-col gap-2 md:flex-row md:items-center md:justify-between">
-      <FileBreadcrumbs
-        dragging={props.dragging}
-        items={props.breadcrumbs}
-        onDropFiles={props.onDropFiles}
-        onDropItems={props.onDropItems}
-        onNavigate={props.onBreadcrumb}
-      />
-      <div className="flex min-w-0 items-center justify-end gap-1 overflow-x-auto">
-        {searchOpen ? (
-          <label className="relative min-w-[164px] flex-1 md:w-[220px] md:flex-none">
-            <span className="sr-only">搜索当前目录</span>
-            <input
-              className="h-8 w-full rounded-control border border-border-toolbar bg-surface px-2.5 pr-8 text-[13px] outline-none placeholder:text-text-placeholder focus:border-border-button-hover focus:ring-2 focus:ring-focus-ring"
-              onChange={(event) => props.onSearchChange(event.target.value)}
-              placeholder="搜索当前目录"
-              ref={inputRef}
-              type="search"
-              value={props.search}
-            />
-            {props.search ? (
-              <button
-                aria-label="清空搜索"
-                className="absolute right-1 top-1 grid size-6 place-items-center rounded-compact text-text-subtle tool-feedback hover:text-text-primary"
-                onClick={() => props.onSearchChange("")}
-                type="button"
-              >
-                <X className="size-3.5" />
-              </button>
+    <WorkspacePageToolbar
+      left={
+        <FileBreadcrumbs
+          dragging={props.dragging}
+          items={props.breadcrumbs}
+          onDropFiles={props.onDropFiles}
+          onDropItems={props.onDropItems}
+          onNavigate={props.onBreadcrumb}
+        />
+      }
+      right={
+        <>
+          <WorkspaceSearchInput
+            ariaLabel="搜索当前目录"
+            className="w-full max-w-[210px] sm:w-[210px]"
+            onChange={props.onSearchChange}
+            placeholder="搜索当前目录"
+            value={props.search}
+          />
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  aria-label="排序方式"
+                  className="min-[821px]:hidden"
+                  data-filtered={props.sortMode !== "updated-desc"}
+                  size="toolbar"
+                  variant="ghost"
+                />
+              }
+            >
+              <ArrowUpDown aria-hidden="true" />
+              <span>{currentSortLabel}</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" aria-label="排序方式">
+              {SORT_OPTIONS.map((option) => (
+                <DropdownMenuItem
+                  key={option.value}
+                  onClick={() => props.onSortChange(option.value)}
+                >
+                  <span className="inline-flex size-4 items-center justify-center">
+                    {props.sortMode === option.value ? <Check aria-hidden="true" className="size-3.5" /> : null}
+                  </span>
+                  <span>{option.label}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  aria-label="筛选文件类型"
+                  data-filtered={props.category !== "all"}
+                  size="toolbar"
+                  variant="ghost"
+                />
+              }
+            >
+              <span>{currentCategoryLabel}</span>
+              <ChevronDown aria-hidden="true" className="size-3" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" aria-label="文件类型">
+              {CATEGORY_OPTIONS.map((option) => (
+                <DropdownMenuItem
+                  key={option.value}
+                  onClick={() => props.onCategoryChange(option.value)}
+                >
+                  <span className="inline-flex size-4 items-center justify-center">
+                    {props.category === option.value ? <Check aria-hidden="true" className="size-3.5" /> : null}
+                  </span>
+                  <span>{option.label}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button
+            onClick={props.onTransferOpen}
+            size="toolbar"
+            variant="ghost"
+          >
+            <span>传输</span>
+            {props.activeUploads > 0 ? (
+              <span className="grid min-w-[17px] place-items-center rounded-full bg-[var(--entity-file-soft)] px-1 text-[10px] font-medium text-[var(--entity-file)]">
+                {props.activeUploads}
+              </span>
             ) : null}
-          </label>
-        ) : null}
-        <button
-          aria-label="搜索"
-          className="file-tool-button"
-          onClick={toggleSearch}
-          type="button"
-        >
-          <Search className="size-4" />
-        </button>
-        <label className="min-[821px]:hidden">
-          <span className="sr-only">排序方式</span>
-          <select
-            className="file-tool-select"
-            onChange={(event) =>
-              props.onSortChange(event.target.value as FileSortMode)
-            }
-            value={props.sortMode}
+          </Button>
+          <Button
+            aria-label="刷新文件列表"
+            disabled={props.refreshing}
+            onClick={props.onRefresh}
+            pressable
+            size="icon"
+            title="刷新文件列表"
+            variant="ghost"
           >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="sr-only">文件类型</span>
-          <select
-            className="file-tool-select"
-            onChange={(event) =>
-              props.onCategoryChange(event.target.value as FileCategory)
-            }
-            value={props.category}
-          >
-            {CATEGORY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </label>
-        <button
-          className="file-tool-button w-auto gap-1 px-2"
-          onClick={props.onTransferOpen}
-          type="button"
-        >
-          传输
-          {props.activeUploads > 0 ? (
-            <span className="grid min-w-[17px] place-items-center rounded-full bg-[var(--entity-file-soft)] px-1 text-[10px] font-medium text-[var(--entity-file)]">
-              {props.activeUploads}
-            </span>
-          ) : null}
-        </button>
-        <button
-          aria-label="刷新文件列表"
-          className="file-tool-button"
-          disabled={props.refreshing}
-          onClick={props.onRefresh}
-          type="button"
-        >
-          <RefreshCw className={props.refreshing ? "size-4 animate-spin" : "size-4"} />
-        </button>
-      </div>
-    </div>
+            <RefreshCw aria-hidden="true" className={props.refreshing ? "size-4 animate-spin" : "size-4"} />
+          </Button>
+        </>
+      }
+    />
   );
 }
