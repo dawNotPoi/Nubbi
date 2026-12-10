@@ -35,15 +35,15 @@ export default function MeetingAccessCard({
   onReturnHome,
 }: MeetingAccessCardProps): ReactElement {
   return (
-    <div className="w-full max-w-md space-y-5 rounded-panel border border-border-row bg-surface p-5 shadow-sm sm:p-6">
+    <div className="w-full max-w-md space-y-5 rounded-panel border border-border-default bg-surface p-5 shadow-sm sm:p-6">
       <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-panel bg-[var(--entity-meeting-soft)] text-[var(--entity-meeting)]">
-          <Video className="size-6" />
+        <div className="flex h-11 w-11 items-center justify-center rounded-control border border-border-default bg-surface-subtle text-text-primary">
+          <Video className="size-5" />
         </div>
         <div>
           <h2 className="text-xl font-semibold text-text-primary">进入会议室</h2>
           <p className="text-sm text-text-muted">
-            请输入会议密码并完成身份校验。
+            {isAuthenticated ? "完成入会验证后即可设置设备。" : "请先登录，再验证会议邀请。"}
           </p>
         </div>
       </div>
@@ -52,6 +52,8 @@ export default function MeetingAccessCard({
         <div className="flex justify-center py-8">
           <LoaderCircle className="size-5 animate-spin text-text-muted" role="status" aria-label="正在加载会议" />
         </div>
+      ) : !isAuthenticated ? (
+        <Button variant="primary" onClick={onOpenLoginModal}>登录后进入</Button>
       ) : !meeting ? (
         <div className="rounded-control bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger-text)]">
           未找到对应的会议房间。
@@ -106,17 +108,9 @@ export default function MeetingAccessCard({
               onChange={(event) => onPasswordChange(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && event.keyCode !== 229 && !submitting) void onSubmit(); }}
             />
-            {!isAuthenticated && (
-              <div className="text-xs text-[var(--status-inbox-text)]">
-                当前未登录，输入密码前请先完成登录。
-              </div>
-            )}
           </div>
 
           <div className="flex flex-wrap gap-3 [&_button]:min-h-11">
-            {!isAuthenticated && (
-              <Button variant="outline" onClick={onOpenLoginModal}>登录后进入</Button>
-            )}
             <Button
               variant="primary"
               loading={submitting}

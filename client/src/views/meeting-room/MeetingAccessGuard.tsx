@@ -20,7 +20,7 @@ const MeetingAccessGuard = (): ReactElement => {
   }
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-slate-50 p-4 sm:p-6">
+    <div className="flex min-h-[100dvh] items-center justify-center bg-surface-subtle p-4 sm:p-6">
       <MeetingLoginModal
         open={access.loginModalOpen}
         loading={access.authLoading}

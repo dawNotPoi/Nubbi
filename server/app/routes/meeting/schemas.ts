@@ -27,8 +27,16 @@ export const validateMeetingAccessBodySchema = z
   .object({
     id: meetingIdSchema,
     password: z.string().default(""),
+    inviteCode: z.string().max(128).optional(),
   })
   .strict();
+
+/** 邀请人可使用本人入会凭证或手动验密生成本场分享码。 */
+export const meetingInvitationBodySchema = z.object({
+  id: meetingIdSchema,
+  password: z.string().max(200).optional(),
+  accessToken: z.string().max(4096).optional(),
+}).strict();
 
 export const legacyMeetingPageSchema = z
   .object({

@@ -1,0 +1,49 @@
+.meeting-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 16px;
+}
+.meeting-dialog-actions .nubbi-button { min-height: 44px; }
+.meeting-invitation-summary h3, .meeting-entry-summary h3 {
+  color: var(--text-primary);
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.meeting-entry-summary p, .meeting-invitation-summary p {
+  margin-top: 4px;
+  color: var(--auth-text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.meeting-invitation-link { display: grid; gap: 8px; margin-top: 20px; min-width: 0; }
+.meeting-invitation-link > span { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+.meeting-invitation-link svg { color: var(--text-muted); }
+.meeting-invitation-link input { height: 38px; }
+.meeting-invitation-link input:not(:focus) { text-overflow: ellipsis; }
+.meeting-invitation-text { margin-top: 12px; font-size: 13px; }
+.meeting-invitation-text summary { width: fit-content; color: var(--auth-text-secondary); cursor: pointer; }
+.meeting-invitation-text summary:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
+.meeting-invitation-text textarea { margin-top: 8px; resize: vertical; }
+@media (min-width: 768px) {
+  .nubbi-dialog.meeting-dialog { max-width: 448px; padding: 0; }
+  .nubbi-dialog.meeting-dialog > h2 {
+    margin: 0;
+    padding: 16px 56px 16px 24px;
+    border-bottom: 1px solid var(--border-row);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .nubbi-dialog.meeting-dialog > button { top: 12px; right: 16px; }
+  .meeting-dialog-body { padding: 20px 24px 24px; }
+  .meeting-dialog-actions .nubbi-button { min-height: 36px; }
+  .meeting-dialog-actions {
+    padding: 12px 24px;
+    border-top: 1px solid var(--border-row);
+    background: var(--surface-subtle);
+  }
+}

@@ -29,6 +29,7 @@ export interface MeetingAccessResult {
   reason:
     | "OK"
     | "INVALID_PASSWORD"
+    | "INVALID_INVITATION"
     | "NOT_FOUND"
     | "MEETING_ENDED";
   accessToken?: string;
@@ -84,12 +85,35 @@ export async function getMeetingComments(
   return collectPages((pagination) => Get<PaginatedResult<MeetingComment>>("meeting/comments", { id, ...pagination }));
 }
 
+/** 服务端确认的邀请形式，只有 verified 含有可分享的免输密码凭据。 */
+export type MeetingInviteResult = { kind: "plain" | "password_required" } | { kind: "verified"; inviteCode: string };
+
+/**
+ * @param id 目标会议。
+ * @param proof 邀请人已有的本人入会凭证或手动输入的密码。
+ * @param signal 弹窗关闭或切换会议时取消请求。
+ * @returns 可以分享的邀请形式。
+ */
+export async function getMeetingInvitation(
+  id: string, proof: { accessToken?: string; password?: string }, signal?: AbortSignal,
+): Promise<ApiResponse<MeetingInviteResult>> {
+  return request("meeting/invitation", { id, ...proof }, "post", { signal });
+}
+
+/**
+ * @param id 目标会议。
+ * @param password 手动入会密码。
+ * @param inviteCode 分享链接携带的本场凭据。
+ * @returns 当前账号的入会验证结果。
+ */
 export async function validateMeetingAccess(
   id: string,
   password?: string,
+  inviteCode?: string,
 ): Promise<ApiResponse<MeetingAccessResult>> {
   return request<MeetingAccessResult>("meeting/validateAccess", {
     id,
     password: password ?? "",
+    inviteCode,
   });
 }

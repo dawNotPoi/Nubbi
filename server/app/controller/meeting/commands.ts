@@ -24,7 +24,8 @@ import {
   cancelMeetingClosures,
 } from "@/services/meeting/mutation-guard";
 import { notifyMeetingRoomClosure } from "@/services/meeting/room-events";
-import { issueMeetingAccessToken } from "./access-token";
+import { signMeetingInvitation, verifyMeetingInvitation } from "@/services/meeting/invitation";
+import { issueMeetingAccessToken, verifyMeetingAccessToken } from "./access-token";
 import type { MeetingAccessResult } from "./types";
 
 /** 创建会议输入参数 */
@@ -39,6 +40,7 @@ type CreateMeetingInput = {
 type ValidateMeetingAccessInput = {
   id: string;
   password: string;
+  inviteCode?: string;
 };
 
 export async function createMeeting(
@@ -79,7 +81,67 @@ export async function deleteHostedMeeting(
   }
 }
 
-/** 校验会议访问权限：结束时间与密码校验，通过后签发访问令牌 */
+/** 邀请人与收件人手动验密共用限流和旧密码迁移。 */
+async function checkMeetingPassword(
+  item: { _id: unknown; password?: string | null; passwordHash?: string | null },
+  userId: string,
+  password: string,
+): Promise<boolean> {
+  const meetingId = String(item._id);
+  const limit = reserveMeetingAccessAttempt(meetingId, userId);
+  if (!limit.allowed) {
+    throw httpError(429, "会议密码尝试过于频繁，请稍后再试", {
+      retryAfterSeconds: limit.retryAfterSeconds,
+    });
+  }
+  let matched = false;
+  try {
+    matched = item.passwordHash
+      ? await verifyMeetingPassword(password, item.passwordHash)
+      : verifyLegacyMeetingPassword(password, item.password ?? "");
+  } finally {
+    settleMeetingAccessAttempt(meetingId, userId, matched);
+  }
+  if (matched && !item.passwordHash && item.password) {
+    await meeting.updateOne({ _id: meetingId, password: item.password }, {
+      $set: { password: "", passwordHash: await hashMeetingPassword(item.password) },
+    });
+  }
+  return matched;
+}
+
+/**
+ * 已有入会权限的邀请人可为本场分享免输密码链接。
+ * @param actor 当前登录的邀请人。
+ * @param input 目标会议及邀请人可提供的本人凭证或密码。
+ * @returns 普通邀请、待验证状态或签名分享码。
+ */
+export async function prepareMeetingInvitation(
+  actor: AuthenticatedUser,
+  input: { id: string; accessToken?: string; password?: string },
+): Promise<{ kind: "plain" | "password_required" } | { kind: "verified"; inviteCode: string }> {
+  const item = await autoEndExpiredMeeting(await meeting.findById(input.id));
+  if (!item) throw httpError(404, "会议不存在");
+  const expiresAt = getMeetingEndTimestamp(item);
+  if (item.endedAt || !expiresAt || expiresAt <= Date.now()) throw httpError(410, "会议已结束");
+  if (!item.passwordHash && !item.password) return { kind: "plain" };
+  const meetingId = String(item._id);
+  if (item.hostId !== actor.id) {
+    const claims = input.accessToken && await verifyMeetingAccessToken(input.accessToken);
+    if (!claims || claims.meetingId !== meetingId || claims.userId !== actor.id) {
+      if (!input.password) return { kind: "password_required" };
+      if (!await checkMeetingPassword(item, actor.id, input.password)) throw httpError(403, "会议密码错误");
+    }
+  }
+  return { kind: "verified", inviteCode: signMeetingInvitation(meetingId, expiresAt) };
+}
+
+/**
+ * 验证会议状态与邀请或密码，并签发收件人自己的访问凭证。
+ * @param actor 当前登录用户。
+ * @param input 会议 ID、密码或分享码。
+ * @returns 访问凭证或未通过原因。
+ */
 export async function validateMeetingAccess(
   actor: AuthenticatedUser,
   input: ValidateMeetingAccessInput,
@@ -96,41 +158,13 @@ export async function validateMeetingAccess(
     return { passed: false, reason: "MEETING_ENDED" };
   }
 
-  const passwordHash =
-    typeof item.passwordHash === "string" ? item.passwordHash : "";
-  const legacyPassword =
-    typeof item.password === "string" ? item.password : "";
-  if (passwordHash || legacyPassword) {
-    const meetingId = String(item._id);
-    const limit = reserveMeetingAccessAttempt(meetingId, actor.id);
-    if (!limit.allowed) {
-      throw httpError(429, "会议密码尝试过于频繁，请稍后再试", {
-        retryAfterSeconds: limit.retryAfterSeconds,
-      });
-    }
-
-    let passwordMatched = false;
-    try {
-      passwordMatched = passwordHash
-        ? await verifyMeetingPassword(input.password, passwordHash)
-        : verifyLegacyMeetingPassword(input.password, legacyPassword);
-    } finally {
-      settleMeetingAccessAttempt(meetingId, actor.id, passwordMatched);
-    }
-    if (!passwordMatched) {
+  if (item.passwordHash || item.password) {
+    if (input.inviteCode !== undefined) {
+      if (!verifyMeetingInvitation(input.inviteCode, String(item._id), meetingExpiresAt)) {
+        return { passed: false, reason: "INVALID_INVITATION" };
+      }
+    } else if (!await checkMeetingPassword(item, actor.id, input.password)) {
       return { passed: false, reason: "INVALID_PASSWORD" };
-    }
-
-    if (!passwordHash) {
-      await meeting.updateOne(
-        { _id: item._id, password: legacyPassword },
-        {
-          $set: {
-            password: "",
-            passwordHash: await hashMeetingPassword(legacyPassword),
-          },
-        },
-      );
     }
   }
 

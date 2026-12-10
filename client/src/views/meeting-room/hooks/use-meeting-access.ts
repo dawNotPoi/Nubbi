@@ -16,6 +16,7 @@ import {
   takeRoomEntry,
 } from "@/components/meeting/access";
 import { meetingRequiresPassword } from "../helpers/meeting-access";
+import { captureMeetingInvitation, clearMeetingInvitation, pendingMeetingInvitation } from "@/lib/meeting/pending-invitation";
 
 export type UseMeetingAccessResult = {
   meeting: MeetingType | null;
@@ -55,33 +56,41 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   useEffect(() => {
-    if (!roomId) return;
+    if (!roomId || isPending) return;
+    captureMeetingInvitation();
     let cancelled = false;
 
     const loadMeeting = async (): Promise<void> => {
       setLoading(true);
       setMeetingAccessToken("");
       try {
+        if (!userId) {
+          setLoginModalOpen(true);
+          return;
+        }
         const response = await getMeetingById(roomId);
         if (cancelled) return;
         const nextMeeting = response.data;
         setMeeting(nextMeeting);
 
-        if (nextMeeting && isMeetingEnded(nextMeeting)) return;
+        if (nextMeeting && isMeetingEnded(nextMeeting)) {
+          clearMeetingInvitation(roomId);
+          return;
+        }
         if (!nextMeeting) {
+          clearMeetingInvitation(roomId);
           message.error("会议房间不存在");
           return;
         }
-        if (!userId) {
-          setLoginModalOpen(true);
-          return;
-        }
         const prepared = sessionId && takeRoomEntry(roomId, sessionId);
+        const inviteCode = pendingMeetingInvitation(roomId);
         if (prepared) {
+          clearMeetingInvitation(roomId);
           setMeetingAccessToken(prepared);
-        } else if (!meetingRequiresPassword(nextMeeting)) {
-          const accessResponse = await validateMeetingAccess(roomId);
+        } else if (inviteCode || !meetingRequiresPassword(nextMeeting)) {
+          const accessResponse = await validateMeetingAccess(roomId, undefined, inviteCode);
           if (cancelled) return;
+          clearMeetingInvitation(roomId);
           if (
             accessResponse.data.passed &&
             accessResponse.data.accessToken
@@ -104,13 +113,13 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
     return () => {
       cancelled = true;
     };
-  }, [roomId, userId, sessionId]);
+  }, [roomId, userId, sessionId, isPending, location.hash]);
 
   if (userId && loginModalOpen) setLoginModalOpen(false);
 
   /** @returns 携带当前会议地址前往登录，刷新登录页后仍可回到原房间。 */
   const openLoginPage = useCallback((): void => {
-    const source = resolveAuthSource(`${location.pathname}${location.search}${location.hash}`);
+    const source = resolveAuthSource(`${location.pathname}${location.search}${window.location.hash}`);
     navigate(withSource(routes.login, source));
   }, [location, navigate]);
 
@@ -131,7 +140,8 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
 
     setSubmitting(true);
     try {
-      const response = await validateMeetingAccess(roomId, password);
+      const response = await validateMeetingAccess(roomId, password, password ? undefined : pendingMeetingInvitation(roomId));
+      clearMeetingInvitation(roomId);
       if (response.data.passed && response.data.accessToken) {
         setMeetingAccessToken(response.data.accessToken);
         message.success("密码正确，正在进入会议室");

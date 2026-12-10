@@ -1,29 +1,96 @@
 import { Modal } from "@/components/ui/dialog";
+import { getMeetingInvitation, type MeetingInviteResult } from "@/api/meeting";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { toast as message } from "@/components/ui/toast";
-import { useState, type ReactElement } from "react";
+import { Copy, Link2 } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { buildMeetingInvitation, type MeetingInvitation } from "./model";
+import "../meeting-dialog.css";
 
-/** @param props 公开会议信息。@returns 邀请入口及始终可手动复制的邀请文本。 */
-export function MeetingInvitationButton(props: MeetingInvitation & { initiallyOpen?: boolean; hideTrigger?: boolean; onClose?: () => void }): ReactElement {
+type InvitationProps = MeetingInvitation & { hasPassword?: boolean; accessToken?: string };
+
+/** @param props 会议信息、当前参会者的凭证及弹窗控制。@returns 邀请入口与分享弹窗。 */
+export function MeetingInvitationButton(props: InvitationProps & { initiallyOpen?: boolean; hideTrigger?: boolean; onClose?: () => void }): ReactElement {
   const [open, setOpen] = useState(props.initiallyOpen ?? false);
-  const [copying, setCopying] = useState(false);
-  const invitation = buildMeetingInvitation(props, window.location.origin);
-  /** 复制失败时保留文本，允许手动选择复制。 */
-  const copy = async (): Promise<void> => {
-    setCopying(true);
-    try { await navigator.clipboard.writeText(invitation); message.success("邀请已复制"); }
-    catch { message.warning("无法自动复制，请选中下方邀请文字手动复制。"); }
-    finally { setCopying(false); }
-  };
   return <>
     {!props.hideTrigger && <Button variant="outline" onClick={() => setOpen(true)}>邀请参会</Button>}
-    <Modal open={open} onCancel={() => { setOpen(false); props.onClose?.(); }} title="邀请参会" showClose className="home-workspace md:w-[480px]">
-      <div className="space-y-3 py-4">
-        <Textarea aria-label="会议邀请内容" readOnly value={invitation} rows={6} onFocus={(event) => event.target.select()} />
-        <Button variant="primary" loading={copying} onClick={() => void copy()}>复制邀请</Button>
-      </div>
-    </Modal>
+    {open && <InvitationDialog key={props.id} {...props} onClose={() => { setOpen(false); props.onClose?.(); }} />}
   </>;
+}
+
+/** 只在弹窗打开时获取分享码，关闭弹窗即释放当前邀请与手输密码。 */
+function InvitationDialog({ id, title, startTime, hasPassword, accessToken, onClose }: InvitationProps & { onClose: () => void }): ReactElement {
+  const [grant, setGrant] = useState<MeetingInviteResult | null>(hasPassword === false ? { kind: "plain" } : null);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [verifying, setVerifying] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const passwordId = useId();
+  const fullText = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (hasPassword === false) return;
+    const controller = new AbortController();
+    getMeetingInvitation(id, { accessToken }, controller.signal).then(({ data }) => {
+      if (!controller.signal.aborted) setGrant(data);
+    }).catch((cause: unknown) => {
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "生成邀请失败");
+    });
+    return () => controller.abort();
+  }, [id, hasPassword, accessToken, attempt]);
+  const invitation = grant && buildMeetingInvitation({ id, title, startTime }, window.location.origin, grant);
+
+  /** 邀请人只需验密一次，同一个生成的链接可以交给多位收件人。 */
+  async function verifyPassword(): Promise<void> {
+    if (verifying || !password) return;
+    setVerifying(true);
+    setError("");
+    try {
+      const { data } = await getMeetingInvitation(id, { password });
+      setGrant(data);
+      setPassword("");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "验证失败，请重试"); }
+    finally { setVerifying(false); }
+  }
+  /** 复制失败时保留文本，允许手动选择复制。 */
+  const copy = async (): Promise<void> => {
+    if (!invitation) return;
+    setCopying(true);
+    try { await navigator.clipboard.writeText(invitation.text); message.success("邀请已复制"); }
+    catch {
+      if (fullText.current) {
+        fullText.current.open = true;
+        fullText.current.querySelector("textarea")?.focus();
+      }
+      message.warning("无法自动复制，请手动复制邀请文字。");
+    }
+    finally { setCopying(false); }
+  };
+  return <Modal open fixedHeader onCancel={onClose} title="邀请参会"
+      className="home-workspace meeting-dialog" bodyClassName="meeting-dialog-body"
+      footer={<div className="meeting-dialog-actions">
+        <Button variant={grant?.kind === "password_required" ? "outline" : "primary"} icon={<Copy />} loading={copying}
+          disabled={!invitation || verifying} onClick={() => void copy()}>{grant?.kind === "password_required" ? "复制普通邀请" : "复制邀请"}</Button>
+      </div>}>
+      {!grant && !error && <p role="status">正在生成邀请链接…</p>}
+      {error && <p role="alert" className="text-sm text-[var(--danger-text)]">{error}</p>}
+      {!grant && error && <Button variant="outline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>重新生成</Button>}
+      {grant && invitation && <>
+        <div className="meeting-invitation-summary"><h3>{invitation.title}</h3>{invitation.time && <p>{invitation.time}</p>}</div>
+        {grant.kind === "password_required" && <form className="mt-4 grid gap-2" onSubmit={event => { event.preventDefault(); void verifyPassword(); }}>
+          <label htmlFor={passwordId} className="text-sm">会议密码</label>
+          <PasswordInput id={passwordId} autoComplete="off" maxLength={200} value={password} disabled={verifying} onChange={event => setPassword(event.target.value)} />
+          <Button className="justify-self-start" type="submit" variant="primary" disabled={!password} loading={verifying}>生成免输密码链接</Button>
+        </form>}
+        <label className="meeting-invitation-link"><span><Link2 size={15} aria-hidden="true" />{grant.kind === "verified" ? "免输密码链接" : grant.kind === "password_required" ? "普通链接（入会需输密码）" : "会议链接"}</span>
+          <Input readOnly value={invitation.url} onFocus={event => event.target.select()} />
+        </label>
+        <details className="meeting-invitation-text" ref={fullText}><summary>完整邀请文字</summary>
+          <Textarea aria-label="会议邀请内容" readOnly value={invitation.text} rows={5} onFocus={event => event.target.select()} />
+        </details>
+      </>}
+    </Modal>;
 }

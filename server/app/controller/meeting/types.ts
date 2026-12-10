@@ -1,6 +1,7 @@
 export type MeetingAccessFailureReason =
   | "NOT_FOUND"
   | "INVALID_PASSWORD"
+  | "INVALID_INVITATION"
   | "MEETING_ENDED";
 
 export type MeetingAccessResult =

@@ -3,9 +3,11 @@ import { createRoot } from "react-dom/client";
 
 import App from "./App.tsx";
 import { startAuthNavigation } from "./lib/auth/auth-navigation";
+import { captureMeetingInvitation } from "./lib/meeting/pending-invitation";
 import "./index.css";
 import "./theme.css";
 
+captureMeetingInvitation();
 startAuthNavigation();
 
 createRoot(document.getElementById("root")!).render(

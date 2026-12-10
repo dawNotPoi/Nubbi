@@ -1,6 +1,7 @@
 import {
   createMeeting,
   deleteHostedMeeting,
+  prepareMeetingInvitation,
   validateMeetingAccess,
 } from "@/controller/meeting/commands";
 import {
@@ -26,6 +27,7 @@ import {
   legacyMeetingPageSchema,
   meetingIdQuerySchema,
   meetingCommentsQuerySchema,
+  meetingInvitationBodySchema,
   validateMeetingAccessBodySchema,
 } from "@/routes/meeting/schemas";
 import { paginationQuerySchema } from "@/common/pagination";
@@ -103,7 +105,14 @@ meetingRoutes.get("/comments", {
     findHostedMeetingComments(actor, query.id, query),
 });
 
-/** 校验会议访问权限（密码 / 白名单） */
+/** 生成普通邀请或本场专用的免输密码邀请。 */
+meetingRoutes.post("/invitation", {
+  action: "read",
+  body: meetingInvitationBodySchema,
+  handler: ({ actor, body }) => prepareMeetingInvitation(actor, body),
+});
+
+/** 验证密码或分享码并签发个人凭证。 */
 meetingRoutes.post("/validateAccess", {
   action: "read",
   body: validateMeetingAccessBodySchema,

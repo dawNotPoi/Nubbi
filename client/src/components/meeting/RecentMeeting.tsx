@@ -92,7 +92,7 @@ const RecentMeetings = ({
 
   if (cards) {
     return (
-      <section aria-labelledby="recent-meetings-title" className={clsx("@container min-w-0 overflow-hidden rounded-panel border border-border-row bg-surface", className)}>
+      <section aria-labelledby="recent-meetings-title" className={clsx("@container min-w-0 overflow-hidden rounded-panel border border-border-button bg-surface", className)}>
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-2">
           <h2 id="recent-meetings-title" className="text-sm font-semibold">近期会议</h2>
           <div className="flex items-center gap-2">
@@ -114,7 +114,7 @@ const RecentMeetings = ({
           <div className="divide-y divide-border-row">
             {upcomingWeekMeetings.map((meeting) => (
               <article key={meeting._id} className="flex min-w-0 flex-wrap items-center gap-5 px-5 py-4 transition-colors hover:bg-row-hover motion-reduce:transition-none">
-                <div className="flex w-14 shrink-0 flex-col items-center rounded-control bg-bg-selected py-2 text-text-muted">
+                <div className="flex w-14 shrink-0 flex-col items-center rounded-control bg-bg-panel py-2 text-text-muted">
                   <span className="text-xs">{dayjs(meeting.startTime).format("M月")}</span>
                   <span className="text-2xl font-semibold leading-8 text-text-primary">{dayjs(meeting.startTime).format("DD")}</span>
                 </div>
@@ -125,8 +125,8 @@ const RecentMeetings = ({
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <MeetingInvitationButton id={meeting._id} title={meeting.title} startTime={meeting.startTime} />
-                  <Button variant="outline" onClick={() => navigate(`/meeting/${meeting._id}`)}>进入会议</Button>
+                  <MeetingInvitationButton id={meeting._id} title={meeting.title} startTime={meeting.startTime} hasPassword={meeting.hasPassword} />
+                  <Button variant="primary-outline" size="lg" icon={<Video aria-hidden="true" />} onClick={() => navigate(`/meeting/${meeting._id}`)}>进入会议</Button>
                 </div>
               </article>
             ))}
@@ -163,7 +163,7 @@ const RecentMeetings = ({
       </div>
 
       {upcomingWeekMeetings.length > 0 ? (
-        <div className="overflow-hidden rounded-panel border border-border-row bg-surface md:max-h-[400px] md:overflow-y-auto">
+        <div className="overflow-hidden rounded-panel border border-border-button bg-surface md:max-h-[400px] md:overflow-y-auto">
           {upcomingWeekMeetings.map((meeting) => (
             <article
               className="grid gap-2.5 border-b border-border-row px-3 py-3.5 last:border-b-0 hover:bg-row-hover md:grid-cols-[116px_minmax(0,1fr)_auto] md:items-center md:gap-3 md:px-4 md:py-4"
@@ -184,8 +184,8 @@ const RecentMeetings = ({
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2 [&_button]:min-h-11 md:flex md:flex-wrap md:[&_button]:min-h-8">
-                <MeetingInvitationButton id={meeting._id} title={meeting.title} startTime={meeting.startTime} />
-                <Button variant="primary" onClick={() => navigate(`/meeting/${meeting._id}`)}>进入会议</Button>
+                <MeetingInvitationButton id={meeting._id} title={meeting.title} startTime={meeting.startTime} hasPassword={meeting.hasPassword} />
+                <Button variant="primary-outline" size="lg" icon={<Video aria-hidden="true" />} onClick={() => navigate(`/meeting/${meeting._id}`)}>进入会议</Button>
               </div>
             </article>
           ))}

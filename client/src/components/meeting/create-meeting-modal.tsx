@@ -8,10 +8,11 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
 import "./meeting-form.css";
+import "./meeting-dialog.css";
 import { toast as message } from "@/components/ui/toast";
 import dayjs from "dayjs";
 import { useAtomValue } from "jotai";
-import { useRef, useState, type ReactElement } from "react";
+import { useId, useRef, useState, type ReactElement } from "react";
 import type { MeetingType } from "@/api/meeting";
 import { MeetingInvitationButton } from "./invitation";
 
@@ -103,10 +104,13 @@ export const CreateMeetingModal = ({
   const minimum = dayjs().subtract(START_TIME_GRACE_MINUTES, "minute");
   const minDate = minimum.format("YYYY-MM-DD");
   const titleRef = useRef<HTMLInputElement>(null);
+  const formId = useId();
 
-  return <><Modal className="home-workspace md:max-w-[448px]" title="创建会议" open={open}
-    onCancel={onClose} confirmLoading={creating} maskClosable={!creating} showClose={!creating} initialFocus={titleRef}>
-    <form className="meeting-form" onSubmit={event => { event.preventDefault(); void handleCreate(); }}>
+  return <><Modal className="home-workspace meeting-dialog" fixedHeader bodyClassName="meeting-dialog-body" title="创建会议" open={open}
+    onCancel={onClose} confirmLoading={creating} maskClosable={!creating} showClose={!creating} initialFocus={titleRef}
+    footer={<div className="meeting-dialog-actions"><Button variant="outline" disabled={creating} onClick={onClose}>取消</Button>
+      <Button variant="primary" type="submit" form={formId} loading={creating}>创建会议</Button></div>}>
+    <form id={formId} className="meeting-form" onSubmit={event => { event.preventDefault(); void handleCreate(); }}>
       <fieldset disabled={creating} className="meeting-form-fields">
         <label className="meeting-field">会议名称
           <Input ref={titleRef} required maxLength={200} placeholder="输入会议名称" value={formData.title}
@@ -134,10 +138,8 @@ export const CreateMeetingModal = ({
             onChange={event => setFormData({ ...formData, password: event.target.value })} />
         </div>
       </fieldset>
-      <div className="meeting-form-actions"><Button variant="outline" disabled={creating} onClick={onClose}>取消</Button>
-        <Button variant="primary" type="submit" loading={creating}>创建会议</Button></div>
     </form>
   </Modal>
-    {createdMeeting && <MeetingInvitationButton key={createdMeeting._id} initiallyOpen hideTrigger id={createdMeeting._id} title={createdMeeting.title} startTime={createdMeeting.startTime} />}
+    {createdMeeting && <MeetingInvitationButton key={createdMeeting._id} initiallyOpen hideTrigger id={createdMeeting._id} title={createdMeeting.title} startTime={createdMeeting.startTime} hasPassword={createdMeeting.hasPassword} />}
   </>;
 };
