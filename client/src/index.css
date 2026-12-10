@@ -6,20 +6,27 @@
 @config "../tailwind.config.js";
 @source "../index.html";
 
-/* 中性工具和列表共用侧栏的状态色；组件继续负责热区与焦点环。 */
+/* 独立工具使用透明墨水叠层自动适配所在背景，列表行使用上下文实色阶梯；点击改由微缩动效反馈，不闪深底色。 */
 @utility tool-feedback {
   &:where(:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"])) {
-    &:focus-visible { background-color: var(--bg-control-focus); }
+    &:focus-visible { background-color: var(--stack-focus); }
     &:hover { background-color: var(--bg-tool-hover); }
-    &:active { background-color: var(--bg-tool-pressed); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease, scale var(--press-duration) var(--press-ease);
+    &:active:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+      scale: var(--press-scale);
+    }
   }
 }
 
 @utility row-feedback {
   &:where(:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"])) {
     &:hover { background-color: var(--bg-row-hover); }
+    &:is([aria-current="page"], [aria-selected="true"], [aria-pressed="true"], [data-selected]):hover {
+      background-color: var(--bg-selected-hover);
+    }
     &:focus-visible { background-color: var(--bg-control-focus); }
-    &:active { background-color: var(--bg-row-pressed); }
   }
 }
 
@@ -33,7 +40,7 @@
 
 @layer base {
   * {
-    border-color: var(--border-row, #e7e5e1);
+    border-color: var(--border-row, #EFEFF1);
   }
 
   html {
@@ -48,8 +55,8 @@
     width: 100vw;
     overflow-x: hidden;
     max-width: 100vw;
-    color: var(--text-primary, #37352f);
-    background: var(--canvas, #ffffff);
+    color: var(--text-primary, #18191B);
+    background: var(--canvas, #FFFFFF);
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
     font-weight: 400;
@@ -71,7 +78,7 @@
   }
 
   /* 统一真实交互控件的鼠标指针；局部特殊控件仍可显式覆盖。 */
-  :where(button, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"]) {
+  :where(button, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="combobox"], [role="checkbox"], [role="radio"]) {
     cursor: pointer;
   }
 
@@ -83,12 +90,9 @@
   :root {
     --app-scrollbar-size: 12px;
     --app-scrollbar-track: transparent;
-    --app-scrollbar-thumb: rgba(55, 53, 47, 0.16);
-    --app-scrollbar-thumb-hover: rgba(55, 53, 47, 0.26);
-    --app-scrollbar-thumb-active: rgba(55, 53, 47, 0.36);
     --app-scrollbar-thumb-inset: 3px;
 
-    --novel-highlight-default: #ffffff;
+    --novel-highlight-default: var(--surface);
     --novel-highlight-purple: #f3f0ff;
     --novel-highlight-red: #fdeceb;
     --novel-highlight-yellow: #fbf4a2;
@@ -153,8 +157,11 @@
 }
 
 @layer utilities {
-  /* 禁用态覆盖业务里已有的 cursor-pointer，显式 disabled:cursor-default 仍可优先。 */
-  :where(button, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"]):is(:disabled, [aria-disabled="true"], [data-disabled]) {
+  /* 禁用态覆盖业务里已有的 cursor-pointer，显式 disabled:cursor-default 仍可优先；等待态显示 wait。 */
+  :where(button, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="combobox"], [role="checkbox"], [role="radio"]):is(:disabled, [aria-disabled="true"], [data-disabled]) {
     cursor: not-allowed;
+  }
+  :where(button, [role="button"], [role="switch"], [role="combobox"])[aria-busy="true"] {
+    cursor: wait;
   }
 }

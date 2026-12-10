@@ -22,7 +22,7 @@
 .token-tools .nubbi-underline-tabs { gap: 17px; }
 .token-tools [role="tab"] { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; }
 .token-tools [role="tab"] small { padding: 0 3px; font-size: 12px; line-height: 16px; border-radius: 3px; font-variant-numeric: tabular-nums; }
-.token-tools [aria-selected="true"] small { background: var(--bg-control-focus); }
+.token-tools [aria-selected="true"] small { background: var(--bg-selected); }
 .token-search-tools { display: flex; gap: 8px; flex: 1 1 230px; max-width: 360px; min-width: 0; }
 .token-search-tools > button { width: 108px; flex: none; min-height: 34px; }
 .token-search { position: relative; flex: 1; min-width: 0; }
@@ -36,7 +36,7 @@
   border: 1px solid var(--border-row); border-radius: var(--radius-control);
 }
 .token-table-scroll { min-width: 0; min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; scroll-padding-top: 34px; }
-.token-table-scroll:focus-visible, .token-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.token-table-scroll:focus-visible, .token-row:focus-visible { outline: 2px solid var(--focus-border); outline-offset: -2px; }
 .token-table { width: 100%; table-layout: fixed; border-spacing: 0; border-collapse: separate; text-align: left; font-size: 13px; }
 .token-table th {
   position: sticky; top: 0; z-index: 1; height: 34px; background: var(--bg-panel); color: var(--auth-text-secondary);
@@ -53,7 +53,8 @@
 .token-table td { height: 51px; border-bottom: 1px solid var(--border-row); font-variant-numeric: tabular-nums; }
 .token-table tr { cursor: pointer; }
 .token-table tbody tr:hover { background: var(--bg-row-hover); }
-.token-table tr[data-selected] { background: var(--bg-control-focus); }
+.token-table tr[data-selected] { background: var(--bg-selected); }
+.token-table tr[data-selected]:hover { background: var(--bg-selected-hover); }
 .token-table tr[data-selected] td:first-child { box-shadow: inset 2px 0 var(--primary); }
 .token-table td > small { font-size: 12px; color: var(--auth-text-secondary); }
 .token-row { display: flex; width: 100%; min-height: 48px; gap: 8px; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
@@ -83,7 +84,7 @@
 .token-inspector h4 { margin-bottom: 7px; font-weight: 600; }
 .token-inspector p { line-height: 1.65; }
 
-.token-create-dialog { height: 366px; background: color-mix(in srgb, var(--surface) 82%, var(--bg-panel)); }
+.token-create-dialog { height: 366px; background: var(--surface); }
 .token-create-dialog > h2 { height: 60px; padding-inline: 24px 60px; }
 .token-create-dialog > button { top: 16px; right: 16px; }
 .token-create-body { padding: 8px 24px 16px; }
@@ -92,7 +93,7 @@
 .token-create-row > :first-child { padding-block: 8px; color: var(--auth-text-secondary); font-size: 13px; line-height: 20px; font-weight: 500; }
 .token-name-field { position: relative; min-width: 0; }
 .token-name-field input { height: 36px; caret-color: var(--primary); }
-.token-name-field input::placeholder { color: var(--auth-text-secondary); }
+.token-name-field input::placeholder { color: var(--text-placeholder); }
 .token-name-field small { position: absolute; inset: 0 11px 0 auto; align-content: center; pointer-events: none; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--auth-text-secondary); }
 .token-purpose-options { min-width: 0; overflow: hidden; border: 1px solid var(--border-button); border-radius: var(--radius-control); }
 .token-purpose-options label { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 14px 8px 12px; background: var(--surface); cursor: pointer; }
@@ -101,7 +102,7 @@
 .token-purpose-options svg { width: 16px; height: 16px; }
 .token-purpose-options strong { font-size: 14px; font-weight: 500; line-height: 20px; }
 .token-purpose-options small { grid-column: 2; color: var(--auth-text-secondary); font-size: 12px; line-height: 18px; }
-.token-purpose-options label:hover { background: var(--bg-panel); }
+.token-purpose-options label:hover { background: var(--bg-row-hover); }
 .token-purpose-options label:has(:checked) { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
 .token-purpose-options label:has(:checked):hover { background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
 .token-purpose-options label:has(:checked) :is(strong, svg) { color: var(--primary-active); }

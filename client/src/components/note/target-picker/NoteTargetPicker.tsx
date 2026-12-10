@@ -129,14 +129,14 @@ export function NoteTargetPickerPanel({
 
   return (
     <div
-      className={clsx("flex flex-col overflow-hidden bg-white text-text-primary", className)}
+      className={clsx("flex flex-col overflow-hidden bg-surface text-text-primary", className)}
       onMouseDown={onMouseDown}
       role="dialog"
     >
       <div className="px-3 pb-2 pt-3">
         <div
           className={clsx(
-            "flex h-9 items-center gap-2 rounded-control border border-accent-border bg-white px-2.5",
+            "flex h-9 items-center gap-2 rounded-control border border-accent-border bg-surface px-2.5",
             "shadow-focus-input",
           )}
         >

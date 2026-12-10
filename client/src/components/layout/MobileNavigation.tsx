@@ -61,7 +61,7 @@ export default function MobileNavigation(): ReactElement | null {
     <>
       <nav
         aria-label="移动端主导航"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(68px+env(safe-area-inset-bottom))] items-start border-t border-border-row bg-white/96 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-lg md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(68px+env(safe-area-inset-bottom))] items-start border-t border-border-row bg-surface/96 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-lg md:hidden"
       >
         <NavItem
           active={activeRoute === "home"}
@@ -79,7 +79,6 @@ export default function MobileNavigation(): ReactElement | null {
         />
         <NavItem
           active={activeRoute === "files"}
-          activeIconClass="bg-[var(--entity-file-soft)] text-[var(--entity-file)]"
           icon={
             <span className="relative grid size-[21px] place-items-center">
               <FolderTree className="size-[21px]" />

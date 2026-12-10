@@ -108,7 +108,7 @@ export class RouteErrorBoundary extends Component<
       <div
         role="alert"
         className={this.props.scope === "page"
-          ? "flex min-h-[70dvh] items-center justify-center bg-surface px-5 py-12 text-text-primary"
+          ? "flex min-h-full items-center justify-center bg-canvas px-5 py-12 text-text-primary"
           : "fixed inset-x-0 bottom-0 z-40 flex justify-center border-t border-border-row bg-surface px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-5 text-text-primary"}
       >
         {recovery}

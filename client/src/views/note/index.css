@@ -59,7 +59,7 @@
     border-radius: var(--radius-compact);
   }
   .note-outline__marker:focus-visible {
-    outline: 2px solid var(--focus-ring);
+    outline: 2px solid var(--focus-border);
     outline-offset: -2px;
   }
   .note-outline__marker span {

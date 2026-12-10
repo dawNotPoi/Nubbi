@@ -23,7 +23,7 @@
 }
 .nubbi-underline-tabs > [role="tab"][aria-selected="true"],
 .nubbi-underline-tabs > [role="tab"]:hover { color: var(--text-primary); }
-.nubbi-underline-tabs > [role="tab"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
+.nubbi-underline-tabs > [role="tab"]:focus-visible { outline: 2px solid var(--focus-border); outline-offset: -3px; }
 .nubbi-tab-indicator {
   position: absolute;
   left: 0;

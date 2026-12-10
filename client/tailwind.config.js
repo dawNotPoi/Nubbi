@@ -35,6 +35,7 @@ export default {
 
         "bg-hover": "var(--bg-hover)",
         "bg-selected": "var(--bg-selected)",
+        "bg-selected-hover": "var(--bg-selected-hover)",
         "bg-selected-strong": "var(--bg-selected-strong)",
         "row-hover": "var(--bg-row-hover)",
         "control-focus": "var(--bg-control-focus)",
@@ -43,7 +44,15 @@ export default {
         "tool-pressed": "var(--bg-tool-pressed)",
         "bg-icon-hover": "var(--bg-icon-hover)",
         "bg-panel": "var(--bg-panel)",
+        "stack-hover": "var(--stack-hover)",
+        "stack-selected": "var(--stack-selected)",
+        "stack-focus": "var(--stack-focus)",
+        "stack-active": "var(--stack-active)",
+        "stack-nested": "var(--stack-nested)",
 
+        "border-hairline": "var(--border-hairline)",
+        "border-default": "var(--border-default)",
+        "border-strong": "var(--border-strong)",
         "border-row": "var(--border-row)",
         "border-button": "var(--border-button)",
         "border-button-hover": "var(--border-button-hover)",
@@ -55,6 +64,7 @@ export default {
           DEFAULT: "var(--selected)",
           foreground: "var(--selected-foreground)",
         },
+        "focus-border": "var(--focus-border)",
         "focus-ring": "var(--focus-ring)",
 
         "accent-border": "var(--accent-border)",
@@ -78,24 +88,24 @@ export default {
           foreground: "var(--primary-foreground)",
         },
         secondary: {
-          DEFAULT: "var(--bg-hover)",
+          DEFAULT: "var(--bg-panel)",
           foreground: "var(--text-primary)",
         },
         muted: {
-          DEFAULT: "var(--bg-hover)",
+          DEFAULT: "var(--bg-panel)",
           foreground: "var(--text-muted)",
         },
         accent: {
-          DEFAULT: "var(--bg-hover)",
+          DEFAULT: "var(--stack-hover)",
           foreground: "var(--text-primary)",
         },
         destructive: {
           DEFAULT: "var(--danger-bg)",
           foreground: "var(--danger-text)",
         },
-        border: "var(--border-row)",
-        input: "var(--border-button)",
-        ring: "var(--focus-ring)",
+        border: "var(--border-default)",
+        input: "var(--border-default)",
+        ring: "var(--focus-border)",
       },
       borderRadius: {
         compact: "var(--radius-compact)",
@@ -114,6 +124,9 @@ export default {
       boxShadow: {
         "focus-input": "0 0 0 3px var(--focus-ring)",
         soft: "var(--shadow-popover)",
+      },
+      outlineColor: {
+        "focus-ring": "var(--focus-border)",
       },
     },
   },

@@ -131,7 +131,7 @@ export const CreateNoteDialog = ({ parent, onTrigger, renderTrigger, onOpenChang
               className="mx-1 h-5 w-px shrink-0 bg-border-row"
             />
             <Popover
-              className="overflow-hidden rounded-panel border border-border-toolbar bg-white shadow-soft"
+              className="overflow-hidden rounded-panel border border-border-toolbar bg-surface shadow-soft"
               onClickOutside={() => {
                 draft.setTargetPickerOpen(false);
               }}

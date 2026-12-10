@@ -62,7 +62,7 @@
 }
 .dn-editor__table-menu > div { flex-shrink: 0; }
 .dn-editor__table-menu button { color: var(--text-muted); }
-.dn-editor__table-menu button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.dn-editor__table-menu button:focus-visible { outline: 2px solid var(--focus-border); outline-offset: -2px; }
 .dn-editor__delete-table button:hover { color: var(--danger-text); background: var(--danger-bg); }
 
 @media (pointer: coarse) {

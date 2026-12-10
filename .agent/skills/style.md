@@ -2,13 +2,14 @@
 
 ## 产品视觉方向
 
-Nubbi 使用 **Warm Neutral + Soft Semantic Accents + Mascot Identity**。
+Nubbi 使用 **Clarity 白·灰·蓝叠层色彩体系 + Soft Semantic Accents + Mascot Identity**（完整色彩规范见 `.agent/skills/clarity-ui-color-system/SKILL.md`）。
 
-目标是：内容优先、长期使用舒适的现代生产力工作区，同时通过固定 Mascot、圆润比例与柔和插画增加一点轻二次元陪伴感；不是纯蓝白灰企业后台，也不是游戏 UI 或营销页。
+目标是：内容优先、高清晰度且长期使用舒适的现代生产力工作区，同时通过固定 Mascot、圆润比例与柔和插画增加轻二次元陪伴感，不是游戏 UI 或营销页。
 
-- 大面积界面由暖白与暖中性色负责：页面、侧栏、hover、selected、边框和次级文字。
-- 明亮颜色只用于：品牌、主动作、对象身份、focus、checked control、状态与少量快捷入口。
-- Hover、Selected、Pressed、Focus 必须是不同语义，不得用一个彩色背景同时承担所有状态。
+- 大面积界面由纯白主画布（`#FFFFFF`）与极微冷灰侧栏（`#F9F9FA`）构成低对比平衡，辅以呼吸感细边框（`#EFEFF1` / `#E4E6EA`）；画布内嵌灰槽与侧栏/列表长驻选中态共享轻盈浅灰（`#ECEEF2`）。
+- 文字与图标严格同阶：使用四级黑灰前景色（L1 `#18191B` / L2 `#575B63` / L3 `#8A8F99` / L4 `#B8BCC4`），图标统一继承 `currentColor`，悬浮或选中时与文字同步升阶。
+- Hover、Selected、Focus 拆分为肉眼等距递进的色阶并随背景往上堆叠：画布 Hover 为 `#F5F6F8`、侧栏 Hover 为 `#F3F4F6`，长驻选中保持轻盈（`#ECEEF2`），选中再悬浮升至 `#E4E7ED`；**点击（`:active`）不再切换更深背景色（避免点击闪现）**，改由分层按压微缩动效承担（小图标 `0.96` / 常规按钮 `0.98` / 侧栏项与菜单项与卡片 `0.99`，`100ms`，遵循 `prefers-reduced-motion`）。独立图标与工具按钮继续消费 Alpha 透明墨水轨道自动适配白底、侧栏与灰槽。
+- 高饱和强调蓝（`#1570EF`，Hover `#0E5FD8`，Click `#0A4EB8`）聚焦用于主按钮、Focus Ring 与核心点睛入口；其他对象语义色只用于对象身份、状态与少量快捷入口，不涂抹大块背景。
 - 不新增大面积渐变、强发光、玻璃拟态、高饱和卡片墙、霓虹边框或过度圆角。
 - 轻二次元感主要来自 Mascot、插画、局部小表情和柔和比例，不靠满屏动漫装饰。
 - 当前颜色、阴影和字体的唯一数值来源为 `client/src/theme.css`；业务组件不得复制另一套 hex/rgb 常量。
@@ -68,14 +69,14 @@ Lucide navigation = 用户要去哪里
 
 目标色彩角色：
 
-| 语义 | 目标角色 | 建议起点 |
+| 语义 | 目标角色 | 基准值 |
 |---|---|---:|
-| Primary / Note | 主操作、笔记、focus、链接 | `#3B82F6` |
-| File | 文件、上传成功、文件快捷动作 | `#10B981` |
-| Meeting | 会议、协作 | `#8B5CF6` |
-| Folder / Reminder | 文件夹、提醒、温暖辅助强调 | `#F59E0B` |
-| Optional Accent | 极少量品牌 / 未来扩展强调 | `#F472B6` |
-| Danger | 删除、错误、不可逆动作 | 现有 danger token |
+| Primary / Note | 主操作、笔记、focus、链接 | `#1570EF`（Hover `#0E5FD8` / Click `#0A4EB8`） |
+| File | 文件、上传成功、文件快捷动作 | `#10B981`（当前对象色 Token） |
+| Meeting | 会议、协作 | `#8B5CF6`（当前对象色 Token） |
+| Folder / Reminder | 文件夹、提醒、温暖辅助强调 | `#F59E0B`（当前对象色 Token） |
+| Success / Warning | 业务成功与警告状态 | `#027A48` (`#ECFDF3`) / `#B54708` (`#FFFAEB`) |
+| Danger | 删除、错误、不可逆动作 | `#E5484D` (`#FEF3F2` / Hover `#FEE4E2`) |
 
 这些值是实施起点；最终数值以真实 UI 验收为准，但角色不可混乱。
 
@@ -86,7 +87,7 @@ Lucide navigation = 用户要去哪里
 | Hover / Selected | `bg-bg-hover` / `bg-bg-selected` |
 | 控件边框 | `border-border-button` / `border-border-button-hover` / `border-border-row` |
 | Brand | `--brand` / `--brand-soft` |
-| Solid Primary | `--primary` / `--primary-hover` / `--primary-active` / `--primary-foreground` |
+| Solid Primary Button | `--button-primary-bg` / `--button-primary-hover` / `--button-primary-active` / `--button-primary-text` |
 | Note | `--entity-note` / `--entity-note-soft` |
 | File | `--entity-file` / `--entity-file-soft` |
 | Meeting | `--entity-meeting` / `--entity-meeting-soft` |
@@ -99,6 +100,7 @@ Lucide navigation = 用户要去哪里
 
 - Sidebar 普通导航图标保持中性；不要给 Home / Notes / Files / Meetings 永久分配蓝 / 绿 / 紫。
 - 对象色主要进入内容区：icon tile、section icon、status、快捷动作和轻量 empty state。
+- 纯白内容区的正文采用近黑墨色（`#18191B`）与深板岩灰（`#575B63`），主操作使用高饱和强调蓝（`#1570EF`），绿色文字保留给带浅底的语义标签。桌面会议列表的状态标签使用浅蓝底（`#EFF6FF`）配主蓝文字。列表中的入会入口使用共享 Button 的 `primary-outline` 和 `lg` 尺寸，配浅蓝底（`#EFF6FF`）、浅蓝细边（`#BFDBFE`）与强调蓝图文（`#1570EF`）。弹窗中的入会确认使用 `primary`。
 - active / hover / pressed 默认由中性 token 表达，除非控件本身是 Primary CTA。
 - 上传中不是 danger；danger 红只用于错误、删除、不可逆动作。
 - 同一屏幕避免多个大面积彩色 Panel 互相争夺视觉重心。
@@ -147,6 +149,12 @@ feature / page components
 - `page`：独立空页面或首次使用引导，可更完整。
 
 首页不得让“无会议”等空状态比真实最近内容占更大视觉权重。
+
+### Workspace Page Shell（桌面工作区一级路由）
+
+- 笔记、文件、会议三个桌面一级路由复用 `client/src/components/layout/workspace-page/` 提供的 `WorkspacePageShell`、`WorkspacePageHeader`、`WorkspacePageToolbar` 与 `WorkspaceSearchInput`。
+- 三页统一顶栏面包屑（`工作区 / <模块>`）、`1160px` 居中容器、中性细框 `38px` 页头图标与中文大标题（不附加计数），并通过 `secondaryVariant?: "outline" | "ghost"`（默认 `outline`）统一控制页头次级操作风格。
+- 搜索框统一使用极浅底 + 呼吸感细边（outline）样式，避免实灰块破坏纯白画布的通透感；工具栏底部统一以 `1px solid var(--border-row)` 与内容区隔开。
 
 ### Section Header
 
@@ -242,7 +250,7 @@ Greeting
 
 - 禁止通过 `translate-y` / 负 margin 修正图标视觉中心。
 - Button variant 应拥有内部 SVG 尺寸；业务调用端不要同时重写 hit box 与 SVG size。
-- List row 等大面积控件按压只使用中性背景反馈，不做整体 scale；小型独立 Icon Button 才可在需要时使用极轻 scale。
+- 桌面点击反馈不使用 `:active` 变深底色，改由分层微缩动效承担：小图标按钮 `0.96`、常规按钮 `0.98`、侧栏行 / 菜单项 / 卡片 `0.99`（`100ms`）；超宽表格行不做整行缩放，减少动态效果时禁用缩放。
 - Touch UI 不得依赖 hover 才暴露关键操作。
 - 长按选择需要允许轻微手指漂移；滚动位移超过阈值后取消，不得“任意 pointermove 即取消”。
 

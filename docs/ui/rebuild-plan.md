@@ -2,6 +2,7 @@
 
 > 状态：已确认方向，待分阶段实施
 > 当前实施分支：`refactor/ui-unification-local`
+> 当前开服阶段只实施和验收桌面端样式。下文各阶段的手机样式任务和验收矩阵的 Mobile 列留到移动端适配阶段。
 > 原则：先冻结品牌与设计系统，再改基础组件，最后逐页重构；每个阶段单独 review、commit、CI、Preview 验收。
 
 ## 1. 目标
@@ -10,7 +11,7 @@
 
 - 保留 Nubbi 作为产品主品牌名。
 - 使用已选定的 **高光眼睛便签精灵 Logo** 作为唯一品牌角色，不再重新演绎 Logo 造型。
-- 视觉基底使用暖白 / 暖灰，加入明亮但小面积的蓝、青绿、紫、琥珀和粉色语义色。
+- 视觉基底统一采用 **Clarity 白·灰·蓝叠层色彩体系**（纯白画布 `#FFFFFF` + 极微冷灰侧栏 `#F9F9FA` + 同色内嵌与选中灰 `#ECEEF2` + 四级图文同阶黑灰 + 高饱和强调蓝 `#1570EF`），小面积对象色保留蓝、青绿、紫、琥珀用于对象身份与状态。
 - UI 具备轻二次元、陪伴感，但主体仍然是现代生产力工具，而不是游戏界面或营销页。
 - Desktop 与 Mobile 保持两套 interaction model，共享数据、controller、Design Token 与基础组件。
 - UI 重构不改变权限、保存、删除、恢复、上传、入会校验等既有业务语义。
@@ -34,26 +35,27 @@
 
 关键词：
 
-`Warm` / `Light` / `Focused` / `Playful` / `Companion-like` / `Modern productivity`
+`Clarity` / `Light` / `Focused` / `Balanced` / `Companion-like` / `Modern productivity`
 
-- 大面积背景仍由暖白和暖中性色承担。
-- 彩色用于品牌、对象身份、状态与少量快捷动作，不用于所有 hover / selected。
-- 不再采用“纯蓝白灰企业后台”或“科技蓝渐变 N Logo”方向。
+- 2026-12-09 色彩口径更新：全面落地 **Clarity（澄明）白·灰·蓝叠层色彩体系**（详见 `.agent/skills/clarity-ui-color-system/SKILL.md`），仅调整色彩层级与交互状态色，保留全部既有字体、字号、圆角、间距与布局规范。
+- 空间背景采用「纯白画布 `#FFFFFF` + 极微冷灰侧栏 `#F9F9FA` + 同级浅灰内嵌/选中槽 `#ECEEF2`」的低对比平衡；浮起卡片与弹层同样为纯白 `#FFFFFF`，通过细边框（`#EFEFF1` / `#E4E6EA`）与微冷墨影区分层级。
+- 文字与图标严格四级同阶（`#18191B` / `#575B63` / `#8A8F99` / `#B8BCC4`），图标统一消费 `currentColor`，侧栏常态导航图文使用 L2 `#575B63`，悬浮与选中同步提亮至 L1 `#18191B`。
+- 彩色用于主操作强调蓝（`#1570EF`）、品牌、对象身份、状态与少量快捷动作，不用于所有 hover / selected。
 - 不使用大面积高饱和渐变、玻璃拟态、霓虹发光和厚重 3D。
 - 轻二次元感主要来自 Mascot、圆润比例、柔和插画和局部小表情，不靠满屏动漫装饰。
 
 ### 2.3 语义色目标
 
-下列值是实施起点，最终以真实页面视觉 QA 为准；业务组件只消费 Token，不直接写这些值。
+下列值为当前实施基准，业务组件只消费 Token，不直接写原始色值。
 
-| 角色 | 建议起点 | 用途 |
+| 角色 | 基准值 | 用途 |
 |---|---:|---|
-| Primary / Note | `#3B82F6` | 主操作、笔记、focus、链接 |
-| File | `#10B981` | 文件、上传成功、文件相关快捷动作 |
-| Meeting | `#8B5CF6` | 会议、协作 |
-| Folder / Reminder | `#F59E0B` | 文件夹、提醒、温暖辅助强调 |
-| Optional Accent | `#F472B6` | 极少量品牌/未来扩展强调，不作为常规导航色 |
-| Danger | 现有 danger token | 删除、错误、不可逆动作 |
+| Primary / Note | `#1570EF` | 主操作、笔记、focus、链接（Hover `#0E5FD8` / Click `#0A4EB8` / Soft `#EFF6FF`） |
+| File | 现有 `--entity-file` | 文件、上传成功、文件相关快捷动作 |
+| Meeting | 现有 `--entity-meeting` | 会议、协作 |
+| Folder / Reminder | 现有 `--entity-folder` | 文件夹、提醒、温暖辅助强调 |
+| Success / Warning | `#027A48` / `#B54708` | 成功与警告业务状态（浅底 `#ECFDF3` / `#FFFAEB`） |
+| Danger | `#E5484D` | 删除、错误、不可逆动作（浅底 `#FEF3F2` / Hover `#FEE4E2`） |
 
 Sidebar 普通导航图标保持中性，不按模块长期染成蓝 / 绿 / 紫；对象色主要进入内容区与快捷动作。
 
@@ -125,18 +127,22 @@ Desktop Presenter / Mobile Presenter
 
 全站紧凑界面的字号使用五档：10 / 12 / 14 / 16 / 18px，对应 `text-2xs / text-xs / text-sm / text-base / text-lg`。字号、五档中性交互底色和按下动效的数值统一维护在 `client/src/theme.css`。紧凑列表的文字行高取当前字号加 6px，配套图标边长取行高减 2px，按钮热区独立设置。Sidebar 的计数用 10px、辅助说明用 12px、标题与空记录用 14px。
 
-交互底色按列表悬停、控件聚焦或选中、工具悬停、列表按下、工具按下取值。侧栏文字行通过底色反馈按下，纯图标 Button 通过 `pressable` 启用 98%、100ms 的按下反馈。禁用和减少动态效果时跳过缩放。
+交互底色按列表悬停、长驻选中、选中再悬浮与聚焦、工具悬停取值；**点击（`:active`）不再切换更深背景色**，避免瞬时闪暗，改由分层按压微缩动效反馈（纯图标 `pressable` 启用 `96%`、常规按钮与工具启用 `98%`、侧栏导航/目录行/菜单项/卡片启用 `99%`，统一 `100ms`；超宽表格行不做整行缩放）。禁用、加载中和减少动态效果时跳过缩放。
 
-全站中性交互复用 Sidebar 的这五档色阶。卡片仅在悬停时使用侧栏常驻底色；普通列表行与菜单项使用列表色阶，独立按钮与工具使用按钮色阶。键盘聚焦保留焦点环，禁用或加载中的控件不触发按下反馈。主操作与危险操作继续使用各自的语义色。
+全站中性交互复用这套色阶与动效规则。卡片在悬停时使用轻灰底色与加深细边；普通列表行与菜单项使用列表色阶，独立按钮与工具使用透明墨水悬浮色阶。键盘聚焦保留焦点环，禁用或加载中的控件不触发按下动效。主操作与危险操作继续使用各自的语义色。
 
-**目标**：把确认的暖白 + 多语义色设计转成代码约束。
+- **目标**：把 Clarity 白·灰·蓝叠层色彩体系转为全站统一的语义 Token 约束（纯色彩落地，不改变既有字号、圆角、间距和按下动效）。
 
 任务：
 
-- 更新 `client/src/theme.css`。
-- 保留现有 warm-neutral hierarchy，提升语义色清晰度。
+- 更新 `client/src/theme.css`：
+  - 引入 12 级微冷灰原色（`#FFFFFF` ~ `#18191B`）、5 级 Alpha 透明墨水轨道（`rgba(18, 22, 33, 0.028 ~ 0.135)`）与强调蓝原色；
+  - 建立空间背景阶梯：主画布与浮起表面 `--canvas` / `--surface`（纯白 `#FFFFFF`）、侧栏底色 `--sidebar` / `--surface-subtle`（极微冷灰 `#F9F9FA`）、内嵌面板与长驻选中 `--bg-panel` / `--bg-selected`（柔和浅灰 `#ECEEF2`）；
+  - 建立四级图文同阶前景色：`--text-primary`（`#18191B`）/ `--text-muted`（`#575B63`）/ `--text-subtle`（`#8A8F99`）/ `--text-placeholder`（`#B8BCC4`），图标统一消费 `currentColor` 或同阶语义变量；
+  - 建立四态背景色阶与分层点击动效：行级容器按 `[data-surface]` 区分实色悬停（白底 `#F5F6F8`、侧栏 `#F3F4F6`）、长驻选中（`#ECEEF2`）、选中再悬浮（`#E4E7ED`）；独立工具与图标按钮消费 Alpha 透明墨水轨道随底色自动往上堆叠；所有控件在 `:active` 时不再切换更深底色，改用 `96% / 98% / 99%` 分层微缩动效；
+  - 统一高饱和强调蓝：将 `--brand`、`--primary`、`--button-primary-bg` 及 `--workspace-primary` 收敛到 `#1570EF`（Hover `#0E5FD8`、Active `#0A4EB8`、纯白反白文字 `#FFFFFF`），浅蓝次强调采用 `#EFF6FF` / `#DBEAFE` / `#BFDBFE`，Focus Ring 使用 `rgba(21, 112, 239, 0.24)`，同步更新 Danger / Success / Warning 状态色与细边框（`#EFEFF1` / `#E4E6EA` / `#CFD3DC`）；保留 `@media (prefers-contrast: more)` 兜底；
 - 明确：
-  - canvas / surface / sidebar；
+  - canvas / surface / sidebar / bg-panel；
   - text primary / muted / subtle；
   - border / hover / selected；
   - brand / primary；
@@ -144,7 +150,7 @@ Desktop Presenter / Mobile Presenter
   - status / danger；
   - shadow / radius。
 - `tailwind.config.js` 只映射语义 Token。
-- 清理业务组件内新的 raw Tailwind palette 值。
+- 清理业务组件与基础控件内残留的硬编码 `bg-white` / `#ffffff`，统一消费语义 Token。
 
 验收：
 
@@ -177,7 +183,9 @@ Desktop Presenter / Mobile Presenter
 
 任务重点：
 
-- 主按钮恢复正常高度和垂直中心，避免截图中曾出现的“扁按钮”。
+- 全站共享 Button 的 `primary` 在可用时使用不透明的高饱和强调蓝（`#1570EF`）、纯白文字（`#FFFFFF`）与小圆角。登录、创建、保存及弹窗确认使用同一套按钮色，悬停加深至 `#0E5FD8`，按下保持底色稳定并通过轻缩动效反馈，禁用时弱化显示。系统要求更高对比度时继续加深主蓝底色。链接、复选框和日历选中态继续使用各自的强调色。
+- 桌面列表从共享 Button 选择层级和尺寸：页头主操作使用 `primary/lg`，工具栏筛选使用 `filter/toolbar`，常显行内操作使用 `secondary/default`，更多菜单使用 `ghost/icon`。筛选按钮提供独立轮廓和选中、展开、聚焦反馈；页面只负责排列。
+- 纯白内容区使用近黑正文、高饱和蓝色主操作和克制的危险色。次要操作常态透明。桌面会议议程使用纯白画布与浅灰内嵌底，日期采用中性灰，「今天」与「进行中」使用浅蓝底标签。「进入会议」使用浅蓝填充（`#EFF6FF`）、浅蓝细边（`#BFDBFE`）与主蓝图文（`#1570EF`）。悬停和按下时底色逐级加深，键盘聚焦显示独立焦点环。入会确认使用蓝底白字主按钮。侧栏使用 Clarity 低对比微冷灰与五态叠层交互色阶。
 - 统一 icon visual box / hit box。
 - 鼠标悬停在可点击的原生按钮、按钮语义控件和菜单项上时统一显示手型；禁用项显示不可点击指针。规则集中在基础控件样式，保留个别不可操作展示项的显式覆盖，不在业务页面逐个补 `cursor-pointer`。
 - EmptyState 提供 `compact` 与 `page` 两种密度。
@@ -255,7 +263,7 @@ Mobile：
 - 加载、空态、错误、重试和工具提示统一中文；仅目录内容滚动，状态保持在对应层级。开发时目录私有 Hook 结构调整通过局部 refresh reset 重建，避免旧状态槽导致错误页。
 - 目录新建、展开和行内操作共用紧凑图标按钮规格：桌面 28px 方形背景内居中显示 18px 图标；触屏使用 44px 热区和同尺寸图标。加载图标沿用同一尺寸。顶部收起与固定按钮在 32px 方形背景中居中显示 20px 图标，并使用共享 Tooltip。
 - 账号菜单继续使用共享 DropdownMenu；原账号弹窗、退出和注销验证流程不变。按钮样式仍只消费共享 Token，不新增平行控件。
-- 侧栏以 `surface-subtle` 为底，交互背景统一采用浅中性灰。列表悬停时底色略深于侧栏，导航与笔记标题在默认和选中时均用常规字重（400）。当前页与聚焦项用第二档浅灰，按钮悬停、列表按下、按钮按下再逐档加深。键盘聚焦另有焦点环。行内按钮使用独立实色，在普通行和选中行上呈现同一反馈。导航、笔记标题和菜单文字在按下时保持原尺寸。纯图标按钮按下时收至 98%，松开恢复，启用减少动态效果时仅改变底色。
+- 侧栏以 `--sidebar`（`#F9F9FA`）为底，配合 `#EFEFF1` 细分割线。常态导航项与目录行图文统一采用 L2 深板岩灰（`#575B63`），悬浮与选中时图文同步提亮至 L1 近黑墨色（`#18191B`），字重保持常规（400）。列表悬停使用极轻灰（`#F3F4F6`），长驻选中项使用与内嵌灰槽同色的 `#ECEEF2`，已选中再悬浮升半阶至 `#E4E7ED`。键盘聚焦另有蓝色焦点环。行内图标按钮消费透明墨水轨道在普通行与选中行上继续往上堆叠悬浮色阶。点击（`:active`）不再切换更深底色，导航、目录行与菜单项按下时轻缩至 `99%`，纯图标按钮轻缩至 `96%`，松开恢复，启用减少动态效果时跳过缩放。
 
 #### Mobile Shell
 
@@ -332,7 +340,15 @@ Mobile：
 
 ---
 
-### Phase 6 — Notes 重构
+### Phase 6 — Notes / Files / Meetings 桌面工作区页面容器统一
+
+2026-12-09 已确认口径：笔记、文件、会议三个桌面工作区一级路由共用共享容器组件 `client/src/components/layout/workspace-page/`（`WorkspacePageShell`、`WorkspacePageHeader`、`WorkspacePageToolbar`、`WorkspaceSearchInput`），切路由时顶栏、内容宽度、页头基线与工具栏底线像素级对齐；内容画布保留各自特色（笔记保留既有树级管理表格，后续再单独设计；文件保留目录面包屑、拖拽与分页；会议保留日期时间轴议程）。
+
+- 顶栏面包屑：三页统一渲染 `工作区 / 笔记`、`工作区 / 文件`、`工作区 / 会议`。
+- 内容容器：统一居中最大宽度 `1160px`，内边距 `28px clamp(24px, 3.5vw, 48px) 56px`。
+- 页头规范：`38px × 38px` 中性细框图标容器（`--surface-subtle` 底 + `1px solid var(--border-default)` + `--text-primary` 线性图标）+ `28px` 中文标题（「笔记」「文件」「会议」），标题旁不展示计数；文件页移除存储限额展示（留待后续规划），主操作为「上传文件」（`primary`），「新建文件夹」作为次级操作。
+- 页头次级按钮通过 `secondaryVariant?: "outline" | "ghost"` 统一封装控制，默认采用 `outline`（白底细边），与主蓝 CTA 形成清晰层级。
+- 工具栏统一最小高度 `44px` + 底部 `1px solid var(--border-row)` 分割线；搜索框统一使用 `WorkspaceSearchInput`（极浅 `#FAFAFB` 底 + `1px solid var(--border-default)` outline 框，悬停加深边框，聚焦显蓝环）；文件页类型筛选统一使用共享 `DropdownMenu`，表头与列表行密度对齐笔记库（表头 `36px / 12px`、行高 `46px`）。
 
 **目标**：让最核心的记录流程完整进入新设计系统。
 
@@ -450,7 +466,7 @@ Pre-write static review
 → production build
 → Preview deploy
 → public health check
-→ PC / Mobile real visual acceptance
+→ 当前阶段目标平台的实际视觉验收
 ```
 
 ### Static Review
@@ -484,7 +500,7 @@ Pre-write static review
 - 不把 Token、Auth、Shell、Home 混在一个大 commit。
 - UI review fix 使用独立 `style(review): ...` / `fix(ui): ...` commit，保留审查轨迹。
 - Preview 任一阶段出现严重回归，可直接回到上一阶段最后一个 green commit。
-- 不合并到 `dev/out`，直到用户完成 PC + Mobile 实际验收。
+- 合并到 `dev/out` 前，由用户完成当前阶段目标平台的实际验收。
 
 ## 8. 实施顺序
 

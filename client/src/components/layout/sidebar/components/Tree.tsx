@@ -150,7 +150,7 @@ export function SidebarEmptyNotes(props: { onCreate: () => void; creating: boole
     );
   }
   return (
-    <div className="nubbi-note-empty-row text-text-muted">
+    <div className="nubbi-note-empty-row text-text-subtle">
       <span
         aria-hidden="true"
         className="w-[var(--icon-size-list)] shrink-0"
@@ -233,7 +233,7 @@ export function SidebarSectionHeader({
     <div className="nubbi-sidebar-directory group/directory relative">
       <button
         aria-expanded={open}
-        className="nubbi-sidebar-nav nubbi-sidebar-section-toggle w-full text-left font-normal text-text-primary"
+        className="nubbi-sidebar-nav nubbi-sidebar-section-toggle w-full text-left font-normal text-text-muted hover:text-text-primary"
         onClick={onToggle}
         type="button"
       >
@@ -242,7 +242,7 @@ export function SidebarSectionHeader({
           <span className="nubbi-sidebar-label">{title}</span>
           <ChevronRight
             aria-hidden="true"
-            className={clsx("invisible size-[var(--icon-size-list)] shrink-0 text-[var(--sidebar-icon)] transition-transform group-hover/directory:visible motion-reduce:transition-none", open && "rotate-90")}
+            className={clsx("invisible size-[var(--icon-size-list)] shrink-0 text-text-subtle transition-transform group-hover/directory:visible motion-reduce:transition-none", open && "rotate-90")}
           />
         </span>
       </button>

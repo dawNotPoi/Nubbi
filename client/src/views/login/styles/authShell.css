@@ -34,9 +34,9 @@ body:has(.auth-shell) {
   flex-direction: column;
   min-height: min(600px, calc(100dvh - max(var(--auth-space-y), env(safe-area-inset-top)) - max(var(--auth-space-y), env(safe-area-inset-bottom))));
   padding: 32px 28px 28px;
-  border: 1px solid var(--border-row);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-panel);
-  background: var(--surface-subtle);
+  background: var(--surface);
   box-shadow: var(--shadow-popover);
   /* 保留常规高度，长错误与放大字体可自然撑开，不能裁切真实操作。 */
   overflow-wrap: anywhere;
@@ -257,7 +257,7 @@ body:has(.auth-shell) {
 }
 
 .auth-form input::placeholder {
-  color: var(--text-muted);
+  color: var(--text-placeholder);
 }
 
 .auth-form .nubbi-input {

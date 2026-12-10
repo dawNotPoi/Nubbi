@@ -17,6 +17,7 @@ export type DropdownMenuContentProps = Omit<
 > & {
   className?: string;
   align?: React.ComponentProps<typeof Menu.Positioner>["align"];
+  side?: React.ComponentProps<typeof Menu.Positioner>["side"];
   sideOffset?: number;
 };
 
@@ -30,12 +31,12 @@ export const DropdownMenuContent = React.forwardRef<
   React.ComponentRef<typeof Menu.Popup>,
   DropdownMenuContentProps
 >(function DropdownMenuContent(
-  { align = "end", sideOffset = 4, className, onClick, ...props },
+  { align = "end", side, sideOffset = 4, className, onClick, ...props },
   ref,
 ) {
   return (
     <Menu.Portal>
-      <Menu.Positioner align={align} sideOffset={sideOffset} className="nubbi-menu-positioner">
+      <Menu.Positioner align={align} side={side} sideOffset={sideOffset} className="nubbi-menu-positioner">
         <Menu.Popup
           {...props}
           ref={ref}

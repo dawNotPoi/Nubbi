@@ -1,0 +1,99 @@
+/**
+ * Clarity UI Color System — 生产级 CSS 自定义属性参考 (v1.1)
+ */
+
+:root {
+  /* 第一层：12 级微冷中性灰阶（浅部 0..5 等距校准） */
+  --clarity-gray-0:  #FFFFFF;
+  --clarity-gray-1:  #F9F9FA;
+  --clarity-gray-2:  #F5F6F8;
+  --clarity-gray-3:  #ECEEF2;
+  --clarity-gray-4:  #E4E7ED;
+  --clarity-gray-5:  #DCE0E7;
+  --clarity-gray-6:  #CFD3DC;
+  --clarity-gray-7:  #B8BCC4;
+  --clarity-gray-8:  #8A8F99;
+  --clarity-gray-9:  #575B63;
+  --clarity-gray-10: #2C2E33;
+  --clarity-gray-11: #18191B;
+
+  /* 第一层：五态解耦 Alpha 透明墨水轨道 */
+  --clarity-ink-rgb: 18, 22, 33;
+  --clarity-alpha-1: rgba(18, 22, 33, 0.028); /* 轻悬浮 */
+  --clarity-alpha-2: rgba(18, 22, 33, 0.048); /* 工具悬浮 / 透明轨道选中 */
+  --clarity-alpha-3: rgba(18, 22, 33, 0.068); /* 聚焦底色 / 选中再悬浮 */
+  --clarity-alpha-4: rgba(18, 22, 33, 0.095); /* 瞬间按下 (:active) */
+  --clarity-alpha-5: rgba(18, 22, 33, 0.135); /* 已选中行/灰槽内部嵌套按压 */
+
+  /* 第一层：高饱和强调蓝 */
+  --clarity-blue-50:  #EFF6FF;
+  --clarity-blue-100: #DBEAFE;
+  --clarity-blue-200: #BFDBFE;
+  --clarity-blue-300: #93C5FD;
+  --clarity-blue-400: #60A5FA;
+  --clarity-blue-500: #3B82F6;
+  --clarity-blue-600: #1570EF;
+  --clarity-blue-700: #0E5FD8;
+  --clarity-blue-800: #0A4EB8;
+  --clarity-blue-900: #0B3C8A;
+
+  /* 第一层：克制功能状态色 */
+  --clarity-success-bg: #ECFDF3;
+  --clarity-success-fg: #027A48;
+  --clarity-warning-bg: #FFFAEB;
+  --clarity-warning-fg: #B54708;
+  --clarity-danger-bg:  #FEF3F2;
+  --clarity-danger-fg:  #E5484D;
+
+  /* 第二层：语义 Token */
+  --bg-canvas:   var(--clarity-gray-0);
+  --bg-sidebar:  var(--clarity-gray-1);
+  --bg-subtle:   var(--clarity-gray-3);
+  --bg-selected: var(--clarity-gray-3);
+  --bg-elevated: var(--clarity-gray-0);
+
+  --fg-primary:   var(--clarity-gray-11);
+  --fg-secondary: var(--clarity-gray-9);
+  --fg-tertiary:  var(--clarity-gray-8);
+  --fg-disabled:  var(--clarity-gray-7);
+  --fg-on-accent: #FFFFFF;
+
+  --border-hairline: #EFEFF1;
+  --border-default:  #E4E6EA;
+  --border-strong:   var(--clarity-gray-6);
+  --border-focus:    var(--clarity-blue-600);
+
+  --stack-hover:    var(--clarity-alpha-1);
+  --stack-selected: var(--clarity-alpha-2);
+  --stack-focus:    var(--clarity-alpha-3);
+  --stack-active:   var(--clarity-alpha-4);
+  --stack-nested:   var(--clarity-alpha-5);
+
+  --accent-bg:            var(--clarity-blue-600);
+  --accent-bg-hover:      var(--clarity-blue-700);
+  --accent-bg-active:     var(--clarity-blue-800);
+  --accent-surface:       var(--clarity-blue-50);
+  --accent-surface-hover: var(--clarity-blue-100);
+  --accent-text:          var(--clarity-blue-600);
+  --accent-border:        var(--clarity-blue-200);
+
+  --ring-accent:    0 0 0 3px rgba(21, 112, 239, 0.24);
+  --shadow-xs:      0 1px 2px rgba(18, 22, 33, 0.04);
+  --shadow-popover: 0 4px 16px -2px rgba(18, 22, 33, 0.08), 0 1px 3px rgba(18, 22, 33, 0.05);
+}
+
+/* 第三层：实色背景上下文偏移 */
+[data-surface="canvas"],
+[data-surface="sidebar"] {
+  --ctrl-solid-hover:          var(--clarity-gray-2);
+  --ctrl-solid-selected:       var(--clarity-gray-3);
+  --ctrl-solid-selected-hover: var(--clarity-gray-4);
+  --ctrl-solid-active:         var(--clarity-gray-5);
+}
+[data-surface="subtle"],
+[data-surface="selected"] {
+  --ctrl-solid-hover:          var(--clarity-gray-4);
+  --ctrl-solid-selected:       var(--clarity-gray-0);
+  --ctrl-solid-selected-hover: var(--clarity-gray-0);
+  --ctrl-solid-active:         var(--clarity-gray-5);
+}

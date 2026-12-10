@@ -1,4 +1,4 @@
-import clsx from "clsx";
+import { cn } from "@/lib/utils";
 import { useAtom } from "jotai";
 import { ChevronsRight } from "lucide-react";
 import type { PropsWithChildren } from "react";
@@ -14,8 +14,8 @@ export const Header = ({
 
   return (
     <header
-      className={clsx(
-        "group sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 overflow-hidden border-b border-transparent bg-surface/90 px-3 backdrop-blur-md md:h-[var(--desktop-header-height)] md:gap-4 md:px-2",
+      className={cn(
+        "group sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 overflow-hidden border-b border-transparent bg-canvas/90 px-3 backdrop-blur-md md:h-[var(--desktop-header-height)] md:gap-4 md:px-2",
         className,
       )}
     >

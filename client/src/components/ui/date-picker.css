@@ -42,13 +42,11 @@
 .nubbi-calendar-footer { justify-content: flex-end; gap: 4px; padding-top: 8px; border-top: 1px solid var(--border-row); }
 .nubbi-calendar-footer .nubbi-calendar-today:not(.nubbi-button) { background: var(--surface-subtle); font-weight: 500; }
 .nubbi-calendar-footer button { padding: 0 10px; min-height: 32px; font-size: 13px; }
-.nubbi-calendar-footer .nubbi-button-primary { border: 0; background: var(--primary); color: var(--primary-foreground); border-radius: var(--radius-compact); }
 .nubbi-calendar-footer .nubbi-button:disabled { opacity: .5; cursor: not-allowed; }
 @media (hover: hover) and (pointer: fine) {
   .nubbi-date-trigger:hover { border-color: var(--border-button-hover); }
   .nubbi-calendar-nav button:hover, .nubbi-calendar .nubbi-calendar-caption:hover, .nubbi-calendar-footer button:not(.nubbi-button):hover,
   .nubbi-calendar-months button:not([aria-pressed="true"]):hover, .nubbi-calendar-day:not([aria-pressed="true"]):hover span { background: var(--bg-row-hover); }
-  .nubbi-calendar-footer .nubbi-button-primary:hover { background: var(--primary-hover); }
 }
 @media (max-width: 767px) {
   .nubbi-date-trigger, .nubbi-date-trigger[data-compact], .nubbi-calendar-nav button, .nubbi-calendar-footer button, .nubbi-calendar-time input, .nubbi-calendar-months button { min-height: 44px; }

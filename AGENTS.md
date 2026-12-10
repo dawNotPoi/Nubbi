@@ -21,11 +21,15 @@ Assistant API（NestJS + Fastify）已过 `chore: 移除 assistant 并独立为�
 
 引入新依赖前检查 `.agent/rules/core.md` 禁止项。
 
+## 当前开服阶段的 UI 范围
+
+页面样式只做桌面端，包括会议室的入会准备页。手机端样式适配和视觉验收留到后续移动端阶段；涉及共享逻辑时仍需保留已有手机端功能。
+
 ## UI 长期约束
 
 以下是已确认的稳定方向；具体实现、Token、品牌和验收细则必须继续读取 `.agent/skills/style.md` 与 `docs/ui/rebuild-plan.md`。
 
-- Nubbi 的视觉方向固定为 **Warm Neutral + Soft Semantic Accents + Mascot Identity**：暖白 / 暖灰负责大面积空间，蓝 / 青绿 / 紫 / 琥珀等只承担品牌、对象身份和状态，不把页面做成彩色 Dashboard。
+- Nubbi 的色彩方向固定为 **Clarity 白·灰·蓝叠层色彩体系 + Soft Semantic Accents + Mascot Identity**（细则见 `.agent/skills/clarity-ui-color-system/SKILL.md`）：纯白主画布（`#FFFFFF`）+ 低对比极微冷灰侧栏（`#F9F9FA`）+ 内嵌灰槽与长驻选中同色呼应（`#ECEEF2`）+ 文字与图标四级同阶（`#18191B` / `#575B63` / `#8A8F99` / `#B8BCC4`）+ 高饱和强调蓝（`#1570EF`）主操作；青绿 / 紫 / 琥珀等只承担对象身份和状态，不把页面做成彩色 Dashboard。
 - 产品品牌默认使用 **NUBBI**；中文名不是必需 UI 元素。
 - 品牌 Logo 固定使用用户已确认的 **高光眼睛便签精灵**。该 Logo 是品牌资产，不允许 Agent、生成模型或业务页面重新演绎另一版角色；只允许调整尺寸、位置、留白和 lockup。
 - UI 可以带轻二次元、陪伴感，但主体必须仍是现代生产力工具；禁止把品牌风格扩张成满屏动漫装饰、霓虹渐变、玻璃拟态或游戏 HUD。
@@ -50,7 +54,7 @@ Assistant API（NestJS + Fastify）已过 `chore: 移除 assistant 并独立为�
 
 - 普通本地 Git 流程：形成完整 patch → static UI review → 再 commit。
 - 直接使用 GitHub Contents 等“写入即 commit”的工具时：必须在工具写入前完成 pre-write review，不能把远端 commit 当 staging area。
-- Review 至少检查：业务回归、Desktop/Mobile interaction model、品牌一致性、icon geometry、触控目标、hover 依赖、文本溢出、focus、safe area、destructive flow。
+- Review 按当前阶段涉及的平台检查交互方式、业务回归、品牌一致性、图标尺寸、操作热区、hover 依赖、文本溢出、焦点和危险操作。移动端适配时另查触控和安全区。
 - 品牌 review 必须检查：Logo 是否仍为已确认便签精灵、是否出现第二套 Logo、Sidebar / Auth / favicon 是否使用同一资产。
 - 提交后继续执行 lint / build / Preview 验证；**Build / Deploy 成功不等于视觉验收通过**。
 - 没有实际浏览器或设备证据时，只能报告 static review 与 CI 状态；不得声称视觉验收通过。

@@ -147,6 +147,7 @@ export default function ResizeTab({
   const sideBar = (
     <aside
       ref={sidebarRef}
+      data-surface="sidebar"
       aria-hidden={!opened}
       inert={!opened}
       onFocusCapture={(event) => {
@@ -163,7 +164,7 @@ export default function ResizeTab({
           ? "fixed inset-y-0 left-0 z-50 w-[min(92vw,360px)] max-w-[360px] overscroll-contain rounded-r-panel shadow-2xl transition-transform duration-200 ease-out"
           : "relative",
         desktopCollapsed &&
-          "rounded-panel border border-border-toolbar shadow-popover",
+          "rounded-panel border border-border-default shadow-popover",
         isMobile && !opened && "pointer-events-none -translate-x-full",
       )}
       style={isMobile ? undefined : { width: "100%" }}

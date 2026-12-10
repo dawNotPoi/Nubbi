@@ -121,7 +121,7 @@ const CodeBlockComponent: React.FC<NodeViewProps> = ({
               options={[...CODE_BLOCK_LANGUAGES]}
             />
           ) : (
-            <span className="px-2 text-xs uppercase tracking-wide text-neutral-400">
+            <span className="px-2 text-xs uppercase tracking-wide text-text-subtle">
               {selectedLanguage}
             </span>
           )}

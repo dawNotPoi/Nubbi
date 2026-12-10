@@ -12,7 +12,7 @@ export function RoutePending({
 }): ReactElement {
   return (
     <div
-      className="relative min-h-dvh bg-surface"
+      className="relative min-h-dvh bg-canvas"
       role="status"
       aria-label={label}
     >

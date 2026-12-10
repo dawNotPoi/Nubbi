@@ -16,8 +16,10 @@ const buttonVariants = cva(
       variant: {
         default: "nubbi-button-default",
         primary: "nubbi-button-primary",
+        "primary-outline": "nubbi-button-primary-outline",
         destructive: "nubbi-button-destructive",
         outline: "nubbi-button-outline",
+        filter: "nubbi-button-filter [&_svg[data-indicator]]:size-3",
         secondary: "nubbi-button-secondary",
         ghost: "nubbi-button-ghost",
         link: "nubbi-button-link underline-offset-4 hover:underline",

@@ -37,8 +37,13 @@
       background-color: color-mix(in srgb, var(--text-primary) var(--picker-hover-strength), var(--tag-bg));
     }
   }
-  .picker-chip-trigger:active .nubbi-tag {
-    background-color: color-mix(in srgb, var(--text-primary) var(--picker-press-strength), var(--tag-bg));
+  @media (prefers-reduced-motion: no-preference) {
+    .picker-chip-trigger {
+      transition: scale var(--press-duration) var(--press-ease);
+    }
+    .picker-chip-trigger:active:not(:disabled, [aria-disabled="true"]) {
+      scale: var(--press-scale);
+    }
   }
   .picker-chip-trigger:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
   .picker-summary { --picker-action-size: 1.5rem; }
@@ -109,8 +114,13 @@
     outline: 2px solid var(--focus-border);
     outline-offset: -2px;
   }
-  .picker-option:active {
-    background-color: color-mix(in srgb, var(--text-primary) var(--picker-press-strength), var(--option-bg));
+  @media (prefers-reduced-motion: no-preference) {
+    .picker-option {
+      transition: background-color 120ms ease, scale var(--press-duration) var(--press-ease);
+    }
+    .picker-option:active:not(:disabled, [aria-disabled="true"]) {
+      scale: var(--press-scale-row);
+    }
   }
   @media (forced-colors: active) {
     .picker-option { forced-color-adjust: none; color: CanvasText; background-color: Canvas; }
@@ -128,12 +138,16 @@
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
   }
 
+  /* 全站按钮按下统一用轻缩放动效反馈，不额外切更深背景色避免闪现。 */
   @media (prefers-reduced-motion: no-preference) {
-    .nubbi-pressable {
-      transition: scale var(--press-duration) ease-out;
+    .nubbi-button {
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease, scale var(--press-duration) var(--press-ease);
+    }
+    .nubbi-button:active:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+      scale: var(--press-scale);
     }
     .nubbi-pressable:active:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
-      scale: var(--press-scale);
+      scale: var(--press-scale-icon);
     }
   }
 
@@ -152,16 +166,37 @@
 
   .nubbi-button-default { background: var(--text-primary); color: var(--surface); }
   .nubbi-button-default:hover:not([data-disabled]):not(:disabled) { background: var(--text-primary-hover); }
-  .nubbi-button-default:active:not([data-disabled]):not(:disabled) { background: var(--text-primary-active); }
-  .nubbi-button-primary { background: var(--primary); color: var(--primary-foreground); }
-  .nubbi-button-primary:hover:not([data-disabled]):not(:disabled) { background: var(--primary-hover); }
-  .nubbi-button-primary:active:not([data-disabled]):not(:disabled) { background: var(--primary-active); }
+  .nubbi-button-primary { background: var(--button-primary-bg); color: var(--button-primary-text); }
+  .nubbi-button-primary:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) { background: var(--button-primary-hover); }
+  .nubbi-button-primary-outline {
+    border: 1px solid var(--button-primary-outline-border);
+    background: var(--button-primary-outline-bg);
+    color: var(--primary);
+  }
+  @media (hover: hover) {
+    .nubbi-button-primary-outline:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+      background: var(--button-primary-outline-hover);
+    }
+  }
   .nubbi-button-outline { border: 1px solid var(--border-button); background: var(--surface); color: var(--text-primary); }
   .nubbi-button-outline:hover:not([data-disabled]):not(:disabled) { border-color: var(--border-button-hover); }
-  .nubbi-button-secondary { background: var(--bg-selected); color: var(--text-primary); }
+  .nubbi-button-filter {
+    border: 1px solid var(--border-button);
+    background: var(--surface);
+    color: var(--text-muted);
+  }
+  .nubbi-button-filter:is([data-filtered="true"], [aria-expanded="true"]) {
+    border-color: var(--border-button-hover);
+    background: var(--bg-selected);
+    color: var(--text-primary);
+  }
+  .nubbi-button-secondary {
+    background: var(--button-secondary-bg, var(--bg-selected));
+    color: var(--button-secondary-text, var(--text-primary));
+  }
   .nubbi-button-ghost { background: transparent; color: var(--text-muted); }
   .nubbi-button-ghost:hover:not([data-disabled]):not(:disabled) { color: var(--text-primary); }
-  :is(.nubbi-button-outline, .nubbi-button-secondary, .nubbi-button-ghost) { @apply tool-feedback; }
+  :is(.nubbi-button-outline, .nubbi-button-secondary, .nubbi-button-ghost, .nubbi-button-filter) { @apply tool-feedback; }
   .nubbi-button-destructive { background: var(--danger-bg); color: var(--danger-text); }
   .nubbi-button-destructive:hover:not([data-disabled]):not(:disabled) { background: var(--danger-hover); }
   .nubbi-button-link { background: transparent; color: var(--brand); }
@@ -223,7 +258,7 @@
     max-height: var(--available-height);
     overflow-y: auto;
     padding: 4px;
-    border: 1px solid var(--border-toolbar);
+    border: 1px solid var(--border-default);
     border-radius: var(--radius-panel);
     background: var(--surface);
     color: var(--text-primary);
@@ -253,6 +288,14 @@
   .nubbi-menu-item[data-destructive] { color: var(--danger-text); }
   .nubbi-menu-item[data-destructive][data-highlighted] { background: var(--danger-bg); }
   .nubbi-menu-item:is([data-disabled], [aria-disabled="true"]) { cursor: not-allowed; opacity: 0.5; }
+  @media (prefers-reduced-motion: no-preference) {
+    .nubbi-menu-item {
+      transition: scale var(--press-duration) var(--press-ease);
+    }
+    .nubbi-menu-item:active:not([data-disabled], [aria-disabled="true"]) {
+      scale: var(--press-scale-row);
+    }
+  }
   @media (max-width: 767px) {
     .nubbi-menu-item { min-height: 44px; }
   }
@@ -351,7 +394,7 @@
   .nubbi-toast-action:disabled { cursor: not-allowed; opacity: 0.5; }
   .nubbi-toast:focus-visible,
   .nubbi-toast-close:focus-visible,
-  .nubbi-toast-action:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .nubbi-toast-action:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
   @media (hover: hover) {
     .nubbi-toast-close:hover { color: var(--text-primary); }
     .nubbi-toast-action:hover:not(:disabled) { color: var(--primary); }

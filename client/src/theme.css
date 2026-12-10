@@ -14,16 +14,55 @@
   --font-ui: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-ui-mixed: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", var(--font-ui);
 
-  --canvas: #ffffff;
-  --surface: #ffffff;
+  /* Clarity 第一层：12 级微冷中性灰阶（浅部 0..5 等距校准，确保 Hover 与 Selected 肉眼清晰分层）。 */
+  --clarity-gray-0: #FFFFFF;
+  --clarity-gray-1: #F9F9FA;
+  --clarity-gray-2: #F5F6F8;
+  --clarity-gray-3: #ECEEF2;
+  --clarity-gray-4: #E4E7ED;
+  --clarity-gray-5: #DCE0E7;
+  --clarity-gray-6: #CFD3DC;
+  --clarity-gray-7: #B8BCC4;
+  --clarity-gray-8: #8A8F99;
+  --clarity-gray-9: #575B63;
+  --clarity-gray-10: #2C2E33;
+  --clarity-gray-11: #18191B;
+
+  /* Clarity 第一层：五态解耦 Alpha 透明墨水轨道，随背景自动往上堆色阶。 */
+  --clarity-ink-rgb: 18, 22, 33;
+  --clarity-alpha-1: rgba(18, 22, 33, 0.028);
+  --clarity-alpha-2: rgba(18, 22, 33, 0.048);
+  --clarity-alpha-3: rgba(18, 22, 33, 0.068);
+  --clarity-alpha-4: rgba(18, 22, 33, 0.095);
+  --clarity-alpha-5: rgba(18, 22, 33, 0.135);
+
+  /* Clarity 第一层：高饱和强调蓝与克制状态原色。 */
+  --clarity-blue-50: #EFF6FF;
+  --clarity-blue-100: #DBEAFE;
+  --clarity-blue-200: #BFDBFE;
+  --clarity-blue-500: #3B82F6;
+  --clarity-blue-600: #1570EF;
+  --clarity-blue-700: #0E5FD8;
+  --clarity-blue-800: #0A4EB8;
+  --clarity-success-bg: #ECFDF3;
+  --clarity-success-fg: #027A48;
+  --clarity-warning-bg: #FFFAEB;
+  --clarity-warning-fg: #B54708;
+  --clarity-danger-bg: #FEF3F2;
+  --clarity-danger-hover: #FEE4E2;
+  --clarity-danger-fg: #E5484D;
+
+  /* 空间背景：纯白画布与浮层 + 低对比微冷灰侧栏 + 浅灰内嵌槽。 */
+  --canvas: var(--clarity-gray-0);
+  --surface: var(--clarity-gray-0);
   /* 看图时使用稳定的深色衬底，控件与照片边缘保持可辨。 */
   --photo-viewer-surface: #1c1b1a;
   --photo-viewer-ink: #faf9f6;
   --photo-viewer-muted: #bcbab5;
   --photo-viewer-control: #363532;
-  --shadow-editor-image: 0 1px 4px rgb(40 35 28 / 6%);
-  --surface-subtle: #fbfbfa;
-  --sidebar: var(--surface-subtle);
+  --shadow-editor-image: 0 1px 3px rgba(18, 22, 33, 0.06);
+  --surface-subtle: var(--clarity-gray-1);
+  --sidebar: var(--clarity-gray-1);
   --font-size-2xs: 0.625rem;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
@@ -32,36 +71,51 @@
   --line-height-list: calc(1em + 6px);
   --icon-size-list: calc(var(--line-height-list) - 2px);
 
-  --bg-row-hover: #f3f3f3;
-  --bg-control-focus: #ededed;
-  --bg-tool-hover: #e5e5e5;
-  --bg-row-pressed: #dedede;
-  --bg-tool-pressed: #d6d6d6;
+  /* 透明墨水叠层语义变量：供独立图标按钮与跨背景交互复用。 */
+  --stack-hover: var(--clarity-alpha-1);
+  --stack-selected: var(--clarity-alpha-2);
+  --stack-focus: var(--clarity-alpha-3);
+  --stack-active: var(--clarity-alpha-4);
+  --stack-nested: var(--clarity-alpha-5);
+
+  /* 四态背景色（Rest / Hover / Selected / Selected+Hover）；点击反馈改由分层按压动效承担，避免背景闪暗。 */
+  --bg-row-hover: var(--clarity-gray-2);
+  --bg-control-focus: var(--clarity-gray-4);
+  --bg-tool-hover: var(--stack-selected);
+  --bg-row-pressed: var(--clarity-gray-5);
+  --bg-tool-pressed: var(--stack-active);
+  --press-scale-icon: 0.96;
   --press-scale: 0.98;
+  --press-scale-row: 0.99;
   --press-duration: 100ms;
-  --sidebar-icon: #838383;
-  --sidebar-icon-emphasis: #707070;
+  --press-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* 文字与图标严格四级同阶，不再为侧栏单独发明灰色。 */
+  --sidebar-icon: var(--text-muted);
+  --sidebar-icon-emphasis: var(--text-primary);
 
-  --text-primary: #37352f;
-  --text-primary-hover: #2f2e2a;
-  --text-primary-active: #272622;
-  --text-muted: #787774;
-  --text-subtle: #9b9a97;
-  --text-placeholder: #b4b4b1;
+  --text-primary: var(--clarity-gray-11);
+  --text-primary-hover: var(--clarity-gray-10);
+  --text-primary-active: #0F1012;
+  --text-muted: var(--clarity-gray-9);
+  --text-subtle: var(--clarity-gray-8);
+  --text-placeholder: var(--clarity-gray-7);
+  --app-scrollbar-thumb: rgba(18, 22, 33, 0.12);
+  --app-scrollbar-thumb-hover: rgba(18, 22, 33, 0.22);
+  --app-scrollbar-thumb-active: rgba(18, 22, 33, 0.32);
 
-  /* 认证页的小字号说明需在暖白纸面上保持清楚；不改变现有业务页次级文字。 */
-  --auth-text-secondary: #706d66;
-  --auth-input-focus-border: var(--text-muted);
-  --auth-input-focus-ring: color-mix(in srgb, var(--text-primary) 10%, transparent);
-  --auth-input-selection: color-mix(in srgb, var(--border-button) 70%, var(--surface));
-  --auth-input-error-ring: color-mix(in srgb, var(--danger-text) 12%, transparent);
+  /* 认证页说明与输入聚焦收敛到全局四级黑灰与聚焦环体系。 */
+  --auth-text-secondary: var(--text-muted);
+  --auth-input-focus-border: var(--focus-border);
+  --auth-input-focus-ring: var(--focus-ring);
+  --auth-input-selection: var(--brand-soft);
+  --auth-input-error-ring: color-mix(in srgb, var(--danger-text) 16%, transparent);
 
-  /* 内容书架的局部强调色，避免首页方案影响其他业务页。 */
-  --workspace-primary: #4c65a8;
-  --workspace-primary-hover: #405892;
-  --workspace-primary-active: #354a7f;
-  --workspace-focus: #8b9dcc;
-  --workspace-featured: #f5fbfa;
+  /* 内容书架的局部强调色，聚焦环与主色统一收口到全局 Token。 */
+  --workspace-primary: var(--primary);
+  --workspace-primary-hover: var(--primary-hover);
+  --workspace-primary-active: var(--primary-active);
+  --workspace-focus: var(--focus-ring);
+  --workspace-featured: var(--brand-soft);
   --workspace-badge: #e1f3f1;
   --workspace-upload: #b77726;
 
@@ -77,97 +131,140 @@
   --tag-line-height: 18px;
   --tag-font-weight: 600;
   /* 标签与面板操作在各自底色上叠加同一中性色。 */
-  --picker-selected: #f8f8f6;
+  --picker-selected: var(--bg-selected);
   --picker-hover-strength: 4%;
   --picker-press-strength: 8%;
-  --picker-secondary: color-mix(in srgb, var(--text-muted) 90%, var(--text-primary));
-  --tag-sky-bg: #deebfb;
-  --tag-sky-text: #365981;
-  --tag-emerald-bg: #dff0e2;
-  --tag-emerald-text: #3b6549;
-  --tag-amber-bg: #faebca;
-  --tag-amber-text: #795421;
-  --tag-violet-bg: #eae2f8;
-  --tag-violet-text: #68488b;
-  --tag-rose-bg: #f8e0e7;
-  --tag-rose-text: #86485c;
-  --tag-orange-bg: #fbe5d5;
-  --tag-orange-text: #824d30;
-  --tag-cyan-bg: #d9efee;
-  --tag-cyan-text: #326562;
-  --tag-lime-bg: #e7efd4;
-  --tag-lime-text: #526635;
+  --picker-secondary: var(--text-muted);
+  --tag-sky-bg: #e3ebf5;
+  --tag-sky-text: #486381;
+  --tag-emerald-bg: #e3ede3;
+  --tag-emerald-text: #4d6b54;
+  --tag-amber-bg: #f3eee2;
+  --tag-amber-text: #79603a;
+  --tag-violet-bg: #ebe5f2;
+  --tag-violet-text: #715d84;
+  --tag-rose-bg: #f2e3e8;
+  --tag-rose-text: #815969;
+  --tag-orange-bg: #f4e6da;
+  --tag-orange-text: #805d46;
+  --tag-cyan-bg: #deedeb;
+  --tag-cyan-text: #486d69;
+  --tag-lime-bg: #e7ecd9;
+  --tag-lime-text: #606e48;
 
   --bg-hover: var(--bg-row-hover);
-  --bg-selected: var(--bg-control-focus);
-  /* 持续选中的导航与目录需要比短暂悬停更清晰的中性对比。 */
-  --bg-selected-strong: color-mix(in srgb, var(--text-primary) 12%, var(--surface));
+  --bg-selected: var(--clarity-gray-3);
+  --bg-selected-hover: var(--clarity-gray-4);
+  /* 长驻选中态与内嵌灰槽统一为轻盈浅灰，避免侧栏发沉。 */
+  --bg-selected-strong: var(--clarity-gray-3);
   --bg-icon-hover: var(--bg-tool-hover);
-  --bg-panel: #faf9f7;
-  --bg-page: #ffffff;
+  --bg-panel: var(--clarity-gray-3);
+  --bg-page: var(--canvas);
 
-  --border-row: #e7e5e1;
-  --border-button: #deddd9;
-  --border-button-hover: #c8c6c0;
-  --border-toolbar: #e7e5e1;
+  --border-hairline: #EFEFF1;
+  --border-default: #E4E6EA;
+  --border-strong: var(--clarity-gray-6);
+  --border-row: var(--border-hairline);
+  --border-button: var(--border-default);
+  --border-button-hover: var(--border-strong);
+  --border-toolbar: var(--border-hairline);
 
-  --brand: #2383e2;
-  --brand-soft: #eef6ff;
-  --primary: #1f6fc2;
-  --primary-hover: #1a63ad;
-  --primary-active: #155696;
-  --primary-foreground: #ffffff;
-  --focus-border: #2383e2;
-  --focus-ring: #8bc1f2;
-  --selected: var(--bg-control-focus);
-  --selected-foreground: #37352f;
+  --brand: var(--clarity-blue-600);
+  --brand-soft: var(--clarity-blue-50);
+  --primary: var(--clarity-blue-600);
+  --primary-hover: var(--clarity-blue-700);
+  --primary-active: var(--clarity-blue-800);
+  --primary-foreground: #FFFFFF;
+  /* 可用的主按钮使用高饱和强调蓝实色；禁用反馈由共享按钮统一处理。 */
+  --button-primary-bg: var(--primary);
+  --button-primary-hover: var(--primary-hover);
+  --button-primary-active: var(--primary-active);
+  --button-primary-text: var(--primary-foreground);
+  --button-primary-outline-bg: var(--clarity-blue-50);
+  --button-primary-outline-hover: var(--clarity-blue-100);
+  --button-primary-outline-active: var(--clarity-blue-200);
+  --button-primary-outline-border: var(--clarity-blue-200);
+  --focus-border: var(--clarity-blue-600);
+  --focus-ring: rgba(21, 112, 239, 0.24);
+  --ring-accent: 0 0 0 3px var(--focus-ring);
+  --selected: var(--bg-selected);
+  --selected-foreground: var(--text-primary);
 
   /* 对象身份色：只用于图标容器、轻量标签和小面积强调，不承担 hover/selected。 */
-  --entity-note: #2f78c7;
-  --entity-note-soft: #edf6ff;
-  --entity-meeting: #6d5ab5;
-  --entity-meeting-soft: #f3f0fb;
-  --entity-file: #2f7b73;
-  --entity-file-soft: #edf7f5;
-  --entity-folder: #9a6a16;
-  --entity-folder-soft: #fbf5e8;
+  --entity-note: var(--brand);
+  --entity-note-soft: var(--brand-soft);
+  --entity-meeting: #796997;
+  --entity-meeting-soft: #f1edf5;
+  --entity-file: #4d756e;
+  --entity-file-soft: #eaf3ef;
+  --entity-folder: #8e713d;
+  --entity-folder-soft: #f3f1ec;
   --file-image: #2f7a58;
   --file-video: #7658ad;
   --file-audio: #a24f78;
 
   /* 迁移期兼容旧 Token；新组件优先消费上面的语义角色。 */
-  --accent-border: var(--primary);
+  --accent-border: var(--clarity-blue-200);
   --accent-hover: var(--primary-hover);
   --accent-active: var(--primary-active);
   --accent-bg: var(--brand-soft);
-  --accent-soft: #e2effc;
+  --accent-soft: var(--clarity-blue-100);
   --accent-text: var(--brand);
   --accent-contrast: var(--primary-foreground);
 
-  --status-inbox-bg: #fff4d8;
-  --status-inbox-text: #8b6518;
-  --status-active-bg: #e9f8f1;
-  --status-active-text: #237a59;
-  --status-archived-bg: #f1f1ef;
-  --status-archived-text: #6f6e69;
-  --status-published-bg: #f0ecff;
-  --status-published-text: #6754b8;
+  --status-inbox-bg: var(--clarity-warning-bg);
+  --status-inbox-text: var(--clarity-warning-fg);
+  --status-active-bg: var(--clarity-success-bg);
+  --status-active-text: var(--clarity-success-fg);
+  --status-archived-bg: var(--clarity-gray-3);
+  --status-archived-text: var(--text-muted);
+  --status-published-bg: #efeaf5;
+  --status-published-text: #716087;
 
-  --skeleton: #e8e7e4;
+  --skeleton: var(--clarity-gray-3);
 
-  /* 危险动作与浮层样式集中维护，业务页面不再定义原始色值。 */
-  --danger-bg: #fef2f2;
-  --danger-hover: #fee2e2;
-  --danger-text: #b42332;
-  --shadow-popover: 0 10px 30px rgba(55, 53, 47, 0.08), 0 2px 8px rgba(55, 53, 47, 0.05);
-  --shadow-toast: 0 6px 20px rgba(55, 53, 47, 0.065), 0 1px 3px rgba(55, 53, 47, 0.04);
+  /* 危险动作与微冷墨影集中维护，业务页面不再定义原始色值。 */
+  --danger-bg: var(--clarity-danger-bg);
+  --danger-hover: var(--clarity-danger-hover);
+  --danger-text: var(--clarity-danger-fg);
+  --shadow-xs: 0 1px 2px rgba(18, 22, 33, 0.04);
+  --shadow-popover: 0 4px 16px -2px rgba(18, 22, 33, 0.08), 0 1px 3px rgba(18, 22, 33, 0.05);
+  --shadow-toast: 0 4px 16px -2px rgba(18, 22, 33, 0.08), 0 1px 3px rgba(18, 22, 33, 0.05);
+}
+
+/* 第三层：按所在表面提供实色行阶梯，确保覆盖标题的操作层不透底。 */
+[data-surface="sidebar"] {
+  --bg-row-hover: #F3F4F6;
+  --bg-selected: var(--clarity-gray-3);
+  --bg-selected-hover: var(--clarity-gray-4);
+  --bg-control-focus: var(--clarity-gray-4);
+  --bg-row-pressed: var(--clarity-gray-5);
+}
+
+[data-surface="subtle"],
+[data-surface="selected"] {
+  --bg-row-hover: var(--clarity-gray-4);
+  --bg-tool-hover: var(--stack-active);
+  --bg-tool-pressed: var(--stack-nested);
+}
+
+/* 高对比度偏好保留白色标签，通过加深按钮底色提高可读性。 */
+@media (prefers-contrast: more) {
+  :root {
+    --button-primary-bg: var(--primary-active);
+    --button-primary-hover: color-mix(in srgb, var(--primary-active) 90%, black);
+    --button-primary-active: color-mix(in srgb, var(--primary-active) 80%, black);
+    --button-primary-outline-border: currentColor;
+  }
+}
+
+/* 内容区中的次要按钮常态透明，交互底色沿用全局透明墨水叠层轨道。 */
+[data-button-surface="content"] .nubbi-button {
+  --button-secondary-bg: transparent;
+  --button-secondary-text: var(--workspace-primary);
 }
 
 .home-workspace {
-  --primary: var(--workspace-primary);
-  --primary-hover: var(--workspace-primary-hover);
-  --primary-active: var(--workspace-primary-active);
-  --brand: var(--workspace-primary);
   --focus-ring: var(--workspace-focus);
 }
 
@@ -178,25 +275,26 @@
 }
 
 .file-list-head {
-  height: 44px;
+  height: 36px;
   border-bottom: 1px solid var(--border-row);
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .file-list-head > .col-span-4 { grid-column: 2 / -1; }
 .file-check-cell { display: grid; height: 100%; place-items: center; }
 .file-checkbox { width: 14px; height: 14px; margin: 0; accent-color: var(--brand); }
-.file-row { min-height: 44px; border-bottom: 1px solid var(--border-row); transition: background 120ms ease; }
+.file-row { min-height: 46px; border-bottom: 1px solid var(--border-row); transition: background 120ms ease; }
 .file-row:hover { background: var(--bg-row-hover); }
 .file-row:focus-within { background: var(--bg-control-focus); }
 .file-row.is-selected { background: var(--bg-selected); }
-.file-row:active { background: var(--bg-row-pressed); }
+.file-row.is-selected:hover { background: var(--bg-selected-hover); }
 .file-row.is-dragging { opacity: .45; }
 .file-row.is-drop-target, .file-row.is-drop-target:hover { background: var(--bg-selected); box-shadow: inset 2px 0 0 var(--brand); }
 .file-row.is-file-drop-target, .file-row.is-file-drop-target:hover { background: var(--brand-soft); box-shadow: inset 2px 0 0 var(--brand); }
-.file-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-.file-head-sort { display: inline-flex; height: 100%; min-width: 0; align-items: center; gap: 4px; border: 0; background: none; color: inherit; font-size: 14px; text-align: left; }
+.file-row:focus-visible { outline: 2px solid var(--focus-border); outline-offset: -2px; }
+.file-head-sort { display: inline-flex; height: 100%; min-width: 0; align-items: center; gap: 4px; border: 0; background: none; color: inherit; font-size: 12px; font-weight: 500; text-align: left; }
 .file-head-sort:hover { color: var(--text-primary); }
 .file-row-check, .file-row-actions { opacity: 0; transition: opacity 120ms ease; }
 .file-row:hover .file-row-check, .file-row:focus-within .file-row-check,
@@ -205,22 +303,22 @@
 .file-meta { min-width: 0; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .file-mobile-meta { display: none; margin: 2px 4px 0; color: var(--text-muted); font-size: 11px; }
 .file-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-right: 8px; }
-.file-open-button { height: 28px; padding: 0 12px; border: 1px solid var(--border-button); border-radius: var(--radius-compact); background: var(--bg-page); font-size: 12px; font-weight: 500; }
+.file-open-button { height: 28px; padding: 0 12px; border: 1px solid var(--border-button); border-radius: var(--radius-compact); background: var(--surface); font-size: 12px; font-weight: 500; }
 .file-open-button:hover { border-color: var(--border-button-hover); }
-.file-more-button, .file-tool-button { display: inline-grid; place-items: center; border: 0; border-radius: var(--radius-compact); background: transparent; color: var(--text-subtle); }
+.file-more-button, .file-tool-button { display: inline-grid; place-items: center; border: 0; border-radius: var(--radius-compact); background: transparent; color: var(--text-muted); }
 .file-more-button { width: 28px; height: 28px; }
 .file-tool-button { min-width: 32px; height: 32px; }
 .file-more-button:hover, .file-tool-button:hover:enabled { color: var(--text-primary); }
 .file-tool-button:disabled { cursor: not-allowed; opacity: .55; }
 .file-tool-select { height: 32px; max-width: 126px; border: 0; border-radius: var(--radius-compact); background: transparent; padding: 0 6px; color: var(--text-muted); font-size: 13px; outline: none; }
 .file-tool-select:hover { color: var(--text-primary); }
-.file-tool-select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.file-tool-select:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 1px; }
 .file-text-action { height: 28px; flex: 0 0 auto; border: 0; border-radius: var(--radius-compact); background: transparent; padding: 0 8px; }
-.file-page-button { display: inline-flex; height: 30px; align-items: center; gap: 3px; border: 1px solid var(--border-button); border-radius: var(--radius-compact); background: var(--bg-page); padding: 0 8px; }
+.file-page-button { display: inline-flex; height: 30px; align-items: center; gap: 3px; border: 1px solid var(--border-button); border-radius: var(--radius-compact); background: var(--surface); padding: 0 8px; }
 .file-page-button:hover:not(:disabled), .file-state-button:hover { border-color: var(--border-button-hover); }
 .file-page-button:disabled { cursor: not-allowed; opacity: .45; }
 .file-state { display: grid; min-height: 260px; place-items: center; align-content: center; gap: 10px; color: var(--text-muted); font-size: 13px; }
-.file-state-button { height: 32px; border: 1px solid var(--border-button); border-radius: var(--radius-compact); background: var(--bg-page); padding: 0 10px; color: var(--text-primary); }
+.file-state-button { height: 32px; border: 1px solid var(--border-button); border-radius: var(--radius-compact); background: var(--surface); padding: 0 10px; color: var(--text-primary); }
 :is(.file-head-sort, .file-open-button, .file-more-button, .file-tool-button, .file-tool-select, .file-text-action, .file-page-button, .file-state-button) {
   @apply tool-feedback;
 }

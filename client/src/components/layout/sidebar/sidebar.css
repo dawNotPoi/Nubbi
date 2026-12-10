@@ -60,15 +60,10 @@
   font-family: var(--font-ui-mixed);
 }
 
-/* 浅底色、行状态与深色工具反馈分层，背景不做过渡以避免切换时闪浅。 */
+/* 文字与图标严格同阶：图标跟随 currentColor，悬浮、选中与按下时与文字同步升阶。 */
 :is(.nubbi-sidebar-nav, .nubbi-sidebar-tool, .nubbi-sidebar-section-toggle, .nubbi-sidebar-account, .nubbi-note-toggle-slot) > svg,
 .nubbi-sidebar-menu .nubbi-menu-item:not([data-destructive]) > svg {
-  color: var(--sidebar-icon);
-}
-:is(.nubbi-sidebar-nav, .nubbi-sidebar-section-toggle, .nubbi-sidebar-account):active > svg,
-.nubbi-sidebar-tool:is(:hover, :active):not(:disabled, [data-disabled]) > svg,
-.nubbi-sidebar-menu .nubbi-menu-item:active:not([data-destructive]) > svg {
-  color: var(--sidebar-icon-emphasis);
+  color: currentColor;
 }
 .nubbi-sidebar-nav,
 .nubbi-note-row,
@@ -108,20 +103,33 @@
   margin-inline-end: -0.75rem;
   scrollbar-gutter: stable;
 }
-.nubbi-sidebar-directory:hover > .nubbi-sidebar-nav:not(:active, :focus-visible) {
+.nubbi-sidebar-directory:hover > .nubbi-sidebar-nav:not(:focus-visible) {
   background: var(--bg-row-hover);
+  color: var(--text-primary);
 }
 .nubbi-sidebar-nav:hover,
 .nubbi-sidebar-section-toggle:hover,
 .nubbi-sidebar-account:hover,
 .nubbi-sidebar-menu .nubbi-menu-item[data-highlighted]:not([data-destructive]) {
   background: var(--bg-row-hover);
+  color: var(--text-primary);
 }
+/* 长驻选中态与内嵌灰槽同色 (#ECEEF2)，与轻悬浮和瞬间按下态清晰分层。 */
 .nubbi-sidebar-nav[aria-current="page"],
-.nubbi-sidebar-account[data-popup-open],
+.nubbi-sidebar-account[data-popup-open] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+/* 已选中项再次悬浮：在 #ECEEF2 基础上继续往上堆半阶 (#E4E7ED)。 */
+.nubbi-sidebar-nav[aria-current="page"]:hover,
+.nubbi-sidebar-account[data-popup-open]:hover {
+  background: var(--bg-selected-hover);
+  color: var(--text-primary);
+}
 :is(.nubbi-sidebar-nav, .nubbi-sidebar-section-toggle, .nubbi-sidebar-account):focus-visible,
 .nubbi-sidebar-menu .nubbi-menu-item:focus-visible:not([data-destructive]) {
   background: var(--bg-control-focus);
+  color: var(--text-primary);
 }
 
 /* 目录的覆盖操作与正文共享同一行底色，所有颜色来自全站 Token。 */
@@ -138,20 +146,24 @@
   position: relative;
   border-radius: var(--radius-compact);
   background: var(--note-row-surface);
-  color: var(--text-primary);
+  color: var(--text-muted);
 }
 .nubbi-note-row:hover {
   --note-row-surface: var(--bg-row-hover);
+  color: var(--text-primary);
 }
-.nubbi-note-row[data-active],
+.nubbi-note-row[data-active] {
+  --note-row-surface: var(--bg-selected);
+  color: var(--text-primary);
+}
+.nubbi-note-row[data-active]:hover,
 .nubbi-note-row:has(> .nubbi-note-link:focus-visible) {
-  --note-row-surface: var(--bg-control-focus);
-}
-.nubbi-note-row:has(> .nubbi-note-link:active) {
-  --note-row-surface: var(--bg-row-pressed);
+  --note-row-surface: var(--bg-selected-hover);
+  color: var(--text-primary);
 }
 .nubbi-note-row.nubbi-note-drop-target {
   --note-row-surface: var(--brand-soft);
+  color: var(--text-primary);
 }
 .nubbi-note-link {
   background: transparent;
@@ -166,7 +178,7 @@
   outline: none;
 }
 .nubbi-note-link:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--focus-ring);
+  box-shadow: inset 0 0 0 2px var(--focus-border);
 }
 .nubbi-note-actions {
   position: absolute;
@@ -213,33 +225,44 @@
   .nubbi-note-actions button { min-width: 44px; min-height: 44px; }
 }
 
-/* 共享 Button 在侧栏背景上的反馈；不改变其他页面的按钮层级。 */
+/* 共享 Button 在侧栏与选中行上的叠层反馈；点击改用按压微缩，不切换更深底色。 */
 .nubbi-sidebar-tool.nubbi-button {
   flex-shrink: 0;
-  color: var(--text-primary);
+  color: var(--text-muted);
   border-radius: var(--radius-compact);
   background: transparent;
 }
 .nubbi-sidebar-tool:focus-visible:not(:disabled, [data-disabled]) {
-  background: var(--bg-control-focus);
+  background: var(--stack-focus);
+  color: var(--text-primary);
 }
 .nubbi-sidebar-tool:hover:not(:disabled, [data-disabled]) {
-  background: var(--bg-tool-hover);
+  background: var(--stack-selected);
+  color: var(--text-primary);
 }
-:is(.nubbi-sidebar-nav, .nubbi-sidebar-account, .nubbi-sidebar-section-toggle):active:not(:disabled, [data-disabled]),
-.nubbi-sidebar-menu .nubbi-menu-item:active:not([data-disabled], [data-destructive]) {
-  background: var(--bg-row-pressed);
+/* 已选中行内部嵌套小图标按钮：在 #ECEEF2 基础上继续往上堆叠悬浮色阶。 */
+.nubbi-note-row[data-active] .nubbi-sidebar-tool.nubbi-button {
+  color: var(--text-subtle);
 }
-.nubbi-sidebar-tool:active:not(:disabled, [data-disabled]) {
-  background: var(--bg-tool-pressed);
+.nubbi-note-row[data-active] .nubbi-sidebar-tool:hover:not(:disabled, [data-disabled]) {
+  background: var(--clarity-gray-5);
+  color: var(--text-primary);
 }
-.nubbi-sidebar-menu .nubbi-menu-item[data-destructive]:active {
-  background: var(--danger-hover);
+@media (prefers-reduced-motion: no-preference) {
+  .nubbi-sidebar-nav,
+  .nubbi-sidebar-account,
+  .nubbi-note-row {
+    transition: scale var(--press-duration) var(--press-ease);
+  }
+  :is(.nubbi-sidebar-nav, .nubbi-sidebar-account, .nubbi-sidebar-section-toggle):active:not(:disabled, [data-disabled]),
+  .nubbi-note-row:has(> .nubbi-note-link:active) {
+    scale: var(--press-scale-row);
+  }
 }
 .nubbi-sidebar-tool.nubbi-button:focus-visible,
 .nubbi-sidebar-section-toggle:focus-visible,
 .nubbi-sidebar-account:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--focus-border);
   outline-offset: -2px;
   box-shadow: none;
 }

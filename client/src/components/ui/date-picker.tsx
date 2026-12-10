@@ -141,11 +141,17 @@ export function DatePicker(props: DatePickerProps): ReactElement {
   const reference = props.today ?? dayjs().format(DATE_FORMAT);
   const day = value ? dayjs(value) : null;
   const text = day?.format(compact && day.year() === dayjs(reference).year() ? "M月D日" : "YYYY年M月D日");
-  const trigger = <button type="button" id={id} disabled={props.disabled} className="nubbi-date-trigger" data-compact={compact || undefined}
-    data-selected={Boolean(value)} aria-label={[label, text, withTime ? value?.slice(11,16) : ""].filter(Boolean).join("，")}>
+  const toolbar = compact && !mobile;
+  const triggerLabel = [label, text, withTime ? value?.slice(11,16) : ""].filter(Boolean).join("，");
+  const triggerContent = <>
     <CalendarDays aria-hidden="true" /><span>{text || (compact ? "日期" : "选择日期")}</span>
-    {withTime && value && <time>{value.slice(11,16)}</time>}{!compact && <ChevronDown className="nubbi-date-chevron" aria-hidden="true" />}
-  </button>;
+    {withTime && value && <time>{value.slice(11,16)}</time>}
+    {(toolbar || !compact) && <ChevronDown className="nubbi-date-chevron" data-indicator aria-hidden="true" />}
+  </>;
+  const trigger = toolbar
+    ? <Button id={id} variant="filter" size="toolbar" disabled={props.disabled} data-filtered={Boolean(value)} aria-label={triggerLabel}>{triggerContent}</Button>
+    : <button type="button" id={id} disabled={props.disabled} className="nubbi-date-trigger" data-compact={compact || undefined}
+        data-selected={Boolean(value)} aria-label={triggerLabel}>{triggerContent}</button>;
   const panel = open && <CalendarPanel {...props} reference={reference} initialFocus={initialFocus} close={() => setOpen(false)} />;
   return <>{name && <input type="hidden" name={name} value={value ?? ""} />}
     {mobile ? <Sheet open={open} onOpenChange={setOpen}>

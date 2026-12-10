@@ -27,9 +27,9 @@ export interface SelectProps {
  */
 export function Select({ value, options, onValueChange, placeholder = "请选择", disabled, required, id, name, className, ...aria }: SelectProps): ReactElement {
   return <BaseSelect.Root items={options} value={value ?? null} onValueChange={(next) => { if (next !== null) onValueChange?.(next); }} disabled={disabled} required={required} id={id} name={name}>
-    <BaseSelect.Trigger {...aria} className={cn("nubbi-input flex min-h-9 w-full items-center justify-between gap-2 rounded-control border px-3 text-left text-sm disabled:opacity-50 max-md:min-h-11", className)}>
+    <BaseSelect.Trigger {...aria} className={cn("nubbi-input group/select flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-control border px-3 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50 motion-safe:active:scale-[0.99] max-md:min-h-11", className)}>
       <BaseSelect.Value placeholder={placeholder} className="truncate" />
-      <BaseSelect.Icon><ChevronDown aria-hidden="true" className="size-4 shrink-0" /></BaseSelect.Icon>
+      <BaseSelect.Icon className="transition-transform duration-150 group-data-[popup-open]/select:rotate-180 motion-reduce:transition-none"><ChevronDown aria-hidden="true" className="size-4 shrink-0" /></BaseSelect.Icon>
     </BaseSelect.Trigger>
     <BaseSelect.Portal>
       <BaseSelect.Positioner sideOffset={4} alignItemWithTrigger={false} className="z-[1200] outline-none">

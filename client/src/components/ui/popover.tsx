@@ -1,6 +1,7 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { isValidElement, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/utils";
+import { Button } from "./button";
 
 /** 项目浮层接口，定位和焦点交给 Base UI。 */
 export interface PopoverProps {
@@ -28,7 +29,7 @@ export interface PopoverProps {
  * @returns 自动避让视口且支持键盘关闭的浮层。
  */
 export function Popover({ trigger, children, className, style, offset = 6, initialFocus, matchTriggerWidth = false, anchorGroup, onOpen, onClose, open, onClickOutside, portalContainer, ariaLabel }: PopoverProps): ReactElement {
-  const element = isValidElement(trigger) ? trigger : <span>{trigger}</span>;
+  const element = isValidElement<{ asChild?: boolean }>(trigger) ? trigger : <span>{trigger}</span>;
   return <BasePopover.Root open={open} onOpenChange={(next, details) => {
     const target = details.reason === "focus-out" && details.event instanceof FocusEvent
       ? details.event.relatedTarget : details.event.target;
@@ -39,7 +40,7 @@ export function Popover({ trigger, children, className, style, offset = 6, initi
     }
     if (next) onOpen?.(); else { onClose?.(); onClickOutside?.(); }
   }}>
-    <BasePopover.Trigger render={element} nativeButton={element.type === "button"} />
+    <BasePopover.Trigger render={element} nativeButton={element.type === "button" || (element.type === Button && !element.props?.asChild)} />
     <BasePopover.Portal container={portalContainer ?? undefined}>
       <BasePopover.Positioner anchor={anchorGroup} align="start" sideOffset={offset} collisionPadding={12}
         collisionAvoidance={anchorGroup ? { side: "none", align: "shift" } : undefined}

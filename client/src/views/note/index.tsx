@@ -138,7 +138,7 @@ export default function Note() {
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-hidden">
-      <Header className="border-b border-border-row bg-surface/98">
+      <Header className="border-b border-border-row bg-surface/98 md:bg-canvas/95">
         {isMobile ? (
           <div className="grid h-full grid-cols-[68px_minmax(0,1fr)_68px] items-center gap-1">
             <button
@@ -183,7 +183,7 @@ export default function Note() {
       </Header>
       {saveStatus === "conflict" && <SaveConflictNotice content={content} loadRemoteAfterBackup={loadRemoteAfterBackup} />}
 
-      <main className="min-h-0 flex-1 overflow-hidden bg-surface">
+      <main className="min-h-0 flex-1 overflow-hidden bg-surface md:bg-canvas">
         <NoteDocument
           key={Id}
           data={pendingTags ? { ...data, tags: pendingTags } : data}

@@ -66,7 +66,7 @@ export default function NoteCover({
       <div className="relative">
         {cover ? (
           <button
-            className="absolute right-0 -top-12 rounded-compact px-2 py-1 text-sm text-neutral-400 transition tool-feedback hover:text-neutral-700"
+            className="absolute right-0 -top-12 rounded-compact px-2 py-1 text-sm text-text-subtle transition tool-feedback hover:text-text-primary"
             onClick={() => {
               updateCover("");
               onEditorOpenChange(false);
