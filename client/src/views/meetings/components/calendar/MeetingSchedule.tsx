@@ -3,6 +3,7 @@ import { MeetingInvitationButton } from "@/components/meeting/invitation";
 import { AllMeetingAtom } from "@/store/atom/meetingAtom";
 import dayjs from "dayjs";
 import { useAtomValue } from "jotai";
+import { Video } from "lucide-react";
 import type { ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -31,8 +32,8 @@ export default function MeetingSchedule({ date }: { date?: string }): ReactEleme
               <p className="text-sm text-text-muted">{start.format("M月D日 HH:mm")}–{end.format("HH:mm")}</p>
             </div>
             <div className="flex flex-wrap gap-2 [&_button]:min-h-11 md:[&_button]:min-h-8">
-              <Button variant="primary" onClick={() => navigate(`/meeting/${item._id}`)}>加入会议</Button>
-              <MeetingInvitationButton id={item._id} title={item.title} startTime={item.startTime} />
+              <Button variant="primary-outline" size="lg" icon={<Video aria-hidden="true" />} onClick={() => navigate(`/meeting/${item._id}`)}>加入会议</Button>
+              <MeetingInvitationButton id={item._id} title={item.title} startTime={item.startTime} hasPassword={item.hasPassword} />
             </div>
           </li>
         );

@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { PasswordInput } from "@/components/ui/password-input";
 import { isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
-import { useRef, useState, type ReactElement } from "react";
-import { meetingStart, weekday } from "../../model/meeting-manage";
+import { useId, useRef, useState, type ReactElement } from "react";
+import { MeetingSummary } from "./meeting-summary";
 
 /** @param props 所选会议、关闭动作及进入房间的路由回调。@returns 带真实密码校验的入会摘要。 */
 export function MeetingEntry({ meeting, onClose, onEnter }: { meeting: MeetingType; onClose: () => void; onEnter: (id: string) => void }): ReactElement {
-  const start = meetingStart(meeting);
+  const formId = useId();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,16 +39,16 @@ export function MeetingEntry({ meeting, onClose, onEnter }: { meeting: MeetingTy
       if (isCurrentSession(session)) setBusy(false);
     }
   }
-  return <Modal open title="入会准备" onCancel={onClose} confirmLoading={busy} showClose={!busy} maskClosable={!busy}
-    initialFocus={meeting.hasPassword ? passwordRef : undefined} className="home-workspace md:max-w-[420px]">
-    <form className="meeting-form" onSubmit={event => { event.preventDefault(); void enter(); }}>
-      <div className="meeting-entry-summary"><time dateTime={start.format("YYYY-MM-DD")}><small>{start.month()+1}月</small><b>{start.format("DD")}</b></time>
-        <div><strong>{meeting.title}</strong><p>{weekday(start)} · {start.format("HH:mm")} – {start.add(meeting.duration, "minute").format("HH:mm")}</p></div></div>
+  return <Modal open fixedHeader title="入会准备" onCancel={onClose} confirmLoading={busy} showClose={!busy} maskClosable={!busy}
+    initialFocus={meeting.hasPassword ? passwordRef : undefined} className="home-workspace meeting-dialog" bodyClassName="meeting-dialog-body"
+    footer={<div className="meeting-dialog-actions"><Button variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+      <Button variant="primary" type="submit" form={formId} loading={busy}>进入会议</Button></div>}>
+    <form id={formId} className="meeting-form" onSubmit={event => { event.preventDefault(); void enter(); }}>
+      <MeetingSummary meeting={meeting} />
       {meeting.hasPassword && <div className="meeting-field"><label htmlFor="entry-password">入会密码</label>
         <PasswordInput id="entry-password" ref={passwordRef} value={password} required disabled={busy} autoComplete="off"
           aria-invalid={Boolean(error)} aria-describedby={error ? "entry-error" : undefined} onChange={event => { setPassword(event.target.value); setError(""); }} /></div>}
       {error && <p id="entry-error" role="alert" className="text-sm text-[var(--danger-text)]">{error}</p>}
-      <div className="meeting-form-actions"><Button variant="outline" disabled={busy} onClick={onClose}>取消</Button><Button variant="primary" type="submit" loading={busy}>进入会议</Button></div>
     </form>
   </Modal>;
 }

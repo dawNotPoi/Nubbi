@@ -3,6 +3,7 @@ import Image from "@/components/ui/image";
 import { Modal } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import dayjs from "dayjs";
+import { MessageSquareText } from "lucide-react";
 import type { ReactElement } from "react";
 
 type MeetingCommentsModalProps = {
@@ -16,11 +17,8 @@ type MeetingCommentsModalProps = {
 /**
  * 会议评论查看弹窗。
  * 加载中显示骨架屏，无评论显示空提示，有数据时按时间列出评论。
- * @param open 弹窗是否可见。
- * @param title 会议标题。
- * @param comments 评论列表。
- * @param loading 评论是否加载中。
- * @param onClose 关闭回调。
+ * @param props 会议标题、评论列表、加载状态与关闭回调。
+ * @returns 当前会议的评论记录弹窗。
  */
 export const MeetingCommentsModal = ({
   open,
@@ -33,10 +31,13 @@ export const MeetingCommentsModal = ({
     open={open}
     onCancel={onClose}
     showClose
-    title={`${title} - 评论记录`}
-    className="md:max-w-[480px]"
+    fixedHeader
+    title="评论记录"
+    className="home-workspace meeting-dialog"
+    bodyClassName="meeting-dialog-body"
   >
-    <div className="max-h-[420px] overflow-auto">
+    <h3 className="mb-3 text-base font-semibold wrap-anywhere">{title}</h3>
+    <div aria-busy={loading}>
       {loading ? (
         <div className="space-y-4 py-2">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -50,7 +51,7 @@ export const MeetingCommentsModal = ({
           ))}
         </div>
       ) : comments.length === 0 ? (
-        <div className="py-10 text-center text-text-muted">暂无评论</div>
+        <div className="grid justify-items-center gap-2 py-8 text-sm text-text-muted"><MessageSquareText size={20} aria-hidden="true" />暂无评论</div>
       ) : (
         <div className="divide-y divide-border-row">
           {comments.map((comment) => (
@@ -61,15 +62,15 @@ export const MeetingCommentsModal = ({
                 className="size-8 shrink-0 rounded-full border border-border-row object-cover"
               />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="font-medium text-text-primary">
+                <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                  <span className="font-medium wrap-anywhere text-text-primary">
                     {comment.name || "Guest"}
                   </span>
-                  <span className="text-text-muted">
+                  <span className="text-xs text-text-muted tabular-nums">
                     {dayjs(comment.createdAt).format("MM-DD HH:mm")}
                   </span>
                 </div>
-                <p className="mt-1 text-sm text-text-primary">{comment.content}</p>
+                <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm text-text-primary">{comment.content}</p>
               </div>
             </div>
           ))}
