@@ -1,4 +1,4 @@
-import Image from "@/components/ui/image";
+import { MessageSquareText } from "lucide-react";
 import type { ReactElement } from "react";
 import { formatCommentTime } from "../helpers/comment-panel";
 import type { MeetingComment } from "../types";
@@ -8,86 +8,47 @@ type CommentListProps = {
   currentUserId: string;
 };
 
-const mentionPattern = /@([^\s@]+)/g;
+const MENTION_PATTERN = /@([^\s@]+)/g;
 
-const renderCommentContent = (
-  content: string,
-  isSelf: boolean,
-): ReactElement[] => {
-  const parts = content.split(mentionPattern);
-  return parts.map((part, index) => {
-    const isMention = index % 2 === 1;
-    if (!isMention) {
-      return <span key={`${part}-${index}`}>{part}</span>;
-    }
-    return (
-      <span
-        key={`${part}-${index}`}
-        className={
-          isSelf
-            ? "mx-0.5 rounded-control bg-white/15 px-1.5 py-0.5 font-medium text-blue-100"
-            : "mx-0.5 rounded-control bg-accent-bg px-1.5 py-0.5 font-medium text-accent-text"
-        }
-      >
-        @{part}
-      </span>
-    );
-  });
-};
+/** @param content 服务端返回的消息正文。@returns 保留文本语义的提及高亮。 */
+function renderCommentContent(content: string): ReactElement[] {
+  return content.split(MENTION_PATTERN).map((part, index) => (
+    index % 2 === 1
+      ? <span key={index} className="meeting-room__mention">@{part}</span>
+      : <span key={index}>{part}</span>
+  ));
+}
 
-export default function CommentList({
-  comments,
-  currentUserId,
-}: CommentListProps): ReactElement {
-  if (comments.length === 0) {
+/**
+ * 按现有消息顺序呈现聊天，区分自己和其他成员的气泡。
+ * @param props 聊天记录和当前用户身份。
+ * @returns 聊天气泡或垂直居中的空记录提示。
+ */
+export default function CommentList({ comments, currentUserId }: CommentListProps): ReactElement {
+  if (!comments.length) {
     return (
-      <div className="rounded-panel border border-dashed border-border-toolbar bg-white/70 px-4 py-6 text-center text-sm text-text-subtle">
-        暂无评论，开始记录本次会议内容吧。
+      <div className="meeting-room__chat-empty">
+        <MessageSquareText size={28} aria-hidden="true" />
+        <p className="meeting-room__chat-empty-title">暂无聊天消息</p>
+        <p className="meeting-room__chat-empty-hint">输入消息，或用 @ 提及参会成员</p>
       </div>
     );
   }
 
   return (
-    <>
+    <ol className="meeting-room__message-list">
       {comments.map((comment) => {
         const isSelf = comment.userId === currentUserId;
         return (
-          <article
-            key={comment._id}
-            className={`flex gap-3 ${isSelf ? "justify-end" : "justify-start"}`}
-          >
-            {!isSelf && (
-              <Image
-                src={comment.avatar || ""}
-                alt={comment.name}
-                className="mt-1 size-8 rounded-full border border-border-row object-cover"
-              />
-            )}
-            <div
-              className={`flex max-w-[78%] flex-col gap-1 ${isSelf ? "items-end" : "items-start"}`}
-            >
-              <div className="flex items-center gap-2 text-xs text-text-muted">
-                <span className="font-medium text-text-primary">
-                  {comment.name}
-                </span>
-                <span>{formatCommentTime(comment.createdAt)}</span>
-              </div>
-              <div
-                className={`rounded-panel px-4 py-3 text-sm leading-6 shadow-sm ${isSelf ? "bg-text-primary text-white" : "border border-border-row bg-white text-text-primary"}`}
-              >
-                {renderCommentContent(comment.content, isSelf)}
-              </div>
+          <li key={comment._id} className="meeting-room__message" data-self={isSelf}>
+            <div className="meeting-room__message-meta">
+              <span className="meeting-room__participant-name" title={comment.name}>{isSelf ? "我" : comment.name}</span>
+              <time dateTime={comment.createdAt}>{formatCommentTime(comment.createdAt)}</time>
             </div>
-            {isSelf && (
-              <Image
-                src={comment.avatar || ""}
-                alt={comment.name}
-                className="mt-1 size-8 rounded-full border border-border-row object-cover"
-              />
-            )}
-          </article>
+            <div className="meeting-room__bubble">{renderCommentContent(comment.content)}</div>
+          </li>
         );
       })}
-    </>
+    </ol>
   );
 }

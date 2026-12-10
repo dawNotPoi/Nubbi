@@ -12,12 +12,13 @@ export type MeetingChat = {
   confirmResend: () => Promise<void>;
 };
 
-const MAX_COMMENT_LENGTH = 2000;
+/** 聊天输入提示与发送前校验共用的正文长度上限。 */
+export const MAX_COMMENT_LENGTH = 2000;
 
 /**
- * 两个输入入口共用草稿和同步发送锁；只在房间页面卸载时释放。
+ * 房间持有草稿和同步发送锁，切换聊天面板时继续保留。
  * @param sendComment 不带自动重试的服务端写入操作。
- * @returns 可交给快捷输入与完整聊天面板的共享状态。
+ * @returns 聊天面板与会中反馈条共用的发送状态。
  */
 export function useMeetingChat(sendComment: (content: string) => Promise<CommentSendOutcome>): MeetingChat {
   const [draft, setDraft] = useState("");

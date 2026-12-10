@@ -25,13 +25,13 @@ export const SocketStatus = () => {
   return (
     <div className="cursor-pointer">
       {connected ? (
-        <span onClick={close} style={{ color: "green" }}>
+        <button type="button" onClick={close} className="text-text-primary">
           ●已连接 {usersCount}人
-        </span>
+        </button>
       ) : (
-        <span onClick={open} style={{ color: "red" }}>
+        <button type="button" onClick={open} className="text-[var(--danger-text)]">
           ●未连接
-        </span>
+        </button>
       )}
     </div>
   );

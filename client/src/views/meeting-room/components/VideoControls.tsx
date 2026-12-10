@@ -1,50 +1,111 @@
-import { Input } from "@/components/ui/input";
-import { Camera, CameraOff, MessageSquareText, Mic, MicOff, Monitor, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Camera, CameraOff, MessageSquareText, Mic, MicOff, Monitor, PhoneOff, Users } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
+import type { MeetingPanels } from "../hooks/use-meeting-panels";
 import type { DeviceStatus, MediaDeviceKind, MediaDevices, MediaToggleKind } from "../types";
 import type { MediaSnapshot } from "../media/media-state";
 import { MediaDeviceControl } from "./media-device-control";
-import type { MeetingChat } from "../hooks/use-meeting-chat";
 
 type VideoControlsProps = {
-  devices: MediaDevices; videoStatus: DeviceStatus; audioStatus: DeviceStatus; busy: MediaSnapshot["busy"];
-  isScreenSharing: boolean; isCommentOpen: boolean; isParticipantOpen: boolean;
-  participantCount: number; commentCount: number; endActionLabel: string; ending?: boolean;
+  devices: MediaDevices;
+  videoStatus: DeviceStatus;
+  audioStatus: DeviceStatus;
+  busy: MediaSnapshot["busy"];
+  isScreenSharing: boolean;
+  panels: MeetingPanels;
+  participantCount: number;
+  endActionLabel: string;
+  ending: boolean;
   onToggleDevice: (kind: MediaToggleKind, enabled: boolean) => void;
   onSwitchDevice: (kind: MediaDeviceKind, deviceId: string) => void;
   onToggleScreenShare: () => void;
-  chat: MeetingChat;
-  onToggleComment: () => void; onToggleParticipants: () => void; onEndMeeting: () => void;
+  onEndMeeting: () => void;
 };
-type ActionProps = { label: string; icon: ReactNode; active: boolean; count?: number; disabled?: boolean; onClick: () => void };
 
-/** @param props 操作状态和回调。@returns 有明确按压状态的控制按钮。 */
-function ControlAction({ label, icon, active, count, disabled, onClick }: ActionProps): ReactElement {
-  return <button type="button" aria-pressed={active} disabled={disabled} onClick={onClick}
-    className={`tool-feedback relative flex min-h-11 min-w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-control border px-2 py-1 text-xs disabled:opacity-50 ${active ? "border-accent-border bg-accent-bg text-accent-text" : "border-border-button bg-surface text-text-primary"}`}>
-    {icon}<span>{label}{count ? ` (${count > 99 ? "99+" : count})` : ""}</span>
-  </button>;
+type ControlActionProps = {
+  label: string;
+  icon: ReactNode;
+  active: boolean;
+  appearance?: "sharing";
+  count?: { value: number; label: string; mode: "inline" | "unread" };
+  busy?: boolean;
+  onClick: () => void;
+};
+
+/** @param value 计数数值。@returns 超过 99 时截断的展示文本。 */
+function formatControlCount(value: number): string {
+  return value > 99 ? "99+" : String(value);
 }
 
-/** @param props 媒体状态及会议操作。@returns 桌面和手机共用的底部操作栏。 */
-export default function VideoControls(props: VideoControlsProps): ReactElement {
-  const { chat } = props;
-  return <footer className="shrink-0 border-t border-border-row bg-surface px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2">
-    <div className="flex min-w-0 items-center gap-2">
-      <Input className="hidden max-w-48 lg:block" aria-label="快捷发送会议消息" placeholder={chat.needsResendConfirmation ? "请先核对聊天记录" : "输入消息，回车发送"} value={chat.draft}
-        onChange={(event) => chat.updateDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && event.keyCode !== 229) void chat.send(); }} />
-      <div className="flex min-w-0 flex-1 flex-wrap gap-2 md:flex-nowrap md:justify-center md:overflow-x-auto">
-        <MediaDeviceControl label={props.audioStatus.open ? "关闭麦克风" : "开启麦克风"} icon={props.audioStatus.open ? <Mic size={18} /> : <MicOff size={18} />}
-          status={props.audioStatus} devices={props.devices.audio} busy={props.busy.audio} onToggle={() => props.onToggleDevice("audio", !props.audioStatus.open)} onSelect={(id) => props.onSwitchDevice("audioinput", id)} />
-        <MediaDeviceControl label={props.videoStatus.open ? "关闭摄像头" : "开启摄像头"} icon={props.videoStatus.open ? <Camera size={18} /> : <CameraOff size={18} />}
-          status={props.videoStatus} devices={props.devices.video} busy={props.busy.video} onToggle={() => props.onToggleDevice("video", !props.videoStatus.open)} onSelect={(id) => props.onSwitchDevice("videoinput", id)} />
-        <ControlAction label={props.busy.screen ? "选择共享…" : props.isScreenSharing ? "停止共享" : "共享屏幕"} icon={<Monitor size={18} />} active={props.isScreenSharing} disabled={props.busy.screen} onClick={props.onToggleScreenShare} />
-        <ControlAction label="成员" icon={<Users size={18} />} active={props.isParticipantOpen} count={props.participantCount} onClick={props.onToggleParticipants} />
-        <ControlAction label="聊天" icon={<MessageSquareText size={18} />} active={props.isCommentOpen} count={props.commentCount} onClick={props.onToggleComment} />
+/** @param props 操作标签、开关状态和可选计数。@returns 带可读状态的控制按钮。 */
+function ControlAction({ label, icon, active, appearance, count, busy, onClick }: ControlActionProps): ReactElement {
+  const countText = count ? formatControlCount(count.value) : undefined;
+  const isInlineCount = count?.mode === "inline";
+  const isUnreadCount = count?.mode === "unread";
+
+  return (
+    <Button variant="ghost" pressable className="meeting-room__control-action"
+      aria-pressed={active} data-appearance={appearance} loading={busy}
+      aria-label={count ? `${label}，${count.value} ${count.label}` : label} title={label} onClick={onClick}>
+      {!busy && icon}
+      <span className={isInlineCount ? "meeting-room__control-label meeting-room__control-label--inline" : "meeting-room__control-label"}>
+        {label}
+        {isInlineCount && <span className="meeting-room__control-inline-count" aria-hidden="true">{countText}</span>}
+      </span>
+      {isInlineCount && (
+        <span className="meeting-room__control-badge meeting-room__control-badge--mobile" aria-hidden="true">
+          {countText}
+        </span>
+      )}
+      {isUnreadCount && (
+        <span className="meeting-room__control-badge" data-unread="true" aria-hidden="true">
+          {countText}
+        </span>
+      )}
+    </Button>
+  );
+}
+
+/**
+ * 将设备、协作与离会按区域组织，手机端收紧为紧凑图标控制。
+ * @param props 媒体状态、协作面板状态及对应会议操作。
+ * @returns 桌面全宽三段底栏与适配安全区的手机控制栏。
+ */
+export default function VideoControls({
+  devices, videoStatus, audioStatus, busy, isScreenSharing, panels, participantCount, endActionLabel, ending,
+  onToggleDevice, onSwitchDevice, onToggleScreenShare, onEndMeeting,
+}: VideoControlsProps): ReactElement {
+  const { activePanel, unreadCommentCount, togglePanel } = panels;
+  const shareLabel = busy.screen ? "选择共享…" : isScreenSharing ? "停止共享" : "共享屏幕";
+
+  return (
+    <footer className="meeting-room__controls" aria-label="会议控制">
+      <div className="meeting-room__control-section meeting-room__control-section--devices">
+        <MediaDeviceControl deviceName="麦克风" label={audioStatus.open ? "静音" : "解除静音"}
+          icon={audioStatus.open ? <Mic aria-hidden="true" /> : <MicOff data-off="true" aria-hidden="true" />}
+          status={audioStatus} devices={devices.audio} busy={busy.audio}
+          onToggle={() => onToggleDevice("audio", !audioStatus.open)} onSelect={(id) => onSwitchDevice("audioinput", id)} />
+        <MediaDeviceControl deviceName="摄像头" label={videoStatus.open ? "关闭视频" : "开启视频"}
+          icon={videoStatus.open ? <Camera aria-hidden="true" /> : <CameraOff data-off="true" aria-hidden="true" />}
+          status={videoStatus} devices={devices.video} busy={busy.video}
+          onToggle={() => onToggleDevice("video", !videoStatus.open)} onSelect={(id) => onSwitchDevice("videoinput", id)} />
       </div>
-      <button type="button" disabled={props.ending} onClick={props.onEndMeeting} className="min-h-11 shrink-0 rounded-control px-2 text-sm text-[var(--danger-text)] hover:bg-[var(--danger-bg)] disabled:opacity-50">
-        {props.ending ? "处理中…" : props.endActionLabel}
-      </button>
-    </div>
-  </footer>;
+      <div className="meeting-room__control-section meeting-room__control-section--collaboration">
+        <ControlAction label={shareLabel} icon={<Monitor aria-hidden="true" />} active={isScreenSharing}
+          appearance={isScreenSharing ? "sharing" : undefined} busy={busy.screen} onClick={onToggleScreenShare} />
+        <ControlAction label="成员" icon={<Users aria-hidden="true" />} active={activePanel === "participants"}
+          count={{ value: participantCount, label: "位成员", mode: "inline" }} onClick={() => togglePanel("participants")} />
+        <ControlAction label="聊天" icon={<MessageSquareText aria-hidden="true" />} active={activePanel === "chat"}
+          count={unreadCommentCount > 0 ? { value: unreadCommentCount, label: "条未读消息", mode: "unread" } : undefined}
+          onClick={() => togglePanel("chat")} />
+      </div>
+      <div className="meeting-room__control-section meeting-room__control-section--exit">
+        <Button variant="outline" size="sm" pressable className="meeting-room__exit" loading={ending}
+          aria-label={ending ? "正在处理离会请求" : endActionLabel} title={endActionLabel} onClick={onEndMeeting}>
+          {!ending && <PhoneOff size={14} className="meeting-room__exit-icon" aria-hidden="true" />}
+          <span className="meeting-room__control-label">{ending ? "处理中…" : endActionLabel}</span>
+        </Button>
+      </div>
+    </footer>
+  );
 }

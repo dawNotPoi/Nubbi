@@ -1,69 +1,155 @@
-import type { ReactElement } from "react";
-import type { PeerStatusMap } from "../hooks/p2p/connection-types";
-import type { RoomUserMap } from "../hooks/p2p/types";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Popover } from "@/components/ui/popover";
+import { Signal } from "lucide-react";
+import type { ReactElement, ReactNode } from "react";
+import type { PeerConnectionStatus } from "../hooks/p2p/connection-types";
+import type { MeetingConnectionStatus } from "../hooks/use-meeting-session";
+import type { MediaSnapshot } from "../media/media-state";
 
-type ConnectionDiagnosticsProps = {
-  statuses: PeerStatusMap;
-  users: RoomUserMap;
-  localPeerId: string;
-  onRetry: (peerId: string) => void;
-  online: boolean;
-  iceWarning: string;
+type PeerDiagnostic = {
+  id: string;
+  name: string;
+  status?: PeerConnectionStatus;
 };
 
-/**
- * 默认解释谁受影响、能做什么，底层统计只在用户主动展开时出现。
- * @param props 当前成员、媒体状态、信令可用性和单连接重试操作。
- * @returns 不抢焦点的状态摘要与可展开技术诊断。
- */
-export function ConnectionDiagnostics({ statuses, users, localPeerId, onRetry, online, iceWarning }: ConnectionDiagnosticsProps): ReactElement {
-  const members = Object.values(users).filter((member) => member.peerId !== localPeerId);
-  const connectedMembers = members.filter((member) => statuses[member.peerId]?.state === "connected");
-  const affectedMembers = members.filter((member) => {
-    const state = statuses[member.peerId]?.state;
-    return state === "failed" || state === "recovering";
-  });
-  const connectingCount = members.length - connectedMembers.length - affectedMembers.length;
-  const summary = !online ? (members.length ? "正在恢复会议信息，已建立的音视频连接可能仍可使用。" : "正在连接会议，请稍候。") :
-    !members.length ? "已加入会议，等待其他成员加入。" :
-    affectedMembers.length ? `${affectedMembers.length} 位成员的媒体连接需要关注。` :
-    connectingCount ? `正在与 ${connectingCount} 位成员建立音视频连接…` : "与所有成员的音视频连接正常。";
+/** 诊断只消费连接快照与重试操作，不接触信令实现。 */
+export type ConnectionDiagnostics = {
+  status: MeetingConnectionStatus;
+  peers: PeerDiagnostic[];
+  iceWarning: string;
+  onRetryPeer: (peerId: string) => void;
+};
 
-  return <section aria-label="会议连接状态" className="shrink-0 border-b border-border-row px-3 py-2 text-xs">
-    <div role="status" aria-live="polite" aria-atomic="true" className="text-text-muted">
-      {summary}
-      {online && affectedMembers.length > 0 && connectedMembers.length > 0 && " 其他已连通成员可继续通话。"}
-    </div>
-    {online && affectedMembers.length > 0 && <ul className="mt-1 max-h-24 overflow-y-auto">
-      {affectedMembers.map((member) => {
-        const failed = statuses[member.peerId]?.state === "failed";
-        return <li key={member.peerId} className="flex flex-wrap items-center justify-between gap-2 py-1">
-          <span className={failed ? "text-amber-700" : "text-text-muted"}>
-            {failed ? `与 ${member.name || "该成员"} 的音视频连接失败。` : `正在恢复与 ${member.name || "该成员"} 的连接，请稍候。`}
-          </span>
-          {failed && <button type="button" aria-label={`重试与 ${member.name || "该成员"} 的连接`}
-            onClick={() => onRetry(member.peerId)}
-            className="tool-feedback min-h-9 rounded-control border border-border-button px-3 text-accent-text focus-visible:ring-2 focus-visible:ring-focus-ring">
-            重试
-          </button>}
-        </li>;
-      })}
-    </ul>}
-    <details className="mt-1 text-text-muted">
-      <summary className="w-fit cursor-pointer py-1">连接详情</summary>
-      <div className="max-h-32 overflow-y-auto">
-        {iceWarning && <p className="py-1 text-amber-700">{iceWarning}</p>}
-        {!members.length && <p className="py-1">尚无远端连接需要诊断。</p>}
-        {members.map((member) => {
-          const status = statuses[member.peerId];
-          return <p key={member.peerId} className="flex flex-wrap gap-x-2 py-1">
-            <span>{member.name || "参会成员"}</span>
-            <span>{status?.reason || "等待媒体协商"}</span>
-            {status && <span>{(status.elapsedMs / 1000).toFixed(1)} 秒 · 重试 {status.attempts} 次
-              {status.route ? ` · ${status.route === "relay" ? "中继" : "直连"}` : ""}</span>}
-          </p>;
-        })}
+type ConnectionAlertBannerProps = {
+  connection: ConnectionDiagnostics;
+  error: string;
+  mediaErrors: MediaSnapshot["errors"];
+  onRetryConnection: () => void;
+};
+
+const PEER_STATUS_LABELS: Record<PeerConnectionStatus["state"], string> = {
+  connected: "连接正常",
+  connecting: "连接中",
+  recovering: "重连中",
+  failed: "连接失败",
+};
+
+/** @param peer 逐人连接状态。@returns 是否正在恢复或需要手动重试。 */
+function isAffectedPeer(peer: PeerDiagnostic): boolean {
+  return peer.status?.state === "failed" || peer.status?.state === "recovering";
+}
+
+/** @param connection 会议信令和逐人媒体状态。@returns 顶栏显示的状态与语义色。 */
+function getConnectionIndicator({ status, peers }: ConnectionDiagnostics): { label: string; tone: string } {
+  if (status === "failed" || (status === "joined" && peers.some((peer) => peer.status?.state === "failed"))) {
+    return { label: "连接异常", tone: "warning" };
+  }
+  if (status === "reconnecting" || peers.some((peer) => peer.status?.state === "recovering")) {
+    return { label: "重连中…", tone: "warning" };
+  }
+  if (status === "connecting" || peers.some((peer) => peer.status?.state !== "connected")) {
+    return { label: "连接中…", tone: "connecting" };
+  }
+  return { label: "连接良好", tone: "good" };
+}
+
+/** @param props 连接成员及其独立重试操作。@returns 失败成员的重试按钮。 */
+function PeerRetryButton({ peer, onRetry }: { peer: PeerDiagnostic; onRetry: ConnectionDiagnostics["onRetryPeer"] }): ReactElement {
+  return (
+    <Button variant="outline" size="xs" pressable aria-label={`重试与 ${peer.name} 的连接`}
+      onClick={() => onRetry(peer.id)}>
+      重试
+    </Button>
+  );
+}
+
+/**
+ * 用顶栏状态按钮收拢逐人诊断，连接细节在打开浮层后展示。
+ * @param connection 会议信令状态、逐人媒体状态与 ICE 提示。
+ * @returns 含单人重试入口的连接状态浮层。
+ */
+export function ConnectionStatusPopover(connection: ConnectionDiagnostics): ReactElement {
+  const { status, peers, iceWarning, onRetryPeer } = connection;
+  const { label, tone } = getConnectionIndicator(connection);
+
+  return (
+    <Popover ariaLabel="会议连接详情" className="meeting-room__diagnostics"
+      trigger={
+        <Button variant="ghost" size="xs" pressable className="meeting-room__signal"
+          data-tone={tone} aria-label={`会议连接详情：${label}`}>
+          <Signal aria-hidden="true" />
+          <span className="meeting-room__signal-label">{label}</span>
+        </Button>
+      }>
+      <div className="meeting-room__diagnostics-head">
+        <h2>会议连接详情</h2>
+        <span className="meeting-room__diagnostics-pill" data-tone={tone}>{label}</span>
       </div>
-    </details>
-  </section>;
+      {iceWarning && <p className="meeting-room__ice-warning">{iceWarning}</p>}
+      {!peers.length && <p className="meeting-room__diagnostics-summary">暂无远端成员连接</p>}
+      <ul className="meeting-room__diagnostics-list">
+        {peers.map((peer) => {
+          const peerStatus = peer.status;
+          return (
+            <li key={peer.id} className="meeting-room__diagnostics-peer">
+              <div className="meeting-room__peer-heading">
+                <strong className="meeting-room__participant-name" title={peer.name}>{peer.name}</strong>
+                <span data-warning={isAffectedPeer(peer)}>
+                  {peerStatus ? PEER_STATUS_LABELS[peerStatus.state] : "等待媒体协商"}
+                </span>
+              </div>
+              {peerStatus?.reason && <p>{peerStatus.reason}</p>}
+              {peerStatus && (
+                <div className="meeting-room__peer-stats">
+                  {(peerStatus.elapsedMs / 1000).toFixed(1)} 秒 · 重试 {peerStatus.attempts} 次
+                  {peerStatus.route && (peerStatus.route === "relay" ? " · 中继" : " · 直连")}
+                </div>
+              )}
+              {status === "joined" && peerStatus?.state === "failed" && <PeerRetryButton peer={peer} onRetry={onRetryPeer} />}
+            </li>
+          );
+        })}
+      </ul>
+    </Popover>
+  );
+}
+
+/**
+ * 将需要处理的连接与设备异常放在顶栏下，正常状态不占用舞台空间。
+ * @param props 连接快照、设备错误以及重连操作。
+ * @returns 可手动重连的警示区域，或在通话正常时返回空节点。
+ */
+export function ConnectionAlertBanner({ connection, error, mediaErrors, onRetryConnection }: ConnectionAlertBannerProps): ReactElement | null {
+  const { status, peers, onRetryPeer } = connection;
+  const affectedPeers = peers.filter(isAffectedPeer);
+  const deviceErrors = Object.entries(mediaErrors).filter(([, message]) => Boolean(message));
+  const roomNeedsRetry = status === "failed" || status === "reconnecting";
+  if (!roomNeedsRetry && !affectedPeers.length && !deviceErrors.length) return null;
+
+  let roomAlert: ReactNode;
+  if (roomNeedsRetry) {
+    roomAlert = (
+      <Alert tone="warning" className="meeting-room__alert"
+        title={status === "reconnecting" ? "会议连接已断开，正在重新加入…" : error || "会议连接失败"}
+        action={<Button variant="outline" size="xs" pressable onClick={onRetryConnection}>重新连接</Button>} />
+    );
+  }
+
+  return (
+    <section className="meeting-room__alerts" aria-label="会议异常提示">
+      {roomAlert}
+      {affectedPeers.map((peer) => {
+        const failed = peer.status?.state === "failed";
+        return (
+          <Alert key={peer.id} tone="warning" className="meeting-room__alert"
+            title={failed ? `与 ${peer.name} 的音视频连接失败。` : `正在恢复与 ${peer.name} 的音视频连接…`}
+            action={failed && status === "joined" ? <PeerRetryButton peer={peer} onRetry={onRetryPeer} /> : undefined} />
+        );
+      })}
+      {deviceErrors.map(([kind, message]) => (
+        <Alert key={kind} tone="warning" className="meeting-room__alert" title={message} />
+      ))}
+    </section>
+  );
 }

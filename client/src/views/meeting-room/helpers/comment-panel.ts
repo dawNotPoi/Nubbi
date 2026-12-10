@@ -59,18 +59,6 @@ export const getMentionSuggestions = (
   );
 };
 
-export const getCommentAudienceLabel = (roomUserCount: number): string =>
-  `发送至 会议中的所有人 · ${roomUserCount + 1} 人`;
-
-export const getCommentPlaceholder = (
-  roomUsers: VideoRoomUser[],
-): string => {
-  const latestUser = roomUsers[0]?.name;
-  return latestUser
-    ? `输入评论，可 @${latestUser} 或记录会议结论…`
-    : "输入评论，像 Notion 一样沉淀会议记录…";
-};
-
 export const formatCommentTime = (value: string): string =>
   new Intl.DateTimeFormat("zh-CN", {
     hour: "2-digit",

@@ -22,6 +22,7 @@ type UseCommentComposerOptions = {
   chat: MeetingChat;
 };
 
+/** 聊天输入框的草稿、提及候选及键盘操作。 */
 export type CommentComposerResult = {
   draft: string;
   sending: boolean;
@@ -36,6 +37,11 @@ export type CommentComposerResult = {
   send: () => Promise<void>;
 };
 
+/**
+ * 管理聊天输入光标与提及候选，发送和草稿由当前房间统一持有。
+ * @param options 本地身份、参会成员及共享聊天状态。
+ * @returns 输入框绑定、候选状态与发送动作。
+ */
 export const useCommentComposer = ({
   currentUserName,
   currentUserAvatar,
@@ -44,7 +50,7 @@ export const useCommentComposer = ({
 }: UseCommentComposerOptions): CommentComposerResult => {
   const { draft, sending, send, updateDraft: setSharedDraft } = chat;
   const [cursorIndex, setCursorIndex] = useState(0);
-  const [activeMentionIndex, setActiveMentionIndex] = useState(0);
+  const [selectedMentionIndex, setActiveMentionIndex] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const mentionUsers = useMemo(
     () =>
@@ -66,6 +72,7 @@ export const useCommentComposer = ({
   const showMentionSuggestions = Boolean(
     mentionMatch && mentionSuggestions.length,
   );
+  const activeMentionIndex = Math.min(selectedMentionIndex, Math.max(0, mentionSuggestions.length - 1));
 
   const updateDraft = useCallback(
     (nextDraft: string, nextCursorIndex: number): void => {
@@ -102,19 +109,19 @@ export const useCommentComposer = ({
       if (showMentionSuggestions) {
         if (event.key === "ArrowDown") {
           event.preventDefault();
-          setActiveMentionIndex((previous) =>
-            previous >= mentionSuggestions.length - 1 ? 0 : previous + 1,
+          setActiveMentionIndex(
+            activeMentionIndex >= mentionSuggestions.length - 1 ? 0 : activeMentionIndex + 1,
           );
           return;
         }
         if (event.key === "ArrowUp") {
           event.preventDefault();
-          setActiveMentionIndex((previous) =>
-            previous <= 0 ? mentionSuggestions.length - 1 : previous - 1,
+          setActiveMentionIndex(
+            activeMentionIndex <= 0 ? mentionSuggestions.length - 1 : activeMentionIndex - 1,
           );
           return;
         }
-        if (event.key === "Enter" || event.key === "Tab") {
+        if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
           event.preventDefault();
           applyMention(mentionSuggestions[activeMentionIndex]);
           return;

@@ -1,27 +1,47 @@
+import { Button } from "@/components/ui/button";
 import { Pin, PinOff } from "lucide-react";
 import type { ReactElement } from "react";
+import { getParticipantMediaMode } from "../helpers/meeting-room";
 import type { StageParticipant } from "../types";
 import { ParticipantMedia } from "./participant-media";
 
 type ParticipantTileProps = {
   participant: StageParticipant;
   isPinned: boolean;
+  isSpeaking: boolean;
+  isFilmstrip?: boolean;
+  onActivate?: () => void;
   onTogglePin: (participantId: string) => void;
 };
 
 /**
- * 用显式按钮固定成员，键盘与触摸操作和鼠标具有相同行为。
- * @param props 当前成员、固定状态及操作。
- * @returns 包含独立固定按钮的成员卡片；无摄像头成员也可固定。
+ * 渲染无白框圆角视频画框和独立的固定入口，缩略条画框支持点击整卡切换主画面焦点。
+ * @param props 成员、固定与说话状态、缩略条交互以及固定操作。
+ * @returns 宫格、主画面与缩略条共用的成员画框。
  */
-export default function ParticipantTile({ participant, isPinned, onTogglePin }: ParticipantTileProps): ReactElement {
-  return <li className={`relative flex h-fit min-w-0 shrink-0 flex-col overflow-hidden rounded-panel border bg-white ${isPinned ? "border-accent-border ring-2 ring-accent-border" : "border-border-row"}`}>
-    <div className="aspect-video shrink-0"><ParticipantMedia participant={participant} /></div>
-    <button type="button" aria-pressed={isPinned} aria-label={`${isPinned ? "取消固定" : "固定"} ${participant.name}`}
-      onClick={() => onTogglePin(participant.id)}
-      className="flex min-h-10 w-full shrink-0 items-center justify-center gap-2 text-sm text-text-primary tool-feedback focus-visible:ring-2 focus-visible:ring-focus-ring">
-      {isPinned ? <PinOff size={14} /> : <Pin size={14} />}
-      {isPinned ? "取消固定" : "固定此成员"}
-    </button>
-  </li>;
+export default function ParticipantTile({
+  participant, isPinned, isSpeaking, isFilmstrip = false, onActivate, onTogglePin,
+}: ParticipantTileProps): ReactElement {
+  const mode = getParticipantMediaMode(participant);
+  const PinIcon = isPinned ? PinOff : Pin;
+  const pinLabel = `${isPinned ? "取消固定" : "固定"} ${participant.name}`;
+
+  return (
+    <li className="meeting-room__tile" data-speaking={isSpeaking} data-mode={mode} data-filmstrip={isFilmstrip || undefined}>
+      <ParticipantMedia participant={participant} />
+      {onActivate && (
+        <button type="button" className="meeting-room__tile-activate"
+          aria-label={`将 ${participant.name} 切换到主画面`} title={pinLabel} onClick={onActivate} />
+      )}
+      <Button variant="outline" size="xs" pressable className="meeting-room__tile-pin"
+        aria-pressed={isPinned} aria-label={`固定 ${participant.name}`} title={pinLabel}
+        onClick={(event) => {
+          event.stopPropagation();
+          onTogglePin(participant.id);
+        }}>
+        <PinIcon size={11} aria-hidden="true" />
+        <span className="meeting-room__tile-pin-label">{isPinned ? "已固定" : "固定"}</span>
+      </Button>
+    </li>
+  );
 }

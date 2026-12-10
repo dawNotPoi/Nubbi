@@ -1,13 +1,10 @@
+import { Button } from "@/components/ui/button";
 import Image from "@/components/ui/image";
 import { SendHorizontal } from "lucide-react";
-import type { ReactElement } from "react";
-import {
-  getCommentAudienceLabel,
-  getCommentPlaceholder,
-} from "../helpers/comment-panel";
+import { useId, type ReactElement } from "react";
 import { useCommentComposer } from "../hooks/use-comment-composer";
+import { MAX_COMMENT_LENGTH, type MeetingChat } from "../hooks/use-meeting-chat";
 import type { VideoRoomUser } from "../types";
-import type { MeetingChat } from "../hooks/use-meeting-chat";
 
 type CommentComposerProps = {
   currentUserName: string;
@@ -16,111 +13,59 @@ type CommentComposerProps = {
   chat: MeetingChat;
 };
 
-export default function CommentComposer({
-  currentUserName,
-  currentUserAvatar,
-  roomUsers,
-  chat,
-}: CommentComposerProps): ReactElement {
+/**
+ * 保留会议草稿、提及选择与键盘发送，输入期间可接收发送状态。
+ * @param props 本地身份、可提及的远端成员和共享聊天状态。
+ * @returns 带提及候选和发送按钮的多行编辑器。
+ */
+export default function CommentComposer({ currentUserName, currentUserAvatar, roomUsers, chat }: CommentComposerProps): ReactElement {
   const {
-    showMentionSuggestions,
-    mentionSuggestions,
-    activeMentionIndex,
-    applyMention,
-    textareaRef,
-    draft,
-    updateDraft,
-    updateCursor,
-    handleKeyDown,
-    sending,
-    send,
-  } = useCommentComposer({
-    currentUserName,
-    currentUserAvatar,
-    roomUsers,
-    chat,
-  });
-  const audienceLabel = getCommentAudienceLabel(roomUsers.length);
-  const placeholder = getCommentPlaceholder(roomUsers);
+    draft, sending, showMentionSuggestions, mentionSuggestions, activeMentionIndex,
+    textareaRef, applyMention, updateDraft, updateCursor, handleKeyDown, send,
+  } = useCommentComposer({ currentUserName, currentUserAvatar, roomUsers, chat });
+  const mentionsId = useId();
+  const helpId = useId();
+  const length = draft.trim().length;
 
   return (
-    <footer className="border-t border-border-row bg-bg-panel px-4 py-3 sm:px-5 sm:py-4">
-      <div className="mb-2 text-xs font-medium text-text-muted">
-        {audienceLabel}
-      </div>
-      <div className="relative rounded-control border border-border-toolbar bg-white p-3 shadow-sm transition-shadow focus-within:shadow-md">
+    <div className="meeting-room__composer">
+      <div className="meeting-room__editor">
         {showMentionSuggestions && (
-          <div className="absolute bottom-[calc(100%+12px)] left-0 right-0 z-10 overflow-hidden rounded-panel border border-border-row bg-white shadow-xl">
-            <div className="border-b border-bg-selected px-3 py-2 text-xs text-text-muted">
-              选择要提及的成员
-            </div>
-            <ul className="max-h-52 overflow-y-auto py-1">
-              {mentionSuggestions.map((user, index) => {
-                const active = index === activeMentionIndex;
-                return (
-                  <li
-                    key={`${user.userId}-${user.peerId}`}
-                    onMouseDown={(event) => {
-                      event.preventDefault();
-                      applyMention(user);
-                    }}
-                    className={`row-feedback mx-2 flex cursor-pointer items-center gap-3 rounded-compact px-3 py-2 transition ${active ? "bg-control-focus" : ""}`}
-                  >
-                    <Image
-                      src={user.image || ""}
-                      alt={user.name}
-                      className="size-8 rounded-full border border-border-row object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-text-primary">
-                        {user.name}
-                      </div>
-                      <div className="truncate text-xs text-text-subtle">
-                        @{user.name}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <ul id={mentionsId} role="listbox" aria-label="选择要提及的成员" className="meeting-room__mentions">
+            {mentionSuggestions.map((user, index) => (
+              <li key={user.peerId} role="presentation">
+                <Button role="option" variant="ghost" id={`${mentionsId}-${index}`} tabIndex={-1}
+                  aria-selected={index === activeMentionIndex} className="meeting-room__mention-option"
+                  onMouseDown={(event) => event.preventDefault()} onClick={() => applyMention(user)}>
+                  <Image src={user.image || ""} alt="" />
+                  <span className="meeting-room__participant-name">{user.name}</span>
+                </Button>
+              </li>
+            ))}
+          </ul>
         )}
-        <textarea
-          aria-label="会议聊天消息"
-          ref={textareaRef}
-          value={draft}
-          onChange={(event) =>
-            updateDraft(
-              event.target.value,
-              event.target.selectionStart,
-            )
-          }
-          onClick={(event) =>
-            updateCursor(event.currentTarget.selectionStart)
-          }
-          onKeyUp={(event) =>
-            updateCursor(event.currentTarget.selectionStart)
-          }
-          onKeyDown={handleKeyDown}
-          rows={3}
-          placeholder={placeholder}
-          className="w-full resize-none border-none bg-transparent text-sm leading-6 text-text-primary outline-none placeholder:text-text-subtle"
-        />
-        <div className="mt-3 flex items-center justify-between">
-          <div className="text-xs text-text-subtle">
-            Enter 发送，Shift + Enter 换行
+        <div className="meeting-room__composer-card">
+          <textarea ref={textareaRef} value={draft} rows={2}
+            aria-label="会议聊天消息" aria-describedby={helpId}
+            aria-controls={showMentionSuggestions ? mentionsId : undefined}
+            aria-activedescendant={showMentionSuggestions ? `${mentionsId}-${activeMentionIndex}` : undefined}
+            placeholder="输入消息，@ 提及成员"
+            onChange={(event) => updateDraft(event.target.value, event.target.selectionStart)}
+            onSelect={(event) => updateCursor(event.currentTarget.selectionStart)}
+            onKeyDown={handleKeyDown} />
+          <div className="meeting-room__composer-actions">
+            <span id={helpId} className="meeting-room__composer-hint">
+              <span className="meeting-room__composer-shortcuts">Enter 发送 · Shift+Enter 换行</span>
+              <span data-over-limit={length > MAX_COMMENT_LENGTH}>{length}/{MAX_COMMENT_LENGTH}</span>
+            </span>
+            <Button variant="primary" size="xs" pressable className="meeting-room__send" loading={sending}
+              disabled={!length || chat.needsResendConfirmation} onClick={() => void send()}>
+              {!sending && <SendHorizontal aria-hidden="true" />}
+              {sending ? "发送中" : "发送"}
+            </Button>
           </div>
-          <button
-            type="button"
-            disabled={sending || !draft.trim() || chat.needsResendConfirmation}
-            onClick={() => void send()}
-            className="inline-flex items-center gap-2 rounded-control bg-text-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-text-subtle"
-          >
-            <SendHorizontal className="text-sm" />
-            {sending ? "发送中" : chat.needsResendConfirmation ? "请核对记录" : "发送"}
-          </button>
         </div>
       </div>
-    </footer>
+    </div>
   );
 }

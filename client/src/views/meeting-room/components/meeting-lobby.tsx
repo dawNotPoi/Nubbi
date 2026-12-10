@@ -1,9 +1,11 @@
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useEffect, useRef, type ReactElement } from "react";
 import { useAudioLevel } from "../hooks/use-audio-level";
 import type { LocalMedia } from "../hooks/use-local-media";
+import { DesktopMeetingLobby } from "./desktop-meeting-lobby";
 
 type MeetingLobbyProps = {
   title: string;
@@ -18,6 +20,7 @@ type MeetingLobbyProps = {
  * @returns 不向其他成员发布媒体的准备界面。
  */
 export function MeetingLobby({ title, media, onJoin, onCancel }: MeetingLobbyProps): ReactElement {
+  const isMobile = useIsMobile();
   const videoRef = useRef<HTMLVideoElement>(null);
   const level = useAudioLevel(media.stream.getAudioTracks()[0], media.audio.open);
 
@@ -29,9 +32,25 @@ export function MeetingLobby({ title, media, onJoin, onCancel }: MeetingLobbyPro
     return () => {
       video.srcObject = null;
     };
-  }, [media.stream, media.revision]);
+  }, [media.stream, media.revision, isMobile]);
 
   const pending = media.busy.audio || media.busy.video;
+  const preview = (
+    <video ref={videoRef} autoPlay muted playsInline aria-label="本地摄像头预览"
+      className={`size-full object-contain ${media.video.open ? "" : "invisible"}`} />
+  );
+
+  /** 先取消待授权请求并关闭两路设备，再进入仅收听会议。 */
+  function joinListenOnly(): void {
+    void media.toggle("audio", false);
+    void media.toggle("video", false);
+    onJoin();
+  }
+
+  if (!isMobile) {
+    return <DesktopMeetingLobby title={title} media={media} preview={preview} level={level}
+      onCancel={onCancel} onJoin={onJoin} onListen={joinListenOnly} />;
+  }
 
   return (
     <main className="flex min-h-[100dvh] items-center justify-center bg-canvas px-3 py-[max(16px,env(safe-area-inset-top))] sm:p-6">
@@ -46,13 +65,7 @@ export function MeetingLobby({ title, media, onJoin, onCancel }: MeetingLobbyPro
         </header>
 
         <div className="relative aspect-video overflow-hidden rounded-panel bg-bg-selected">
-          <video
-            ref={videoRef}
-            autoPlay
-            muted
-            playsInline
-            className={`size-full object-contain ${media.video.open ? "" : "invisible"}`}
-          />
+          {preview}
           {!media.video.open ? (
             <div className="absolute inset-0 grid place-items-center text-[14px] text-text-muted">
               摄像头已关闭
@@ -109,11 +122,7 @@ export function MeetingLobby({ title, media, onJoin, onCancel }: MeetingLobbyPro
           </Button>
           <Button variant="outline"
             className="min-h-11 rounded-control sm:min-h-9"
-            onClick={() => {
-              void media.toggle("audio", false);
-              void media.toggle("video", false);
-              onJoin();
-            }}
+            onClick={joinListenOnly}
           >
             仅收听加入
           </Button>

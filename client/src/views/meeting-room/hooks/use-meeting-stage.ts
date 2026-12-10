@@ -23,7 +23,7 @@ export type MeetingStage = {
  * @returns 当前画面派生状态及明确的用户操作。
  */
 export function useMeetingStage(participants: StageParticipant[]): MeetingStage {
-  const [preferredLayout, setPreferredLayout] = useState<MeetingLayout>("presentation");
+  const [preferredLayout, setPreferredLayout] = useState<MeetingLayout>("grid");
   const [selectedParticipantId, setSelectedParticipantId] = useState<string>();
   const [pinnedParticipantId, setPinnedParticipantId] = useState<string>();
   const [isSelfHidden, setSelfHidden] = useState(false);

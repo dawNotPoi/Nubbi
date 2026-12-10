@@ -1,35 +1,62 @@
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
-  DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuItem,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ChevronUp } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import type { DeviceStatus } from "../types";
 
-type Props = { label: string; icon: ReactNode; status: DeviceStatus; devices: MediaDeviceInfo[];
-  busy: boolean; onToggle: () => void; onSelect: (id: string) => void };
+type MediaDeviceControlProps = {
+  deviceName: "麦克风" | "摄像头";
+  label: string;
+  icon: ReactNode;
+  status: DeviceStatus;
+  devices: MediaDeviceInfo[];
+  busy: boolean;
+  onToggle: () => void;
+  onSelect: (id: string) => void;
+};
 
-/** @param props 设备开关、选择及申请状态。@returns 键盘可操作且不被控制栏裁剪的设备菜单。 */
-export function MediaDeviceControl({ label, icon, status, devices, busy, onToggle, onSelect }: Props): ReactElement {
+/**
+ * 将设备开关与设备选择拆成独立的可聚焦控件，选设备时沿用当前开关状态。
+ * @param props 设备名称、显示与授权状态、设备列表及操作。
+ * @returns 带有上拉设备选择菜单的分组按钮。
+ */
+export function MediaDeviceControl({ deviceName, label, icon, status, devices, busy, onToggle, onSelect }: MediaDeviceControlProps): ReactElement {
   const available = devices.filter((device) => device.deviceId);
-  return <div className="flex shrink-0 items-stretch rounded-control border border-border-button bg-surface">
-    <Button variant="ghost" aria-pressed={status.open} disabled={busy} onClick={onToggle}
-      className="h-auto min-h-11 min-w-16 flex-col gap-1 rounded-r-none px-2 py-1 text-xs">
-      {icon}<span>{busy ? "等待权限…" : label}</span>
-    </Button>
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={`选择${label.includes("麦克风") ? "麦克风" : "摄像头"}设备`} disabled={busy}
-        className="h-auto min-h-11 w-11 rounded-l-none border-l border-border-row px-2" />}>
-        <ChevronUp />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        {available.length ? (
-          <DropdownMenuRadioGroup value={status.deviceId} onValueChange={onSelect}>
-            {available.map((device, index) => <DropdownMenuRadioItem key={device.deviceId} value={device.deviceId}>{device.label || `设备 ${index + 1}`}</DropdownMenuRadioItem>)}
-          </DropdownMenuRadioGroup>
-        ) : <DropdownMenuItem disabled>暂无设备，请先开启以授权</DropdownMenuItem>}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  </div>;
+  const menuLabel = `选择${deviceName}设备`;
+
+  return (
+    <div role="group" aria-label={deviceName} className="meeting-room__device" data-off={!status.open}>
+      <Button variant="ghost" pressable className="meeting-room__control-action meeting-room__device-toggle"
+        aria-label={busy ? `等待${deviceName}权限` : deviceName} aria-pressed={status.open} title={label}
+        loading={busy} onClick={onToggle}>
+        {!busy && icon}<span className="meeting-room__control-label">{busy ? "等待权限…" : label}</span>
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger disabled={busy} render={
+          <Button variant="ghost" size="icon-compact" pressable className="meeting-room__device-menu-trigger"
+            disabled={busy} aria-busy={busy} aria-label={menuLabel} title={menuLabel} />
+        }>
+          <ChevronUp size={12} aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="start" sideOffset={8} aria-label={menuLabel} className="meeting-room__device-menu">
+          {available.length ? (
+            <DropdownMenuRadioGroup value={status.deviceId} onValueChange={onSelect}>
+              {available.map((device, index) => (
+                <DropdownMenuRadioItem key={device.deviceId} value={device.deviceId}>
+                  <span className="meeting-room__participant-name" title={device.label}>{device.label || `设备 ${index + 1}`}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          ) : <DropdownMenuItem disabled>暂无设备，请先开启以授权</DropdownMenuItem>}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
 }

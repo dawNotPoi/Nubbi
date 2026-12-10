@@ -1,0 +1,317 @@
+.meeting-lobby-desktop {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+}
+
+.meeting-lobby-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(316px, 26vw, 372px);
+  align-items: center;
+  align-self: center;
+  gap: clamp(36px, 4.6vw, 72px);
+  width: min(1248px, calc(100% - clamp(64px, 9vw, 144px)));
+  margin-inline: auto;
+  padding-block: 36px clamp(54px, 11vh, 112px);
+}
+
+.meeting-lobby-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 66px;
+  padding-inline: clamp(28px, 3.8vw, 68px);
+  border-bottom: 1px solid var(--border-row);
+  background: var(--surface);
+}
+
+.meeting-lobby-title {
+  margin: 0 0 24px;
+  font-size: clamp(28px, 2.7vw, 39px);
+  line-height: 1.16;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lobby-device-card {
+  padding-block: 10px;
+}
+
+.lobby-device-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline: -10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  transition: background-color 140ms ease;
+}
+
+.lobby-device-card:not([data-busy]) .lobby-device-row:hover {
+  background: var(--bg-selected);
+}
+
+.lobby-device-toggle {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.lobby-device-card[data-busy] .lobby-device-toggle {
+  cursor: wait;
+}
+
+.lobby-device-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: var(--radius-compact);
+  background: var(--canvas);
+  border: 1px solid var(--border-default);
+  color: var(--text-muted);
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.lobby-device-card:not([data-busy]) .lobby-device-row:hover .lobby-device-icon {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.lobby-device-card[data-open] .lobby-device-icon {
+  background: var(--brand-soft);
+  border-color: var(--accent-border);
+  color: var(--primary);
+}
+
+.lobby-device-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.lobby-device-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-subtle);
+  transition: color 140ms ease;
+}
+
+.lobby-device-status[data-open] {
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.lobby-device-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.lobby-device-source {
+  min-width: 0;
+  padding-left: 40px;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.lobby-device-hint {
+  display: inline-block;
+  color: var(--text-subtle);
+  cursor: default;
+  user-select: none;
+}
+
+.lobby-input-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 14px;
+}
+
+.lobby-input-meter span {
+  width: 2.5px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--border-strong);
+  transition: background-color 90ms ease, height 90ms ease;
+}
+
+.lobby-input-meter[data-live] span {
+  background: var(--accent-border);
+}
+
+.lobby-input-meter [data-active="true"] {
+  height: 12px;
+  background: var(--primary);
+}
+
+.lobby-join-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.lobby-join-actions button {
+  min-height: 42px;
+}
+
+.lobby-arrow-left,
+.lobby-arrow-right {
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.lobby-back-button:hover .lobby-arrow-left {
+  transform: translateX(-2.5px);
+}
+
+.lobby-join-primary:hover:not(:disabled) .lobby-arrow-right {
+  transform: translateX(3px);
+}
+
+.meeting-lobby-preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-sheet);
+  background: var(--bg-selected);
+  box-shadow: inset 0 0 0 1px var(--border-default);
+  transition: background-color 200ms ease, box-shadow 200ms ease;
+}
+
+.meeting-lobby-preview[data-live="true"] {
+  background: var(--photo-viewer-control);
+  box-shadow: inset 0 0 0 1px rgba(18, 22, 33, 0.14);
+}
+
+.lobby-camera-off {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.lobby-camera-trigger {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 20px 28px;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+  transition: color 150ms ease, scale var(--press-duration) var(--press-ease);
+}
+
+.lobby-camera-trigger:disabled {
+  cursor: not-allowed;
+}
+
+.lobby-camera-trigger[aria-busy="true"] {
+  cursor: wait;
+}
+
+.lobby-camera-symbol {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 1px solid var(--border-default);
+  background: var(--canvas);
+  color: var(--text-muted);
+  box-shadow: var(--shadow-xs);
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.lobby-camera-label {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.lobby-camera-action {
+  font-size: 12px;
+  color: var(--text-subtle);
+  transition: color 150ms ease;
+}
+
+.lobby-camera-trigger:hover:not(:disabled) .lobby-camera-symbol {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-popover);
+}
+
+.lobby-camera-trigger:hover:not(:disabled) .lobby-camera-action {
+  color: var(--primary);
+}
+
+.lobby-camera-trigger:active:not(:disabled) {
+  scale: var(--press-scale);
+}
+
+.meeting-lobby-desktop .lobby-device-select {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 0 8px 0 6px;
+  margin-left: -6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.meeting-lobby-desktop .lobby-device-select:hover:not(:disabled) {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+
+.meeting-lobby-desktop :is(button, [role="switch"], [role="combobox"]):focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-device-row,
+  .lobby-device-icon,
+  .lobby-device-status,
+  .lobby-input-meter span,
+  .lobby-arrow-left,
+  .lobby-arrow-right,
+  .meeting-lobby-preview,
+  .lobby-camera-trigger,
+  .lobby-camera-symbol,
+  .lobby-camera-action {
+    transition: none;
+  }
+  .lobby-back-button:hover .lobby-arrow-left,
+  .lobby-join-primary:hover:not(:disabled) .lobby-arrow-right,
+  .lobby-camera-trigger:hover:not(:disabled) .lobby-camera-symbol {
+    transform: none;
+  }
+  .lobby-camera-trigger:active:not(:disabled) {
+    scale: none;
+  }
+}
