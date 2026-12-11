@@ -10,11 +10,10 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { useMeetingManage } from "../../hooks/use-meeting-manage";
 import { meetingStart, type AgendaStatus, type MeetingActionHandler } from "../../model/meeting-manage";
 import { MeetingCommentsModal } from "./meeting-comments-modal";
-import { MeetingEntry } from "./meeting-entry";
 import { MeetingManageContent } from "./meeting-manage-content";
 import { MeetingSummary } from "./meeting-summary";
 
-type Surface = { type: "detail" | "invite" | "join"; meeting: MeetingType };
+type Surface = { type: "detail" | "invite"; meeting: MeetingType };
 type Props = { date: string | null; onDate: (date: string | null) => void; status: AgendaStatus; onStatus: (status: AgendaStatus) => void };
 
 /** @param props 日期、状态和筛选变化回调。@returns 真实会议议程及当前操作需要的对话框。 */
@@ -39,6 +38,9 @@ export default function MeetingManage(props: Props): ReactElement {
     } else if (action === "comments") {
       setSurface(null);
       void manage.viewComments(meeting);
+    } else if (action === "join") {
+      setSurface(null);
+      manage.join(meeting._id);
     } else {
       setSurface({ type: action, meeting });
     }
@@ -64,7 +66,6 @@ export default function MeetingManage(props: Props): ReactElement {
       </dl>
       {mobile && host && <Button variant="destructive" onClick={() => act("delete", selected)}><Trash2 aria-hidden="true" />删除会议</Button>}
     </Modal>}
-    {selected && surface.type === "join" && <MeetingEntry key={selected._id} meeting={selected} onClose={() => setSurface(null)} onEnter={manage.join} />}
     {selected && surface.type === "invite" && <MeetingInvitationButton initiallyOpen hideTrigger id={selected._id} title={selected.title}
       startTime={meetingStart(selected).valueOf()} hasPassword={selected.hasPassword} onClose={() => setSurface(null)} />}
     <MeetingCommentsModal open={manage.commentModalOpen} title={manage.commentMeetingTitle} comments={manage.comments} loading={manage.commentLoading} onClose={manage.closeComments} />

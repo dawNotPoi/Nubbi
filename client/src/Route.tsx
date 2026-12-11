@@ -13,7 +13,7 @@ const UserLayout = lazy(() => import("@/components/layout/user-layout"));
 const Note = lazy(() => import("./views/note"));
 const FileManager = lazy(() => import("./views/file-manage"));
 const Home = lazy(() => import("./views/home"));
-const MeetingAccessGuard = lazy(() => import("./views/meeting-room/MeetingAccessGuard"));
+const MeetingRoom = lazy(() => import("./views/MeetingRoom"));
 const Meetings = lazy(() => import("./views/meetings"));
 const NoteLibrary = lazy(() => import("./views/note-library"));
 const NoteTrash = lazy(() => import("./views/note-trash"));
@@ -35,7 +35,7 @@ export const RouteWrapper = (): ReactElement => {
               <Route path={routes.register} element={<RegisterPage />} />
               <Route path={routes.resetPassword} element={<ResetPasswordPage />} />
             </Route>
-            <Route path={routes.meeting(":roomId")} element={<MeetingAccessGuard />} />
+            <Route path={routes.meeting(":roomId")} element={<MeetingRoom />} />
             <Route
               element={
                 <ProtectedRoute>

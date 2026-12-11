@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { meetingStart, weekday } from "../../model/meeting-manage";
 
 /**
- * 在详情与入会时展示同一份会议排期，结束时刻跨日时带上日期。
+ * 在会议详情弹窗中展示会议排期，结束时刻跨日时带上日期。
  * @param props 当前选中的会议。
  * @returns 可换行的会议名称与本地时间摘要。
  */

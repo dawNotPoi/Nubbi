@@ -179,5 +179,11 @@ export function registerMeetingMembershipEvents(
     });
   });
 
+  /** 为客户端无远端媒体时提供只读往返延迟测量。 */
+  socket.on("pingMeeting", (_payload: unknown, callback?: unknown) => {
+    if (!getSocketActor(socket)) return;
+    acknowledge(callback, { ok: true });
+  });
+
   socket.on("disconnect", (reason) => scheduleMemberDeparture(io, socket, reason));
 }

@@ -16,18 +16,3 @@ export const getAccessErrorMessage = (
   if (reason === "NOT_FOUND") return "会议房间不存在";
   return "验证会议权限失败";
 };
-
-// 列表与房间间只交接服务器签发的凭证，不写入历史记录或浏览器存储。
-let pendingEntry: { meetingId: string; sessionId: string; token: string } | undefined;
-
-/** @param meetingId 目标会议。@param sessionId 当前会话。@param token 刚签发的凭证。@returns 无返回值。 */
-export function prepareRoomEntry(meetingId: string, sessionId: string, token: string): void {
-  pendingEntry = { meetingId, sessionId, token };
-}
-
-/** @param meetingId 当前会议。@param sessionId 当前会话。@returns 可消费一次的匹配凭证。 */
-export function takeRoomEntry(meetingId: string, sessionId: string): string | undefined {
-  const entry = pendingEntry;
-  pendingEntry = undefined;
-  return entry?.meetingId === meetingId && entry.sessionId === sessionId ? entry.token : undefined;
-}

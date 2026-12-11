@@ -227,6 +227,14 @@
   --danger-bg: var(--clarity-danger-bg);
   --danger-hover: var(--clarity-danger-hover);
   --danger-text: var(--clarity-danger-fg);
+
+  /* 会中网络信号语义色：翠绿正常、正黄警告（非橙色）、危险红重连与断线。 */
+  --signal-good: #16A34A;
+  --signal-warning: #EAB308;
+  --signal-warning-text: #A16207;
+  --signal-warning-bg: #FEFCE8;
+  --signal-danger: var(--danger-text);
+  --signal-danger-bg: var(--danger-bg);
   --shadow-xs: 0 1px 2px rgba(18, 22, 33, 0.04);
   --shadow-popover: 0 4px 16px -2px rgba(18, 22, 33, 0.08), 0 1px 3px rgba(18, 22, 33, 0.05);
   --shadow-toast: 0 4px 16px -2px rgba(18, 22, 33, 0.08), 0 1px 3px rgba(18, 22, 33, 0.05);
