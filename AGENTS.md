@@ -68,6 +68,7 @@ Assistant API（NestJS + Fastify）已过 `chore: 移除 assistant 并独立为�
 | 服务端编码细节           | `server/**`                  | `.agent/skills/code.md`          |
 | 客户端编码细节           | `client/**`                  | `.agent/skills/code.md`          |
 | UI / Tailwind / 组件选型 | `client/src/**`              | `.agent/skills/style.md`         |
+| 新建 / 拆分 / 移动 / 重构页面、复合组件、Hook 与目录归属 | `client/src/**` | `.agent/skills/client-component-architecture/SKILL.md` |
 | UI 设计稿 / 交互原型预览 | `**/*`（含纯设计任务）       | `docs/ui/artideck.md`            |
 | 全站 UI 重构 / 品牌方向  | `client/**`（涉及 UI 重构时） | `docs/ui/rebuild-plan.md`        |
 | 工作流或 changes 格式    | `**/*`（任务涉及代码变更时） | `.agent/skills/workflow.md`      |

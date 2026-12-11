@@ -16,7 +16,7 @@
 
 ### 代码质量
 - [ ] 手写源码单文件 ≤ 1500 行（含注释与空行）；职责清晰，没有为了限制行数而压缩代码或机械拆分
-- [ ] 命名规范：变量/函数 camelCase，类/组件 PascalCase；文件默认 kebab-case，`client/src/views/login/**` 按已确认约定使用组件 PascalCase、Hook / 工具 / 样式 camelCase，入口保留 index.tsx
+- [ ] 命名规范：变量/函数 camelCase，类/组件 PascalCase；文件默认 kebab-case，`client/src/views/login/**` 沿用已确认约定，`client/src/views/MeetingRoom/**` 及新增复合组件按 `.agent/skills/client-component-architecture/SKILL.md` 审查（`PascalCase目录/index.tsx` 单主组件聚合导出、私有叶子 `PascalCase.tsx`、专属 `style.css` 就近内聚、禁止多组件转导出桶文件与跨兄弟包穿透、纯 TS 引擎不放进 `hooks/`）
 - [ ] 无 `any` 类型滥用
 - [ ] 错误处理完善（有日志，避免回调嵌套）
 
