@@ -1,4 +1,5 @@
 import { File } from "@/models/file/file";
+import { allocateItemName } from "@/services/fileManagement/itemName";
 import { UploadTask } from "@/models/file/uploadTask";
 import { withFileFolderStructureLock } from "@/services/fileManagement/structureLock";
 import path from "node:path";
@@ -35,14 +36,15 @@ export const finalizeUploadFile = (
       throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传完成租约已失效");
     await assertOwnedUploadFolder(ownerId, task.folderId, "final");
     await publishMultipart(task);
+    const name = await allocateItemName(ownerId, task.folderId ?? null, task.fileName, "file");
     if (!(await UploadTask.exists(leaseGuard(new Date()))))
       throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传完成租约已失效");
     const file = await File.findOneAndUpdate(
       { ownerId, uploadId: task._id },
       {
         $setOnInsert: {
-          name: task.fileName,
-          extension: path.extname(task.fileName),
+          name,
+          extension: path.extname(name),
           mimeType: task.mimeType,
           size: task.totalSize,
           hash: task.fileHash,

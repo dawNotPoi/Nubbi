@@ -10,6 +10,7 @@ import {
   deleteManagedItem,
   getManagedFileList,
   getManagedFileStats,
+  getManagedMoveConflicts,
   moveManagedBatch,
   moveManagedItem,
 } from "@/controller/file/management";
@@ -26,6 +27,7 @@ import {
   fileListQuerySchema,
   legacyListSchema,
   moveBatchSchema,
+  moveConflictsSchema,
   moveFileSchema,
   renameFileSchema,
 } from "./schemas";
@@ -52,6 +54,13 @@ fileRoutes.get("/stats", {
   action: "read",
   message: "query success",
   handler: ({ actor }) => getManagedFileStats(actor.id),
+});
+
+fileRoutes.post("/move-conflicts", {
+  action: "read",
+  body: moveConflictsSchema,
+  message: "query success",
+  handler: ({ actor, body }) => getManagedMoveConflicts(actor.id, body.targets),
 });
 
 fileRoutes.post("/move", {

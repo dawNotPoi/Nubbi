@@ -53,8 +53,12 @@ export const moveFileSchema = z.object({
   targetFolderId: rootFolderSchema,
 });
 
-export const moveBatchSchema = z.object({
+/** 预查和提交共用同一组选中项约束。 */
+export const moveConflictsSchema = z.object({
   targets: z.array(moveTargetSchema).min(1).max(100),
+});
+
+export const moveBatchSchema = moveConflictsSchema.extend({
   targetFolderId: rootFolderSchema,
 });
 
@@ -62,14 +66,18 @@ export const legacyListSchema = paginationQuerySchema.extend({
   parentId: rootFolderSchema.default(null),
 });
 
+/** 名称不能含目录分隔符，和普通文件上传采用相同的长度限制。 */
+const itemNameSchema = z.string().trim().min(1).max(255)
+  .refine((name) => !/[\\/\0]/.test(name), "名称包含非法字符");
+
 export const createFolderSchema = z.object({
-  name: z.string().trim().min(1).max(255),
+  name: itemNameSchema,
   parentId: rootFolderSchema.default(null),
 });
 
 export const renameFileSchema = z.object({
   _id: fileObjectIdSchema,
-  name: z.string().trim().min(1).max(255),
+  name: itemNameSchema,
   kind: z.enum(["file", "folder"]).default("file"),
 });
 

@@ -1,4 +1,5 @@
 import { File } from "@/models/file/file";
+import { allocateItemName } from "@/services/fileManagement/itemName";
 import { UploadTask } from "@/models/file/uploadTask";
 import { withFileFolderStructureLock } from "@/services/fileManagement/structureLock";
 import { createObjectLocation, headObject } from "@/services/fileObjectStorage";
@@ -29,9 +30,10 @@ const createInstantFile = async (ownerId: string, input: InitUploadInput) => {
     return null;
   await assertUploadQuota(ownerId, input.totalSize);
   await assertOwnedUploadFolder(ownerId, input.folderId, "final");
+  const name = await allocateItemName(ownerId, input.folderId ?? null, input.fileName, "file");
   return File.create({
-    name: input.fileName,
-    extension: path.extname(input.fileName),
+    name,
+    extension: path.extname(name),
     mimeType: input.mimeType || source.mimeType,
     size: input.totalSize,
     hash: input.fileHash,

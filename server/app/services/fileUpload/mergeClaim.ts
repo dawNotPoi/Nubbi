@@ -2,6 +2,7 @@ import { File } from "@/models/file/file";
 import { UploadTask } from "@/models/file/uploadTask";
 import { withFileFolderStructureLock } from "@/services/fileManagement/structureLock";
 import { randomUUID } from "node:crypto";
+import type { Types } from "mongoose";
 import { fileUploadConfig } from "./config";
 import { FileUploadError } from "./errors";
 import { serializeUploadedFile } from "./file-dto";
@@ -13,7 +14,7 @@ import type { UploadedFileDto } from "./types";
 /** 已获得完成权的任务包含不可重用的对象位置和本次租约令牌。 */
 export type ClaimedUploadTask = MultipartTask & {
   _id: unknown;
-  folderId?: unknown;
+  folderId?: Types.ObjectId | null;
   fileName: string;
   fileHash: string;
   mimeType?: string | null;
