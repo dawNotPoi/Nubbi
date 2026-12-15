@@ -17,7 +17,7 @@ docker compose up -d --build server
 docker compose ps -a
 ```
 
-初始化容器在 `/health/ready` 返回成功后创建专用桶、设置私有访问和桶级 CORS，并为应用创建仅限该桶的服务账号。它验证应用凭据后以退出码 0 结束。此后重新启动会复用卷、桶和服务账号，并重新应用策略。新建的其他应用应使用独立桶，以免初始化覆盖其桶策略或 CORS。
+初始化容器在 `/health/ready` 返回成功后创建专用桶、设置私有访问和桶级 CORS，并为应用创建仅限该桶的服务账号。首次创建时显式传入账号名称 `nubbi-files`，避免服务端拒绝空名称。它验证应用凭据后以退出码 0 结束。此后重新启动会复用卷、桶和服务账号，并重新应用策略。新建的其他应用应使用独立桶，以免初始化覆盖其桶策略或 CORS。
 
 使用 GitHub Actions 部署时，在 production 环境中配置对应的存储 Secrets 和 Variables，供发布流程生成 Compose 配置；管理员凭据只写入部署根配置。手工部署和本地开发直接维护根 `.env`。
 
@@ -32,6 +32,8 @@ docker compose ps -a
 应用账号拥有桶级 `ListBucket`（区分对象缺失和权限失败）以及 `files/*` 下读、写、删除、查询和终止分片的权限。取消和过期任务由应用回收分片；RustFS 的定时回收处理崩溃等情况遗留的未完成会话。轮换应用密钥时，使用一对新的 access key 和 secret，重新初始化并更新后端，验收成功后用管理员账号撤销旧账号。
 
 ## 对外 HTTPS
+
+测试环境使用默认桶时，也可以通过项目自带的[站点代理](../client/nginx.conf)提供对象传输。把 `S3_PUBLIC_ENDPOINT` 设为站点来源，保留回环绑定。转发只覆盖 `/nubbi-files/files/` 下的 GET、HEAD、PUT 和 OPTIONS，浏览器访问仍需要有效的对象签名。应用的分享地址与传输地址分别到期，两者都不适合充当 Markdown 的永久引用。
 
 在文件域名的 TLS 虚拟主机中把对象路径反代到 S3 端口。以下 Nginx 配置适用于代理位于宿主机且桶名为 `nubbi-files` 的部署。更改桶名时同步修改路径。容器内的代理若与 RustFS 共用网络，可以将上游改为 `http://rustfs:9000`。
 
@@ -56,7 +58,7 @@ location / {
 
 ```sh
 curl --fail http://127.0.0.1:9000/health/ready
-curl -i -X OPTIONS https://files.example.com/nubbi-files/files/probe \
+curl -i -X OPTIONS https://files.example.com/nubbi-files/files/0000000000000000000000000000000000000000000000000000000000000000/00000000-0000-4000-8000-000000000000 \
   -H 'Origin: https://app.example.com' \
   -H 'Access-Control-Request-Method: PUT' \
   -H 'Access-Control-Request-Headers: content-type'
