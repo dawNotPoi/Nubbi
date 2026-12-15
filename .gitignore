@@ -24,6 +24,9 @@ server/storage
 
 .tmp/
 
+# nubbi-workflow:start
+/.nubbi-tools/
+# nubbi-workflow:end
 # 构建产物兜底：各子项目另有专属 ignore，这里防止根目录或废弃目录下的产物被提交
 dist/
 .next/
@@ -34,3 +37,4 @@ dist/
 
 # Agent 工作区临时产物
 .superpowers/
+__pycache__/

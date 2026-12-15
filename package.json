@@ -5,6 +5,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "workflow": "python -B -X utf8 scripts/agent-tools/workflow.py codex",
+    "workflow:check": "python -B -X utf8 scripts/agent-tools/workflow.py check",
+    "workflow:install": "python -B -X utf8 scripts/agent-tools/workflow.py install",
+    "workflow:uninstall": "python -B -X utf8 scripts/agent-tools/uninstall.py",
     "diagram": "python .agent/tools/haklex/diagram.py",
     "turn:init": "node scripts/turn/configure.mjs",
     "turn:up": "docker compose up -d --build --no-deps --wait turn",

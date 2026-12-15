@@ -1,5 +1,8 @@
 .git
 .agent
+# nubbi-workflow:start
+.nubbi-tools
+# nubbi-workflow:end
 .github
 .husky
 .pnpm-store
