@@ -6,7 +6,7 @@ import {
   uploadTaskAtomFamily,
   uploadTasksAtom,
 } from "@/store/atom/FileAtom";
-import { UploadStatus } from "@/utils/file";
+import { canCancelUpload, isFinishedUpload } from "@/lib/upload/model";
 import { toast } from "@/components/ui/toast";
 import { useStore } from "jotai";
 import { useCallback } from "react";
@@ -18,6 +18,7 @@ import { useCallback } from "react";
 export const useUploadTaskActions = () => {
   const store = useStore();
 
+  /** 仅供已完成或已在服务端确认取消的记录调用。 */
   const removeTask = useCallback(
     (id: string) => {
       store.set(uploadTasksAtom, (ids) => ids.filter((item) => item !== id));
@@ -34,7 +35,7 @@ export const useUploadTaskActions = () => {
   const cancelTask = useCallback(
     async (id: string) => {
       const task = store.get(uploadTaskAtomFamily(id));
-      if (!task) return;
+      if (!task || task.cancelling || !canCancelUpload(task.status)) return;
       const authSession = requireSession();
       if (
         task.ownerId !== authSession.user.id ||
@@ -42,6 +43,7 @@ export const useUploadTaskActions = () => {
       ) {
         return;
       }
+      store.set(uploadTaskAtomFamily(id), { ...task, cancelling: true });
       try {
         if (task.instance) await task.instance.cancel();
         else if (task.uploadId) {
@@ -57,6 +59,9 @@ export const useUploadTaskActions = () => {
         toast.success("上传任务已取消");
       } catch (error) {
         if (!isCurrentSession(authSession)) return;
+        store.set(uploadTaskAtomFamily(id), (current) =>
+          current ? { ...current, cancelling: false } : null,
+        );
         toast.error(
           error instanceof Error ? error.message : "上传任务取消失败",
         );
@@ -65,18 +70,16 @@ export const useUploadTaskActions = () => {
     [removeTask, store],
   );
 
+  /** 一次性清理历史，未完成任务的队列次序保持不变。 */
   const clearFinished = useCallback(() => {
     const ids = store.get(uploadTasksAtom);
-    ids.forEach((id) => {
+    const finished = new Set(ids.filter((id) => {
       const task = store.get(uploadTaskAtomFamily(id));
-      if (
-        task &&
-        [UploadStatus.success, UploadStatus.cancelled].includes(task.status)
-      ) {
-        removeTask(id);
-      }
-    });
-  }, [removeTask, store]);
+      return task && isFinishedUpload(task.status);
+    }));
+    store.set(uploadTasksAtom, ids.filter((id) => !finished.has(id)));
+    finished.forEach((id) => uploadTaskAtomFamily.remove(id));
+  }, [store]);
 
   return { cancelTask, clearFinished, removeTask };
 };

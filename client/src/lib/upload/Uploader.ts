@@ -4,6 +4,7 @@ import {
   mergeChunk,
 } from "@/api/file";
 import { calculateFileHash } from "./hash";
+import { ApiRequestError } from "@/api/request";
 import { getHashProgressWeight } from "./progress";
 import { ChunkUploadRunner } from "./chunkRunner";
 import {
@@ -17,7 +18,10 @@ import {
   saveUploadSession,
 } from "./session";
 
-const getChunkSize = (fileSize: number) => {
+const SLOT_RETRY_DELAY_MS = 5000;
+
+/** 按文件体积分配分片长度，恢复时保持相同的分片策略。 */
+const getChunkSize = (fileSize: number): number => {
   if (fileSize >= 1024 ** 3) return 20 * 1024 ** 2;
   if (fileSize >= 100 * 1024 ** 2) return 10 * 1024 ** 2;
   return 5 * 1024 ** 2;
@@ -27,6 +31,7 @@ export class Uploader {
   private status = UploadStatus.pending;
   private abortController = new AbortController();
   private mergeStarted = false;
+  private retryMerge = false;
   private uploadId?: string;
   private hash = "";
   private snapshot: UploadSnapshot = {
@@ -38,14 +43,19 @@ export class Uploader {
   private readonly totalChunks: number;
   private readonly runner: ChunkUploadRunner;
 
+  /** @param options 文件、目标目录、恢复信息及本地状态回调。 */
   constructor(
     private readonly options: UploadCallbacks & {
       file: File;
       ownerId: string;
       folderId?: string;
       folderName?: string;
+      hash?: string;
+      uploadId?: string;
     },
   ) {
+    this.hash = options.hash ?? "";
+    this.uploadId = options.uploadId;
     this.chunkSize = getChunkSize(options.file.size);
     this.totalChunks = Math.ceil(options.file.size / this.chunkSize);
     this.runner = new ChunkUploadRunner({
@@ -56,38 +66,43 @@ export class Uploader {
       getSignal: () => this.abortController.signal,
       canRun: () => this.status === UploadStatus.uploading,
       onProgress: (progress, speed) =>
-        this.emit({ progress, speed, error: undefined }),
+        this.emit({ progress, speed, uploadedBytes: this.runner.getUploadedBytes(), error: undefined }),
       onError: (error) => this.fail(error),
       onComplete: () => void this.complete(),
     });
   }
 
-  private emit(update: Partial<UploadSnapshot>) {
+  /** 更新单个任务，队列只订阅调度需要的字段。 */
+  private emit(update: Partial<UploadSnapshot>): void {
     this.snapshot = { ...this.snapshot, ...update, status: this.status };
     this.options.onChange?.(this.snapshot);
   }
 
-  private setStatus(status: UploadStatus, update: Partial<UploadSnapshot> = {}) {
+  /** 同一步发布状态和进度，避免出现已完成但进度仍未满的瞬时状态。 */
+  private setStatus(status: UploadStatus, update: Partial<UploadSnapshot> = {}): void {
     this.status = status;
     this.emit(update);
   }
 
-  private resetController() {
+  /** 继续上传需要独立于上次暂停的信号。 */
+  private resetController(): void {
     if (this.abortController.signal.aborted) {
       this.abortController = new AbortController();
     }
   }
 
-  private fail(error: unknown) {
+  /** 停止所有分片，保留任务供重试。 */
+  private fail(error: unknown): void {
     if (error instanceof DOMException && error.name === "AbortError") return;
     this.runner.stop();
     this.abortController.abort();
     this.abortController = new AbortController();
     const message = error instanceof Error ? error.message : "上传失败，请重试";
-    this.setStatus(UploadStatus.fail, { speed: 0, error: message });
+    this.setStatus(UploadStatus.fail, { speed: 0, error: message, slotRetryAt: undefined });
   }
 
-  private async complete() {
+  /** 只用原任务 ID 重试合并，处理落库成功但响应丢失的情况。 */
+  private async complete(): Promise<void> {
     if (this.mergeStarted || !this.uploadId) return;
     this.mergeStarted = true;
     this.setStatus(UploadStatus.merging, { progress: 99, speed: 0 });
@@ -98,11 +113,15 @@ export class Uploader {
       this.options.onFinish?.(response.data);
     } catch (error) {
       this.mergeStarted = false;
+      // 服务端明确缺分片时重新初始化并补传。响应丢失时仍用原 ID 查询完成结果。
+      this.retryMerge = !(error instanceof ApiRequestError &&
+        ["CHUNKS_INCOMPLETE", "UPLOAD_OBJECT_MISSING", "UPLOAD_NOT_FOUND"].includes(error.errorCode ?? ""));
       this.fail(error);
     }
   }
 
-  pause() {
+  /** @returns 无返回值，暂停时保留已确认的分片。 */
+  pause(): void {
     if (this.status !== UploadStatus.uploading) return;
     this.runner.stop();
     this.abortController.abort();
@@ -119,30 +138,35 @@ export class Uploader {
     this.abortController.abort();
   }
 
-  resume() {
+  /** @returns 无返回值，继续未完成的分片。 */
+  resume(): void {
     if (this.status !== UploadStatus.paused) return;
     this.resetController();
     this.setStatus(UploadStatus.uploading, { error: undefined });
     this.runner.start();
   }
 
-  retry() {
+  /** @returns 无返回值，按失败阶段重试。 */
+  retry(): void {
+    if (this.status !== UploadStatus.fail) return;
     this.runner.stop();
     this.abortController.abort();
     this.abortController = new AbortController();
     this.mergeStarted = false;
-    void this.upload();
+    if (this.retryMerge) void this.complete();
+    else void this.upload();
   }
 
-  async cancel() {
+  /** @returns 取消已确认后才释放任务名额，失败时保留原上传 ID。 */
+  async cancel(): Promise<void> {
     this.runner.stop();
     this.abortController.abort();
-    this.setStatus(UploadStatus.cancelled, { speed: 0 });
     try {
       if (this.uploadId) {
         await cancelUploadTask(this.uploadId);
         removeUploadSession(this.options.ownerId, this.uploadId);
       }
+      this.setStatus(UploadStatus.cancelled, { speed: 0 });
     } catch (error) {
       this.fail(error);
       throw error;
@@ -154,13 +178,14 @@ export class Uploader {
    * @returns 上传初始化流程完成的 Promise。
    */
   async upload(): Promise<void> {
+    if (this.status !== UploadStatus.pending && this.status !== UploadStatus.fail) return;
     try {
       this.resetController();
       this.setStatus(UploadStatus.hashing, { progress: 0, error: undefined });
       // 大文件使用抽样哈希，读取量固定且几乎瞬间完成，不把哈希进度映射到进度条，
       // 避免进度 0→10% 跳变后长时间停滞；小文件仍按完整哈希进度平滑推进。
       const hashWeight = getHashProgressWeight(this.options.file.size);
-      this.hash = await calculateFileHash(
+      this.hash ||= await calculateFileHash(
         this.options.file,
         this.abortController.signal,
         (percentage) => {
@@ -168,7 +193,12 @@ export class Uploader {
           this.emit({ progress: Math.round(percentage * hashWeight / 100) });
         },
       );
-      this.setStatus(UploadStatus.initializing, { progress: hashWeight });
+      this.abortController.signal.throwIfAborted();
+      if (this.options.canInitialize && !this.options.canInitialize(this.hash)) {
+        this.setStatus(UploadStatus.pending, { progress: 0, hash: this.hash });
+        return;
+      }
+      this.setStatus(UploadStatus.initializing, { progress: hashWeight, hash: this.hash });
       const response = await initUploadTask({
         fileName: this.options.file.name,
         fileHash: this.hash,
@@ -178,13 +208,14 @@ export class Uploader {
         folderId: this.options.folderId,
         mimeType: this.options.file.type,
       });
+      this.abortController.signal.throwIfAborted();
       if (response.data.needUpload === false) {
         removeUploadSessionsByFingerprint(
           this.options.ownerId,
           this.hash,
           this.options.file.size,
         );
-        this.setStatus(UploadStatus.success, { progress: 100 });
+        this.setStatus(UploadStatus.success, { progress: 100, slotRetryAt: undefined });
         this.options.onFinish?.(response.data.file);
         return;
       }
@@ -204,7 +235,9 @@ export class Uploader {
       this.runner.configure(response.data.uploadedChunks);
       this.setStatus(UploadStatus.uploading, {
         uploadId: this.uploadId,
+        slotRetryAt: undefined,
         progress: this.runner.getProgress(),
+        uploadedBytes: this.runner.getUploadedBytes(),
       });
       if (this.runner.isComplete()) {
         await this.complete();
@@ -212,6 +245,15 @@ export class Uploader {
         this.runner.start();
       }
     } catch (error) {
+      // 只有账号名额不足需要回到队列，限流、配额不足等错误仍由用户确认后重试。
+      if (error instanceof ApiRequestError && error.status === 429 && error.errorCode === "TOO_MANY_UPLOADS") {
+        this.setStatus(UploadStatus.pending, {
+          progress: 0,
+          speed: 0,
+          slotRetryAt: Date.now() + SLOT_RETRY_DELAY_MS,
+        });
+        return;
+      }
       this.fail(error);
     }
   }

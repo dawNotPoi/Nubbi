@@ -5,6 +5,7 @@ import { getUploadProgress } from "@/lib/upload/progress";
 import {
   type UploadTask,
   hasActiveUploadAtom,
+  nextUploadTaskAtom,
   uploadTaskAtomFamily,
   uploadTasksAtom,
 } from "@/store/atom/FileAtom";
@@ -25,7 +26,7 @@ import { isAuthNavigating } from "@/lib/auth/auth-navigation";
 import type { UploadSession } from "@/lib/upload/model";
 import type { UploadTaskStatusData } from "@/api/fileUpload";
 
-// 恢复到本地上传会话时，用 restored: 前缀标记，避免与真实任务 id 冲突
+/** 恢复任务使用独立前缀，避免与本地队列 ID 冲突。 */
 const restoredTaskId = (ownerId: string, uploadId: string): string =>
   `restored:${ownerId}:${uploadId}`;
 
@@ -47,11 +48,14 @@ const createRestoredTask = (
     sessionId: authSession.session.id,
     id: restoredTaskId(authSession.user.id, session.uploadId),
     name: session.name,
+    hash: session.hash,
     size: session.size,
     folderId: session.folderId,
     folderName: session.folderName,
     uploadId: session.uploadId,
     progress: getUploadProgress(session.size, completed, session.totalChunks),
+    uploadedBytes: status.uploadedChunks.reduce((bytes, index) =>
+      bytes + Math.min(session.chunkSize, session.size - index * session.chunkSize), 0),
     speed: 0,
     status: UploadStatus.needsFile,
     error: status.error || undefined,
@@ -72,11 +76,27 @@ export default function UploadLifecycle() {
   const ownerId = session?.user.id;
   const sessionId = session?.session.id;
   const hasActiveUpload = useAtomValue(hasActiveUploadAtom);
+  const nextTask = useAtomValue(nextUploadTaskAtom);
+
+  // 文件页卸载后仍需补位。开始校验会同步占用名额，再次执行时复查队首以免重复启动。
+  useEffect(() => {
+    if (!nextTask || nextTask.sessionId !== sessionId || nextTask.ownerId !== ownerId) return;
+    /** 用户取消、切换账号或队首变化后，过期的回调不能再启动原任务。 */
+    const start = (): void => {
+      if (isAuthNavigating() || store.get(nextUploadTaskAtom) !== nextTask) return;
+      void nextTask.instance?.upload();
+    };
+    const delay = (nextTask.slotRetryAt ?? 0) - Date.now();
+    if (delay <= 0) return start();
+    const timer = window.setTimeout(start, delay);
+    return () => window.clearTimeout(timer);
+  }, [nextTask, ownerId, sessionId, store]);
 
   // 有活跃上传时，拦截页面关闭/刷新，防止上传中断丢失
   useEffect(() => {
     if (!hasActiveUpload) return;
-    const handler = (event: BeforeUnloadEvent) => {
+    /** 主动切换账号时尊重认证导航，其余情况下提醒队列尚有未完成任务。 */
+    const handler = (event: BeforeUnloadEvent): void => {
       if (isAuthNavigating()) return;
       event.preventDefault();
       event.returnValue = "";
@@ -126,6 +146,9 @@ export default function UploadLifecycle() {
                 : migrateLegacyUploadSession(authSession.user.id, candidate.uploadId);
             if (!session) return;
             const task = createRestoredTask(authSession, session, response.data);
+            if (store.get(uploadTasksAtom).some((id) =>
+              store.get(uploadTaskAtomFamily(id))?.uploadId === task.uploadId,
+            )) return;
             store.set(uploadTaskAtomFamily(task.id), task);
             store.set(uploadTasksAtom, (ids) =>
               ids.includes(task.id) ? ids : [task.id, ...ids],

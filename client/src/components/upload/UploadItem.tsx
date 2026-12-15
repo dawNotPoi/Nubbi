@@ -1,34 +1,15 @@
 import { uploadTaskAtomFamily } from "@/store/atom/FileAtom";
-import { UploadStatus } from "@/utils/file";
+import { canCancelUpload, isFinishedUpload, UPLOAD_STATUS_LABEL, UploadStatus } from "@/lib/upload/model";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAtomValue } from "jotai";
+import { formatFileSize } from "@/lib/file/presentation";
+import type { ReactElement } from "react";
 
-const formatBytes = (value: number, suffix = "") => {
-  if (value <= 0) return `--${suffix}`;
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let amount = value;
-  let index = 0;
-  while (amount >= 1024 && index < units.length - 1) {
-    amount /= 1024;
-    index++;
-  }
-  return `${amount.toFixed(amount >= 10 ? 1 : 2)} ${units[index]}${suffix}`;
-};
-
-const statusText: Record<UploadStatus, string> = {
-  [UploadStatus.pending]: "排队中",
-  [UploadStatus.hashing]: "正在校验",
-  [UploadStatus.initializing]: "正在初始化",
-  [UploadStatus.uploading]: "上传中",
-  [UploadStatus.paused]: "已暂停",
-  [UploadStatus.merging]: "正在合并",
-  [UploadStatus.success]: "已完成",
-  [UploadStatus.fail]: "上传失败",
-  [UploadStatus.needsFile]: "等待重新选择",
-  [UploadStatus.cancelled]: "已取消",
-};
-
+/**
+ * @param props 任务 ID 与取消、清理动作。
+ * @returns 移动端上传面板中的一项传输。
+ */
 export default function UploadItem({
   id,
   onCancel,
@@ -37,24 +18,18 @@ export default function UploadItem({
   id: string;
   onCancel: (id: string) => void;
   onRemove: (id: string) => void;
-}) {
+}): ReactElement | null {
   const task = useAtomValue(uploadTaskAtomFamily(id));
   if (!task) return null;
 
-  const canPause = task.status === UploadStatus.uploading && task.instance;
-  const canResume = task.status === UploadStatus.paused && task.instance;
-  const canRetry = task.status === UploadStatus.fail && task.instance;
-  const canCancel = ![
-    UploadStatus.success,
-    UploadStatus.cancelled,
-    UploadStatus.merging,
-  ].includes(task.status);
-  const canRemove = [UploadStatus.success, UploadStatus.cancelled].includes(
-    task.status,
-  );
+  const canPause = !task.cancelling && task.status === UploadStatus.uploading && task.instance;
+  const canResume = !task.cancelling && task.status === UploadStatus.paused && task.instance;
+  const canRetry = !task.cancelling && task.status === UploadStatus.fail && task.instance;
+  const canCancel = !task.cancelling && canCancelUpload(task.status);
+  const canRemove = isFinishedUpload(task.status);
   const remainingSeconds =
     task.speed > 0
-      ? Math.max(0, (task.size * (1 - task.progress / 100)) / task.speed)
+      ? Math.max(0, (task.size - (task.uploadedBytes ?? 0)) / task.speed)
       : 0;
 
   return (
@@ -63,12 +38,12 @@ export default function UploadItem({
         <div className="min-w-0">
           <p className="truncate text-sm text-text-primary">{task.name}</p>
           <p className="text-xs text-text-subtle">
-            {formatBytes(task.size)}
+            {formatFileSize(task.size)}
             {task.folderName ? ` · 上传到 ${task.folderName}` : ""}
           </p>
         </div>
         <span className="shrink-0 text-xs text-text-muted">
-          {statusText[task.status]}
+          {task.cancelling ? "正在取消" : UPLOAD_STATUS_LABEL[task.status]}
         </span>
       </header>
       <Progress
@@ -82,7 +57,7 @@ export default function UploadItem({
       <footer className="flex items-center justify-between gap-3">
         <span className="min-w-0 truncate text-xs text-text-subtle">
           {task.status === UploadStatus.uploading
-            ? `${formatBytes(task.speed, "/s")}${
+            ? `${formatFileSize(task.speed) + "/s"}${
                 remainingSeconds > 0
                   ? ` · 约 ${Math.ceil(remainingSeconds)} 秒`
                   : ""

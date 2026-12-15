@@ -129,8 +129,20 @@ export const fetchFileStats = async () => {
   return response.data;
 };
 
-export const createFloder = (name?: string, parentId?: string) =>
+/**
+ * @param name 初始文件夹名称。
+ * @param parentId 目标目录，留空时为根目录。
+ * @returns 包含最终名称的文件夹记录。
+ */
+export const createFolder = (name: string, parentId?: string): Promise<ApiResponse<FolderRecord>> =>
   request<FolderRecord>("/file/createfolder", { parentId, name });
+
+/**
+ * @param targets 本次移动的文件与文件夹。
+ * @returns 存在同名项的目录 ID，根目录用 null 表示。
+ */
+export const getMoveConflicts = (targets: FileTarget[]): Promise<ApiResponse<(string | null)[]>> =>
+  request<(string | null)[]>("/file/move-conflicts", { targets });
 
 /** @returns 逐页读取的完整文件夹目录，避免移动选择器漏掉后续目录。 */
 export const getAllFolders = (): Promise<ApiResponse<FolderRecord[]>> =>

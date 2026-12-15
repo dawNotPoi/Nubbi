@@ -11,7 +11,7 @@ import {
 
 const UserLayout = lazy(() => import("@/components/layout/user-layout"));
 const Note = lazy(() => import("./views/note"));
-const FileManager = lazy(() => import("./views/file-manage"));
+const FileManager = lazy(() => import("./views/FileManager"));
 const Home = lazy(() => import("./views/home"));
 const MeetingRoom = lazy(() => import("./views/MeetingRoom"));
 const Meetings = lazy(() => import("./views/meetings"));

@@ -1,0 +1,170 @@
+.fileDirectory {
+  --row-height: 46px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.fileColumns {
+  display: grid;
+  grid-template-columns: 38px minmax(170px, 1fr) minmax(168px, 20%) minmax(80px, 12%) 94px 105px;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--border-row);
+  text-align: left;
+}
+.fileHeading {
+  flex-shrink: 0;
+  height: 36px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.fileHeading button {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-self: start;
+}
+.fileHeading button:hover { color: var(--text-primary); }
+.fileHeading svg { width: 13px; height: 13px; }
+.checkCell { height: 100%; display: grid; place-items: center; }
+.checkCell input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border-radius: var(--radius-checkbox);
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.checkCell input:disabled { opacity: .4; cursor: default; }
+.fileRows {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scrollbar-thumb) transparent;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.filePage .fileRows:focus-visible { outline-offset: -2px; }
+.fileHeading, .fileRows { overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
+.entryRow {
+  position: relative;
+  min-height: var(--row-height);
+  font-size: 14px;
+  user-select: none;
+  transition: background 120ms ease;
+}
+.entryRow:hover { background: var(--bg-row-hover); }
+.entryRow[data-selected=true] { background: var(--bg-selected); }
+.entryRow[data-selected=true]:hover { background: var(--bg-selected-hover); }
+.entryRow[data-dropping=true] { background: var(--brand-soft); box-shadow: inset 2px 0 0 var(--brand); }
+.entryRow[data-dragging=true] { opacity: .45; }
+.filePage .entryRow:focus-visible { outline-offset: -2px; }
+.entryTitle { align-items: center; display: flex; gap: 11px; min-width: 0; padding-right: 25px; }
+.entryTitle .fileGlyph { width: 19px; height: 19px; flex: none; color: var(--entity-file); }
+.entryTitle .fileGlyph[data-kind="文件夹"] { fill: var(--entity-folder-soft); color: var(--entity-folder); }
+.entryTitle .fileGlyph[data-kind="图片"] { color: var(--file-image); }
+.entryTitle .fileGlyph[data-kind="视频"] { color: var(--file-video); }
+.entryTitle .fileGlyph[data-kind="音频"] { color: var(--file-audio); }
+.entryTitle .fileGlyph[data-kind="其他"] { color: var(--text-muted); }
+.entryName { display: flex; min-width: 0; align-items: baseline; cursor: default; border-radius: 3px; text-align: left; }
+.entryName > span:first-child { color: var(--text-primary); font-weight: 500; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.entryName > span + span { flex: none; color: var(--text-muted); }
+.entryName mark { background: var(--status-inbox-bg); color: inherit; }
+.entryTime, .entryRow .entryKind, .entryRow .entrySize {
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.entrySize { text-align: right; padding-right: 6px; }
+.entryButtons { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding-right: 4px; color: var(--text-muted); }
+.entryButtons button { font-size: 12px; }
+.entryRow .checkCell, .entryButtons { opacity: 0; transition: opacity 100ms ease; }
+.entryButtons > button:last-child svg { width: 17px; height: 17px; }
+.entryRow:is(:hover,:focus-within,[data-selected=true],[data-popup-open]) .checkCell,
+.entryRow:is(:hover,:focus-within,[data-popup-open]) .entryButtons,
+.entryButtons:has([data-popup-open]),
+.fileDirectory[data-selected=true] .checkCell { opacity: 1; }
+.entryTitle .renameField { padding-inline: 7px; height: 30px; border-radius: var(--radius-compact); max-width: 390px; font-size: 14px; }
+.fileActions { min-width: 188px; }
+.fileActions .nubbi-menu-item { gap: 10px; min-height: 32px; font-size: 13px; }
+.fileActions .nubbi-menu-item > svg { width: 16px; height: 16px; }
+.fileActions kbd { margin-left: auto; padding-left: 23px; color: var(--text-subtle); font: 12px var(--font-ui-mixed); }
+.menuBoundary { border: none; border-top: 1px solid var(--border-row); margin: 4px 0; }
+.fileFooter, .filePagination { display: flex; align-items: center; flex-shrink: 0; font-variant-numeric: tabular-nums; font-size: 12px; }
+.fileFooter { position: relative; border-top: 1px solid var(--border-row); min-height: 68px; color: var(--text-muted); gap: 6px; padding-inline: 6px 0; }
+.fileFooter .nubbi-button { color: var(--text-muted); font-weight: 400; font-size: 12px; }
+.filePagination { margin-left: auto; gap: 8px; }
+.footerRule { width: 1px; height: 12px; background: var(--border-default); margin-left: 8px; }
+.quotaDetails { width: 252px; padding: 16px; }
+.quotaDetails progress { margin: 14px 0 9px; height: 6px; width: 100%; border-radius: var(--radius-compact); overflow: hidden; }
+.quotaDetails > div { display: flex; margin-top: 8px; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 13px; }
+.quotaDetails > div span { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.batchBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  max-width: 98%;
+  padding: 7px 8px 7px 18px;
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-popover), 0 8px 28px var(--stack-selected);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.batchBar strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fileFooter .batchBar button { font-size: 13px; color: var(--text-primary); }
+.batchRule { height: 16px; width: 1px; background: var(--border-default); margin: 0 3px; }
+.fileFooter .batchBar .removeAction { color: var(--danger-text); }
+.batchBar .removeAction:hover { background: var(--danger-bg); }
+.emptyDirectory, .uploadTarget { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--text-muted); }
+.emptyDirectory > div { display: flex; gap: 8px; }
+.emptyDirectory > svg { width: 32px; height: 32px; color: var(--text-subtle); stroke-width: 1.5; }
+.uploadTarget { pointer-events: none; position: absolute; inset: 36px 0 0; color: var(--brand); background: color-mix(in srgb,var(--brand-soft) 91%,transparent); border: 2px dashed var(--clarity-blue-200); border-radius: var(--radius-panel); }
+@container workspace-page (max-width: 820px) {
+  .fileFooter[data-selecting=true] button[aria-label="查看空间用量"] span { display: none; }
+  .fileColumns { grid-template-columns: 34px minmax(145px,1fr) 158px 80px 90px; }
+  .entryKind { display: none; }
+  .entryTitle { padding-right: 10px; }
+}
+@container workspace-page (max-width: 570px) {
+  .fileFooter[data-selecting=true] > span { display: none; }
+  .fileFooter .batchBar { padding-left: 10px; gap: 2px; }
+  .fileColumns { grid-template-columns: 30px minmax(100px,1fr) 144px 82px; }
+  .entrySize { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .batchBar { animation: batchIn 145ms cubic-bezier(.2,0,0,1); }
+  @keyframes batchIn { from { opacity: 0; translate: -50% calc(-50% + 5px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entryRow, .entryRow .checkCell, .entryButtons { transition: none; }
+}
+
+.entryName > span + span { max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entryRow .entryKind, .uploadTarget > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uploadTarget > span { max-width: 90%; }
+.quotaDetails progress::-webkit-progress-bar { background: var(--bg-selected); }
+.quotaDetails progress::-webkit-progress-value { background: var(--brand); }
+@media (hover: none) {
+  .entryRow .checkCell, .entryButtons { opacity: 1; }
+}
+@container workspace-page (max-width: 650px) {
+  .fileFooter[data-selecting=true] > span { display: none; }
+}
+@container workspace-page (max-width: 530px) {
+  .fileFooter { min-height: 100px; align-items: flex-end; }
+  .fileFooter .batchBar { top: 32px; }
+}

@@ -92,6 +92,12 @@ export class ChunkUploadRunner {
     );
   }
 
+  /** @returns 已由存储端确认的字节数，包含续传分片，不把校验进度算作已传数据。 */
+  getUploadedBytes(): number {
+    return this.chunks.reduce((bytes, chunk) =>
+      bytes + (chunk.status === ChunkStatus.success ? chunk.blob.size : 0), 0);
+  }
+
   /**
    * 仅在分片确认成功后推进进度，速度按本轮实际上传量计算。
    * @param chunk 刚完成的分片。
@@ -103,14 +109,12 @@ export class ChunkUploadRunner {
     this.options.onProgress(this.getProgress(), this.confirmedBytes / elapsed);
   }
 
-  private async uploadOne(chunk: Chunk, generation: number) {
+  /** 暂停后旧请求的回调不得更新新一轮分片进度或失败状态。 */
+  private async uploadOne(chunk: Chunk, generation: number): Promise<void> {
     chunk.status = ChunkStatus.uploading;
     await uploadPool.acquire();
     try {
-      if (generation !== this.generation || !this.options.canRun()) {
-        chunk.status = ChunkStatus.pending;
-        return;
-      }
+      if (generation !== this.generation || !this.options.canRun()) return;
       const formData = new FormData();
       formData.append("chunk", chunk.blob);
       formData.append("chunkIndex", String(chunk.index));
@@ -119,9 +123,11 @@ export class ChunkUploadRunner {
         (signal) => uploadChunk(formData, signal),
         this.options.getSignal(),
       );
+      if (generation !== this.generation) return;
       chunk.status = ChunkStatus.success;
       this.reportProgress(chunk);
     } catch (error) {
+      if (generation !== this.generation) return;
       chunk.status = ChunkStatus.pending;
       this.options.onError(error);
     } finally {

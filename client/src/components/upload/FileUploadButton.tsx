@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
-import { useRef, type ReactElement } from "react";
+import { useRef, type ReactElement, type RefObject } from "react";
 
 interface FileUploadButtonProps {
+  inputRef?: RefObject<HTMLInputElement | null>;
   className?: string;
   label?: string;
   variant?: "primary" | "outline" | "ghost";
@@ -15,12 +16,14 @@ interface FileUploadButtonProps {
  * @returns 带隐藏文件输入控件的上传按钮。
  */
 export function FileUploadButton({
+  inputRef,
   className,
   label = "上传文件",
   variant = "outline",
   onSelect,
 }: FileUploadButtonProps): ReactElement {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const localInput = useRef<HTMLInputElement>(null);
+  const picker = inputRef ?? localInput;
   return (
     <>
       <Button
@@ -29,7 +32,7 @@ export function FileUploadButton({
           "h-9 w-full rounded-control px-4 font-medium min-[430px]:w-auto"
         }
         icon={<Upload />}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => picker.current?.click()}
         size="lg"
         variant={variant}
       >
@@ -43,7 +46,7 @@ export function FileUploadButton({
           if (files.length > 0) onSelect(files);
           event.target.value = "";
         }}
-        ref={inputRef}
+        ref={picker}
         type="file"
       />
     </>

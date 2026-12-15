@@ -1,13 +1,11 @@
 import { atom } from "jotai";
 import { atomFamily } from "jotai-family";
-import {
-  Uploader,
-  UploadStatus,
-  isActiveUploadStatus,
-} from "../../utils/file";
+import { isActiveUploadStatus, isFinishedUpload, type UploadSnapshot } from "@/lib/upload/model";
+import { getNextUploadId } from "@/lib/upload/queue";
+import type { Uploader } from "@/lib/upload/Uploader";
 
 /** 文件上传任务状态描述 */
-export interface UploadTask {
+export interface UploadTask extends UploadSnapshot {
   ownerId: string;
   sessionId: string;
   id: string;
@@ -15,11 +13,8 @@ export interface UploadTask {
   size: number;
   folderId?: string;
   folderName?: string;
-  uploadId?: string;
-  progress: number;
-  speed: number;
-  status: UploadStatus;
-  error?: string;
+  thumbnail?: File;
+  cancelling?: boolean;
   instance: Uploader | null;
 }
 
@@ -30,6 +25,12 @@ export const uploadTasksAtom = atom<string[]>([]);
 export const uploadTaskAtomFamily = atomFamily((id: string) => {
   void id;
   return atom<UploadTask | null>(null);
+});
+
+/** 只订阅队首任务。其他任务的进度刷新不应重置队首的名额等待时间。 */
+export const nextUploadTaskAtom = atom((get) => {
+  const id = getNextUploadId(get(uploadTasksAtom).map((key) => get(uploadTaskAtomFamily(key))));
+  return id ? get(uploadTaskAtomFamily(id)) : null;
 });
 
 /** 是否存在进行中的上传任务 */
@@ -44,7 +45,7 @@ export const hasActiveUploadAtom = atom((get) =>
 export const activeUploadCountAtom = atom((get) =>
   get(uploadTasksAtom).reduce((count, id) => {
     const task = get(uploadTaskAtomFamily(id));
-    return count + (task && isActiveUploadStatus(task.status) ? 1 : 0);
+    return count + (task && !isFinishedUpload(task.status) ? 1 : 0);
   }, 0),
 );
 
@@ -52,9 +53,7 @@ export const activeUploadCountAtom = atom((get) =>
 export const finishedUploadCountAtom = atom((get) =>
   get(uploadTasksAtom).reduce((count, id) => {
     const task = get(uploadTaskAtomFamily(id));
-    const finished =
-      task &&
-      [UploadStatus.success, UploadStatus.cancelled].includes(task.status);
+    const finished = task && isFinishedUpload(task.status);
     return count + (finished ? 1 : 0);
   }, 0),
 );

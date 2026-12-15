@@ -36,7 +36,7 @@
 | 笔记库页面与列表组件 | `views/note-library/`；编辑器页面自己的草稿 Hook、目录和封面上传放回 `views/note/` |
 | 笔记目标选择器 | `components/note/target-picker/`，供笔记库与 Sidebar 新建笔记入口使用；页面自己的浮层包装保留本地 |
 | 笔记树与新建笔记 Hook | Sidebar 内部；跨入口使用的笔记规则、缓存、查询 key 放 `lib/note/` |
-| 文件管理组件、controller、模型 | `views/file-manage/` 内部；首页和文件页共用上传按钮放 `components/upload/` |
+| 文件管理组件、controller、模型 | `views/FileManager/` 内部，桌面快捷键只从页面入口接入。共享传输组件与上传按钮放 `components/upload/` |
 | 回收站组件与 controller | `views/note-trash/` 内部 |
 | 会议管理、月历、房间连接逻辑 | 分别归入 `views/meetings/`、`views/meeting-room/`；创建会议、近期会议与邀请组件保留在 `components/meeting/` |
 | API Token 弹窗及子组件 | `components/api-token/`，Hook 和类型属于此弹窗内部 |
