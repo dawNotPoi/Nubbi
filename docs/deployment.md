@@ -115,7 +115,7 @@ Set these in GitHub repository settings:
 gh workflow run deploy.yml --ref dev/out -f branch=dev/out -f build_only=true
 ```
 
-仅构建模式在新的 GitHub 运行器上下载客户端制品、导入后端、TURN 和 MCP 镜像并核对 Compose 映射，不登录部署主机。构建和导入使用同一提交，临时制品保留一天。正式发布重新验证本次选中的提交，使用本次运行的制品。
+仅构建模式在新的 GitHub 运行器上下载客户端制品、导入后端、TURN 和 MCP 镜像。Compose 禁止构建和拉取，只创建容器，核对镜像后清理。此步骤不启动业务，也不登录部署主机。构建和导入使用同一提交，临时制品保留一天。正式发布重新验证本次选中的提交，使用本次运行的制品。
 
 正式发布适用于 Linux amd64 主机，项目名固定为 `nubbi-deploy`。GitHub 将所需产物与代码同步至 `~/nubbi-deploy.next`。服务器先预检并顺序导入镜像，再切换发布目录。导入失败时检查运行日志、磁盘空间和制品完整性，不在部署主机上重新构建。RustFS、初始化工具与 Nginx 沿用 Compose 中的现成镜像。
 

@@ -204,9 +204,26 @@ jobs:
           REVISION: ${{ needs.changes.outputs.revision }}
         run: |
           test -s client/dist/index.html
+          test -s client/nginx.conf
           # 只解析 Compose 的服务名，不需要生产凭据，也不启动应用。
           touch server/.env
           bash scripts/deploy-docker-images.sh "$REVISION" "$RUNNER_TEMP/runtime-images" server turn mcp
+      - name: Create containers from imported images without starting them
+        env:
+          COMPOSE_PROJECT_NAME: nubbi-deploy
+          COMPOSE_PROFILES: meeting
+        run: |
+          set -Eeuo pipefail
+          # 使用发布时的 Compose 服务定义，只允许复用本轮导入的镜像。
+          trap 'docker compose down' EXIT
+          docker compose up --no-start --no-build --no-deps --pull never server turn mcp
+          for service in server turn mcp; do
+            container="$(docker compose ps --all --quiet "$service")"
+            expected="$(docker image inspect --format '{{.Id}}' "nubbi-deploy-$service:latest")"
+            actual="$(docker container inspect --format '{{.State.Status}} {{.Image}}' "$container")"
+            test "$actual" = "created $expected"
+            printf '[verify] %s 容器已创建，镜像匹配，未启动\n' "$service"
+          done
 
   deploy:
     name: Deploy Services
