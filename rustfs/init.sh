@@ -54,7 +54,8 @@ rc bucket cors set "$target" /tmp/cors.xml
 if rc admin service-account info local "$S3_ACCESS_KEY_ID" >/dev/null 2>&1; then
   rc admin service-account update local "$S3_ACCESS_KEY_ID" --policy /tmp/app-policy.json >/dev/null
 else
-  rc admin service-account create local "$S3_ACCESS_KEY_ID" "$S3_SECRET_ACCESS_KEY" --policy /tmp/app-policy.json >/dev/null
+  # 当前服务端会校验非空账号名称，即使客户端把该选项标为可选。
+  rc admin service-account create local "$S3_ACCESS_KEY_ID" "$S3_SECRET_ACCESS_KEY" --name nubbi-files --policy /tmp/app-policy.json >/dev/null
 fi
 rc alias set app "$endpoint" "$S3_ACCESS_KEY_ID" "$S3_SECRET_ACCESS_KEY" --region "$S3_REGION" --bucket-lookup path >/dev/null
 # 指定应用别名和私有桶，按官方 CLI 的对象列举入口验证 ListBucket。

@@ -9,6 +9,8 @@ SSH.
 
 通过 GitHub Actions 发布后端时，未在 GitHub 配置的存储项从 `~/nubbi-deploy/.env` 继承。切换目录前核对 `RUSTFS_ACCESS_KEY`、`RUSTFS_SECRET_KEY`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY` 和 `S3_PUBLIC_ENDPOINT`。启用 TURN 时还会检查其他容器发布的中继端口。预检失败时，修正配置或等待临时中继释放端口，再重新运行失败的发布作业。
 
+测试站没有独立文件域名时，默认桶可将 `S3_PUBLIC_ENDPOINT` 设为 `CLIENT_URL` 所在的 HTTP(S) 来源，不含路径。客户端 Nginx 将对象传输转发到 Compose 内网，不转发 Cookie 和账号令牌。分享链接仍由 Nubbi 签发，过期时间与对象地址分开计算。站点启用 HTTPS 时同步修改网页来源、签名地址和 CORS。更换桶名时需同步调整代理路径。
+
 ## 会议 TURN 服务
 
 项目包含独立的 coturn 容器，初始化方法、端口和 TLS 配置见 [TURN 部署说明](../turn/README.md)。服务器首次创建 `turn/.env` 后，现有后端部署脚本会同时构建、校验并启动 TURN；尚未配置的环境保持原来的部署范围。
