@@ -77,7 +77,7 @@ Assistant API（NestJS + Fastify）已过 `chore: 移除 assistant 并独立为�
 | 工作流或 changes 格式    | `**/*`（任务涉及代码变更时） | `.agent/skills/workflow.md`      |
 | code review              | `**/*`（review 阶段）        | `.agent/skills/review.md`        |
 | 长方案讨论需要沉淀       | `docs/**`（讨论时）          | `.agent/rules/discussion-log.md` |
-| 用户说「画一张架构图 / 流程图 / 通信图」「按上次的手绘风格生图」或要求可编辑白板 | 按图所属模块定位源码和 PRD | 读取 `.agent/tools/excalidraw.md`，默认使用已定稿的会议白板样式，运行 `pnpm diagram <输入文件>` |
+| 架构图、流程图、通信图或可编辑白板 | 按图所属模块定位源码和 PRD | 沿用用户当前选择的绘图工具与格式，核对数据流向和模块边界 |
 
 原则：先读入口和匹配路径的规范文件，不要为了简单改动读取所有 agent 文档。
 

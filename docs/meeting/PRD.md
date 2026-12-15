@@ -147,7 +147,7 @@
 
 ## 实时通信（Socket.IO + WebRTC）
 
-通信架构图：[本地白板](./communication-architecture.whiteboard.html) · [高清 PNG](./communication-architecture.png) · [手绘 SVG](./communication-architecture.svg) · [可编辑源图](./communication-architecture.excalidraw) · [绘图输入](./communication-architecture.scene.json)。图中分别展示入会授权、房间信令、媒体直连与可选中继，以及评论写入和广播。此版为项目手绘图的样式参考，后续绘图可直接使用[本地绘图命令](../../.agent/tools/excalidraw.md)。
+历史通信架构图保留了[本地白板](./communication-architecture.whiteboard.html)、[高清 PNG](./communication-architecture.png)、[SVG](./communication-architecture.svg)、[可编辑源图](./communication-architecture.excalidraw)和[原始输入](./communication-architecture.scene.json)。当前入会、离会与重连流程以[会议事件方案](./meeting-events-design.md)为准。
 
 ### 连接可靠性、专属通道与局部渲染优化（2026-12-11 更新）
 
