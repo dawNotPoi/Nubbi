@@ -13,6 +13,10 @@ SSH.
 
 `turn/.env` 和证书不进入 Git、镜像或发布包。GitHub Actions 切换发布目录时保留服务器已有配置，不会自动生成公网地址或轮换密钥。TURN 需要额外开放 UDP 中继端口，不能仅配置网站的 HTTP 反向代理。
 
+当前 Actions 使用部署用户的 `~/nubbi-deploy/turn/.env`。每次切换目录前会核对副本内容并将权限设为 `0600`。联合发布后会检查后端和 coturn 的运行配置是否一致。首次只在服务器添加配置、没有代码变更时，可在 Actions 手动运行 Deploy 并选择已包含 TURN 的发布分支。只发布前端不会启动 TURN。
+
+上线前确认同一台主机没有其他中继占用 TCP/UDP 3478 和 UDP 49160–49200。网页使用 HTTPS，接口与 Socket.IO 使用可达的安全入口。TURN 的 UDP/TCP 入口与网页证书分开配置。上线后还需从不同网络实际入会，确认媒体收发。
+
 ## Server prerequisites
 
 Install these on the server:
@@ -102,7 +106,7 @@ Set these in GitHub repository settings:
 
 ## Deploy flow
 
-Push to `master` to trigger deployment.
+Push to `deploy` to trigger deployment, or run the Deploy workflow manually.
 
 The workflow:
 

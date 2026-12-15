@@ -117,6 +117,10 @@ if command -v curl >/dev/null 2>&1; then
   done
 fi
 
+if has_service server && has_service turn; then
+  verify_turn_runtime
+fi
+
 log "containers"
 docker compose ps
 

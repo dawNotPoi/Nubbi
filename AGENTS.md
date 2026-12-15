@@ -78,6 +78,12 @@ Assistant API（NestJS + Fastify）已过 `chore: 移除 assistant 并独立为�
 
 原则：先读入口和匹配路径的规范文件，不要为了简单改动读取所有 agent 文档。
 
+## 测试服务器 SSH
+
+- 继续会议跨网视频、内网穿透或 TURN 联调时，先读 [会议讨论记录](docs/meeting/discussion.md) 中最新的跨网联调交接，再核对 [TURN 部署说明](turn/README.md) 和当前运行状态。
+- 仅在用户要求访问测试服务器时，从本地 `.agent/servers/test/.env` 读取 `NUBBI_TEST_SSH_HOST`、`NUBBI_TEST_SSH_PORT`、`NUBBI_TEST_SSH_USER` 和 `NUBBI_TEST_SSH_PASSWORD`。若当前 worktree 缺少该文件，可用 `git worktree list` 定位主工作区并读取同一路径。
+- 由本地进程读取配置并完成 SSH 认证。不要打印文件内容、把密码放进命令行参数或日志，也不要将凭据提交到 Git。
+
 ## 工作流
 
 ```text

@@ -93,6 +93,32 @@ has_service() {
   esac
 }
 
+# 联合发布时核对容器实际收到的配置。仅在容器内计算摘要，避免密钥进入参数或日志。
+# 无入参。两个容器均有非空且一致的配置时返回 0，否则返回 1。
+verify_turn_runtime() {
+  local service fingerprint expected
+  local read_config='
+    test -n "${MEETING_STUN_URLS:-}" || exit 1
+    test -n "${MEETING_TURN_URLS:-}" || exit 1
+    test -n "${MEETING_TURN_SECRET:-}" || exit 1
+    printf "%s\000%s\000%s" "$MEETING_STUN_URLS" "$MEETING_TURN_URLS" "$MEETING_TURN_SECRET" | sha256sum
+  '
+
+  expected=""
+  for service in turn server; do
+    if ! fingerprint="$(docker compose exec -T "$service" sh -ec "$read_config")" || [ -z "$fingerprint" ]; then
+      log "无法核对 $service 容器中的会议中继配置"
+      return 1
+    fi
+    if [ -n "$expected" ] && [ "$expected" != "$fingerprint" ]; then
+      log "后端与 TURN 的会议中继配置不一致，请检查服务器 turn/.env 和容器配置"
+      return 1
+    fi
+    expected="$fingerprint"
+  done
+  log "后端与 TURN 的会议中继配置一致"
+}
+
 resolve_healthcheck_url() {
   if [ -n "$HEALTHCHECK_URL" ]; then
     printf '%s\n' "$HEALTHCHECK_URL"

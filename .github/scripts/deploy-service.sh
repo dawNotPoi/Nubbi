@@ -105,7 +105,11 @@ fi
 # TURN 配置与私钥不随发布包分发，目录切换时只保留服务器现有内容。
 mkdir -p ~/nubbi-deploy.next/turn/certs
 if [ -f ~/nubbi-deploy/turn/.env ]; then
-  cp -p ~/nubbi-deploy/turn/.env ~/nubbi-deploy.next/turn/.env
+  install -m 0600 ~/nubbi-deploy/turn/.env ~/nubbi-deploy.next/turn/.env
+  if ! cmp -s ~/nubbi-deploy/turn/.env ~/nubbi-deploy.next/turn/.env; then
+    printf '[deploy] TURN 配置复制校验失败，保留当前发布目录。\n' >&2
+    exit 1
+  fi
 fi
 if [ -d ~/nubbi-deploy/turn/certs ]; then
   cp -aL ~/nubbi-deploy/turn/certs/. ~/nubbi-deploy.next/turn/certs/
