@@ -61,6 +61,8 @@ GitHub Actions 切换发布目录前，将服务器已有的 `turn/.env` 以 `06
 
 包含后端的发布在候选目录合并 GitHub 配置和服务器保留项后，先核对 RustFS 管理凭据、独立应用凭据和文件公开地址。启用 TURN 时一并检查其他 Docker 容器是否占用中继端口。检查不通过时保留当前目录和运行中的服务，只报告缺失的键名或冲突类型。仅发布客户端或 MCP 时不要求配置对象存储。
 
+GitHub Actions 以密码登录部署主机时，SSH 和 SCP 都通过进程环境向 `sshpass` 提供密码，命令行参数不携带密码。
+
 会议通过 Socket.IO 的 `/meeting` 命名空间建立连接，握手路径仍为 `/socket.io/`。断线后立即释放席位，重连时重新鉴权并发送 `meeting:join`，关闭页面时可用 `POST /meeting/leave` 兜底。会议模块在单进程内维护房间与连接代次，详见[会议事件方案](../meeting/meeting-events-design.md)。ICE 通过 `MEETING_STUN_URLS`、`MEETING_TURN_URLS`、`MEETING_TURN_SECRET` 配置，密钥只存在于服务端，TURN 地址与密钥必须成对提供。
 
 | 文件 | 用途 |

@@ -23,7 +23,8 @@ set -Eeuo pipefail
 if [ -f "$HOME/.ssh/deploy_key" ]; then
   exec ssh -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -i "$HOME/.ssh/deploy_key" -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
 fi
-exec sshpass -p "$DEPLOY_PASSWORD" ssh -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
+export SSHPASS="$DEPLOY_PASSWORD"
+exec sshpass -e ssh -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
 SH
 
 cat > "$RUNNER_TEMP/scp-run" <<'SH'
@@ -34,7 +35,8 @@ target_path="$2"
 if [ -f "$HOME/.ssh/deploy_key" ]; then
   exec scp -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -i "$HOME/.ssh/deploy_key" -P "$DEPLOY_PORT" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
 fi
-exec sshpass -p "$DEPLOY_PASSWORD" scp -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -P "$DEPLOY_PORT" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
+export SSHPASS="$DEPLOY_PASSWORD"
+exec sshpass -e scp -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -P "$DEPLOY_PORT" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
 SH
 
 chmod +x "$RUNNER_TEMP/ssh-run" "$RUNNER_TEMP/scp-run"
