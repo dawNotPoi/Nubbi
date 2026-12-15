@@ -170,6 +170,7 @@ jobs:
     environment: production
     env:
       DEPLOY_SERVICE: client
+      DEPLOY_WITH_SERVER: ${{ needs.changes.outputs.server }}
       DEPLOY_BRANCH: ${{ github.event.inputs.branch || github.ref_name }}
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}

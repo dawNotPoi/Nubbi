@@ -93,6 +93,49 @@ has_service() {
   esac
 }
 
+# 在候选目录中检查后端依赖，失败时不更换线上目录或停止任何容器。
+# 无入参。返回 0 表示配置齐全且没有检测到其他容器占用中继端口。
+verify_server_prerequisites() {
+  local key value ports failed=0
+  for key in RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_PUBLIC_ENDPOINT; do
+    value="$(get_env_value "$key")"
+    if [ -z "${value//[[:space:]]/}" ] || [ "$value" = "''" ]; then
+      printf '[deploy] 缺少存储配置项 %s\n' "$key" >&2
+      failed=1
+    fi
+  done
+  if [ "$failed" = 0 ] && { [ "$(get_env_value RUSTFS_ACCESS_KEY)" = "$(get_env_value S3_ACCESS_KEY_ID)" ] ||
+    [ "$(get_env_value RUSTFS_SECRET_KEY)" = "$(get_env_value S3_SECRET_ACCESS_KEY)" ]; }; then
+    printf '[deploy] RustFS 管理凭据与应用凭据必须独立。\n' >&2
+    failed=1
+  fi
+
+  if [ -f turn/.env ]; then
+    # 只核对映射到宿主机的端口。当前项目自己的 TURN 容器允许原位更新。
+    ports="$(docker ps --format '{{.Label "com.docker.compose.project"}}/{{.Label "com.docker.compose.service"}} {{.Ports}}')"
+    if awk '
+      $1 != "nubbi-deploy/turn" {
+        for (i = 2; i <= NF; i++) {
+          if ($i !~ /->/) continue
+          split($i, address, "->")
+          sub(/^.*:/, "", address[1])
+          split(address[1], range, "-")
+          low = range[1] + 0
+          high = range[2] ? range[2] + 0 : low
+          if (low <= 3478 && high >= 3478 ||
+              address[2] ~ /tcp/ && low <= 5349 && high >= 5349 ||
+              address[2] ~ /udp/ && low <= 49200 && high >= 49160) conflict = 1
+        }
+      }
+      END { exit !conflict }
+    ' <<< "$ports"; then
+      printf '[deploy] 其他容器正在占用 TURN 端口，保留当前服务。\n' >&2
+      failed=1
+    fi
+  fi
+  return "$failed"
+}
+
 # 联合发布时核对容器实际收到的配置。仅在容器内计算摘要，避免密钥进入参数或日志。
 # 无入参。两个容器均有非空且一致的配置时返回 0，否则返回 1。
 verify_turn_runtime() {
