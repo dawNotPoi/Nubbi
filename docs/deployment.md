@@ -121,6 +121,8 @@ gh workflow run deploy.yml --ref dev/out -f branch=dev/out -f build_only=true
 
 后端和自托管 TURN 先就绪，再发布 MCP，最后更新前端。每次只重建选中的应用容器，健康检查失败会阻止后续步骤。已更新的服务不会自动回滚，前一次目录保存在 `~/nubbi-deploy.prev`。生产发布不会因新的推送自动中断正在执行的切换。
 
+发布脚本会保留现有 Nginx 挂载的 `client/dist`、`client/nginx.conf` 和 TURN 挂载的 `turn/certs`。只更新后端或 MCP 时可以连续发布。若前置服务未通过检查，当前目录仍保留原前端，后续重启 Nginx 也不会提前启用未发布的网页。
+
 ## Manual commands
 
 Deploy:

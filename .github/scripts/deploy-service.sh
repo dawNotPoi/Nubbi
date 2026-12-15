@@ -10,6 +10,7 @@ if [ "${DEPLOY_WITH_SERVER:-}" = true ]; then services+=(server); fi
 if [ "${DEPLOY_WITH_MCP:-}" = true ]; then services+=(mcp); fi
 if [ "${DEPLOY_WITH_CLIENT:-}" = true ]; then
   test -s client/dist/index.html
+  test -s client/nginx.conf
   services+=(client)
 fi
 test "${#services[@]}" -gt 0
@@ -142,12 +143,6 @@ if [ -d ~/nubbi-deploy/turn/certs ]; then
   cp -aL ~/nubbi-deploy/turn/certs/. ~/nubbi-deploy.next/turn/certs/
 fi
 
-# 后端或 MCP 单独发布时，保留当前客户端构建产物。
-if [ ! -f ~/nubbi-deploy.next/client/dist/index.html ] && [ -d ~/nubbi-deploy/client/dist ]; then
-  mkdir -p ~/nubbi-deploy.next/client/dist
-  cp -a ~/nubbi-deploy/client/dist/. ~/nubbi-deploy.next/client/dist/
-fi
-
 cd ~/nubbi-deploy.next
 
 preserve_env_value() {
@@ -181,7 +176,10 @@ for service in "$@"; do
       images+=(server turn)
       ;;
     mcp) images+=(mcp) ;;
-    client) test -s client/dist/index.html ;;
+    client)
+      test -s client/dist/index.html
+      test -s client/nginx.conf
+      ;;
     *) exit 1 ;;
   esac
 done
@@ -192,6 +190,21 @@ if [ "${#images[@]}" -gt 0 ]; then
 fi
 rm -rf -- ~/nubbi-deploy.next/runtime-images
 
+# 容器跟随挂载的文件和目录。先备份，再把原件随当前版本保留，避免下次清理旧版本时删掉线上文件。
+mkdir -p client
+clientPaths=(client/dist client/nginx.conf)
+boundPaths=()
+for path in "${clientPaths[@]}"; do
+  if [ ! -e ~/nubbi-deploy/"$path" ]; then continue; fi
+  boundPaths+=("$path")
+  if [ -e "$path" ]; then mv "$path" "$path.next"; fi
+  cp -a ~/nubbi-deploy/"$path" "$path.backup"
+done
+if [ -d ~/nubbi-deploy/turn/certs ]; then
+  boundPaths+=(turn/certs)
+  mv turn/certs turn/certs.backup
+fi
+
 cd ~
 rm -rf ~/nubbi-deploy.prev
 if [ -d ~/nubbi-deploy ]; then
@@ -199,11 +212,24 @@ if [ -d ~/nubbi-deploy ]; then
 fi
 mv ~/nubbi-deploy.next ~/nubbi-deploy
 cd ~/nubbi-deploy
+for path in "${boundPaths[@]}"; do
+  mv ~/nubbi-deploy.prev/"$path" "$path"
+  mv "$path.backup" ~/nubbi-deploy.prev/"$path"
+done
 
 # 隔离标准输入，避免 Compose 的交互命令读走 SSH 传入的后续脚本。
 for service in "$@"; do
   printf '[deploy] 开始发布 %s\n' "$service"
+  if [ "$service" = client ]; then
+    # 前置服务全部健康后才切换网页，避免中途失败后重启 Nginx 读到未发布的版本。
+    for path in "${clientPaths[@]}"; do
+      if [ ! -e "$path.next" ]; then continue; fi
+      mv "$path" "$path.previous"
+      mv "$path.next" "$path"
+    done
+  fi
   SKIP_GIT_UPDATE=1 DEPLOY_PREBUILT=1 DEPLOY_SERVICES="$service" \
     bash scripts/deploy-docker.sh "$revision" </dev/null
 done
+rm -rf -- client/dist.previous client/nginx.conf.previous client/nginx.conf.next
 REMOTE
