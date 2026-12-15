@@ -85,6 +85,8 @@ const envSchema = z.object({
   MEETING_STUN_URLS: optionalString(),
   MEETING_TURN_URLS: optionalString(),
   MEETING_TURN_SECRET: optionalString(),
+  /** 为 true 时开启同账号单席位顶替；默认 false 便于测试期多标签页并存。 */
+  MEETING_SINGLE_SEAT: optionalBooleanString(),
   TRUST_PROXY_HOPS: boundedInteger(0, 0, 5),
   BETTER_AUTH_SECRET: requiredString("BETTER_AUTH_SECRET"),
   BETTER_AUTH_URL: requiredString("BETTER_AUTH_URL"),

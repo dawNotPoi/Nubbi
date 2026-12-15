@@ -408,6 +408,14 @@
   color: #FFFFFF;
 }
 
+.meeting-room__media:is([data-mode="video"], [data-mode="share"]) .meeting-room__rtt-badge {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.meeting-room__media:is([data-mode="video"], [data-mode="share"]) .meeting-room__rtt-badge[data-warning="true"] {
+  color: var(--signal-warning);
+}
+
 /* 铺满整卡的透明点击层：鼠标左键单击任意位置即可聚焦切换或独占放大/还原。 */
 .meeting-room__tile-activate {
   position: absolute;

@@ -21,6 +21,21 @@ export type ConnectionStatusSnapshot = {
   error: string;
 };
 
+/** 顶栏连接状态子组件所需的低频信令阶段控制参数。 */
+export type ConnectionPhaseControl = {
+  status: MeetingConnectionStatus;
+  error: string;
+  pingRoom: () => Promise<number | null>;
+  onRetry: () => void;
+};
+
+/** 舞台顶部悬浮掉线提示胶囊的模型。 */
+export type ConnectionCapsuleModel = {
+  icon: "reconnecting" | "offline";
+  text: string;
+  canRetry: boolean;
+};
+
 /** 供顶栏按钮、极简浮卡与舞台悬浮胶囊消费的派生展示模型。 */
 export type DerivedConnectionStatus = {
   tone: ConnectionVisualTone;
@@ -32,12 +47,33 @@ export type DerivedConnectionStatus = {
   pingText: string;
   description: string;
   canRetry: boolean;
-  capsule: {
-    icon: "reconnecting" | "offline";
-    text: string;
-    canRetry: boolean;
-  } | null;
+  capsule: ConnectionCapsuleModel | null;
 };
+
+/**
+ * 仅根据低频信令连接阶段派生舞台悬浮掉线胶囊，不订阅高频 RTT 以避免舞台重渲染。
+ * @param status 当前会议信令连接阶段。
+ * @returns 掉线或重连时的悬浮胶囊模型，正常在线或初次连接中返回 null。
+ */
+export function deriveConnectionCapsule(
+  status: MeetingConnectionStatus,
+): ConnectionCapsuleModel | null {
+  if (status === "failed") {
+    return {
+      icon: "offline",
+      text: "连接异常",
+      canRetry: true,
+    };
+  }
+  if (status === "reconnecting") {
+    return {
+      icon: "reconnecting",
+      text: "网络已断开，正在重连…",
+      canRetry: false,
+    };
+  }
+  return null;
+}
 
 /**
  * 将底层信令状态、实时 Ping 与连接路径收敛为极简三态展示模型。

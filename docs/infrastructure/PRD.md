@@ -55,11 +55,11 @@
 
 GitHub Actions 切换发布目录前，将服务器已有的 `turn/.env` 以 `0600` 权限复制到新目录并核对内容。联合发布后端和 TURN 时，检查两个运行容器中的 STUN 地址、TURN 地址和签名密钥是否均已设置且一致。检查失败时标记发布失败，不输出配置值或摘要。未启用自托管 TURN 的环境仍按原流程发布。
 
-会议连接启用 Socket.IO 15 秒短断恢复并重新认证；会议成员宽限、连接代次由会议模块维护。当前仍是单进程内存状态，不承诺跨实例或重启恢复。ICE 通过 `MEETING_STUN_URLS`、`MEETING_TURN_URLS`、`MEETING_TURN_SECRET` 配置，密钥只存在于服务端，TURN 地址与密钥必须成对提供。
+会议通过 Socket.IO 的 `/meeting` 命名空间建立连接，握手路径仍为 `/socket.io/`。断线后立即释放席位，重连时重新鉴权并发送 `meeting:join`，关闭页面时可用 `POST /meeting/leave` 兜底。会议模块在单进程内维护房间与连接代次，详见[会议事件方案](../meeting/meeting-events-design.md)。ICE 通过 `MEETING_STUN_URLS`、`MEETING_TURN_URLS`、`MEETING_TURN_SECRET` 配置，密钥只存在于服务端，TURN 地址与密钥必须成对提供。
 
 | 文件 | 用途 |
 |------|------|
-| `socket/user-handler.ts` | 用户在线人数状态 |
+| `socket/meeting/server.ts` | 创建会议专属 Socket.IO 服务并接入账号和房间生命周期 |
 | `socket/authentication.ts` | Socket Session/JWT 握手认证 |
 | `socket/meeting/` | 会议室 WebRTC 信令和房间状态 |
 

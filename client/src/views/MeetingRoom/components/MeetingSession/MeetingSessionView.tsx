@@ -8,7 +8,10 @@ import {
 import type { StageParticipant } from "../../types";
 import type { MeetingPanels } from "./hooks/useMeetingPanels";
 import type { MeetingStage } from "./hooks/useMeetingStage";
-import type { DerivedConnectionStatus } from "./model/connectionStatus";
+import {
+  deriveConnectionCapsule,
+  type ConnectionPhaseControl,
+} from "./model/connectionStatus";
 import { CommentFeedback } from "./CommentFeedback";
 import MainVideoStage from "./MainVideoStage";
 import MeetingSidePanel from "./MeetingSidePanel";
@@ -20,8 +23,7 @@ import "./style.css";
 
 type MeetingSessionViewProps = {
   invitation: ComponentProps<typeof MeetingTopBar>["invitation"];
-  connectionStatus: DerivedConnectionStatus;
-  onRetryConnection: () => void;
+  connection: ConnectionPhaseControl;
   participants: StageParticipant[];
   stage: MeetingStage;
   panels: MeetingPanels;
@@ -33,14 +35,13 @@ type MeetingSessionViewProps = {
 };
 
 /**
- * 装配会中四区与独立远端音频，按平台将协作栏交由 MeetingSidePanel 统一承载。
- * @param props 会议视图所需的邀请、极简网络状态、成员、聊天及控制状态。
+ * 装配会中四区与独立远端音频，按平台将协作栏交由 MeetingSidePanel 统一承载；不持有高频 RTT 状态。
+ * @param props 会议视图所需的邀请、低频连接阶段控制、成员、聊天及控制状态。
  * @returns 会中页面，移动端复用同一套业务数据与操作。
  */
 export function MeetingSessionView({
   invitation,
-  connectionStatus,
-  onRetryConnection,
+  connection,
   participants,
   stage,
   panels,
@@ -71,6 +72,7 @@ export function MeetingSessionView({
       ? stage.expandedParticipantId
       : (stage.expandedParticipantId ?? stage.activeParticipantId)
     : undefined;
+  const connectionCapsule = deriveConnectionCapsule(connection.status);
 
   /**
    * 聚焦选中的参会成员画面；手机端选人后顺带收起成员浮层展示主画面。
@@ -87,8 +89,7 @@ export function MeetingSessionView({
     <div className="meeting-room">
       <MeetingTopBar
         invitation={invitation}
-        connectionStatus={connectionStatus}
-        onRetryConnection={onRetryConnection}
+        connection={connection}
         stage={stage}
       />
       <RemoteAudio participants={participants} />
@@ -103,8 +104,8 @@ export function MeetingSessionView({
         <MainVideoStage
           stage={stage}
           speakingIds={speakingIds}
-          connectionCapsule={connectionStatus.capsule}
-          onRetryConnection={onRetryConnection}
+          connectionCapsule={connectionCapsule}
+          onRetryConnection={connection.onRetry}
         />
         <MeetingSidePanel
           isMobile={isMobile}

@@ -14,13 +14,13 @@ export function signMeetingInvitation(meetingId: string, expiresAt: number): str
 }
 
 /**
- * 按服务端当前排期验证分享码；调用方另行检查会议是否提前结束。
+ * 按服务端当前排期验证分享码；会议是否已结束由调用方通过 endedAt 统一校验，以支持拖堂期间继续邀请。
  * @param code 链接携带的分享码。
  * @param meetingId 收件人请求加入的会议。
- * @param expiresAt 会议结束时间戳。
+ * @param expiresAt 会议预定结束时间戳。
  * @returns 分享码是否与本场有效排期匹配。
  */
 export function verifyMeetingInvitation(code: string, meetingId: string, expiresAt: number): boolean {
-  if (expiresAt <= Date.now() || !/^[\w-]{43}$/.test(code)) return false;
+  if (!Number.isFinite(expiresAt) || !/^[\w-]{43}$/.test(code)) return false;
   return timingSafeEqual(Buffer.from(code), Buffer.from(signMeetingInvitation(meetingId, expiresAt)));
 }

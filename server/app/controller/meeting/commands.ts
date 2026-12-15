@@ -23,7 +23,11 @@ import {
   beginMeetingClosures,
   cancelMeetingClosures,
 } from "@/services/meeting/mutation-guard";
-import { notifyMeetingRoomClosure } from "@/services/meeting/room-events";
+import {
+  type MeetingMemberIdentity,
+  notifyMeetingMemberLeave,
+  notifyMeetingRoomClosure,
+} from "@/services/meeting/room-events";
 import { signMeetingInvitation, verifyMeetingInvitation } from "@/services/meeting/invitation";
 import { issueMeetingAccessToken, verifyMeetingAccessToken } from "./access-token";
 import type { MeetingAccessResult } from "./types";
@@ -73,7 +77,11 @@ export async function deleteHostedMeeting(
     });
     if (!deleted) throw httpError(404, "Meeting not found");
 
-    await notifyMeetingRoomClosure({ roomId: meetingId, endedBy: actor.id });
+    await notifyMeetingRoomClosure({
+      roomId: meetingId,
+      endedBy: actor.id,
+      reason: "deleted",
+    });
     await meetingComment.deleteMany({ roomId: meetingId });
     return serializeMeetingListItem(deleted);
   } finally {
@@ -123,7 +131,7 @@ export async function prepareMeetingInvitation(
   const item = await autoEndExpiredMeeting(await meeting.findById(input.id));
   if (!item) throw httpError(404, "会议不存在");
   const expiresAt = getMeetingEndTimestamp(item);
-  if (item.endedAt || !expiresAt || expiresAt <= Date.now()) throw httpError(410, "会议已结束");
+  if (item.endedAt || !expiresAt) throw httpError(410, "会议已结束");
   if (!item.passwordHash && !item.password) return { kind: "plain" };
   const meetingId = String(item._id);
   if (item.hostId !== actor.id) {
@@ -150,11 +158,7 @@ export async function validateMeetingAccess(
   if (!item) return { passed: false, reason: "NOT_FOUND" };
   if (item.endedAt) return { passed: false, reason: "MEETING_ENDED" };
   const meetingExpiresAt = getMeetingEndTimestamp(item);
-  if (
-    meetingExpiresAt === null ||
-    !Number.isFinite(meetingExpiresAt) ||
-    meetingExpiresAt <= Date.now()
-  ) {
+  if (meetingExpiresAt === null || !Number.isFinite(meetingExpiresAt)) {
     return { passed: false, reason: "MEETING_ENDED" };
   }
 
@@ -174,4 +178,24 @@ export async function validateMeetingAccess(
     expiresAt: meetingExpiresAt,
   });
   return { passed: true, reason: "OK", ...grant };
+}
+
+/**
+ * 供关闭网页时的 HTTP keepalive 兜底调用，按登录用户与会话标识立即移出房间成员。
+ * @param actor 已鉴权的当前用户。
+ * @param input 目标房间及待清理的客户端连接标识。
+ * @returns 确认已受理离会清理的结果。
+ */
+export function leaveMeetingByHttp(
+  actor: AuthenticatedUser,
+  input: Omit<MeetingMemberIdentity, "userId">,
+): { ok: true } {
+  notifyMeetingMemberLeave({
+    roomId: input.roomId,
+    userId: actor.id,
+    peerId: input.peerId,
+    clientSessionId: input.clientSessionId,
+    attemptId: input.attemptId,
+  });
+  return { ok: true };
 }

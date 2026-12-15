@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import type { StageParticipant } from "../../../types";
 import { ParticipantAvatar } from "../ParticipantAvatar";
+import { ParticipantRttBadge } from "../ParticipantRttBadge";
 import { SpeakingMicIcon } from "../SpeakingMicIcon";
 
 type AudioAvatarStageProps = {
@@ -47,6 +48,10 @@ export function AudioAvatarStage({
                 {participant.isLocal && (
                   <span className="meeting-room__self-label">我</span>
                 )}
+                <ParticipantRttBadge
+                  participantId={participant.id}
+                  isLocal={participant.isLocal}
+                />
               </div>
             </li>
           );

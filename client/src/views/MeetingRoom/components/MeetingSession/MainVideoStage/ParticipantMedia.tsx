@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactElement } from "react";
 import type { StageParticipant } from "../../../types";
 import { ParticipantAvatar } from "../ParticipantAvatar";
+import { ParticipantRttBadge } from "../ParticipantRttBadge";
 import { SpeakingMicIcon } from "../SpeakingMicIcon";
 import { getParticipantMediaMode } from "./stageMedia";
 
@@ -75,6 +76,10 @@ export function ParticipantMedia({
         {participant.isScreenSharing && (
           <span className="meeting-room__share-label">共享中</span>
         )}
+        <ParticipantRttBadge
+          participantId={participant.id}
+          isLocal={participant.isLocal}
+        />
       </div>
     </div>
   );

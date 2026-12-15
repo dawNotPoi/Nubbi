@@ -1,82 +1,83 @@
-import { useEffect, useMemo, useState } from "react";
-import type { PeerStatusMap } from "../rtc/connectionTypes";
+import { useAtomValue, useSetAtom } from "jotai";
+import { useEffect } from "react";
+import {
+  hasWebRtcRttAtom,
+  socketFallbackRttAtom,
+  stabilizeRttMs,
+} from "../model/networkAtoms";
 import type { MeetingConnectionStatus } from "./useMeetingSession";
 
-const SOCKET_PING_INTERVAL_MS = 5_000;
+const SOCKET_FALLBACK_PING_INTERVAL_MS = 10_000;
 
 type UseMeetingPingOptions = {
   status: MeetingConnectionStatus;
-  peerStatuses: PeerStatusMap;
   pingRoom: () => Promise<number | null>;
 };
 
-/** 极简连接组件所需的实时延迟与传输链路信息。 */
-export type MeetingPingResult = {
-  pingMs: number | null;
-  route?: "direct" | "relay";
-};
-
 /**
- * 优先从已连通的 WebRTC 链路读取实时 RTT；无远端媒体连接时周期性通过 Socket 心跳测速。
- * @param options 当前入会阶段、成员连接状态表及 Socket 心跳测速操作。
- * @returns 实时往返延迟（毫秒）与汇总传输模式。
+ * 仅在无有效 WebRTC 媒体 RTT 时（单人独处或握手未完成）按 10s 低频运行 Socket 回退测速；
+ * 后台标签页自动暂停，有远端媒体 RTT 时彻底停发 meeting:ping，结果直写 Jotai 原子不触发上层重渲染。
+ * @param options 当前入会连接阶段与 Socket 只读测速函数。
+ * @returns 无返回值。
  */
 export function useMeetingPing({
   status,
-  peerStatuses,
   pingRoom,
-}: UseMeetingPingOptions): MeetingPingResult {
-  const [socketRttMs, setSocketRttMs] = useState<number | null>(null);
-
-  const { peerRttMs, route } = useMemo<{
-    peerRttMs: number | null;
-    route?: "direct" | "relay";
-  }>(() => {
-    const connectedPeers = Object.values(peerStatuses).filter(
-      (peer) => peer.state === "connected",
-    );
-    const rtts = connectedPeers
-      .map((peer) => peer.rttMs)
-      .filter(
-        (value): value is number =>
-          typeof value === "number" && Number.isFinite(value),
-      );
-    const averageRtt =
-      rtts.length > 0
-        ? Math.round(rtts.reduce((total, value) => total + value, 0) / rtts.length)
-        : null;
-    const aggregatedRoute = connectedPeers.some(
-      (peer) => peer.route === "relay",
-    )
-      ? "relay"
-      : connectedPeers.some((peer) => peer.route === "direct")
-        ? "direct"
-        : undefined;
-    return { peerRttMs: averageRtt, route: aggregatedRoute };
-  }, [peerStatuses]);
+}: UseMeetingPingOptions): void {
+  const hasWebRtcRtt = useAtomValue(hasWebRtcRttAtom);
+  const setSocketFallbackRtt = useSetAtom(socketFallbackRttAtom);
 
   useEffect(() => {
-    if (status !== "joined") return;
+    if (status !== "joined" || hasWebRtcRtt) {
+      setSocketFallbackRtt(null);
+      return;
+    }
+
     let cancelled = false;
+    let timer: number | undefined;
+
+    const isVisible = (): boolean =>
+      typeof document === "undefined" || document.visibilityState === "visible";
+
     const measure = (): void => {
+      if (cancelled || !isVisible()) return;
       void pingRoom().then((ms) => {
-        if (!cancelled && ms !== null) setSocketRttMs(ms);
+        if (cancelled || ms === null) return;
+        setSocketFallbackRtt((previous) => stabilizeRttMs(previous, ms));
       });
     };
-    measure();
-    const timer = window.setInterval(measure, SOCKET_PING_INTERVAL_MS);
+
+    const startTimer = (): void => {
+      if (timer !== undefined || !isVisible()) return;
+      timer = window.setInterval(measure, SOCKET_FALLBACK_PING_INTERVAL_MS);
+    };
+
+    const stopTimer = (): void => {
+      if (timer === undefined) return;
+      window.clearInterval(timer);
+      timer = undefined;
+    };
+
+    const handleVisibilityChange = (): void => {
+      if (isVisible()) {
+        measure();
+        startTimer();
+      } else {
+        stopTimer();
+      }
+    };
+
+    if (isVisible()) {
+      measure();
+      startTimer();
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stopTimer();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      setSocketFallbackRtt(null);
     };
-  }, [pingRoom, status]);
-
-  if (status !== "joined") {
-    return { pingMs: null, route: undefined };
-  }
-
-  return {
-    pingMs: peerRttMs ?? socketRttMs,
-    route,
-  };
+  }, [hasWebRtcRtt, pingRoom, setSocketFallbackRtt, status]);
 }

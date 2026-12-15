@@ -1,6 +1,7 @@
 import {
   createMeeting,
   deleteHostedMeeting,
+  leaveMeetingByHttp,
   prepareMeetingInvitation,
   validateMeetingAccess,
 } from "@/controller/meeting/commands";
@@ -24,6 +25,7 @@ import {
 import {
   createMeetingBodySchema,
   deleteMeetingQuerySchema,
+  leaveMeetingBodySchema,
   legacyMeetingPageSchema,
   meetingIdQuerySchema,
   meetingCommentsQuerySchema,
@@ -117,6 +119,13 @@ meetingRoutes.post("/validateAccess", {
   action: "read",
   body: validateMeetingAccessBodySchema,
   handler: ({ actor, body }) => validateMeetingAccess(actor, body),
+});
+
+/** 关闭网页时的 HTTP keepalive 离会兜底。 */
+meetingRoutes.post("/leave", {
+  action: "read",
+  body: leaveMeetingBodySchema,
+  handler: ({ actor, body }) => leaveMeetingByHttp(actor, body),
 });
 
 export default router;

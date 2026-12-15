@@ -1,23 +1,36 @@
 import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
+import { useAtomValue } from "jotai";
 import type { ReactElement } from "react";
-import type { DerivedConnectionStatus } from "../../model/connectionStatus";
+import { useMeetingPing } from "../../hooks/useMeetingPing";
+import {
+  deriveConnectionStatus,
+  type ConnectionPhaseControl,
+} from "../../model/connectionStatus";
+import { effectiveSummaryNetworkAtom } from "../../model/networkAtoms";
 import { ConnectionSignalIcon } from "./ConnectionSignalIcon";
 
-type ConnectionStatusProps = {
-  derived: DerivedConnectionStatus;
-  onRetry: () => void;
-};
-
 /**
- * 聚合并导出顶栏网络连接状态组件：动态信号与延迟触发器加上两行极简浮卡。
- * @param props 派生后的网络状态模型及手动重连回调。
+ * 聚合并导出顶栏网络连接状态叶子组件：内部独立订阅 Jotai 汇总 RTT 原子并托管单人回退测速，
+ * 确保延迟毫秒数刷新只重绘此单个按钮，不波及上层顶栏、视频舞台与协作面板。
+ * @param props 低频信令连接阶段、错误文案、单人回退测速动作及手动重连回调。
  * @returns 含极简浮卡的顶栏网络连接触发器。
  */
 export default function ConnectionStatus({
-  derived,
+  status,
+  error,
+  pingRoom,
   onRetry,
-}: ConnectionStatusProps): ReactElement {
+}: ConnectionPhaseControl): ReactElement {
+  useMeetingPing({ status, pingRoom });
+  const summary = useAtomValue(effectiveSummaryNetworkAtom);
+  const derived = deriveConnectionStatus({
+    status,
+    pingMs: summary.rttMs,
+    route: summary.route,
+    error,
+  });
+
   return (
     <Popover
       ariaLabel="网络连接状况"

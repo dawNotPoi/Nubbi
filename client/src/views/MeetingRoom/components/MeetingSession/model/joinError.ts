@@ -10,6 +10,7 @@ export const getJoinErrorMessage = (reason?: string): string => {
   if (reason === "DISCONNECTED") {
     return "网络已断开，连接恢复后将重新加入。";
   }
+  if (reason === "JOIN_CANCELLED") return "本次入会已取消，请重试。";
   if (reason === "MEETING_ENDED") return "会议已结束";
   if (reason === "MEETING_NOT_FOUND") return "会议房间不存在";
   if (reason === "INVALID_ACCESS") return "入会凭证已失效，请重新验证";

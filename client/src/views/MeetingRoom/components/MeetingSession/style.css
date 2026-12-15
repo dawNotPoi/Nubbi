@@ -338,6 +338,21 @@
   color: var(--button-primary-text);
 }
 
+.meeting-room__rtt-badge {
+  flex: none;
+  color: var(--text-subtle);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.meeting-room__rtt-badge[data-warning="true"] {
+  color: var(--signal-warning-text);
+  font-weight: 600;
+}
+
 /* 同一个桌面协作面板承载成员与聊天页签，顶部使用紧凑胶囊分段切换。 */
 .meeting-room__side-panel {
   display: flex;

@@ -2,6 +2,7 @@ import { Camera, CameraOff, Monitor } from "lucide-react";
 import type { ReactElement } from "react";
 import type { StageParticipant } from "../../../../types";
 import { ParticipantAvatar } from "../../ParticipantAvatar";
+import { ParticipantRttBadge } from "../../ParticipantRttBadge";
 import { SpeakingMicIcon } from "../../SpeakingMicIcon";
 
 type ParticipantRowProps = {
@@ -50,6 +51,10 @@ export function ParticipantRow({
         <span className="meeting-room__share-label">共享中</span>
       )}
       <div className="meeting-room__member-status">
+        <ParticipantRttBadge
+          participantId={participant.id}
+          isLocal={isLocal}
+        />
         <SpeakingMicIcon
           isAudioEnabled={isAudioEnabled}
           isSpeaking={speaking}

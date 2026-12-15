@@ -71,11 +71,12 @@
 | DELETE | `/meeting/delete` | 主持人删除自己的会议。query: `_id` |
 | POST | `/meeting/invitation` | 生成可分享的会议邀请。主持人、持有本人本场入会凭证的参会者或能验证会议密码的人可以生成免输密码链接。body: `{ id, accessToken?, password? }` |
 | POST | `/meeting/validateAccess` | 登录用户通过密码或邀请校验后取得本人的入会凭证。body: `{ id, password?, inviteCode? }` |
+| POST | `/meeting/leave` | 关闭网页或入会确认超时时通过 `fetch(..., { keepalive: true })` 兜底离会。请求体为 `{ roomId, peerId, clientSessionId, attemptId }`，四项和登录账号均匹配时才清理本次入会 |
 | GET | `/meeting/comments` | 主持人获取自己会议的历史评论。query: `id` |
 
 内部列表接口统一采用 `limit/offset`：`limit` 默认 20、范围 1–50，`offset` 默认 0；响应 `data` 为 `{ items, total, count, limit, offset, hasMore, nextOffset }`。会议读取 DTO 不返回 `password` 或 `passwordHash`，只返回 `hasPassword`；旧 `/meeting/findByPage` 暂保留原分页包裹结构作为兼容入口。
 
-会议创建后即可邀请。登录用户通过现有密码与有效期校验后取得入会凭证，主持人可结束或删除自己的会议、查看历史评论。列表和详情使用 `endedAt` 表示结束；创建、查询、HTTP 入会及 Socket 加入共用这一生命周期。
+会议创建后即可邀请。登录用户通过现有密码与有效期校验后取得入会凭证，主持人可结束或删除自己的会议、查看历史评论。列表和详情使用 `endedAt` 表示结束；创建、查询、HTTP 入会及 Socket 加入共用这一生命周期。到达预定结束时间（`startTime + duration`）时，若会议室内仍有在线成员则不打断、不自动结束；当已超时且房间全员离会并持续无人 5 分钟后，系统自动落库结束会议（从未有人进入且已过预定时间的会议在查询时照常自动结束）。详见 [会议事件与生命周期产品设计方案](./meeting-events-design.md)。
 
 旧数据在读取时兼容：已明确拒绝的会议按已结束处理，优先保留原结束时间，其次取旧记录的更新时间。其余历史会议按原排期、密码和结束时间处理。新记录和读接口均省去原审批字段。
 
@@ -101,14 +102,14 @@
   - 顶层仅保留 `types.ts`、纯 TS 本地采集引擎 `media/` 与跨阶段 Hook `hooks/{useLocalMedia,useAudioLevel}.ts`。
   - `components/MeetingAccess/`：门禁，内聚 `useMeetingAccess.ts`、`meetingAccess.ts`。
   - `components/MeetingLobby/`：入会准备页（桌面 / 手机）与 `style.css`。
-  - `components/MeetingSession/`：会中，内聚纯 TS 通信引擎 `rtc/`、会中专属 `hooks/`、`model/{connectionStatus,joinError}.ts`、公共头像与动态麦克风叶子组件（`ParticipantAvatar.tsx`、`SpeakingMicIcon.tsx`）、`style.css`，以及 `MeetingTopBar`（含 `ConnectionStatus`、`LayoutModeSelect`）、`MainVideoStage`（含 `AudioAvatarStage`、`ParticipantTile`、`ParticipantMedia`、`ConnectionFloatingCapsule`、`stageMedia.ts` 及就近内聚的 `style.css`）、`MeetingSidePanel`（含 `ParticipantSidebar`、带私有 Hook 与模型的 `CommentPanel`）、`VideoControls` 四个子组件包。不设多组件转导出桶文件。
+  - `components/MeetingSession/`：会中，内聚纯 TS 通信引擎 `rtc/`、会中专属 `hooks/`、`model/{connectionStatus,joinError,networkAtoms}.ts`、公共头像、动态麦克风与个体延迟叶子组件（`ParticipantAvatar.tsx`、`SpeakingMicIcon.tsx`、`ParticipantRttBadge.tsx`）、`style.css`，以及 `MeetingTopBar`（含 `ConnectionStatus`、`LayoutModeSelect`）、`MainVideoStage`（含 `AudioAvatarStage`、`ParticipantTile`、`ParticipantMedia`、`ConnectionFloatingCapsule`、`stageMedia.ts` 及就近内聚的 `style.css`）、`MeetingSidePanel`（含 `ParticipantSidebar`、带私有 Hook 与模型的 `CommentPanel`）、`VideoControls` 四个子组件包。不设多组件转导出桶文件。
 - 桌面端会中视图按职责拆分为顶栏包（`MeetingSession/MeetingTopBar/index.tsx`、`MeetingTopBar/ConnectionStatus/index.tsx` 与 `MeetingTopBar/LayoutModeSelect.tsx`）、视频舞台包（`MeetingSession/MainVideoStage/index.tsx` 聚合 `ConnectionFloatingCapsule`、`AudioAvatarStage`、`ParticipantTile` 与 `MainVideoStage/style.css`）、右侧统一协作面板包（`MeetingSession/MeetingSidePanel/index.tsx` 内部聚合桌面与移动端的 `ParticipantSidebar` 与 `CommentPanel`）、三段式底部控制栏包（`MeetingSession/VideoControls/index.tsx`）与设备异常弹窗（`MeetingSession/DeviceErrorDialog.tsx`）。
 
 ### 桌面端会中界面（Clarity 亮色重构）
 
 - 桌面端会中页面采用 Clarity 白·灰·蓝亮色体系，整体为全视口四区结构：46px 单行顶栏、纯白底布无白框视频舞台、可收拢的右侧统一协作面板，以及全宽三段式底部控制栏。
 - **顶栏（无 Logo，右侧减噪）**：左侧展示会议标题与极简网络状态按钮；右侧彻底移除「隐藏本机画面 / 显示本机画面 / 已隐藏自己」功能按钮与微提示，仅保留统一 30px 控件高度的 **「宫格布局 / 列表布局」下拉选择器**（带图标、当前文案与下拉箭头，展开单选菜单带蓝色勾选），以及唯一带细框的「邀请」按钮（复用 `MeetingInvitationButton` 分享弹窗）。
-- **极简连接状态与悬浮掉线胶囊**：顶栏左侧展示动态信号图标与实时 Ping 延迟（`ms`，优先读取已连通 WebRTC 选中候选对 `currentRoundTripTime`，无远端媒体连接时回退 Socket `pingMeeting` 往返耗时）；点击展开 `224px` 极简浮卡仅显示网络状态、Ping 值与单行传输说明（连接异常时底部附带手动重连按钮），彻底移除逐人建连耗时与重试次数列表。正常状态采用翠绿信号（`--signal-good`），高延迟波动（`>= 150 ms`）采用正黄色警告色（`--signal-warning` / `--signal-warning-text`，避免偏橙），掉线重连中与连接异常统一采用红色（`--signal-danger`）。仅在本机信令重连或连接异常时于视频舞台顶部居中浮现白底细边圆角胶囊（不推挤舞台高度），远端单个成员的媒体恢复由后台静默处理；会中本地设备权限或采集报错改由独立弹窗（`DeviceErrorDialog`）展示，不混入网络连接提示。
+- **极简连接状态、悬浮掉线胶囊与每人独立 RTT 展示**：顶栏左侧展示动态信号图标与本机汇总实时 RTT（`ms`，有人连通 WebRTC 时取各远端媒体链路 `currentRoundTripTime` 的**下中位数**并彻底停发 `meeting:ping`，仅在单人或尚无有效 WebRTC RTT 时按 10s 回退 Socket `meeting:ping`；标签页处于后台 `hidden` 时暂停采样）；点击展开 `224px` 极简浮卡显示网络状态、汇总 RTT 与单行传输说明（连接异常时底部附带手动重连按钮）。同时，**每位参会者的舞台名牌（视频格左下角磨砂名牌与纯语音大头像底部胶囊）及右侧「成员列表」每行状态区均独立展示该成员的实时 RTT 微标**（远端成员展示本机与该成员的 WebRTC 媒体 RTT，本机成员展示汇总 RTT；`< 150 ms` 采用低对比等宽次级文字，高延迟 `>= 150 ms` 采用正黄色警告色 `--signal-warning-text`，未连通时不显示占位噪音）。基于 Jotai `atomFamily`（`networkAtoms.ts`）由叶子组件 `<ParticipantRttBadge />` 与顶栏 `<ConnectionStatus />` 各自点对点独立订阅，RTT 更新不触发 `MeetingSession` 根组件、`<video>` 画面、聊天面板与底部控制栏重渲染。正常状态采用翠绿信号（`--signal-good`），高延迟波动（`>= 150 ms`）采用正黄色警告色（`--signal-warning` / `--signal-warning-text`），掉线重连中与连接异常统一采用红色（`--signal-danger`）。仅在本机信令重连或连接异常时于视频舞台顶部居中浮现白底细边圆角胶囊（不推挤舞台高度），远端单个成员的媒体恢复由后台静默处理；会中本地设备权限或采集报错改由独立弹窗（`DeviceErrorDialog`）展示，不混入网络连接提示。
 - **视频舞台（全员无视频大头像队列 + 满铺画面 + 左键聚焦放大）**：
   1. **全员无视频态（纯语音讨论）**：当全部参会成员均未开启摄像头且无人共享屏幕时，无论当前选择「宫格布局」还是「列表布局」，大舞台统一自动呈现腾讯会议式**无方框大圆形头像水平居中队列**（人多自动折行）；优先显示账户真实头像（过滤空值与 `/default.jpg`，加载失败自动回退），无头像时按 `userId` 稳定分配 Clarity 低饱和柔和色底并显示姓名首字（英文大写首字母）；头像下方胶囊展示麦克风状态与姓名（本机带「我」标签），不触发空框点击放大。
   2. **单人画面态**：场上仅 1 名参会者且开启摄像头或屏幕共享时，画面容器直接 100% 撑满大舞台内容区（移除原 `820px` 宽度上限和居中留白小框），采用深炭灰底衬 + `object-fit: contain` 完整呈现不裁切。
@@ -125,7 +126,8 @@
 - 入会准备页与会中页面共同作为独立自治页面呈现，不渲染顶栏及「返回会议列表」导航入口，全视口居中直接展示准备阶段内容。桌面准备页采用双栏布局：左栏展示 16:9 本机预览和隐私提示，摄像头关闭时中央圆钮支持一键快捷开启；右栏展示会议标题、设备设置与「加入会议 / 仅收听加入」操作。设备行头部整区支持手型指针、悬浮反馈与点击切换，授权等待态呈现等待指针与加载指示；开关采用 Clarity 强调蓝开启态与平滑滑块过渡，麦克风实时输入电平随音量动态高亮，可用设备下拉支持手型指针与箭头展开过渡。等待设备授权时仍可仅收听加入，动效尊重 `prefers-reduced-motion`。
 - 每位远端成员的音频独立播放，所有视频元素静音；画面选择与摄像头开关不决定谁能被听到。浏览器阻止自动播放时提供明确的开启声音入口。
 - 屏幕共享与摄像头状态分离，停止共享恢复共享前的摄像头开关；无需摄像头也可以共享，不支持的浏览器显示说明。
-- 主持人可仅自己离开，会议仍受原有到期规则约束；结束所有人必须二次确认。不新增主持人转交或延长会议接口。
+- 主持人可仅自己离开或关闭页面，会议不因此结束；仅显式点击「结束所有人会议」并二次确认、或会议删除、或超预定时间且持续无人 5 分钟后才结束。不新增主持人转交接口。
+- 会中关闭或刷新网页时弹出浏览器原生防误操作确认（`beforeunload`）；用户确认关闭后在 `pagehide` 中释放本地媒体、同步发送 `meeting:leave` 并通过 `POST /meeting/leave`（`keepalive`）兜底，服务端立即移出房间。主动点「离开会议 / 结束会议」或收到 `meeting:ended` / `meeting:kicked` 时跳过关闭拦截。
 - 显示信令连接/重新入会状态；入会、聊天发送、结束请求均有超时和断线失败反馈，不在重连后自动补发写操作。超时不代表服务端未执行，聊天重发前应检查记录。
 - 创建成功后、会议列表和会议内共用邀请入口。无密码会议使用普通地址；受保护的会议使用 `/meeting/:id#invite=…`。邀请人尚未验证时可输入密码生成免输密码链接，也可复制普通邀请。复制按钮与手动复制使用同一条链接。
 - 收件人登录后自动兑换邀请，取得本人本场的入会凭证，进入设备准备页并主动加入。邀请只对本场有效，会议结束或删除后失效。旧链接和无效邀请保留手动输密码入口。登录跳转只携带会议路径，邀请在当前标签页衔接。分享内容不含原始密码和个人入会凭证。
@@ -147,16 +149,24 @@
 
 通信架构图：[本地白板](./communication-architecture.whiteboard.html) · [高清 PNG](./communication-architecture.png) · [手绘 SVG](./communication-architecture.svg) · [可编辑源图](./communication-architecture.excalidraw) · [绘图输入](./communication-architecture.scene.json)。图中分别展示入会授权、房间信令、媒体直连与可选中继，以及评论写入和广播。此版为项目手绘图的样式参考，后续绘图可直接使用[本地绘图命令](../../.agent/tools/excalidraw.md)。
 
-### 连接可靠性优化
+### 连接可靠性、专属通道与局部渲染优化（2026-12-11 更新）
 
+完整产品规则、RTT 算法与 Jotai 局部渲染架构见 [会议事件、心跳采样与局部渲染产品设计方案](./meeting-events-design.md)。
+
+- **会议室专属 Socket 通道**：全站仅会议室会中阶段建立 Socket 连接，服务端抽离为独立会议 Socket 模块并使用专属命名空间 `/meeting`（握手路径保持 `/socket.io`），移除未使用的历史全局 `user-handler` 及客户端 `socketAtom` / `socket-status`。
 - 信令在线、已授权入会、每位成员的媒体连通分别建模；底层连接追踪与直连/中继统计供内部调度与实时延迟测量使用，不记录 SDP、候选地址和凭证。
-- 入会登记完成即返回确认，历史评论独立同步并按消息 ID 合并。关键请求使用在线发送、原生 ack 超时及断线失败，不自动重放写操作。
+- **双层心跳与按需 RTT 采样**：传输层保活心跳设为 `pingInterval: 10s / pingTimeout: 8s`（异常掉线 10–18s 判死）。媒体连通后由 `PeerNetwork` 单一 5s 定时器批量并发读取各 Peer 的 WebRTC RTT（首连立即采样，`±2ms` 死区防抖，多人汇总采用**下中位数**避免远端单点弱网误报或局域网单点掩盖），期间停发 `meeting:ping`；仅在无有效 WebRTC RTT 时按 10s 回退 `meeting:ping`，标签页切至后台（`document.hidden`）自动暂停采样。
+- **Jotai 叶子级渲染隔离**：通过 `useStore()` 将纯 TS `PeerNetwork` 采样结果写入 `peerRttAtomFamily(peerId)` 与 `summaryNetworkAtom`，仅由顶栏 `<ConnectionStatus />` 与各成员名牌/列表行的 `<ParticipantRttBadge />` 独立订阅，消除整树重渲染；成员离会或重置时清理对应 family 原子。
+- 入会登记完成即返回确认，历史评论通过 `meeting:comments`（`mode: "snapshot"`）独立同步并按消息 ID 合并。关键请求使用在线发送、原生 ack 超时及断线失败，不自动重放写操作。
 - 开启 Trickle ICE。STUN/TURN 从服务端环境配置读取；TURN 使用共享密钥签发短期凭证，仅提供给已授权成员；未配置时明确提示跨网络能力受限。
 - 服务端协调每对成员的连接代次及唯一发起方；自动恢复按连接代次比较后替换，过滤旧信令，设置建连超时、有限退避和手动重试。
-- Socket.IO 短断恢复窗口为 15 秒且重新执行身份认证；成员在窗口内保留，客户端保留健康媒体。恢复失败或身份变化时重新授权入会并重建；主动退出、账号注销与会议结束不享受宽限。
+- **关页即退、重连即重进**：关闭 Socket.IO `connectionStateRecovery` 并移除服务端 15 秒延迟恢复队列。主动离会、确认关页（`meeting:leave` + `POST /meeting/leave` keepalive）及任意 Socket `disconnect` 均立即移出房间并广播 `meeting:members`。本机异常断网期间保留会中界面与本地媒体轨道，网络恢复后自动携带原凭证重新执行 `meeting:join` 入会并补齐断线期间聊天。
+- **席位策略**：通过服务端环境变量 `MEETING_SINGLE_SEAT`（默认 `false`）控制。测试阶段允许多席位共存，但同一标签页（相同 `clientSessionId`）重连仍自动覆盖旧连接；开启 `MEETING_SINGLE_SEAT=true` 后切换为单账号单席位顶替，服务端向同房间旧连接发送 `meeting:kicked` 并立即移出，旧端释放设备并停止自动重连。
+- **超时不停会与空房收尾**：到达预定结束时间时只要房间内仍有在线成员则会议自然继续；入会凭证 `accessToken` 有效期取 `max(预定结束时间, 签发后 6 小时)` 以保障拖堂期间重连与新入会，且每次入会仍实时查库校验 `endedAt`。当已超时且房间全员离会后，启动 5 分钟空房宽限定时器，期间无人重进则自动结束会议。
 - 部署保持单实例内存房间状态；本轮不引入分布式适配器或 SFU。真实跨网络及 TURN 中继验收需要部署可用服务。
 - 恢复流程图：`docs/meeting/connection-recovery.excalidraw`。
-- 入会请求带浏览器生命周期内稳定的 `clientSessionId`。主动全量重试更换该代次，服务端即使恢复原 Socket ID 也先清理双方旧 Peer；协商通知与信令按接收方客户端代次过滤，防止恢复缓存中的旧包影响新会话。
+- **多端测试与重连隔离（2026-12-15）**。同一账号可在不同设备或标签页同时参会。每个会中页面独立生成 `clientSessionId`，自动恢复和手动重试均保留该值。每次入会的 `attemptId` 从 1 开始递增。服务端按房间、认证账号和页面区分席位，仅允许仍在线且有效的最新请求在校验成功后替换本页旧连接。离会、断线和超时使对应的在途请求失效。单席位切换仍留到后续。
+- **入会确认与媒体顺序**。入会等待 10 秒，逾期未登记的请求不得再占位。若确认丢失，客户端取消本次入会并清理对应成员和媒体连接，保留手动重试。仅成功确认后使用成员快照和发送媒体状态。第一次入会快照的媒体版本为 0，后续完整状态按本次入会内严格递增的 `mediaRevision` 更新。协商通知与信令按接收方页面和入会代次过滤。已收到有效协商且新连接正在建立或已连通时，旧协商请求确认超时不触发额外重建。
 
 #### ICE 部署配置
 
@@ -175,26 +185,30 @@ TURN 用户名为 `到期秒数:用户ID`，密码为共享密钥计算的 HMAC-
 部署必须验证中继候选确实能连通，仅能解析域名或端口开放不足以验收；本轮没有部署 TURN 服务。
 
 客户端连接读取顺序：`useMeetingSession` → `useP2PConnection` → `socketEvents` / `useSocketActions` → `PeerNetwork`（`rtc/`）→ `PeerSession`。
-服务端读取顺序：`membership-events` → `peer-negotiation` → `peer-negotiation-state`；短断清理由 `member-recovery` 管理。
+服务端读取顺序：`membership-events` → `peer-negotiation` → `peer-negotiation-state` → `room-state`（统一成员表与超时空房收尾）。
 
-### P2P 信令事件
+### 会议实时事件契约（统一 `meeting:*` 前缀）
 | 事件 | 方向 | 说明 |
 |------|------|------|
-| `joinMeetingRoom` | Client → Server | 加入会议室 |
-| `pingMeeting` | Client → Server | 已认证连接往返延迟测量（只读心跳 ack） |
-| `signal` | Client ↔ Server | WebRTC 信令数据转发 |
-| `negotiateMeetingPeer` | Client → Server | 校验同房间后分配连接代次，`expectedConnectionId` 用于比较后替换；返回新临时 ICE 配置 |
-| `meeting-peer-session` | Server → Client | 发布双方成员、唯一发起方、连接 ID、递增版本及本成员临时 ICE 配置 |
-| `endMeeting` | Client → Server | 主持人结束会议 |
-| `sendMeetingComment` | Client → Server | 发送聊天消息 |
-| `syncMeetingUser` | Client → Server | 同步自己的媒体状态 |
-| `room-users-sync` | Server → Client | 广播服务端维护的在线用户列表 |
+| `meeting:join` | Client → Server (ack) | 携带 `clientSessionId`、`attemptId` 和初始媒体状态，成功返回本次代次、成员快照与临时 ICE 配置 |
+| `meeting:leave` | Client → Server | 按当前连接及 `{ roomId, clientSessionId, attemptId }` 取消待加入请求或清理本次席位，重复和过期离会无副作用 |
+| `meeting:media-sync` | Client → Server | 携带 `{ roomId, clientSessionId, attemptId, mediaRevision, media }`，仅接受当前席位更新版本的完整开关状态 |
+| `meeting:members` | Server → Client | 广播房间全量在线成员快照（唯一成员真相源，统一驱动 UI 与 Peer 协调） |
+| `meeting:rtc-negotiate` | Client → Server (ack) | 校验同房间后分配连接代次，`expectedConnectionId` 用于比较后替换；返回新临时 ICE 配置 |
+| `meeting:rtc-session` | Server → Client | 发布双方成员、唯一发起方、连接 ID、递增版本及本成员临时 ICE 配置 |
+| `meeting:rtc-signal` | Client ↔ Server | WebRTC 信令数据转发（携带 `connectionId` 校验） |
+| `meeting:comment-send` | Client → Server (ack) | 发送聊天消息 |
+| `meeting:comments` | Server → Client | 下发历史评论快照或实时新增消息（`{ mode: "snapshot" \| "append", comments }`） |
+| `meeting:end` | Client → Server (ack) | 主持人结束所有人会议 |
+| `meeting:ended` | Server → Client | 通知房间成员会议已结束（`reason`: `host_ended` / `deleted` / `expired`） |
+| `meeting:kicked` | Server → Client | 单席位顶替模式下通知旧连接已被新端替换，停止自动重连 |
+| `meeting:ping` | Client → Server (ack) | 已认证连接往返延迟测量（只读心跳 ack） |
 
 ### 实时权限约定
 
 - 当前产品不支持游客入会；Socket 握手必须携带有效 Session/JWT。
-- `/meeting/validateAccess` 成功后返回绑定 `meetingId + userId`、且不超过会议结束时间的签名凭证。
-- `joinMeetingRoom` 必须携带该凭证；服务端再次校验会议状态和结束时间。
+- `/meeting/validateAccess` 成功后返回绑定 `meetingId + userId` 的签名凭证（有效期不低于 6 小时，保障拖堂重连与新入会；每次 `meeting:join` 仍实时查库校验会议是否已结束）。
+- `meeting:join` 必须携带该凭证；服务端再次校验会议状态。
 - 信令只能发给同一房间成员，评论和结束会议都要求调用者已加入对应房间。
 - 评论身份完全取自服务端认证用户，不接受客户端自报的用户 ID、姓名或邮箱。
 - 房间成员和评论响应不广播邮箱，只返回显示所需的用户 ID、名称和头像。
@@ -202,16 +216,16 @@ TURN 用户名为 `到期秒数:用户ID`，密码为共享密钥计算的 HMAC-
 - 只有主持人可以结束会议，数据库更新同时带 `hostId` 条件。
 - 入会密码使用 scrypt 哈希；旧明文记录在首次成功校验后自动升级。
 - 密码失败按 `meetingId + userId` 和会议总量限流，避免持续暴力尝试。
-- 会议到期由房间计时器关闭。主持人结束或删除会议时广播关闭，敏感实时事件还会二次检查会议是否已结束。
-- Socket 断线重连后客户端自动使用原入会凭证重新加入；凭证失效时退回访问校验。
-- `signal` 必须携带当前 `connectionId`，服务端拒绝旧代次和非法信令类型；新旧版本客户端需与服务端一起发布，旧客户端不能参与新协商协议。
-- Socket ack 在调用前做运行时函数校验，离开成员时销毁对应 WebRTC Peer。
+- 会议到达预定时间时若室内仍有成员则继续进行；仅当已超时且房间持续无人 5 分钟，或主持人结束/删除会议时，会议才正式结束并广播 `meeting:ended`。
+- Socket 断线重连后客户端自动使用原入会凭证重新执行 `meeting:join`；凭证失效或会议已结束时退回访问校验或会议列表。
+- `meeting:rtc-signal` 必须携带当前 `connectionId`，服务端拒绝旧代次和非法信令类型；新旧版本客户端需与服务端一起发布。
+- Socket ack 在调用前做运行时函数校验，成员从 `meeting:members` 快照移除时立即销毁对应 WebRTC Peer。
 
 ### 客户端 Hooks
 | Hook | 路径 | 用途 |
 |------|------|------|
 | `useLocalMedia` | `views/MeetingRoom/hooks/useLocalMedia.ts` | 准备页和会议室共享本地媒体，按需申请和统一释放 |
-| `useMeetingPing` | `views/MeetingRoom/components/MeetingSession/hooks/useMeetingPing.ts` | 优先采集 WebRTC 选中链路 RTT，回退 Socket 心跳延迟 |
+| `useMeetingPing` | `views/MeetingRoom/components/MeetingSession/hooks/useMeetingPing.ts` | 仅在无已连通 WebRTC RTT 时按 10s 低频运行 `meeting:ping` 回退测速（后台自动暂停），写入 `summaryNetworkAtom` |
 | `useP2PConnection` | `views/MeetingRoom/components/MeetingSession/hooks/useP2PConnection.ts` | 管理 WebRTC peer 连接与断线重入 |
 
 ---

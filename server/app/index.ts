@@ -2,7 +2,6 @@ import { toNodeHandler } from "better-auth/node";
 import cors, { type CorsOptions, type CorsOriginCallback } from "cors";
 import express from "express";
 import http from "http";
-import { Server } from "socket.io";
 import logger from "./common/logger";
 import { auth } from "./lib/auth";
 import env from "./lib/env";
@@ -11,13 +10,11 @@ import { trackBetterAuthMutation } from "./middleware/better-auth-mutation";
 import { errorHandler, withAccountContext } from "./middleware/common";
 import { requestLogger } from "./middleware/requestLogger";
 import { rejectScopedApiKeys } from "./middleware/session";
-import { subscribeAccountDeletionStart } from "./services/auth/account-mutation-guard";
 import {
   prepareFileUploadInfrastructure,
   startFileUploadMaintenance,
 } from "./services/fileUpload/maintenance";
 import { startImageCleanupMaintenance } from "./services/image/cleanup";
-import { subscribeMeetingRoomClosure } from "./services/meeting/room-events";
 import { startNotePurgeMaintenance } from "./services/note/purge";
 import { startStorageCleanupMaintenance } from "./services/storageCleanupQueue";
 
@@ -31,13 +28,7 @@ import mcpApiRouter from "./routes/mcp";
 import summaryRouter from "./routes/summary";
 import tagRouter from "./routes/tag";
 
-import {
-  authenticateSocket,
-  disconnectUserSockets,
-} from "./socket/authentication";
-import registerMeetingSocketHandlers from "./socket/meeting";
-import { endMeetingRoom } from "./socket/meeting/room-state";
-import userHandlers from "./socket/user-handler";
+import { createMeetingSocketServer } from "./socket/meeting/server";
 const app = express();
 const server = new http.Server(app);
 const betterAuthHandler = toNodeHandler(auth);
@@ -70,16 +61,7 @@ const corsOptions: CorsOptions = {
 app.use(cors(corsOptions));
 
 // CORS 中间件已处理 OPTIONS 预检请求，无需额外 app.options
-const socketIO = new Server({
-  connectionStateRecovery: { maxDisconnectionDuration: 15_000, skipMiddlewares: false },
-  cors: {
-    origin: resolveCorsOrigin,
-    credentials: true,
-  },
-});
-subscribeAccountDeletionStart((userId) =>
-  disconnectUserSockets(socketIO, userId),
-);
+const meetingSocketServer = createMeetingSocketServer(resolveCorsOrigin);
 
 // 请求日志
 app.use(requestLogger);
@@ -124,22 +106,8 @@ app.use((req, res) => {
 });
 app.use(errorHandler);
 
-socketIO.use(authenticateSocket);
-socketIO.on("connection", (socket) => {
-  logger.info(`⚡: ${socket.id} 用户已连接!`);
-  userHandlers(socketIO, socket);
-
-  registerMeetingSocketHandlers(socketIO, socket);
-  socket.on("disconnect", () => {
-    logger.info(`🔥: ${socket.id} 用户已断开连接!`);
-  });
-});
-subscribeMeetingRoomClosure(({ roomId, endedBy }) =>
-  endMeetingRoom(socketIO, roomId, endedBy),
-);
-
 await prepareFileUploadInfrastructure();
-socketIO.listen(env.SOCKET_PORT);
+meetingSocketServer.listen(env.SOCKET_PORT);
 server.listen(env.SERVER_PORT, () => {
   startStorageCleanupMaintenance();
   startImageCleanupMaintenance();

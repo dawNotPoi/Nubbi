@@ -16,9 +16,11 @@ export type RoomUserInfo = {
   isScreenSharing?: boolean;
 };
 
+/** 确认时回传代次，避免过期入会结果覆盖重连后的状态。 */
 export type JoinMeetingResponse =
   | {
       ok: true;
+      attemptId: number;
       iceServers: MeetingIceServer[];
       existingPeers: string[];
       roomUsers: RoomUserInfo[];
@@ -29,6 +31,8 @@ export type JoinMeetingResponse =
         | MeetingJoinFailureReason
         | "INVALID_PAYLOAD"
         | "UNAUTHORIZED"
+        | "JOIN_CANCELLED"
+        | "JOIN_TIMEOUT"
         | "JOIN_FAILED";
       existingPeers: [];
       roomUsers: [];

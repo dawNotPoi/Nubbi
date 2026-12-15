@@ -1,17 +1,30 @@
 import type { Socket } from "socket.io-client";
 import type {
   MeetingSignal,
+  PeerConnectionStatus,
   PeerNegotiation,
-  PeerStatusMap,
 } from "./connectionTypes";
+import { MEETING_EVENTS } from "./events";
 import { PeerSession } from "./peerSession";
 import { requestAcknowledgement } from "./requestAcknowledgement";
 
-/** 外部只提供信令入口和状态订阅，不参与每条媒体连接的生命周期。 */
+/** 供上层将采样到的单人 RTT 与汇总指标点对点写入细粒度原子的接收器。 */
+export type PeerTelemetrySink = {
+  setPeerRtt: (peerId: string, rttMs: number | null) => void;
+  removePeer: (peerId: string) => void;
+  setSummary: (summary: {
+    rttMs: number | null;
+    route?: PeerConnectionStatus["route"];
+  }) => void;
+  computeSummaryRtt: (rtts: number[]) => number | null;
+  resetAll: (peerIds: Iterable<string>) => void;
+};
+
+/** 外部只提供信令入口、远端流订阅和细粒度遥测接收器。 */
 type PeerNetworkOptions = {
   socket: () => Socket | null;
   onStreams: (streams: Record<string, MediaStream>) => void;
-  onStatus: (status: PeerStatusMap) => void;
+  telemetry: PeerTelemetrySink;
 };
 
 /** 请求完成不等于协商获准；失败响应不包含连接信息或临时凭证。 */
@@ -24,32 +37,44 @@ const MAX_PENDING_SESSIONS = 64;
 const MAX_PENDING_SIGNALS = 128;
 const RECOVERY_BASE_DELAY_MS = 1_000;
 const RECOVERY_JITTER_MS = 300;
+const BATCH_STATS_INTERVAL_MS = 5_000;
 
 /**
- * 协调整个房间的媒体连接：成员同步、协商去重、有限重试和旧信令隔离。
- * 单条连接交给 PeerSession，本地设备权限和 Socket 登录由外部负责。
+ * 协调整个房间的媒体连接与单一 5s 批量 RTT 采样（前台按需运行、后台自动休眠）。
+ * 单条连接交给 PeerSession，采样结果点对点推入细粒度原子而不触发整树重渲染。
  */
 export class PeerNetwork {
   private readonly sessionsByPeerId = new Map<string, PeerSession>();
   private memberIds = new Set<string>();
-  private peerStatuses: PeerStatusMap = {};
+  private readonly failedPeerIds = new Set<string>();
   private remoteStreams: Record<string, MediaStream> = {};
   private readonly recoveryAttempts = new Map<string, number>();
   private readonly recoveryTimers = new Map<
     string,
     ReturnType<typeof setTimeout>
   >();
-  private readonly negotiatingPeerIds = new Set<string>();
+  /** 服务端主动下发新代次时立即结束对应请求，迟到的确认不能再影响后续重试。 */
+  private readonly negotiationRequests = new Map<string, symbol>();
   private readonly pendingNegotiations = new Map<string, PeerNegotiation>();
   private pendingSignals: MeetingSignal[] = [];
   private iceServers: RTCIceServer[] = [];
   private localStream: MediaStream | null = null;
   private isReady = false;
+  private statsTimer: ReturnType<typeof setInterval> | undefined;
+  private listeningVisibility = false;
+  private samplingInFlight = false;
   /** 全量重置时递增，用来忽略上一个房间生命周期的异步回调。 */
   private lifecycleVersion = 0;
 
+  private readonly handleVisibilityChange = (): void => {
+    this.syncStatsScheduler();
+    if (this.isDocumentVisible() && this.hasConnectedPeers()) {
+      void this.sampleAllConnectedPeers();
+    }
+  };
+
   /**
-   * @param options 最新 Socket 访问器和不可变快照的接收器。
+   * @param options 最新 Socket 访问器、远端流接收器与遥测原子写入器。
    */
   constructor(private readonly options: PeerNetworkOptions) {}
 
@@ -61,14 +86,16 @@ export class PeerNetwork {
   configure(iceServers: RTCIceServer[]): void {
     this.iceServers = iceServers;
     this.isReady = true;
+    this.ensureVisibilityListener();
     for (const negotiation of this.pendingNegotiations.values()) {
       this.acceptSession(negotiation);
     }
     this.pendingNegotiations.clear();
+    this.syncStatsScheduler();
   }
 
   /**
-   * 短断只暂停协商，保留健康媒体和已有重试预算。
+   * 暂停协商，保留已有状态。
    * @returns 无返回值。
    */
   suspend(): void {
@@ -92,11 +119,130 @@ export class PeerNetwork {
 
     for (const peerId of nextMemberIds) {
       const session = this.sessionsByPeerId.get(peerId);
-      const hasFailed = this.peerStatuses[peerId]?.state === "failed";
-      if (hasFailed || this.recoveryTimers.has(peerId)) continue;
+      if (this.failedPeerIds.has(peerId) || this.recoveryTimers.has(peerId)) {
+        continue;
+      }
       if (!session || session.peer.destroyed) {
         void this.requestNegotiation(peerId, session?.negotiation.connectionId);
       }
+    }
+    this.syncStatsScheduler();
+  }
+
+  /**
+   * 判断当前浏览器文档是否处于前台可见状态。
+   * @returns 标签页可见时返回 true。
+   */
+  private isDocumentVisible(): boolean {
+    return (
+      typeof document === "undefined" || document.visibilityState === "visible"
+    );
+  }
+
+  /**
+   * 判断当前是否存在至少一条可采样的已连通远端连接。
+   * @returns 存在健康连接时返回 true。
+   */
+  private hasConnectedPeers(): boolean {
+    for (const session of this.sessionsByPeerId.values()) {
+      if (session.isHealthyConnected()) return true;
+    }
+    return false;
+  }
+
+  /**
+   * 按需绑定页面可见性监听，会话重置时自动解绑以避免全局监听器泄漏。
+   * @returns 无返回值。
+   */
+  private ensureVisibilityListener(): void {
+    if (this.listeningVisibility || typeof document === "undefined") return;
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    this.listeningVisibility = true;
+  }
+
+  /**
+   * 解绑页面可见性监听。
+   * @returns 无返回值。
+   */
+  private removeVisibilityListener(): void {
+    if (!this.listeningVisibility || typeof document === "undefined") return;
+    document.removeEventListener(
+      "visibilitychange",
+      this.handleVisibilityChange,
+    );
+    this.listeningVisibility = false;
+  }
+
+  /**
+   * 启停唯一的 5s 批量统计定时器：无已连通远端或页面切至后台时自动停表休眠。
+   * @returns 无返回值。
+   */
+  private syncStatsScheduler(): void {
+    const hasConnected = this.hasConnectedPeers();
+    if (!hasConnected) {
+      this.options.telemetry.setSummary({ rttMs: null, route: undefined });
+    }
+    const shouldRun = hasConnected && this.isDocumentVisible();
+    if (shouldRun && !this.statsTimer) {
+      this.statsTimer = setInterval(() => {
+        void this.sampleAllConnectedPeers();
+      }, BATCH_STATS_INTERVAL_MS);
+    } else if (!shouldRun && this.statsTimer) {
+      clearInterval(this.statsTimer);
+      this.statsTimer = undefined;
+    }
+  }
+
+  /**
+   * 一次性并发采样所有已连通远端连接的 RTT 与路径，并汇总本机下中位数指标。
+   * @returns 采样并发布完成。
+   */
+  private async sampleAllConnectedPeers(): Promise<void> {
+    if (this.samplingInFlight) return;
+    const entries = [...this.sessionsByPeerId.entries()].filter(([, session]) =>
+      session.isHealthyConnected(),
+    );
+    if (entries.length === 0) {
+      this.options.telemetry.setSummary({ rttMs: null, route: undefined });
+      return;
+    }
+
+    this.samplingInFlight = true;
+    const lifecycleVersion = this.lifecycleVersion;
+    try {
+      const results = await Promise.all(
+        entries.map(async ([peerId, session]) => ({
+          peerId,
+          session,
+          stats: await session.sampleStats(),
+        })),
+      );
+      if (lifecycleVersion !== this.lifecycleVersion) return;
+
+      const validRtts: number[] = [];
+      let hasRelay = false;
+      let hasDirect = false;
+
+      for (const { peerId, session, stats } of results) {
+        if (this.sessionsByPeerId.get(peerId) !== session) continue;
+        const rttMs = stats?.rttMs ?? null;
+        this.options.telemetry.setPeerRtt(peerId, rttMs);
+        if (rttMs !== null) validRtts.push(rttMs);
+        if (stats?.route === "relay") hasRelay = true;
+        else if (stats?.route === "direct") hasDirect = true;
+      }
+
+      const route: PeerConnectionStatus["route"] = hasRelay
+        ? "relay"
+        : hasDirect
+          ? "direct"
+          : undefined;
+      this.options.telemetry.setSummary({
+        rttMs: this.options.telemetry.computeSummaryRtt(validRtts),
+        route,
+      });
+    } finally {
+      this.samplingInFlight = false;
     }
   }
 
@@ -112,21 +258,20 @@ export class PeerNetwork {
   ): Promise<void> {
     const socket = this.options.socket();
     if (!this.isReady || !socket?.connected) return;
-    if (this.negotiatingPeerIds.has(peerId) || !this.memberIds.has(peerId)) {
+    if (this.negotiationRequests.has(peerId) || !this.memberIds.has(peerId)) {
       return;
     }
 
-    this.negotiatingPeerIds.add(peerId);
-    const lifecycleVersion = this.lifecycleVersion;
+    const request = Symbol();
+    this.negotiationRequests.set(peerId, request);
     const response = await requestAcknowledgement<NegotiationResponse>(
       socket,
-      "negotiateMeetingPeer",
+      MEETING_EVENTS.RTC_NEGOTIATE,
       { targetId: peerId, expectedConnectionId },
     );
 
-    // reset 已清理旧请求；不能用旧响应删除新一轮的在途标记。
-    if (lifecycleVersion !== this.lifecycleVersion) return;
-    this.negotiatingPeerIds.delete(peerId);
+    if (this.negotiationRequests.get(peerId) !== request) return;
+    this.negotiationRequests.delete(peerId);
     if (!this.memberIds.has(peerId)) return;
 
     if (response.ok && response.value.ok) {
@@ -146,7 +291,6 @@ export class PeerNetwork {
     negotiation: PeerNegotiation,
     iceServers?: RTCIceServer[],
   ): void {
-    if (iceServers) this.iceServers = iceServers;
     const localPeerId = this.options.socket()?.id;
     const peerId = negotiation.peerIds.find(
       (memberId) => memberId !== localPeerId,
@@ -169,7 +313,11 @@ export class PeerNetwork {
       return;
     }
 
+    // 双方都会收到协商通知。新代次生效后，原请求即使未收到确认也无需重建。
+    this.negotiationRequests.delete(peerId);
+    if (iceServers) this.iceServers = iceServers;
     previousSession?.dispose();
+    this.failedPeerIds.delete(peerId);
     this.updateRemoteStream(peerId, null);
     this.clearRecoveryTimer(peerId);
 
@@ -177,7 +325,7 @@ export class PeerNetwork {
     try {
       nextSession = this.createSession(peerId, localPeerId, negotiation);
     } catch {
-      this.markRecoveryFailed(peerId);
+      this.failedPeerIds.add(peerId);
       return;
     }
     this.sessionsByPeerId.set(peerId, nextSession);
@@ -238,7 +386,7 @@ export class PeerNetwork {
         ) {
           return;
         }
-        socket.emit("signal", {
+        socket.emit(MEETING_EVENTS.RTC_SIGNAL, {
           targetId: peerId,
           connectionId: signal.connectionId,
           signal: signal.signal,
@@ -247,17 +395,32 @@ export class PeerNetwork {
       onStream: (stream) => {
         if (ownsCurrentSession()) this.updateRemoteStream(peerId, stream);
       },
-      onStatus: (status) => {
-        // 构造函数同步发布 connecting，实例此时尚未进入 sessionsByPeerId。
-        if (lifecycleVersion !== this.lifecycleVersion) return;
-        this.peerStatuses[peerId] = {
-          ...status,
-          attempts: this.recoveryAttempts.get(peerId) ?? 0,
-        };
-        this.publishStatuses();
+      onConnected: () => {
+        if (!ownsCurrentSession()) return;
+        this.clearRecoveryTimer(peerId);
+        this.recoveryAttempts.delete(peerId);
+        this.failedPeerIds.delete(peerId);
+        this.syncStatsScheduler();
+        if (this.isDocumentVisible()) {
+          void this.sampleAllConnectedPeers();
+        }
+      },
+      onDisconnected: () => {
+        if (!ownsCurrentSession()) return;
+        this.options.telemetry.setPeerRtt(peerId, null);
+        this.syncStatsScheduler();
+        if (this.isDocumentVisible() && this.hasConnectedPeers()) {
+          void this.sampleAllConnectedPeers();
+        }
       },
       onFailure: () => {
-        if (ownsCurrentSession()) this.scheduleRecovery(peerId);
+        if (!ownsCurrentSession()) return;
+        this.options.telemetry.setPeerRtt(peerId, null);
+        this.syncStatsScheduler();
+        if (this.isDocumentVisible() && this.hasConnectedPeers()) {
+          void this.sampleAllConnectedPeers();
+        }
+        this.scheduleRecovery(peerId);
       },
     });
   }
@@ -306,66 +469,25 @@ export class PeerNetwork {
    */
   private scheduleRecovery(peerId: string): void {
     if (!this.memberIds.has(peerId) || this.recoveryTimers.has(peerId)) return;
+    const failedSession = this.sessionsByPeerId.get(peerId);
+    if (failedSession?.isHealthyConnected()) return;
     const attempts = this.recoveryAttempts.get(peerId) ?? 0;
     if (attempts >= MAX_RECOVERY_ATTEMPTS) {
-      this.markRecoveryFailed(peerId);
+      this.failedPeerIds.add(peerId);
       return;
     }
 
     this.recoveryAttempts.set(peerId, attempts + 1);
-    this.peerStatuses[peerId] = {
-      state: "recovering",
-      attempts: attempts + 1,
-      reason: "等待重新协商媒体连接",
-      elapsedMs: this.peerStatuses[peerId]?.elapsedMs ?? 0,
-    };
-    this.publishStatuses();
-
     const retryDelayMs =
       RECOVERY_BASE_DELAY_MS * 2 ** attempts +
       Math.random() * RECOVERY_JITTER_MS;
     const timer = setTimeout(() => {
       this.recoveryTimers.delete(peerId);
-      const connectionId =
-        this.sessionsByPeerId.get(peerId)?.negotiation.connectionId;
-      void this.requestNegotiation(peerId, connectionId);
+      if (this.sessionsByPeerId.get(peerId) !== failedSession) return;
+      if (failedSession?.isHealthyConnected()) return;
+      void this.requestNegotiation(peerId, failedSession?.negotiation.connectionId);
     }, retryDelayMs);
     this.recoveryTimers.set(peerId, timer);
-  }
-
-  /**
-   * 超过自动恢复次数后把该成员连接标记为失败状态。
-   * @param peerId 无法继续恢复的成员。
-   * @returns 无返回值。
-   */
-  private markRecoveryFailed(peerId: string): void {
-    this.peerStatuses[peerId] = {
-      ...this.peerStatuses[peerId],
-      state: "failed",
-      attempts: this.recoveryAttempts.get(peerId) ?? 0,
-      elapsedMs: this.peerStatuses[peerId]?.elapsedMs ?? 0,
-      reason: "自动恢复未成功，请重试或检查 TURN 配置",
-    };
-    this.publishStatuses();
-  }
-
-  /**
-   * 重置指定失败成员的恢复预算并立即重新协商。
-   * @param peerId 用户选定的失败连接。
-   * @returns 无返回值。
-   */
-  retry(peerId: string): void {
-    if (
-      !this.memberIds.has(peerId) ||
-      this.peerStatuses[peerId]?.state !== "failed"
-    ) {
-      return;
-    }
-    this.recoveryAttempts.set(peerId, 0);
-    void this.requestNegotiation(
-      peerId,
-      this.sessionsByPeerId.get(peerId)?.negotiation.connectionId,
-    );
   }
 
   /**
@@ -402,12 +524,14 @@ export class PeerNetwork {
   }
 
   /**
-   * 移除已离会成员并释放其媒体、重试、缓存和诊断状态。
+   * 移除已离会成员并释放其媒体、重试、缓存及独立 RTT 原子。
    * @param peerId 已离开的成员。
    * @returns 无返回值。
    */
   remove(peerId: string): void {
+    this.negotiationRequests.delete(peerId);
     this.memberIds.delete(peerId);
+    this.failedPeerIds.delete(peerId);
     this.sessionsByPeerId.get(peerId)?.dispose();
     this.sessionsByPeerId.delete(peerId);
     this.clearRecoveryTimer(peerId);
@@ -416,30 +540,43 @@ export class PeerNetwork {
     this.pendingSignals = this.pendingSignals.filter(
       (signal) => signal.senderId !== peerId,
     );
-    delete this.peerStatuses[peerId];
+    this.options.telemetry.removePeer(peerId);
     this.updateRemoteStream(peerId, null);
-    this.publishStatuses();
+    this.syncStatsScheduler();
+    if (this.isDocumentVisible() && this.hasConnectedPeers()) {
+      void this.sampleAllConnectedPeers();
+    }
   }
 
   /**
-   * 发布诊断状态浅拷贝，防止外部订阅者直接改写内部状态。
-   * @returns 无返回值。
-   */
-  private publishStatuses(): void {
-    this.options.onStatus({ ...this.peerStatuses });
-  }
-
-  /**
-   * 身份改变、离会或宽限到期后释放所有连接，并使旧异步响应失效。
+   * 身份改变、离会或断线重置时释放所有连接、定时器和监听器，并清空对应 RTT 原子。
    * @returns 无返回值。
    */
   reset(): void {
     this.lifecycleVersion++;
     this.isReady = false;
-    for (const peerId of this.memberIds) this.remove(peerId);
+    if (this.statsTimer) {
+      clearInterval(this.statsTimer);
+      this.statsTimer = undefined;
+    }
+    this.removeVisibilityListener();
+    const trackedPeers = [...this.memberIds, ...this.sessionsByPeerId.keys()];
+    for (const peerId of [...this.memberIds]) {
+      this.memberIds.delete(peerId);
+      this.failedPeerIds.delete(peerId);
+      this.sessionsByPeerId.get(peerId)?.dispose();
+      this.sessionsByPeerId.delete(peerId);
+      this.clearRecoveryTimer(peerId);
+      this.recoveryAttempts.delete(peerId);
+    }
+    for (const session of this.sessionsByPeerId.values()) session.dispose();
+    this.sessionsByPeerId.clear();
+    this.remoteStreams = {};
+    this.options.onStreams({});
+    this.options.telemetry.resetAll(trackedPeers);
     this.pendingNegotiations.clear();
     this.pendingSignals = [];
-    this.negotiatingPeerIds.clear();
+    this.negotiationRequests.clear();
     this.localStream = null;
   }
 }

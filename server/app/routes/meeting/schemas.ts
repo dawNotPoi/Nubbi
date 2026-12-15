@@ -57,3 +57,13 @@ export type CreateMeetingBody = z.infer<typeof createMeetingBodySchema>;
 
 /** 主持人读取评论的分页查询。 */
 export const meetingCommentsQuerySchema = paginationQuerySchema.extend({ id: meetingIdSchema }).strict();
+
+/** 关闭网页时通过 HTTP keepalive 兜底离会的请求体。 */
+export const leaveMeetingBodySchema = z
+  .object({
+    roomId: meetingIdSchema,
+    peerId: z.string().min(1).max(200),
+    clientSessionId: z.string().uuid(),
+    attemptId: z.number().int().safe().positive(),
+  })
+  .strict();

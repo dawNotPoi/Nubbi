@@ -40,10 +40,11 @@ export function useRoomActions({
   const endingRef = useRef(false);
 
   const leave = useCallback((): void => {
+    session.allowUnload();
     media.release();
-    session.destroyPeerConnections();
+    session.leaveRoom(roomId);
     navigate("/meetings", { replace: true });
-  }, [media, session, navigate]);
+  }, [media, navigate, roomId, session]);
 
   const end = async (): Promise<void> => {
     if (!isHost || endingRef.current) return;

@@ -6,7 +6,13 @@ import type {
 } from "./connectionTypes";
 import { rememberPeerTracks, syncPeerTracks } from "./peerTracks";
 
-/** 单连接只报告媒体事件和故障，不自行决定重试次数或更新房间成员。 */
+/** 单连接采样得到的脱敏链路指标。 */
+export type PeerSampledStats = {
+  route?: PeerConnectionStatus["route"];
+  rttMs?: number;
+};
+
+/** 单连接只报告媒体事件和故障，不自行持有统计轮询定时器或修改房间成员。 */
 type PeerSessionOptions = {
   negotiation: PeerNegotiation;
   localId: string;
@@ -14,7 +20,8 @@ type PeerSessionOptions = {
   iceServers: RTCIceServer[];
   send: (signal: MeetingSignal) => void;
   onStream: (stream: MediaStream | null) => void;
-  onStatus: (status: Omit<PeerConnectionStatus, "attempts">) => void;
+  onConnected: () => void;
+  onDisconnected: () => void;
   onFailure: () => void;
 };
 
@@ -27,17 +34,15 @@ type PeerWithStats = Peer.Instance & {
 
 const CONNECTION_TIMEOUT_MS = 20_000;
 const ICE_DISRUPTION_GRACE_MS = 5_000;
-const STATS_POLL_INTERVAL_MS = 5_000;
 
 /**
  * 从已选中的候选对读取直连/中继类型与往返延迟（RTT）；不返回候选地址或端口。
  * @param reports simple-peer 归一化后的统计记录。
  * @returns 脱敏后的路径类型与往返毫秒数。
  */
-function readConnectionStats(reports: Record<string, unknown>[]): {
-  route?: PeerConnectionStatus["route"];
-  rttMs?: number;
-} {
+function readConnectionStats(
+  reports: Record<string, unknown>[],
+): PeerSampledStats {
   const selectedPair = reports.find(
     (report) =>
       report.type === "candidate-pair" &&
@@ -70,22 +75,20 @@ function readConnectionStats(reports: Record<string, unknown>[]): {
 }
 
 /**
- * 管理单条媒体连接的建立、短断检测、周期统计读取和资源释放。
- * 故障最多上报一次；是否重建以及重建哪个代次由 PeerNetwork 决定。
+ * 管理单条媒体连接的建立、短断检测、按需单次统计读取和资源释放。
+ * 统计轮询由上层 PeerNetwork 统一批量调度，消除 N-1 个分散定时器。
  */
 export class PeerSession {
   /** 底层连接，仅供上层读取存活状态和同步媒体轨道。 */
   readonly peer: Peer.Instance;
   /** 创建后不再变更；新代次必须创建新实例。 */
   readonly negotiation: PeerNegotiation;
-  private readonly startedAt = performance.now();
   private isDisposed = false;
   private hasFailed = false;
   private isConnected = false;
-  private connectionDurationMs: number | undefined;
+  private isIceDisrupted = false;
   private connectionTimeout: ReturnType<typeof setTimeout> | undefined;
   private disruptionTimeout: ReturnType<typeof setTimeout> | undefined;
-  private statsInterval: ReturnType<typeof setInterval> | undefined;
 
   /**
    * @param options 双方身份、ICE 配置和由上层检查所有权的回调。
@@ -99,12 +102,42 @@ export class PeerSession {
       config: { iceServers: options.iceServers },
     });
     rememberPeerTracks(this.peer, options.stream);
-    this.publishStatus("connecting", "正在建立媒体连接");
     this.connectionTimeout = setTimeout(
-      () => this.fail("媒体建连超时"),
+      () => this.fail(),
       CONNECTION_TIMEOUT_MS,
     );
     this.registerPeerEvents();
+  }
+
+  /**
+   * 当前连接是否处于可采样的健康连通状态。
+   * @returns 是否已连通且未处于销毁、失败或 ICE 中断状态。
+   */
+  isHealthyConnected(): boolean {
+    return (
+      !this.isDisposed &&
+      !this.hasFailed &&
+      this.isConnected &&
+      !this.isIceDisrupted
+    );
+  }
+
+  /**
+   * 单次异步读取当前连接的路径类型与往返延迟，供 PeerNetwork 批量并发调用。
+   * @returns 脱敏统计结果，连接不可用或读取失败时返回 null。
+   */
+  sampleStats(): Promise<PeerSampledStats | null> {
+    if (!this.isHealthyConnected()) return Promise.resolve(null);
+    const peerWithStats = this.peer as PeerWithStats;
+    return new Promise((resolve) => {
+      peerWithStats.getStats((error, reports) => {
+        if (error || !this.isHealthyConnected() || !reports) {
+          resolve(null);
+          return;
+        }
+        resolve(readConnectionStats(reports));
+      });
+    });
   }
 
   /**
@@ -130,8 +163,8 @@ export class PeerSession {
     this.peer.on("iceStateChange", (state: string) =>
       this.handleIceStateChange(state),
     );
-    this.peer.on("error", () => this.fail("媒体连接异常"));
-    this.peer.on("close", () => this.fail("媒体连接已关闭"));
+    this.peer.on("error", () => this.fail());
+    this.peer.on("close", () => this.fail());
   }
 
   /**
@@ -142,81 +175,38 @@ export class PeerSession {
   private handleIceStateChange(state: string): void {
     if (this.isDisposed) return;
     if (state === "connected" || state === "completed") {
+      const wasDisrupted = this.isIceDisrupted;
+      this.isIceDisrupted = false;
       clearTimeout(this.disruptionTimeout);
       this.disruptionTimeout = undefined;
-      if (this.isConnected) {
-        this.publishStatus("connected", "媒体已连接");
-        this.refreshConnectionStats();
+      if (this.isConnected && wasDisrupted) {
+        this.options.onConnected();
       }
       return;
     }
 
     if (state === "disconnected" && !this.disruptionTimeout) {
-      this.publishStatus("recovering", "媒体网络暂时中断");
+      this.isIceDisrupted = true;
+      this.options.onDisconnected();
       this.disruptionTimeout = setTimeout(
-        () => this.fail("媒体网络恢复超时"),
+        () => this.fail(),
         ICE_DISRUPTION_GRACE_MS,
       );
     } else if (state === "failed") {
-      this.fail("ICE 连接失败");
+      this.fail();
     }
   }
 
   /**
-   * 媒体和数据通道握手完成后固定建连耗时，并启动延迟与路径统计轮询。
+   * 媒体和数据通道握手完成后通知上层立即执行首次统计采样并纳入批量周期。
    * @returns 无返回值。
    */
   private markConnected(): void {
     if (this.isDisposed || this.hasFailed) return;
     this.isConnected = true;
-    this.connectionDurationMs = performance.now() - this.startedAt;
+    this.isIceDisrupted = false;
     clearTimeout(this.connectionTimeout);
-    this.publishStatus("connected", "媒体已连接");
-    this.refreshConnectionStats();
-    if (!this.statsInterval) {
-      this.statsInterval = setInterval(
-        () => this.refreshConnectionStats(),
-        STATS_POLL_INTERVAL_MS,
-      );
-    }
-  }
-
-  /**
-   * 异步读取当前连接的路径类型与往返延迟，晚于销毁或失败的结果直接丢弃。
-   * @returns 无返回值。
-   */
-  private refreshConnectionStats(): void {
-    if (this.isDisposed || this.hasFailed || !this.isConnected) return;
-    const peerWithStats = this.peer as PeerWithStats;
-    peerWithStats.getStats((error, reports) => {
-      if (error || this.isDisposed || this.hasFailed || !reports) return;
-      const { route, rttMs } = readConnectionStats(reports);
-      if (!route && rttMs === undefined) return;
-      this.options.onStatus({
-        state: "connected",
-        reason: "媒体已连接",
-        elapsedMs: this.connectionDurationMs ?? 0,
-        route,
-        rttMs,
-      });
-    });
-  }
-
-  /**
-   * 发布当前连接的精简状态快照。
-   * @param state 当前媒体状态。
-   * @param reason 不含底层敏感数据的固定文案。
-   * @returns 无返回值。
-   */
-  private publishStatus(
-    state: PeerConnectionStatus["state"],
-    reason: string,
-  ): void {
-    const elapsedMs =
-      state === "connected"
-        ? this.connectionDurationMs ?? 0
-        : performance.now() - this.startedAt;
-    this.options.onStatus({ state, reason, elapsedMs });
+    this.options.onConnected();
   }
 
   /**
@@ -226,20 +216,16 @@ export class PeerSession {
   private clearTimeouts(): void {
     clearTimeout(this.connectionTimeout);
     clearTimeout(this.disruptionTimeout);
-    clearInterval(this.statsInterval);
-    this.statsInterval = undefined;
   }
 
   /**
    * 将当前代次标记为失败，释放底层连接，然后通知上层安排恢复。
-   * @param reason 可以公开展示的失败原因。
    * @returns 无返回值。
    */
-  private fail(reason: string): void {
+  private fail(): void {
     if (this.isDisposed || this.hasFailed) return;
     this.hasFailed = true;
     this.clearTimeouts();
-    this.publishStatus("recovering", reason);
     this.options.onStream(null);
     this.peer.destroy();
     this.options.onFailure();
@@ -255,7 +241,7 @@ export class PeerSession {
     try {
       this.peer.signal(signal);
     } catch {
-      this.fail("媒体协商失败");
+      this.fail();
     }
   }
 
@@ -269,7 +255,7 @@ export class PeerSession {
     try {
       syncPeerTracks(this.peer, stream);
     } catch {
-      this.fail("媒体轨道同步失败");
+      this.fail();
     }
   }
 

@@ -2,21 +2,19 @@ import { authClient } from "@/lib/auth/auth-client";
 import type { ReactElement } from "react";
 import { useParams } from "react-router-dom";
 import type { LocalMedia } from "../../hooks/useLocalMedia";
+import type { MeetingRoomProps } from "../../types";
+import { DeviceErrorDialog } from "./DeviceErrorDialog";
 import { useMeetingChat } from "./hooks/useMeetingChat";
 import { useMeetingPanels } from "./hooks/useMeetingPanels";
 import { useMeetingParticipants } from "./hooks/useMeetingParticipants";
-import { useMeetingPing } from "./hooks/useMeetingPing";
 import { useMeetingSession } from "./hooks/useMeetingSession";
 import { useMeetingStage } from "./hooks/useMeetingStage";
 import { useRoomActions } from "./hooks/useRoomActions";
-import { deriveConnectionStatus } from "./model/connectionStatus";
-import type { MeetingRoomProps } from "../../types";
-import { DeviceErrorDialog } from "./DeviceErrorDialog";
 import { MeetingExitDialog } from "./MeetingExitDialog";
 import { MeetingSessionView } from "./MeetingSessionView";
 
 /**
- * 聚合并导出会中主组件：持有会话、Ping、媒体和聊天状态，组合四区视图与设备/退出弹窗。
+ * 聚合并导出会中主组件：仅持有低频会话、媒体和聊天状态，高频 RTT 由顶栏与成员徽章叶子通过 Jotai 独立订阅。
  * @param props 已主动加入的会议信息及准备好的本地媒体。
  * @returns 实际会议会话、设备错误弹窗与退出确认弹窗。
  */
@@ -36,17 +34,6 @@ export default function MeetingSession({
     meetingAccessToken,
     media,
     onAccessRejected,
-  });
-  const { pingMs, route } = useMeetingPing({
-    status: session.status,
-    peerStatuses: session.peerStatuses,
-    pingRoom: session.pingRoom,
-  });
-  const connectionStatus = deriveConnectionStatus({
-    status: session.status,
-    pingMs,
-    route,
-    error: session.connectionError,
   });
   const { participants, remoteUsers } = useMeetingParticipants({
     user: user ?? undefined,
@@ -82,8 +69,12 @@ export default function MeetingSession({
           startTime: meetingStartTime,
           accessToken: meetingAccessToken,
         }}
-        connectionStatus={connectionStatus}
-        onRetryConnection={session.retryJoin}
+        connection={{
+          status: session.status,
+          error: session.connectionError,
+          pingRoom: session.pingRoom,
+          onRetry: session.retryJoin,
+        }}
         participants={participants}
         stage={stage}
         panels={panels}

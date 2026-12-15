@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { UserPlus } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import type { MeetingStage } from "../hooks/useMeetingStage";
-import type { DerivedConnectionStatus } from "../model/connectionStatus";
+import type { ConnectionPhaseControl } from "../model/connectionStatus";
 import ConnectionStatus from "./ConnectionStatus";
 import { LayoutModeSelect } from "./LayoutModeSelect";
 
@@ -14,20 +14,18 @@ type MeetingTopBarProps = {
     startTime?: string | number | Date;
     accessToken: string;
   };
-  connectionStatus: DerivedConnectionStatus;
-  onRetryConnection: () => void;
+  connection: ConnectionPhaseControl;
   stage: MeetingStage;
 };
 
 /**
- * 聚合并导出会中 46px 单行顶栏组件，展示会议标题、网络状态、布局下拉选择器与邀请入口。
- * @param props 会议邀请信息、派生网络状态、重连动作及舞台布局状态。
+ * 聚合并导出会中 46px 单行顶栏组件，展示会议标题、独立订阅的网络状态徽章、布局下拉选择器与邀请入口。
+ * @param props 会议邀请信息、低频连接阶段控制及舞台布局状态。
  * @returns 46px 单行会中顶栏。
  */
 export default function MeetingTopBar({
   invitation,
-  connectionStatus,
-  onRetryConnection,
+  connection,
   stage,
 }: MeetingTopBarProps): ReactElement {
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -38,10 +36,7 @@ export default function MeetingTopBar({
       <div className="meeting-room__heading">
         <h1 title={title}>{title}</h1>
         <span className="meeting-room__divider" aria-hidden="true" />
-        <ConnectionStatus
-          derived={connectionStatus}
-          onRetry={onRetryConnection}
-        />
+        <ConnectionStatus {...connection} />
       </div>
       <div className="meeting-room__top-actions">
         <LayoutModeSelect layout={stage.layout} onChange={stage.setLayout} />

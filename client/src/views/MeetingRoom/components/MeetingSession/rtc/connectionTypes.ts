@@ -29,6 +29,3 @@ export type PeerConnectionStatus = {
   /** 当前选中媒体链路的实时往返延迟（毫秒）。 */
   rttMs?: number;
 };
-
-/** 按参会身份管理的媒体连接状态。 */
-export type PeerStatusMap = Record<string, PeerConnectionStatus>;

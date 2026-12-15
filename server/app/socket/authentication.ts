@@ -3,7 +3,7 @@ import { isAccountDeletionInProgress } from "@/services/auth/account-mutation-gu
 import { resolveAuthContext } from "@/services/auth/credential-resolver";
 import type { AuthenticatedActor } from "@/services/auth/types";
 import type { IncomingHttpHeaders } from "node:http";
-import type { Server, Socket } from "socket.io";
+import type { Namespace, Socket } from "socket.io";
 
 /** Socket 数据中存放的认证用户 */
 type SocketData = {
@@ -29,9 +29,17 @@ export function getSocketActor(socket: Socket): AuthenticatedActor | null {
   return actor && !isAccountDeletionInProgress(actor.id) ? actor : null;
 }
 
-/** 断开指定用户的全部 Socket 连接（账号注销时调用） */
-export function disconnectUserSockets(io: Server, userId: string): void {
-  io.sockets.sockets.forEach((socket) => {
+/**
+ * 断开指定用户在命名空间内的全部 Socket 连接（账号注销时调用）。
+ * @param namespace 目标 Socket.IO 命名空间。
+ * @param userId 待注销的用户 ID。
+ * @returns 无返回值。
+ */
+export function disconnectUserSockets(
+  namespace: Namespace,
+  userId: string,
+): void {
+  namespace.sockets.forEach((socket) => {
     const actor = (socket.data as SocketData).actor;
     if (actor?.id === userId) socket.disconnect(true);
   });
