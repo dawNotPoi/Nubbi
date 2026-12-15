@@ -4,6 +4,8 @@
 
 `nubbi_list_tags` 与 `/mcp-api/tags` 增加 limit/offset，返回统一分页与下一页提示；详见[分页方案](../infrastructure/list-pagination-plan.md)。
 
+默认第一页沿用无查询参数的请求，由服务端应用 `limit=20`、`offset=0`。其他页或非默认页大小显式传入分页参数。滚动发布期间如收到旧版标签数组，保留原数组并按实际数量生成摘要。分页对象继续提供总数和下一页偏移量。
+
 ## 目标
 
 为 Nubbi 提供独立的 MCP Server，使 Agent 能读取、创建、编辑、移动、归档和回收笔记，同时复用现有 Better Auth API Key，并在服务端强制最小权限。

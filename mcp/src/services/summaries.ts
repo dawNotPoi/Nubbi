@@ -19,8 +19,15 @@ export const summarizePage = (noun: string, data: unknown): string => {
   return `Found ${count} ${noun} at offset ${offset} (${total} total).${continuation}`;
 };
 
-/** @param data 标签分页响应。@returns 当前页数量及下一页提示。 */
-export const summarizeTags = (data: unknown): string => summarizePage("tags", data);
+/**
+ * 滚动发布期间保留旧接口的数组计数，分页对象沿用统一摘要。
+ * @param data 标签分页对象或旧版标签数组。
+ * @returns 实际标签数量及适用的翻页提示。
+ */
+export const summarizeTags = (data: unknown): string => {
+  if (!Array.isArray(data)) return summarizePage("tags", data);
+  return `Found ${data.length} existing ${data.length === 1 ? "tag" : "tags"}.`;
+};
 
 export const summarizeNote = (data: unknown): string => {
   const offset = readNumber(data, "contentOffset") ?? 0;

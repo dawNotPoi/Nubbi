@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { DEFAULT_PAGE_SIZE } from "../constants.js";
 import {
   GetNoteInputSchema,
   GetNotesInputSchema,
@@ -24,8 +25,8 @@ const LIST_TAGS_DESCRIPTION = `List one page of existing tags in the authenticat
 
 Call this before proposing a tagged note or tag-property update. Reuse an existing tag exactly, including spelling and letter case, when it already represents the intended concept. Propose a new tag only when no existing tag fits. This tool is read-only.
 
-Args: none.
-Returns the alphabetically sorted tag names in structuredContent and a concise count in text.
+Args: optional limit (1-50, default 20) and offset (default 0).
+Returns a page of alphabetically sorted tag names and a concise count. Older servers may return an array.
 Example: {}.
 An empty list means no existing tags are available to reuse.`;
 const LIST_NOTES_DESCRIPTION = `List the authenticated user's visible Nubbi notes as paginated metadata.
@@ -69,6 +70,12 @@ Returns paginated trash items as structuredContent with a concise text summary.
 Example: {"source":"agent","limit":20,"offset":0}.
 Use nextOffset for later pages. Permanent deletion is intentionally unavailable through MCP.`;
 
+/**
+ * 注册只读工具，保持同一套访问权限和返回结构。
+ * @param server 当前 MCP 服务实例。
+ * @param api 绑定本次请求身份的 Nubbi 接口。
+ * @returns 无返回值。
+ */
 export const registerReadTools = (server: McpServer, api: NubbiApi): void => {
   server.registerTool(
     "nubbi_list_tags",
@@ -85,7 +92,10 @@ export const registerReadTools = (server: McpServer, api: NubbiApi): void => {
         "Listing tags",
         "GET",
         "/mcp-api/tags",
-        { query: { limit: input.limit, offset: input.offset }, retryRead: true },
+        // 默认首页交给服务端补齐分页值，兼容不接受查询参数的旧接口。
+        input.limit === DEFAULT_PAGE_SIZE && input.offset === 0
+          ? { retryRead: true }
+          : { query: { limit: input.limit, offset: input.offset }, retryRead: true },
         summarizeTags,
       ),
   );
