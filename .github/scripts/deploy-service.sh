@@ -2,7 +2,17 @@
 set -Eeuo pipefail
 
 test -n "${DEPLOY_HOST:-}"
-test -n "${DEPLOY_SERVICE:-}"
+[[ "${DEPLOY_REVISION:-}" =~ ^[0-9a-f]{40}$ ]] && [ "$(git rev-parse HEAD)" = "$DEPLOY_REVISION" ] || exit 1
+
+# 先更新 API 和依赖它的 MCP，客户端只在前置服务健康后切换。
+services=()
+if [ "${DEPLOY_WITH_SERVER:-}" = true ]; then services+=(server); fi
+if [ "${DEPLOY_WITH_MCP:-}" = true ]; then services+=(mcp); fi
+if [ "${DEPLOY_WITH_CLIENT:-}" = true ]; then
+  test -s client/dist/index.html
+  services+=(client)
+fi
+test "${#services[@]}" -gt 0
 
 mkdir -p ~/.ssh
 if [ -n "${DEPLOY_SSH_KEY:-}" ]; then
@@ -12,19 +22,22 @@ elif [ -z "${DEPLOY_PASSWORD:-}" ]; then
   printf '[deploy] missing DEPLOY_SSH_KEY or DEPLOY_PASSWORD\n' >&2
   exit 1
 fi
-ssh-keyscan -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+ssh-keyscan -T 15 -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
-sudo apt-get update
-sudo apt-get install -y sshpass
+if [ ! -f "$HOME/.ssh/deploy_key" ] && ! command -v sshpass >/dev/null; then
+  sudo apt-get update
+  sudo apt-get install -y sshpass
+fi
 
 cat > "$RUNNER_TEMP/ssh-run" <<'SH'
 #!/usr/bin/env bash
 set -Eeuo pipefail
+options=(-o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -p "$DEPLOY_PORT")
 if [ -f "$HOME/.ssh/deploy_key" ]; then
-  exec ssh -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -i "$HOME/.ssh/deploy_key" -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
+  exec ssh "${options[@]}" -i "$HOME/.ssh/deploy_key" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
 fi
 export SSHPASS="$DEPLOY_PASSWORD"
-exec sshpass -e ssh -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
+exec sshpass -e ssh "${options[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
 SH
 
 cat > "$RUNNER_TEMP/scp-run" <<'SH'
@@ -32,16 +45,16 @@ cat > "$RUNNER_TEMP/scp-run" <<'SH'
 set -Eeuo pipefail
 source_path="$1"
 target_path="$2"
+options=(-o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -P "$DEPLOY_PORT")
 if [ -f "$HOME/.ssh/deploy_key" ]; then
-  exec scp -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -i "$HOME/.ssh/deploy_key" -P "$DEPLOY_PORT" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
+  exec scp "${options[@]}" -i "$HOME/.ssh/deploy_key" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
 fi
 export SSHPASS="$DEPLOY_PASSWORD"
-exec sshpass -e scp -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -P "$DEPLOY_PORT" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
+exec sshpass -e scp "${options[@]}" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
 SH
 
 chmod +x "$RUNNER_TEMP/ssh-run" "$RUNNER_TEMP/scp-run"
 
-if [ "${DEPLOY_SYNC:-1}" != "0" ]; then
 required_vars=(
   DEPLOY_HOST
   MONGO_URI
@@ -65,8 +78,13 @@ done
 
 node .github/scripts/render-deploy-env.cjs
 
+mkdir -p "$RUNNER_TEMP/runtime-images"
 tar \
   --exclude='.git' \
+  --exclude='./docs' \
+  --exclude='./.agent' \
+  --exclude='./.nubbi-tools' \
+  --exclude='./nubbi-blog' \
   --exclude='./.env' \
   --exclude='./server/.env' \
   --exclude='turn/.env' \
@@ -79,7 +97,7 @@ tar \
   --exclude='server/storage' \
   --exclude='.pnpm-store' \
   --exclude='*.log' \
-  -czf "$RUNNER_TEMP/nubbi-release.tgz" .
+  -czf "$RUNNER_TEMP/nubbi-release.tgz" . -C "$RUNNER_TEMP" runtime-images
 
 "$RUNNER_TEMP/ssh-run" \
   "rm -rf ~/nubbi-deploy.next && mkdir -p ~/nubbi-deploy.next/server"
@@ -96,15 +114,13 @@ tar \
   "$RUNNER_TEMP/nubbi.server.env" \
   "~/nubbi-deploy.next/server/.env"
 
-# 联合发布只有第一个作业同步目录，需要在替换前端之前检查后端依赖。
-check_server=0
-if [ "$DEPLOY_SERVICE" = server ] || [ "${DEPLOY_WITH_SERVER:-false}" = true ]; then
-  check_server=1
-fi
-
 "$RUNNER_TEMP/ssh-run" \
-  "bash -s -- $check_server" <<'REMOTE'
+  "bash -s -- $DEPLOY_REVISION ${services[*]}" <<'REMOTE'
 set -Eeuo pipefail
+revision="$1"
+shift
+export COMPOSE_PROJECT_NAME=nubbi-deploy
+export COMPOSE_PARALLEL_LIMIT=1
 
 tar -xzf ~/nubbi-release.tgz -C ~/nubbi-deploy.next
 rm -f ~/nubbi-release.tgz
@@ -156,10 +172,25 @@ done
 
 mv .env.generated .env
 
-if [ "$1" = 1 ]; then
-  source scripts/deploy-docker-support.sh
-  verify_server_prerequisites
+images=()
+for service in "$@"; do
+  case "$service" in
+    server)
+      source scripts/deploy-docker-support.sh
+      verify_server_prerequisites
+      images+=(server turn)
+      ;;
+    mcp) images+=(mcp) ;;
+    client) test -s client/dist/index.html ;;
+    *) exit 1 ;;
+  esac
+done
+
+docker compose config --quiet
+if [ "${#images[@]}" -gt 0 ]; then
+  bash scripts/deploy-docker-images.sh "$revision" runtime-images "${images[@]}"
 fi
+rm -rf -- ~/nubbi-deploy.next/runtime-images
 
 cd ~
 rm -rf ~/nubbi-deploy.prev
@@ -167,8 +198,12 @@ if [ -d ~/nubbi-deploy ]; then
   mv ~/nubbi-deploy ~/nubbi-deploy.prev
 fi
 mv ~/nubbi-deploy.next ~/nubbi-deploy
-REMOTE
-fi
+cd ~/nubbi-deploy
 
-"$RUNNER_TEMP/ssh-run" \
-  "cd ~/nubbi-deploy && SKIP_GIT_UPDATE=1 DEPLOY_SERVICES='$DEPLOY_SERVICE' DEPLOY_BRANCH='$DEPLOY_BRANCH' bash scripts/deploy-docker.sh '$DEPLOY_BRANCH'"
+# 隔离标准输入，避免 Compose 的交互命令读走 SSH 传入的后续脚本。
+for service in "$@"; do
+  printf '[deploy] 开始发布 %s\n' "$service"
+  SKIP_GIT_UPDATE=1 DEPLOY_PREBUILT=1 DEPLOY_SERVICES="$service" \
+    bash scripts/deploy-docker.sh "$revision" </dev/null
+done
+REMOTE

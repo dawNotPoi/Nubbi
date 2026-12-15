@@ -24,6 +24,15 @@ cd "$APP_DIR"
 
 require_command docker
 export COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-1}"
+if [ "${DEPLOY_PREBUILT:-0}" = 1 ]; then
+  # GitHub 发布一次只更新一个应用，确保健康检查对应本次切换的服务。
+  case "$DEPLOY_SERVICES" in
+    client|server|mcp) ;;
+    *) log "预构建发布需要指定单个应用"; exit 1 ;;
+  esac
+  require_command curl
+  export COMPOSE_PROJECT_NAME=nubbi-deploy
+fi
 
 log "deploying branch: $BRANCH"
 if [ "${SKIP_GIT_UPDATE:-0}" = "1" ]; then
@@ -61,55 +70,62 @@ fi
 if has_service server && [ -f turn/.env ] && ! has_service turn; then
   DEPLOY_SERVICES="$DEPLOY_SERVICES turn"
 fi
+
+docker compose config --quiet
+for service in turn server mcp; do
+  if ! has_service "$service"; then continue; fi
+  if [ "${DEPLOY_PREBUILT:-0}" = 1 ]; then
+    # 找不到已导入的镜像就停止，避免小规格主机临时安装依赖或构建。
+    docker image inspect "nubbi-deploy-$service:latest" >/dev/null
+  else
+    docker compose build "$service"
+  fi
+done
+
 if has_service turn; then
   [ -f turn/.env ] || { log "missing turn/.env; initialize TURN first"; exit 1; }
   log "validating TURN configuration before replacing application containers"
-  docker compose build turn
-  docker compose run --rm --no-deps turn check
-  docker compose up -d --no-deps --wait turn
+  docker compose run --rm -T --no-deps --pull never turn check
+  docker compose up -d --no-build --no-deps --wait --wait-timeout 180 turn
 fi
 
 log "selected services: $DEPLOY_SERVICES"
 
-if has_service server || has_service mcp; then
-  log "building runtime images sequentially"
-  if has_service server; then
-    docker compose build server
-  fi
-  if has_service mcp; then
-    docker compose build mcp
-  fi
-fi
-
 # 在替换现有 API 容器前确认部署配置和对象存储初始化成功。
-docker compose config --quiet
 if has_service server; then
-  docker compose up -d --wait rustfs
-  docker compose run --rm --no-deps rustfs-init
+  docker compose up -d --no-build --wait --wait-timeout 180 rustfs
+  docker compose run --rm -T --no-deps rustfs-init
 fi
 
-log "starting all containers"
-# 镜像先构建完成，再切换容器；2C2G 服务器上避免并行构建造成内存尖峰。
-# TURN 已单独更新并检查；不要在后端重启时再次中断正在中继的通话。
-runtime_services="${DEPLOY_SERVICES//turn/}"
-if [ -n "${runtime_services// /}" ]; then
-  docker compose stop $runtime_services || true
-  docker compose rm -f $runtime_services || true
+if [ "${DEPLOY_PREBUILT:-0}" = 1 ]; then
+  # 依赖已经单独检查。强制重新挂载发布目录，但不连带重启其他服务。
+  docker compose up -d --no-build --no-deps --force-recreate "${DEPLOY_SERVICES%% *}"
+else
+  # 手动源码部署仍由 Compose 解析未显式指定的依赖。
+  runtime_services="${DEPLOY_SERVICES//turn/}"
+  if [ -n "${runtime_services// /}" ]; then
+    docker compose stop $runtime_services || true
+    docker compose rm -f $runtime_services || true
+  fi
+  docker compose up -d --no-build --remove-orphans $DEPLOY_SERVICES
 fi
-docker compose up -d --no-build --remove-orphans $DEPLOY_SERVICES
 
 if command -v curl >/dev/null 2>&1; then
   HEALTHCHECK_URL="$(resolve_healthcheck_url)"
   log "health checking: $HEALTHCHECK_URL"
 
   for attempt in $(seq 1 20); do
-    if curl -fsS "$HEALTHCHECK_URL" >/dev/null; then
+    if curl -fsS --connect-timeout 3 --max-time 6 "$HEALTHCHECK_URL" >/dev/null; then
       break
     fi
 
     if [ "$attempt" = "20" ]; then
       log "health check failed after $attempt attempts"
-      print_diagnostics
+      if [ "${DEPLOY_PREBUILT:-0}" = 1 ]; then
+        docker compose ps
+      else
+        print_diagnostics
+      fi
       exit 1
     fi
 

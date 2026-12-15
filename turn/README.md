@@ -30,7 +30,7 @@ pnpm dev:server
 pnpm turn:init --mode production --address <真实公网IPv4> --host <TURN域名>
 ```
 
-现有 `scripts/deploy-docker.sh` 在部署后端且发现 `turn/.env` 时，自动构建、校验并启动 coturn。代码或配置未变化时不会因为后端重启而再次主动停止 TURN；中继自身升级仍可能中断通话，安排维护窗口。
+现有 `scripts/deploy-docker.sh` 在部署后端且发现 `turn/.env` 时，校验并启动 coturn。GitHub 发布直接加载 CI 构建好的镜像，手动源码部署仍可在本机编译。代码或配置未变化时不会因为后端重启而再次主动停止 TURN；中继自身升级仍可能中断通话，安排维护窗口。
 
 也可以自行启动整套服务：
 

@@ -22,7 +22,7 @@ is_zero_sha() {
 }
 
 if [ "${FORCE_ALL:-0}" = "1" ]; then
-  reason="manual deployment"
+  reason="manual run"
   mark_all
 elif is_zero_sha "${BASE_SHA:-}" || is_zero_sha "${HEAD_SHA:-}"; then
   reason="missing comparison commit"
@@ -44,6 +44,7 @@ else
     case "$path" in
       client/*) client=true ;;
       server/*) server=true ;;
+      shared/*) client=true; server=true ;;
       turn/*|scripts/turn/*|rustfs/*) server=true ;;
       mcp/*) mcp=true ;;
       .dockerignore|docker-compose.yml|package.json|pnpm-workspace.yaml)
@@ -67,6 +68,7 @@ if [ "$client" = "true" ] || [ "$server" = "true" ] || [ "$mcp" = "true" ]; then
 fi
 
 {
+  printf 'revision=%s\n' "$(git rev-parse HEAD)"
   printf 'client=%s\n' "$client"
   printf 'server=%s\n' "$server"
   printf 'mcp=%s\n' "$mcp"

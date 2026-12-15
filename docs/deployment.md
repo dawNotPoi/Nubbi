@@ -13,7 +13,7 @@ SSH.
 
 ## 会议 TURN 服务
 
-项目包含独立的 coturn 容器，初始化方法、端口和 TLS 配置见 [TURN 部署说明](../turn/README.md)。服务器首次创建 `turn/.env` 后，现有后端部署脚本会同时构建、校验并启动 TURN；尚未配置的环境保持原来的部署范围。
+项目包含独立的 coturn 容器，初始化方法、端口和 TLS 配置见 [TURN 部署说明](../turn/README.md)。服务器首次创建 `turn/.env` 后，后端部署脚本会校验并启动 TURN。GitHub 发布使用已构建的镜像，手动源码部署在本机构建。尚未配置的环境保持原来的部署范围。
 
 `turn/.env` 和证书不进入 Git、镜像或发布包。GitHub Actions 切换发布目录时保留服务器已有配置，不会自动生成公网地址或轮换密钥。TURN 需要额外开放 UDP 中继端口，不能仅配置网站的 HTTP 反向代理。
 
@@ -104,31 +104,22 @@ Set these in GitHub repository settings:
 
 - `DEPLOY_HOST`: server IP or domain
 - `DEPLOY_USER`: SSH user
-- `DEPLOY_SSH_KEY`: private key that can SSH into the server
-- `DEPLOY_PATH`: repository path on the server, for example `/var/www/Nubbi`
+- `DEPLOY_SSH_KEY` or `DEPLOY_PASSWORD`: SSH credential for the deployment user. A configured private key takes priority.
 - `DEPLOY_PORT`: optional SSH port, defaults to `22`
 
 ## Deploy flow
 
-Push to `deploy` to trigger deployment, or run the Deploy workflow manually.
+推送到 `deploy` 或手动运行 Deploy 可发布。只想验证构建时，选择包含新流程的工作流分支，填写目标分支并勾选 `build_only`。例如在开发分支复核整套产物时运行以下命令。
 
-The workflow:
+```bash
+gh workflow run deploy.yml --ref dev/out -f branch=dev/out -f build_only=true
+```
 
-1. Checks out the target branch.
-2. Installs client dependencies.
-3. Builds the client.
-4. Installs server dependencies.
-5. SSHs into the server.
-6. Runs `scripts/deploy-docker.sh`.
+仅构建模式在新的 GitHub 运行器上下载客户端制品、导入后端、TURN 和 MCP 镜像并核对 Compose 映射，不登录部署主机。构建和导入使用同一提交，临时制品保留一天。正式发布重新验证本次选中的提交，使用本次运行的制品。
 
-The Docker deploy script:
+正式发布适用于 Linux amd64 主机，项目名固定为 `nubbi-deploy`。GitHub 将所需产物与代码同步至 `~/nubbi-deploy.next`。服务器先预检并顺序导入镜像，再切换发布目录。导入失败时检查运行日志、磁盘空间和制品完整性，不在部署主机上重新构建。RustFS、初始化工具与 Nginx 沿用 Compose 中的现成镜像。
 
-1. Pulls the latest branch with `git pull --ff-only`, unless the release bundle
-   was uploaded by GitHub Actions.
-2. Verifies `client/dist/index.html` exists.
-3. Builds only the runtime Docker images and starts the containers.
-4. Checks the frontend URL.
-5. Prints `docker compose ps`.
+后端和自托管 TURN 先就绪，再发布 MCP，最后更新前端。每次只重建选中的应用容器，健康检查失败会阻止后续步骤。已更新的服务不会自动回滚，前一次目录保存在 `~/nubbi-deploy.prev`。生产发布不会因新的推送自动中断正在执行的切换。
 
 ## Manual commands
 
