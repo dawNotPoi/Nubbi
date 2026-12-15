@@ -1,8 +1,5 @@
-import {
-  ALLOWED_CHUNK_SIZES,
-  fileUploadPolicy,
-} from "@/lib/fileUploadPolicy";
-import { z } from "zod";
+import { ALLOWED_CHUNK_SIZES, fileUploadPolicy } from "@/lib/fileUploadPolicy";
+import { z } from "zod/v3";
 
 const uploadIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "无效的 ID");
 
@@ -23,10 +20,7 @@ export const initUploadBodySchema = z
     chunkSize: z.coerce
       .number()
       .int()
-      .refine(
-        (size) => ALLOWED_CHUNK_SIZES.includes(size),
-        "无效的分片大小",
-      ),
+      .refine((size) => ALLOWED_CHUNK_SIZES.includes(size), "无效的分片大小"),
     totalChunks: z.coerce.number().int().positive().max(4096),
     folderId: uploadIdSchema.nullish(),
     mimeType: z.string().trim().max(255).optional(),
@@ -60,5 +54,3 @@ export const uploadTaskParamsSchema = z
     uploadId: uploadIdSchema,
   })
   .strict();
-
-export type ChunkUploadBody = z.infer<typeof chunkUploadBodySchema>;

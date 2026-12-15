@@ -1,0 +1,429 @@
+/* 视觉数值来源为 theme.css；与 Tailwind v4 共用 components 层。 */
+/* 将页面与 body 下的 Portal 分隔到不同堆叠上下文。 */
+#root { isolation: isolate; }
+@layer components {
+  .nubbi-tag {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    height: var(--tag-height);
+    padding-inline: var(--tag-padding-inline);
+    background-color: var(--tag-bg);
+    color: var(--tag-text);
+    border: 1px solid transparent;
+    border-radius: var(--tag-radius);
+    font: var(--tag-font-weight) var(--tag-font-size)/var(--tag-line-height) var(--font-ui);
+    vertical-align: middle;
+  }
+
+  .searchable-select {
+    --bg-tool-hover: color-mix(in srgb, var(--text-primary) var(--picker-hover-strength), var(--surface));
+    --bg-tool-pressed: color-mix(in srgb, var(--text-primary) var(--picker-press-strength), var(--surface));
+    --bg-row-hover: var(--bg-tool-hover);
+    --bg-row-pressed: var(--bg-tool-pressed);
+    --bg-control-focus: var(--bg-tool-hover);
+  }
+
+  .picker-chip-trigger {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: var(--tag-radius);
+  }
+  @media (hover: hover) {
+    .picker-chip-trigger:hover .nubbi-tag {
+      background-color: color-mix(in srgb, var(--text-primary) var(--picker-hover-strength), var(--tag-bg));
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .picker-chip-trigger {
+      transition: scale var(--press-duration) var(--press-ease);
+    }
+    .picker-chip-trigger:active:not(:disabled, [aria-disabled="true"]) {
+      scale: var(--press-scale);
+    }
+  }
+  .picker-chip-trigger:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
+  .picker-summary { --picker-action-size: 1.5rem; }
+  .picker-summary > .picker-chip-trigger {
+    flex: none;
+    max-width: calc(100% - var(--picker-action-size) - var(--spacing) * 1.5);
+  }
+  .picker-summary[data-single-line] > .picker-chip-trigger {
+    max-width: calc(100% - 2 * var(--picker-action-size) - 3 * var(--spacing));
+  }
+  .picker-summary[data-chip-trigger] > .picker-chip-trigger { max-width: 100%; }
+  .picker-summary[data-chip-trigger][data-single-line] > .picker-chip-trigger {
+    max-width: calc(100% - var(--picker-action-size) - var(--spacing) * 1.5);
+  }
+  .picker-summary > [data-overflow-hidden] {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    visibility: hidden;
+  }
+  .picker-search:has(input:focus-visible) {
+    background-color: var(--bg-control-focus);
+  }
+  .picker-search:has(input:focus-visible) svg {
+    color: var(--primary);
+  }
+  .picker-search input { min-width: 0; }
+  .picker-entry {
+    display: grid;
+    font-size: var(--font-size-sm);
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 46px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border-row);
+    background: var(--surface-subtle);
+    cursor: text;
+  }
+  .picker-entry:focus-within { border-bottom-color: color-mix(in srgb, var(--focus-border) 32%, var(--border-row)); }
+  .picker-entry input { min-inline-size: min(6em, 100%); height: var(--tag-height); }
+  .picker-heading {
+    padding: 6px 8px 4px;
+    font-size: var(--font-size-xs);
+    color: var(--picker-secondary);
+  }
+  .picker-heading:not(:first-child) { border-top: 1px solid var(--border-row); }
+  .picker-option {
+    --option-bg: var(--surface);
+    display: flex;
+    width: 100%;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-compact);
+    background-color: var(--option-bg);
+  }
+  .picker-option[aria-selected="true"] {
+    --option-bg: var(--picker-selected);
+  }
+  .picker-option[data-query-match="true"] { --option-bg: var(--bg-row-hover); }
+  @media (hover: hover) {
+    .picker-option:hover {
+      background-color: color-mix(in srgb, var(--text-primary) var(--picker-hover-strength), var(--option-bg));
+    }
+  }
+  .picker-option:is([data-keyboard-focus="true"], :focus-visible) {
+    background-color: color-mix(in srgb, var(--primary) var(--picker-press-strength), var(--option-bg));
+    outline: 2px solid var(--focus-border);
+    outline-offset: -2px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .picker-option {
+      transition: background-color 120ms ease, scale var(--press-duration) var(--press-ease);
+    }
+    .picker-option:active:not(:disabled, [aria-disabled="true"]) {
+      scale: var(--press-scale-row);
+    }
+  }
+  @media (forced-colors: active) {
+    .picker-option { forced-color-adjust: none; color: CanvasText; background-color: Canvas; }
+    .picker-option .nubbi-tag { forced-color-adjust: auto; }
+    .picker-option[aria-selected="true"] { background-color: Highlight; color: HighlightText; }
+    .picker-option:is([data-keyboard-focus="true"], :focus-visible) { background-color: ButtonText; color: ButtonFace; }
+    .picker-search:has(input:focus-visible) svg { color: LinkText; }
+  }
+  @media (pointer: coarse) {
+    .picker-summary { --picker-action-size: 2.75rem; }
+    .picker-chip-trigger { min-height: 44px; min-width: 44px; justify-content: center; }
+  }
+  .nubbi-button {
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+  }
+
+  /* 全站按钮按下统一用轻缩放动效反馈，不额外切更深背景色避免闪现。 */
+  @media (prefers-reduced-motion: no-preference) {
+    .nubbi-button {
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease, scale var(--press-duration) var(--press-ease);
+    }
+    .nubbi-button:active:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+      scale: var(--press-scale);
+    }
+    .nubbi-pressable:active:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+      scale: var(--press-scale-icon);
+    }
+  }
+
+  .nubbi-button:focus-visible,
+  .nubbi-checkbox:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  .nubbi-button:disabled,
+  .nubbi-button[data-disabled],
+  .nubbi-button[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .nubbi-button-default { background: var(--text-primary); color: var(--surface); }
+  .nubbi-button-default:hover:not([data-disabled]):not(:disabled) { background: var(--text-primary-hover); }
+  .nubbi-button-primary { background: var(--button-primary-bg); color: var(--button-primary-text); }
+  .nubbi-button-primary:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) { background: var(--button-primary-hover); }
+  .nubbi-button-primary-outline {
+    border: 1px solid var(--button-primary-outline-border);
+    background: var(--button-primary-outline-bg);
+    color: var(--primary);
+  }
+  @media (hover: hover) {
+    .nubbi-button-primary-outline:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+      background: var(--button-primary-outline-hover);
+    }
+  }
+  .nubbi-button-outline { border: 1px solid var(--border-button); background: var(--surface); color: var(--text-primary); }
+  .nubbi-button-outline:hover:not([data-disabled]):not(:disabled) { border-color: var(--border-button-hover); }
+  .nubbi-button-filter {
+    border: 1px solid var(--border-button);
+    background: var(--surface);
+    color: var(--text-muted);
+  }
+  .nubbi-button-filter:is([data-filtered="true"], [aria-expanded="true"]) {
+    border-color: var(--border-button-hover);
+    background: var(--bg-selected);
+    color: var(--text-primary);
+  }
+  .nubbi-button-secondary {
+    background: var(--button-secondary-bg, var(--bg-selected));
+    color: var(--button-secondary-text, var(--text-primary));
+  }
+  .nubbi-button-ghost { background: transparent; color: var(--text-muted); }
+  .nubbi-button-ghost:hover:not([data-disabled]):not(:disabled) { color: var(--text-primary); }
+  :is(.nubbi-button-outline, .nubbi-button-secondary, .nubbi-button-ghost, .nubbi-button-filter) { @apply tool-feedback; }
+  .nubbi-button-destructive { background: var(--danger-bg); color: var(--danger-text); }
+  .nubbi-button-destructive:hover:not([data-disabled]):not(:disabled) { background: var(--danger-hover); }
+  .nubbi-button-link { background: transparent; color: var(--brand); }
+
+  .nubbi-input {
+    border-color: var(--border-button);
+    background: var(--surface);
+    color: var(--text-primary);
+    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  }
+  .nubbi-input::placeholder { color: var(--text-placeholder); }
+  .nubbi-input:hover:not(:disabled, :focus-visible, [aria-invalid="true"], [data-invalid]) { border-color: var(--border-button-hover); }
+  .nubbi-input:focus-visible {
+    outline: none;
+    border-color: var(--input-focus-border, var(--focus-border));
+    box-shadow: 0 0 0 var(--input-focus-width, 3px) var(--input-focus-ring, var(--focus-ring));
+    background: var(--surface);
+  }
+  .nubbi-input[aria-invalid="true"],
+  .nubbi-input[data-invalid] { border-color: var(--danger-text); }
+  .nubbi-input:disabled { cursor: not-allowed; opacity: 0.5; }
+
+  .tag-directory-search:focus-visible { background: var(--surface-subtle); }
+  .tag-directory-search::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+  @media (forced-colors: active) {
+    .tag-directory-search::selection { background-color: Highlight; color: HighlightText; }
+  }
+
+  .nubbi-checkbox {
+    position: relative;
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-button-hover);
+    border-radius: var(--radius-checkbox);
+    background: var(--surface);
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  }
+  .nubbi-checkbox[data-checked],
+  .nubbi-checkbox[data-indeterminate] {
+    border-color: var(--brand);
+    background: var(--brand);
+    color: var(--primary-foreground);
+  }
+  .nubbi-checkbox[data-disabled] { cursor: not-allowed; opacity: 0.5; }
+
+  .nubbi-menu-positioner { z-index: 1200; }
+  .nubbi-menu-popup {
+    min-width: 160px;
+    max-width: calc(100vw - 24px);
+    max-height: var(--available-height);
+    overflow-y: auto;
+    padding: 4px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-popover);
+    outline: none;
+    transform-origin: var(--transform-origin);
+    transition: opacity 150ms ease, transform 150ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .nubbi-menu-popup[data-starting-style],
+  .nubbi-menu-popup[data-ending-style] { opacity: 0; transform: translateY(-2px) scale(.985); }
+  .nubbi-menu-item {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius-compact);
+    outline: none;
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+    line-height: 20px;
+    user-select: none;
+  }
+  .nubbi-menu-item:not([data-destructive]) { @apply row-feedback; }
+  .nubbi-menu-item:where([data-highlighted]:not([data-disabled])) { background: var(--bg-row-hover); }
+  .nubbi-menu-item[data-destructive] { color: var(--danger-text); }
+  .nubbi-menu-item[data-destructive][data-highlighted] { background: var(--danger-bg); }
+  .nubbi-menu-item:is([data-disabled], [aria-disabled="true"]) { cursor: not-allowed; opacity: 0.5; }
+  @media (prefers-reduced-motion: no-preference) {
+    .nubbi-menu-item {
+      transition: scale var(--press-duration) var(--press-ease);
+    }
+    .nubbi-menu-item:active:not([data-disabled], [aria-disabled="true"]) {
+      scale: var(--press-scale-row);
+    }
+  }
+  @media (max-width: 767px) {
+    .nubbi-menu-item { min-height: 44px; }
+  }
+
+  .nubbi-sheet-backdrop {
+    --backdrop-opacity: 0.3;
+    opacity: calc(var(--backdrop-opacity) * (1 - var(--drawer-swipe-progress, 0)));
+    transition: opacity 220ms ease;
+  }
+  .nubbi-sheet-backdrop[data-starting-style],
+  .nubbi-sheet-backdrop[data-ending-style] { opacity: 0; }
+  .nubbi-sheet-popup {
+    transform: translateY(calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px)));
+    transition: transform 260ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .nubbi-sheet-popup[data-starting-style],
+  .nubbi-sheet-popup[data-ending-style] { transform: translateY(100%); }
+  .nubbi-sheet-popup[data-swiping],
+  .nubbi-sheet-backdrop[data-swiping] { transition-duration: 0ms; }
+
+  .nubbi-toast-viewport {
+    position: fixed;
+    z-index: 1400;
+    top: max(16px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    left: max(12px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    outline: none;
+  }
+
+  .nubbi-toast {
+    --toast-tone: var(--brand);
+    --toast-soft: var(--brand-soft);
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    width: max-content;
+    max-width: min(384px, 100%);
+    min-height: 46px;
+    padding: 11px 16px;
+    border: 1px solid color-mix(in srgb, var(--toast-tone) 18%, var(--border-row));
+    border-radius: var(--radius-panel);
+    background: color-mix(in srgb, var(--toast-soft) 35%, var(--surface));
+    color: var(--text-primary);
+    box-shadow: var(--shadow-toast);
+    pointer-events: auto;
+    transform: translateY(var(--toast-swipe-movement-y, 0px));
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+  .nubbi-toast[data-tone="success"] { --toast-tone: var(--status-active-text); --toast-soft: var(--status-active-bg); }
+  .nubbi-toast[data-tone="error"] { --toast-tone: var(--danger-text); --toast-soft: var(--danger-bg); }
+  .nubbi-toast[data-tone="warning"] { --toast-tone: var(--status-inbox-text); --toast-soft: var(--status-inbox-bg); }
+  .nubbi-toast[data-tone="loading"] { --toast-tone: var(--text-muted); --toast-soft: var(--surface-subtle); }
+  .nubbi-toast[data-description] { width: 360px; padding-top: 16px; padding-bottom: 16px; }
+  /* 为关闭热区预留整列，长文案与可点击内容都不会被覆盖。 */
+  .nubbi-toast[data-closable] { padding-right: 48px; }
+  .nubbi-toast[data-limited] { display: none; }
+  .nubbi-toast[data-starting-style],
+  .nubbi-toast[data-ending-style] { opacity: 0; transform: translateY(-6px); }
+  .nubbi-toast[data-swiping] { transition: none; }
+  .nubbi-toast-icon { display: grid; width: 18px; height: 22px; flex-shrink: 0; place-items: center; color: var(--toast-tone); }
+  .nubbi-toast-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .nubbi-toast-title { font-size: 13px; font-weight: 500; line-height: 22px; }
+  .nubbi-toast-description { margin-top: 4px; color: var(--text-muted); font-size: 12px; line-height: 1.8; }
+  .nubbi-toast-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: var(--radius-control);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .nubbi-toast[data-description] .nubbi-toast-close { top: 5px; }
+  .nubbi-toast-action {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    padding-inline: 2px;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    border-radius: var(--radius-compact);
+    cursor: pointer;
+  }
+  .nubbi-toast-action:disabled { cursor: not-allowed; opacity: 0.5; }
+  .nubbi-toast:focus-visible,
+  .nubbi-toast-close:focus-visible,
+  .nubbi-toast-action:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
+  @media (hover: hover) {
+    .nubbi-toast-close:hover { color: var(--text-primary); }
+    .nubbi-toast-action:hover:not(:disabled) { color: var(--primary); }
+  }
+  .nubbi-toast-close { @apply tool-feedback; }
+}
+
+@layer components {
+
+@media (pointer: coarse) {
+  /* 扩大复选框热区但不改变表格列宽；不覆盖相邻名称单元格。 */
+  .nubbi-checkbox::before { content: ""; position: absolute; inset: -6px; }
+  .nubbi-menu-item { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nubbi-button,
+  .nubbi-input,
+  .nubbi-checkbox,
+  .nubbi-menu-popup,
+  .nubbi-sheet-popup,
+  .nubbi-toast,
+  .nubbi-sheet-backdrop { transition: none; }
+  .nubbi-menu-popup[data-starting-style],
+  .nubbi-menu-popup[data-ending-style],
+  .nubbi-sheet-popup[data-starting-style],
+  .nubbi-sheet-popup[data-ending-style],
+  .nubbi-toast[data-starting-style],
+  .nubbi-toast[data-ending-style] { transform: none; }
+}
+
+}

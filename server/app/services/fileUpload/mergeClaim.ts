@@ -1,62 +1,36 @@
 import { File } from "@/models/file/file";
 import { UploadTask } from "@/models/file/uploadTask";
 import { withFileFolderStructureLock } from "@/services/fileManagement/structureLock";
-import fse from "fs-extra";
 import { randomUUID } from "node:crypto";
+import type { Types } from "mongoose";
 import { fileUploadConfig } from "./config";
 import { FileUploadError } from "./errors";
+import { serializeUploadedFile } from "./file-dto";
 import { getMergeLeaseExpiry, isMergeLeaseActive } from "./mergeLease";
-import { getUploadFinalPath } from "./storage";
+import { hasCompletedObject, type MultipartTask } from "./storage";
 import { getActiveUploadTaskGuard } from "./taskPolicy";
 import type { UploadedFileDto } from "./types";
-import { serializeUploadedFile } from "./file-dto";
 
-/** 已认领合并的上传任务信息 */
-type ClaimedUploadTask = {
+/** 已获得完成权的任务包含不可重用的对象位置和本次租约令牌。 */
+export type ClaimedUploadTask = MultipartTask & {
   _id: unknown;
-  ownerId: string;
-  fileHash: string;
+  folderId?: Types.ObjectId | null;
   fileName: string;
-  totalSize: number;
-  folderId?: unknown;
+  fileHash: string;
   mimeType?: string | null;
-  chunkSize: number;
-  totalChunks: number;
-  uploadedChunks: number[];
-  tempDir: string;
-  storagePath?: string | null;
   mergeToken?: string | null;
 };
 
-/** 认领合并的结果：要么返回已完成文件，要么返回可合并的任务 */
 type ClaimUploadResult =
   | { completedFile: UploadedFileDto; task: null }
   | { completedFile: null; task: ClaimedUploadTask };
 
-/** 恢复已完成的任务：找回已落库文件，更新任务状态并返回文件 DTO */
-const recoverCompletedFile = async (ownerId: string, task: {
-  _id: unknown;
-  fileId?: unknown;
-}) => {
-  const file = await File.findOne({
-    ownerId,
-    $or: [
-      { uploadId: task._id },
-      ...(task.fileId ? [{ _id: task.fileId }] : []),
-    ],
-  });
-  if (!file || !(await fse.pathExists(file.storagePath))) return null;
-  await UploadTask.updateOne(
-    { _id: task._id, ownerId },
-    {
-      $set: { status: "completed", fileId: file._id, error: null },
-      $unset: { storagePath: 1, mergeToken: 1, mergeLeaseExpiresAt: 1 },
-    },
-  );
-  return serializeUploadedFile(file);
-};
-
-/** 认领上传任务进行合并：恢复已完成任务或为任务签发合并租约 */
+/**
+ * 在 owner 目录锁内恢复已经落库的文件，或为本次完成分配可续期租约。
+ * @param ownerId 上传者 ID。
+ * @param uploadId Nubbi 上传任务 ID。
+ * @returns 完成结果或持有租约的任务。
+ */
 export const claimUploadForMerge = (
   ownerId: string,
   uploadId: string,
@@ -64,33 +38,41 @@ export const claimUploadForMerge = (
   withFileFolderStructureLock(ownerId, async () => {
     const cutoff = new Date();
     const current = await UploadTask.findOne({ _id: uploadId, ownerId });
-    if (!current) {
+    if (!current)
       throw new FileUploadError(404, "UPLOAD_NOT_FOUND", "上传任务已失效");
+    if (current.cleanupToken)
+      throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传任务正在清理");
+    const file = await File.findOne({ ownerId, uploadId: current._id });
+    if (file && (await hasCompletedObject(current))) {
+      await UploadTask.updateOne(
+        { _id: current._id, ownerId },
+        {
+          $set: { status: "completed", fileId: file._id, error: null },
+          $unset: { mergeToken: 1, mergeLeaseExpiresAt: 1 },
+        },
+      );
+      return { completedFile: serializeUploadedFile(file), task: null };
     }
-    if (["completed", "merging"].includes(current.status)) {
-      const recovered = await recoverCompletedFile(ownerId, current);
-      if (recovered) return { completedFile: recovered, task: null };
-    }
-    if (current.expiresAt <= cutoff || current.cleanupToken) {
-      throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传任务已过期");
+    if (current.expiresAt <= cutoff || current.status === "completed") {
+      throw new FileUploadError(
+        409,
+        "UPLOAD_EXPIRED",
+        "任务或已完成的文件已失效",
+      );
     }
     if (
       current.status === "merging" &&
       isMergeLeaseActive(current.mergeLeaseExpiresAt, cutoff)
     ) {
-      throw new FileUploadError(409, "UPLOAD_MERGING", "文件正在合并，请稍后重试");
+      throw new FileUploadError(
+        409,
+        "UPLOAD_MERGING",
+        "文件正在合并，请稍后重试",
+      );
     }
-
-    const storagePath = getUploadFinalPath(
-      ownerId,
-      current.fileHash,
-      current.totalSize,
-      current.fileName,
-    );
-    const mergeToken = randomUUID();
     const task = await UploadTask.findOneAndUpdate(
       {
-        _id: uploadId,
+        _id: current._id,
         ownerId,
         ...getActiveUploadTaskGuard(cutoff),
         $or: [
@@ -102,8 +84,7 @@ export const claimUploadForMerge = (
       {
         $set: {
           status: "merging",
-          storagePath,
-          mergeToken,
+          mergeToken: randomUUID(),
           mergeLeaseExpiresAt: getMergeLeaseExpiry(cutoff),
           error: null,
           expiresAt: new Date(cutoff.getTime() + fileUploadConfig.taskTtlMs),
@@ -111,8 +92,11 @@ export const claimUploadForMerge = (
       },
       { new: true },
     );
-    if (!task) {
-      throw new FileUploadError(409, "UPLOAD_MERGING", "文件正在合并");
-    }
+    if (!task)
+      throw new FileUploadError(
+        409,
+        "UPLOAD_MERGING",
+        "文件正在合并，请稍后重试",
+      );
     return { completedFile: null, task };
   });

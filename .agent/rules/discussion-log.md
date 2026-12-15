@@ -56,7 +56,7 @@ docs/<module>/discussion.md
 - 当前分支：`feat/note-model-refactor`
 - 相关 PRD：`docs/note/PRD.md`（已更新）
 - 核心矛盾：编辑器输出 HTML vs 存储 Markdown
-- 已有代码：Tiptap 编辑器 + 乐观更新缓存层，见 `client/src/features/note/model/cache.ts`
+- 已有代码：Tiptap 编辑器 + 乐观更新缓存层，见 `client/src/lib/note/cache.ts`
 
 ### 讨论摘要
 

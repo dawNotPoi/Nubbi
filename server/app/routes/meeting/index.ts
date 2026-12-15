@@ -1,8 +1,9 @@
 import {
   createMeeting,
   deleteHostedMeeting,
+  leaveMeetingByHttp,
+  prepareMeetingInvitation,
   validateMeetingAccess,
-  vetHostedMeeting,
 } from "@/controller/meeting/commands";
 import {
   findAllMeetings,
@@ -24,17 +25,19 @@ import {
 import {
   createMeetingBodySchema,
   deleteMeetingQuerySchema,
+  leaveMeetingBodySchema,
   legacyMeetingPageSchema,
   meetingIdQuerySchema,
+  meetingCommentsQuerySchema,
+  meetingInvitationBodySchema,
   validateMeetingAccessBodySchema,
-  vetMeetingSchema,
 } from "@/routes/meeting/schemas";
 import { paginationQuerySchema } from "@/common/pagination";
 import express from "express";
 
 const router = express.Router();
 /** 会议路由：需要登录的操作 */
-type MeetingAction = "create" | "read" | "update" | "delete";
+type MeetingAction = "create" | "read" | "delete";
 
 const meetingRoutes = createJsonRouteRegistrar<
   MeetingAction,
@@ -57,7 +60,8 @@ meetingRoutes.post("/create", {
 /** 查询当前用户主持的会议 */
 meetingRoutes.get("/findMyMeeting", {
   action: "read",
-  handler: ({ actor }) => findMyMeetings(actor),
+  query: paginationQuerySchema,
+  handler: ({ actor, query }) => findMyMeetings(actor, query),
 });
 
 /** 分页查询全部会议 */
@@ -74,17 +78,11 @@ meetingRoutes.post("/findByPage", {
   handler: ({ body }) => findLegacyMeetingPage(body),
 });
 
-/** 审核 / 更新会议信息 */
-meetingRoutes.post("/vetMeeting", {
-  action: "update",
-  body: vetMeetingSchema,
-  handler: ({ actor, body }) => vetHostedMeeting(actor, body),
-});
-
 /** 公开：查询全部会议 */
 publicMeetingRoutes.get("/findAllMeeting", {
   action: "read",
-  handler: () => findAllMeetings(),
+  query: paginationQuerySchema,
+  handler: ({ query }) => findAllMeetings(query),
 });
 
 /** 删除自己主持的会议 */
@@ -104,16 +102,30 @@ publicMeetingRoutes.get("/findById", {
 /** 查询会议的评论列表 */
 meetingRoutes.get("/comments", {
   action: "read",
-  query: meetingIdQuerySchema,
+  query: meetingCommentsQuerySchema,
   handler: ({ actor, query }) =>
-    findHostedMeetingComments(actor, query.id),
+    findHostedMeetingComments(actor, query.id, query),
 });
 
-/** 校验会议访问权限（密码 / 白名单） */
+/** 生成普通邀请或本场专用的免输密码邀请。 */
+meetingRoutes.post("/invitation", {
+  action: "read",
+  body: meetingInvitationBodySchema,
+  handler: ({ actor, body }) => prepareMeetingInvitation(actor, body),
+});
+
+/** 验证密码或分享码并签发个人凭证。 */
 meetingRoutes.post("/validateAccess", {
   action: "read",
   body: validateMeetingAccessBodySchema,
   handler: ({ actor, body }) => validateMeetingAccess(actor, body),
+});
+
+/** 关闭网页时的 HTTP keepalive 离会兜底。 */
+meetingRoutes.post("/leave", {
+  action: "read",
+  body: leaveMeetingBodySchema,
+  handler: ({ actor, body }) => leaveMeetingByHttp(actor, body),
 });
 
 export default router;

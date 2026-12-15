@@ -1,0 +1,59 @@
+flowchart LR
+  entry(["外部链接或受保护页面"]) --> session{"会话状态"}
+  session -->|"已登录"| destination(["进入安全回跳地址或首页"])
+  session -->|"未登录"| route{"访问的入口"}
+  session -->|"暂时无法确认"| reconnect["保留原地址，展示认证表单"]
+  reconnect --> route
+
+  subgraph loginFlow ["登录 /login"]
+    login["填写邮箱和密码"] --> loginResult{"提交登录"}
+    loginResult -->|"失败"| loginError["表单内提示，保留输入；修改后清除错误"]
+    loginError --> login
+    oauth["Google 或 GitHub 授权"] --> oauthResult{"授权及会话确认"}
+    oauthResult -->|"取消：静默返回"| login
+    oauthResult -->|"失败：提示后重试"| login
+  end
+
+  subgraph registerFlow ["注册 /register"]
+    register["邮箱发码，填写验证码和密码"] --> registerResult{"创建账号并自动登录"}
+    registerResult -->|"明确失败"| register
+    registerResult -->|"结果未知"| uncertain["锁定注册，提示先尝试登录"]
+    registerResult -->|"已创建但未登录"| registered["提示账号已创建"]
+  end
+
+  subgraph resetFlow ["重置密码 /reset-password"]
+    reset["邮箱发码，填写验证码和新密码"] --> resetResult{"提交重置"}
+    resetResult -->|"失败或结果未知：提示并保留输入"| reset
+    resetResult -->|"明确成功"| resetDone["返回登录并提示成功"]
+  end
+
+  subgraph verifyFlow ["内部邮箱验证"]
+    verify["显式发码并输入验证码"] --> verifyResult{"验证邮箱"}
+    verifyResult -->|"失败：提示后重试"| verify
+    verifyResult -->|"成功"| verified["邮箱已验证，返回登录"]
+  end
+
+  route -->|"/login"| login
+  route -->|"/register"| register
+  route -->|"/reset-password"| reset
+  login -->|"创建账号"| register
+  login -->|"重置密码"| reset
+  login -->|"第三方登录"| oauth
+  register -->|"返回登录"| login
+  reset -->|"返回登录"| login
+  verify -->|"返回登录"| login
+  register -->|"发码发现已注册且未验证"| verify
+  loginResult -->|"成功"| destination
+  oauthResult -->|"成功"| destination
+  registerResult -->|"已登录"| destination
+  uncertain -->|"用户选择登录"| login
+  registered --> login
+  resetDone --> login
+  verified --> login
+
+  style loginFlow fill:#EFF6FF,stroke:#93C5FD
+  style registerFlow fill:#F0FDF4,stroke:#86EFAC
+  style resetFlow fill:#FFF7ED,stroke:#FDBA74
+  style verifyFlow fill:#F5F3FF,stroke:#C4B5FD
+  style destination fill:#CDF4D3,stroke:#66D575
+  style uncertain fill:#FFECBD,stroke:#FFC943

@@ -11,12 +11,11 @@ import type {
   MeetingJoinResult,
 } from "./types";
 
-/** 查询活跃会议：自动结束已过期会议，过滤已结束或未批准状态 */
+/** 查询活跃会议：自动结束已过期会议，过滤已结束的会议 */
 async function findActiveMeeting(meetingId: string) {
   const item = await autoEndExpiredMeeting(await meeting.findById(meetingId));
   if (!item) return null;
   if (item.endedAt) return null;
-  if (item.status && item.status !== "approved") return null;
   return item;
 }
 
@@ -40,9 +39,6 @@ export async function authorizeMeetingJoin(input: {
   );
   if (!item) return { ok: false, reason: "MEETING_NOT_FOUND" };
   if (item.endedAt) return { ok: false, reason: "MEETING_ENDED" };
-  if (item.status && item.status !== "approved") {
-    return { ok: false, reason: "MEETING_NOT_APPROVED" };
-  }
   const expiresAt = getMeetingEndTimestamp(item);
   if (expiresAt === null) {
     return { ok: false, reason: "MEETING_ENDED" };

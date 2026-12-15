@@ -5,7 +5,6 @@ export type LegacyMeetingPageInput = {
   pageSize: number;
   _id?: string;
   hostId?: string;
-  status?: "unreviewd" | "approved" | "rejected";
   title?: string;
 };
 

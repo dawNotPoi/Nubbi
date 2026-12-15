@@ -29,11 +29,6 @@ const meetingSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
-    status: {
-      type: String,
-      enum: ["unreviewd", "approved", "rejected"],
-      default: "approved",
-    },
   },
   {
     timestamps: true,
@@ -41,6 +36,13 @@ const meetingSchema = new mongoose.Schema(
 );
 
 meetingSchema.index({ createdAt: -1, _id: -1 });
-meetingSchema.index({ status: 1, createdAt: -1, _id: -1 });
+
+/** 读取旧会议时将已拒绝记录视为已结束，旧字段不进入业务对象。 */
+meetingSchema.pre("init", function (record) {
+  if (record.status === "rejected" && record.endedAt == null) {
+    record.endedAt = record.updatedAt ?? record.createdAt ?? record._id.getTimestamp();
+  }
+  delete record.status;
+});
 
 export default mongoose.model("Meeting", meetingSchema, "meeting");

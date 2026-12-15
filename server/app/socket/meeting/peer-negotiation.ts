@@ -1,10 +1,11 @@
-import type { Server, Socket } from "socket.io";
-import { z } from "zod";
+import type { Namespace, Socket } from "socket.io";
+import { z } from "zod/v3";
 import { getSocketActor } from "../authentication";
 import { acknowledge } from "./acknowledgement";
 import { ensureMeetingRoomActive } from "./room-access";
-import { areSocketsInSameRoom, getSocketRoom } from "./room-state";
+import { getRoomSession } from "./room-state";
 import { createMeetingIceConfiguration } from "@/services/meeting/ice-configuration";
+import { MEETING_EVENTS } from "./events";
 import { negotiatePeerPair } from "./peer-negotiation-state";
 
 /** 协商只接受目标成员和预期替换的连接代次，不信任客户端提供身份或凭证。 */
@@ -22,30 +23,36 @@ const negotiationSchema = z.object({
  * @returns 处理完成；拒绝时不泄露房间、身份和配置细节。
  */
 async function handlePeerNegotiation(
-  io: Server,
+  io: Namespace,
   socket: Socket,
   payload: unknown,
   callback: unknown,
 ): Promise<void> {
   const parsedRequest = negotiationSchema.safeParse(payload);
   const requestingActor = getSocketActor(socket);
-  const roomId = getSocketRoom(socket.id);
-  if (!parsedRequest.success || !requestingActor || !roomId) {
+  const requester = getRoomSession(socket.id);
+  if (!parsedRequest.success || !requestingActor || !requester) {
     return acknowledge(callback, { ok: false });
   }
 
   const { targetId, expectedConnectionId } = parsedRequest.data;
-  if (targetId === socket.id || !areSocketsInSameRoom(socket.id, targetId)) {
+  const target = getRoomSession(targetId);
+  if (targetId === socket.id || !target || requester.roomId !== target.roomId) {
     return acknowledge(callback, { ok: false });
   }
-  if (!await ensureMeetingRoomActive(io, roomId)) {
+  if (!await ensureMeetingRoomActive(io, requester.roomId)) {
     return acknowledge(callback, { ok: false });
   }
 
   // 会议有效性检查包含异步操作，返回后必须再次检查在线身份和房间归属。
-  const targetSocket = io.sockets.sockets.get(targetId);
-  const isRequesterActive = socket.connected && Boolean(getSocketActor(socket));
-  if (!isRequesterActive || !targetSocket || !areSocketsInSameRoom(socket.id, targetId)) {
+  const targetSocket = io.sockets.get(targetId);
+  if (
+    !socket.connected ||
+    !targetSocket?.connected ||
+    getSocketActor(socket)?.id !== requestingActor.id ||
+    getRoomSession(socket.id) !== requester ||
+    getRoomSession(targetId) !== target
+  ) {
     return acknowledge(callback, { ok: false });
   }
   const targetActor = getSocketActor(targetSocket);
@@ -55,15 +62,17 @@ async function handlePeerNegotiation(
   const requesterIceServers = createMeetingIceConfiguration(requestingActor.id);
   const targetIceServers = createMeetingIceConfiguration(targetActor.id);
   const session = negotiatePeerPair(socket.id, targetId, expectedConnectionId);
-  socket.emit("meeting-peer-session", {
+  socket.emit(MEETING_EVENTS.RTC_SESSION, {
     session,
     iceServers: requesterIceServers,
-    clientSessionId: socket.data.meetingClientSessionId,
+    clientSessionId: requester.clientSessionId,
+    attemptId: requester.attemptId,
   });
-  targetSocket.emit("meeting-peer-session", {
+  targetSocket.emit(MEETING_EVENTS.RTC_SESSION, {
     session,
     iceServers: targetIceServers,
-    clientSessionId: targetSocket.data.meetingClientSessionId,
+    clientSessionId: target.clientSessionId,
+    attemptId: target.attemptId,
   });
   acknowledge(callback, { ok: true, session, iceServers: requesterIceServers });
 }
@@ -74,8 +83,8 @@ async function handlePeerNegotiation(
  * @param socket 已认证连接。
  * @returns 无；相同代次的重复协商不会重复创建连接。
  */
-export function registerPeerNegotiation(io: Server, socket: Socket): void {
-  socket.on("negotiateMeetingPeer", (payload: unknown, callback: unknown) => {
+export function registerPeerNegotiation(io: Namespace, socket: Socket): void {
+  socket.on(MEETING_EVENTS.RTC_NEGOTIATE, (payload: unknown, callback: unknown) => {
     void handlePeerNegotiation(io, socket, payload, callback).catch(() => {
       acknowledge(callback, { ok: false });
     });

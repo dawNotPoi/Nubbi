@@ -1,3 +1,5 @@
+import { collectPages } from "./collect-pages";
+import type { ApiResponse } from "./request";
 import request, { Get } from "./request";
 import type { PaginatedResult } from "./pagination";
 
@@ -96,8 +98,19 @@ export interface BatchMoveResult {
 
 export const FILE_LIST_QUERY_KEY = "file-list";
 export const FILE_STATS_QUERY_KEY = "file-stats";
-export const fileDirectoryQueryKey = (parentId?: string | null) =>
-  [FILE_LIST_QUERY_KEY, parentId ?? "root"] as const;
+/** @param ownerId 当前账号 ID。@returns 当前账号全部文件列表的 key 前缀。 */
+export const fileListQueryRoot = (ownerId: string) =>
+  ["account", ownerId, FILE_LIST_QUERY_KEY] as const;
+
+/** @param ownerId 当前账号 ID。@param parentId 目录 ID。@returns 目录查询 key。 */
+export const fileDirectoryQueryKey = (
+  ownerId: string,
+  parentId?: string | null,
+) => ["account", ownerId, FILE_LIST_QUERY_KEY, parentId ?? "root"] as const;
+
+/** @param ownerId 当前账号 ID。@returns 当前账号存储用量 key。 */
+export const fileStatsQueryKey = (ownerId: string) =>
+  ["account", ownerId, FILE_STATS_QUERY_KEY] as const;
 
 export const listFiles = async (params: FileListParams = {}) => {
   const response = await Get<FileListData>("/file/list", params);
@@ -116,11 +129,24 @@ export const fetchFileStats = async () => {
   return response.data;
 };
 
-export const createFloder = (name?: string, parentId?: string) =>
+/**
+ * @param name 初始文件夹名称。
+ * @param parentId 目标目录，留空时为根目录。
+ * @returns 包含最终名称的文件夹记录。
+ */
+export const createFolder = (name: string, parentId?: string): Promise<ApiResponse<FolderRecord>> =>
   request<FolderRecord>("/file/createfolder", { parentId, name });
 
-export const getAllFolders = () =>
-  request<FolderRecord[]>("/file/folders", undefined, "get");
+/**
+ * @param targets 本次移动的文件与文件夹。
+ * @returns 存在同名项的目录 ID，根目录用 null 表示。
+ */
+export const getMoveConflicts = (targets: FileTarget[]): Promise<ApiResponse<(string | null)[]>> =>
+  request<(string | null)[]>("/file/move-conflicts", { targets });
+
+/** @returns 逐页读取的完整文件夹目录，避免移动选择器漏掉后续目录。 */
+export const getAllFolders = (): Promise<ApiResponse<FolderRecord[]>> =>
+  collectPages((pagination) => Get<PaginatedResult<FolderRecord>>("/file/folders", pagination));
 
 export const deleteFile = (
   _id: string,

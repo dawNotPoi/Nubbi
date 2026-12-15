@@ -10,7 +10,7 @@ import {
   cancelMeetingClosures,
 } from "@/services/meeting/mutation-guard";
 import { getSocketActor } from "@/socket/authentication";
-import type { Server, Socket } from "socket.io";
+import type { Namespace, Socket } from "socket.io";
 import {
   endMeetingRoom,
   getSocketRoom,
@@ -24,15 +24,16 @@ import type {
   MeetingCommentResponse,
 } from "./types";
 import { acknowledge } from "./acknowledgement";
+import { MEETING_EVENTS } from "./events";
 import { ensureMeetingRoomActive } from "./room-access";
 
 /** 注册会议生命周期相关的 Socket 事件（评论/结束会议） */
 export function registerMeetingLifecycleEvents(
-  io: Server,
+  io: Namespace,
   socket: Socket,
 ): void {
   socket.on(
-    "sendMeetingComment",
+    MEETING_EVENTS.COMMENT_SEND,
     (
       payload: unknown,
       callback?: unknown,
@@ -84,10 +85,10 @@ export function registerMeetingLifecycleEvents(
           return;
         }
 
-        io.to(parsed.data.roomId).emit(
-          "meeting-comment-created",
-          comment,
-        );
+        io.to(parsed.data.roomId).emit(MEETING_EVENTS.COMMENTS, {
+          mode: "append",
+          comments: [comment],
+        });
         acknowledge<MeetingCommentResponse>(callback, {
           ok: true,
           comment,
@@ -103,7 +104,7 @@ export function registerMeetingLifecycleEvents(
   );
 
   socket.on(
-    "endMeeting",
+    MEETING_EVENTS.END,
     (
       payload: unknown,
       callback?: unknown,
@@ -160,7 +161,12 @@ export function registerMeetingLifecycleEvents(
               return;
             }
 
-            await endMeetingRoom(io, parsed.data.roomId, actor.id);
+            await endMeetingRoom(
+              io,
+              parsed.data.roomId,
+              actor.id,
+              "host_ended",
+            );
             acknowledge<MeetingActionResponse>(callback, { ok: true });
           } finally {
             cancelMeetingClosures([parsed.data.roomId]);

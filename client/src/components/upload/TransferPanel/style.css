@@ -1,0 +1,176 @@
+.nubbi-button.transferButton {
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.nubbi-button.transferButton[data-popup-open] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+.transferCount {
+  position: relative;
+  min-width: 17px;
+  height: 17px;
+  padding-inline: 4px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  background: var(--stack-selected);
+  font-size: 11px;
+  font-weight: 600;
+}
+.transferCount[data-issue=true]::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--danger-text);
+  box-shadow: 0 0 0 1px var(--surface);
+}
+.transferAlert { color: var(--danger-text); }
+.transferMeter, .transferMeter > span {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+}
+.transferMeter { width: 18px; height: 18px; }
+.transferMeter[data-running=true] { color: var(--brand); }
+.transferMeter > span { width: 14px; height: 14px; background: var(--surface); }
+.transferButton .transferMeter svg { width: 11px; height: 11px; stroke-width: 2.5; }
+
+.transferPanel {
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - 32px));
+  padding: 0;
+  overflow: hidden;
+  max-height: min(var(--available-height, 70vh), 520px, 72vh);
+  border-radius: var(--radius-sheet);
+  border: 1px solid var(--border-default);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover), 0 12px 36px var(--stack-selected);
+  font: 14px/1.45 var(--font-ui-mixed);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.transferPanel .nubbi-button { color: var(--text-muted); }
+.transferPanel .nubbi-button:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 1px; }
+.transferHeading {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 18px;
+  border-bottom: 1px solid var(--border-row);
+}
+.transferHeading h2 { font-size: 16px; line-height: 22px; font-weight: 600; margin: 0; outline: none; }
+.transferHeading > span { color: var(--text-muted); font-size: 12px; }
+.transferHeading > button { margin-left: auto; }
+.transferBody {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scrollbar-thumb) transparent;
+  overscroll-behavior: contain;
+}
+.transferBody ul { list-style: none; padding: 0; margin: 0; }
+.transferBody .transferPending { padding-inline: 18px 12px; }
+.pendingTransfer, .completedTransfer { display: flex; gap: 12px; align-items: center; }
+.pendingTransfer { padding-block: 15px; }
+.pendingTransfer + .pendingTransfer { border-top: 1px solid var(--border-row); }
+.transferGlyph {
+  flex: none;
+  width: 38px;
+  height: 42px;
+  border-radius: var(--radius-control);
+  display: grid;
+  place-items: center;
+  background: var(--entity-file-soft);
+  color: var(--entity-file);
+  overflow: hidden;
+}
+.transferGlyph .fileGlyph { color: inherit; width: 21px; height: 21px; }
+.transferGlyph > img { width: 100%; height: 100%; object-fit: cover; }
+.transferGlyph:is([data-suffix=".md"],[data-suffix=".docx"],[data-suffix=".txt"]) {
+  background: var(--brand-soft);
+  color: var(--primary-hover);
+}
+.transferGlyph[data-type="视频"] { background: var(--entity-meeting-soft); color: var(--file-video); }
+.transferGlyph[data-type="压缩包"] { background: var(--entity-folder-soft); color: var(--entity-folder); }
+.transferGlyph[data-type="音频"] { background: var(--status-published-bg); color: var(--file-audio); }
+.transferInfo { display: grid; min-width: 0; flex: 1; gap: 7px; }
+.transferTitle, .transferDetails { display: flex; align-items: center; min-width: 0; gap: 8px; }
+.transferName { display: flex; min-width: 0; flex: 1; white-space: nowrap; align-items: baseline; font-weight: 500; }
+.transferName > span:first-child { text-overflow: ellipsis; overflow: hidden; }
+.transferName > span + span { flex: none; color: var(--text-muted); max-width: 44%; text-overflow: ellipsis; overflow: hidden; }
+.transferPercent { font-size: 12px; color: var(--primary-hover); font-weight: 500; }
+.transferInfo .transferProgress { height: 4px; }
+.transferDetails, .transferIssue, .transferTotal { font-size: 12px; line-height: 16px; color: var(--text-muted); }
+.transferDetails > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.transferDetails > span + span { margin-left: auto; flex-shrink: 0; }
+.pendingTransfer[data-state=paused] .transferPercent { color: var(--text-muted); }
+.pendingTransfer[data-state=paused] .transferProgress > div { filter: grayscale(1); opacity: .75; }
+.transferIssue { display: flex; align-items: center; gap: 5px; color: var(--danger-text); }
+.transferIssue svg { width: 14px; height: 14px; }
+.transferActions { display: flex; align-items: center; gap: 2px; }
+.transferPanel .toggleTransfer, .transferPanel .cancelTransfer { border-radius: var(--radius-full); }
+.transferPanel .toggleTransfer { background: var(--surface-subtle); border: 1px solid var(--border-row); }
+.transferPanel .toggleTransfer svg { fill: currentColor; width: 13px; height: 13px; }
+.transferPanel .toggleTransfer:hover { background: var(--bg-selected); color: var(--text-primary); }
+.transferPanel [data-state=paused] .toggleTransfer { color: var(--primary-hover); background: var(--brand-soft); border-color: transparent; }
+.transferPanel [data-state=paused] .toggleTransfer:hover { background: var(--button-primary-outline-hover); }
+.transferPanel .cancelTransfer { color: var(--text-subtle); }
+.transferPanel .cancelTransfer:hover { background: var(--danger-bg); color: var(--danger-text); }
+.transferPanel .retryTransfer { font-size: 13px; gap: 5px; color: var(--primary-hover); }
+.transferPanel .retryTransfer:hover { background: var(--brand-soft); }
+
+.transferHistory { padding: 6px 12px 9px; }
+.transferPending + .transferHistory { border-top: 1px solid var(--border-row); }
+.historyHeader { display: flex; align-items: center; justify-content: space-between; }
+.transferHistory .historyToggle { gap: 5px; font-size: 13px; padding-inline: 5px; }
+.transferHistory .historyToggle span { font-size: 12px; }
+.transferHistory .clearTransfers { font-weight: 400; font-size: 12px; }
+.completedTransfer { gap: 10px; padding: 7px 1px 5px 6px; }
+.completedTransfer .transferName { font-size: 13px; font-weight: 400; }
+.completedTransfer .transferGlyph { width: 24px; height: 26px; border-radius: var(--radius-compact); }
+.completedTransfer .fileGlyph { width: 16px; height: 16px; }
+.completedMark { display: grid; place-items: center; }
+.completedMark > * { grid-area: 1 / 1; }
+.completedMark > svg { width: 17px; height: 17px; stroke-width: 2; color: var(--status-active-text); }
+.completedMark > button { opacity: 0; }
+.completedTransfer:is(:hover,:focus-within) .completedMark > svg { opacity: 0; }
+.completedTransfer:is(:hover,:focus-within) .completedMark > button { opacity: 1; }
+.transferEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 12px 30px;
+  color: var(--text-muted);
+}
+.transferEmpty > span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-radius: var(--radius-sheet);
+}
+.transferEmpty > span svg { width: 25px; height: 25px; stroke-width: 1.7; }
+.transferEmpty .nubbi-button { font-size: 13px; color: var(--text-primary); }
+@media (hover: none) {
+  .completedMark > svg { display: none; }
+  .completedMark > button { opacity: 1; }
+}
+
+.transferIssue > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.transferIssue > svg { flex: none; }
+.transferInfo { grid-template-columns: minmax(0, 1fr); }
+.transferDetails > span + span { max-width: 60%; }
+.transferPanel [data-state=pending] .transferProgress > div { background: var(--text-subtle); }
+.transferPanel [data-state=pending] .transferPercent { color: var(--text-muted); }
+.transferActions { flex: none; }

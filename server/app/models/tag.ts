@@ -1,4 +1,5 @@
 import mongoose from "@/lib/db";
+import { NOTE_TAG_COLORS } from "../../../shared/note-tag-color";
 
 const { Schema } = mongoose;
 
@@ -12,6 +13,7 @@ const tagSchema = new Schema(
       type: String,
       required: true,
     },
+    color: { type: String, enum: NOTE_TAG_COLORS },
   },
   {
     timestamps: true,

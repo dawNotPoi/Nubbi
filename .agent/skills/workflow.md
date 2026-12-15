@@ -6,12 +6,13 @@
 
 > 规则约束（commit 格式、changes 更新时机、禁止项等）见 `.agent/rules/core.md`。
 > commit 格式和 changes 暂存由 hook 自动校验，agent 可跳过该部分记忆。
+> 方案文档（`docs/<module>/PRD.md`、模块 plan、`docs/ui/rebuild-plan.md`）是需求的唯一来源：先改方案、再改代码，两者同一 commit 保持一致。
 
 ## 第一步：沟通 & 更新 PRD
 
 1. 与用户确认功能需求或修复方案，达成一致后再动代码
-2. **模块流程有较大变动时**，先画 Excalidraw 流程图，与用户对齐后再更新 PRD 和编码
-   - 保存至 `docs/<module>/<feature>.excalidraw`
+2. **模块流程有较大变动时**，用用户当前选用的工具绘制流程图，与用户对齐后再更新 PRD 和编码
+   - 可编辑源图保存在 `docs/<module>/`，沿用所选工具的文件格式
    - 流程图应覆盖：数据流向、模块边界、关键分支路径
 3. 如涉及 API、组件接口或数据模型变动，**先**更新 `docs/<module>/PRD.md`，再开始编码
 4. 读 `docs/<module>/PRD.md` 理解现有架构和可复用组件，避免重复造轮子

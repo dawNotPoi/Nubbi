@@ -1,15 +1,14 @@
 import { UploadTask } from "@/models/file/uploadTask";
-import { waitForAll } from "@/common/promises";
-import { withFileFolderStructureLock } from "@/services/fileManagement/structureLock";
-import fse from "fs-extra";
 import { randomUUID } from "node:crypto";
-import { getUploadFinalPath } from "./storage";
-import {
-  removeUnreferencedUploadFile,
-  removeUploadStagingFiles,
-} from "./storageCleanup";
+import { cleanupUploadStorage } from "@/services/fileObjectCleanup";
 
-/** 清理过期上传任务（无锁版）：标记清理 token 防并发，删除文件记录 */
+/**
+ * 在目录结构锁内标记过期任务，终止分片并按引用回收对象，失败保留任务等待重试。
+ * @param ownerId 上传者 ID。
+ * @param uploadId Nubbi 上传任务 ID。
+ * @param cutoff 到期截止时间。
+ * @returns 是否找到了待回收任务。
+ */
 export const cleanupExpiredUploadTaskUnlocked = async (
   ownerId: string,
   uploadId: string,
@@ -22,35 +21,7 @@ export const cleanupExpiredUploadTaskUnlocked = async (
     { new: true },
   );
   if (!task) return false;
-
-  const storagePath = task.storagePath || getUploadFinalPath(
-    ownerId,
-    task.fileHash,
-    task.totalSize,
-    task.fileName,
-  );
-  await waitForAll(
-    [
-      removeUnreferencedUploadFile(storagePath),
-      removeUploadStagingFiles(ownerId, String(task._id)),
-    ],
-    "过期上传任务关联文件清理未全部完成",
-  );
-  await fse.remove(task.tempDir);
-  await UploadTask.deleteOne({
-    _id: task._id,
-    ownerId,
-    cleanupToken,
-    expiresAt: { $lte: cutoff },
-  });
+  await cleanupUploadStorage(task);
+  await UploadTask.deleteOne({ _id: task._id, ownerId, cleanupToken });
   return true;
 };
-
-/** 清理过期上传任务（带目录结构锁） */
-export const cleanupExpiredUploadTask = (
-  ownerId: string,
-  uploadId: string,
-  cutoff = new Date(),
-): Promise<boolean> => withFileFolderStructureLock(ownerId, () =>
-  cleanupExpiredUploadTaskUnlocked(ownerId, uploadId, cutoff),
-);

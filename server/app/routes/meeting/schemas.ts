@@ -1,4 +1,5 @@
-import { z } from "zod";
+import { paginationQuerySchema } from "@/common/pagination";
+import { z } from "zod/v3";
 
 export const meetingIdSchema = z
   .string()
@@ -26,8 +27,16 @@ export const validateMeetingAccessBodySchema = z
   .object({
     id: meetingIdSchema,
     password: z.string().default(""),
+    inviteCode: z.string().max(128).optional(),
   })
   .strict();
+
+/** 邀请人可使用本人入会凭证或手动验密生成本场分享码。 */
+export const meetingInvitationBodySchema = z.object({
+  id: meetingIdSchema,
+  password: z.string().max(200).optional(),
+  accessToken: z.string().max(4096).optional(),
+}).strict();
 
 export const legacyMeetingPageSchema = z
   .object({
@@ -35,7 +44,6 @@ export const legacyMeetingPageSchema = z
     pageSize: z.coerce.number().int().min(1).max(50).default(10),
     _id: meetingIdSchema.optional(),
     hostId: z.string().trim().min(1).max(200).optional(),
-    status: z.enum(["unreviewd", "approved", "rejected"]).optional(),
     title: z.string().trim().min(1).max(200).optional(),
   })
   .strict()
@@ -45,11 +53,17 @@ export const legacyMeetingPageSchema = z
     "Pagination offset is too large",
   );
 
-export const vetMeetingSchema = z
+export type CreateMeetingBody = z.infer<typeof createMeetingBodySchema>;
+
+/** 主持人读取评论的分页查询。 */
+export const meetingCommentsQuerySchema = paginationQuerySchema.extend({ id: meetingIdSchema }).strict();
+
+/** 关闭网页时通过 HTTP keepalive 兜底离会的请求体。 */
+export const leaveMeetingBodySchema = z
   .object({
-    id: meetingIdSchema,
-    status: z.enum(["approved", "rejected"]),
+    roomId: meetingIdSchema,
+    peerId: z.string().min(1).max(200),
+    clientSessionId: z.string().uuid(),
+    attemptId: z.number().int().safe().positive(),
   })
   .strict();
-
-export type CreateMeetingBody = z.infer<typeof createMeetingBodySchema>;

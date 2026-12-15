@@ -1,10 +1,34 @@
 # 基础设施模块 PRD
 
+<!-- nubbi-workflow:start -->
+## 项目开发工作流（2026-12-15）
+
+按[开发工作流](./agent-tools.md)在现有任务入口接入外部参考资料和开发工具。仅本项目生效，保留原有 Skill、品牌、画板、审查和提交约定。外部 Skill 放在独立目录，按任务读取，不注册全局触发器。仅为本项目启动的 Codex 追加缺少的 MCP，复用已有服务，不改用户配置。安装记录需要包含版本、文件归属和完整性信息。提供一条命令卸载全部新增安装与接入代码，保留原有配置、无关编辑及交接记录。
+
+<!-- nubbi-workflow:end -->
+## 项目绘图（2026-12-15）
+
+新图沿用用户当前选择的绘图工具和格式。移除仓库内原有手绘生成器、字体构建及导出命令，保留已归档的源图、预览和离线白板。业务端的图表显示和新版开发工作流的绘图入口继续独立使用。
+
+## 客户端目录职责整理（2026-10-19）
+
+本轮以[客户端目录职责整理方案](./client-directory-plan.md)为准：移除顶层 `component/` 和 `features/`；页面专属内容归入 `views/<page>/`，共享组件、React Hook 和非 UI 能力分别归属 `components/`、`hooks/`、`lib/`。现有请求与状态职责保持在 `api/`、`store/`，不改变产品交互和业务契约。
+
+## 2026-09-28 列表分页
+
+本轮列表参数、返回结构与调用方迁移以[分页方案](../infrastructure/list-pagination-plan.md)为准，覆盖下文冲突的历史数组返回约定；权限与 UI 样式不变。
+
 ## 模块概述
 
 项目的基础设施层，包含中间件、共享组件、状态管理、API 层、实时通信。所有业务模块都依赖此层。
 
-**涵盖**: 服务端中间件/common/lib/socket + 客户端 store/api/hooks/component（共享部分）
+**涵盖**: 服务端中间件/common/lib/socket + 客户端 store/api/hooks/components/lib（共享部分）
+
+## 依赖清单与维护入口
+
+- [依赖用途清单](./dependencies.md)：按根目录及四个 workspace 记录直接依赖的分类、真实用途、关联升级约束和待核查项。新增、移除依赖或改变用途时同步更新。
+- [依赖管理](./dependency-management.md)：维护 pnpm 安装方式、工作区边界、类型解析约束及历史升级验证记录。
+- 具体版本与解析结果分别以各 `package.json`、根 `pnpm-lock.yaml` 为准；workspace 全局约束以 `pnpm-workspace.yaml` 为准，清单不重复维护版本表。
 
 ---
 
@@ -27,17 +51,21 @@
 | `lib/env.ts` | 环境变量 Zod 校验，类型安全 |
 | `lib/auth.ts` | Better-Auth 完整配置 |
 | `lib/email.ts` | 邮件发送服务 |
-| `common/chalk.ts` | 日志颜色格式化 |
+| `common/logger.ts` | 统一日志（winston，含颜色格式化） |
 
 ### 实时通信
 
 仓库使用独立 `turn/` 管理 coturn。Compose 的 `meeting` profile 可单独启动 TURN；存在 `turn/.env` 时后端部署同时启动该服务。后端和 coturn 共用这份专用配置，不向 coturn 注入数据库、OAuth 等其他密钥。配置及 TLS 私钥不入库、不进入发布包，滚动替换发布目录时保留服务器现有文件。本地与生产使用同一套脚本，实际地址必须显式提供；缺少认证配置时拒绝启动。
 
-会议连接启用 Socket.IO 15 秒短断恢复并重新认证；会议成员宽限、连接代次由会议模块维护。当前仍是单进程内存状态，不承诺跨实例或重启恢复。ICE 通过 `MEETING_STUN_URLS`、`MEETING_TURN_URLS`、`MEETING_TURN_SECRET` 配置，密钥只存在于服务端，TURN 地址与密钥必须成对提供。
+GitHub Actions 切换发布目录前，将服务器已有的 `turn/.env` 以 `0600` 权限复制到新目录并核对内容。联合发布后端和 TURN 时，检查两个运行容器中的 STUN 地址、TURN 地址和签名密钥是否均已设置且一致。检查失败时标记发布失败，不输出配置值或摘要。未启用自托管 TURN 的环境仍按原流程发布。
+
+包含后端的发布在候选目录合并 GitHub 配置和服务器保留项后，先核对 RustFS 管理凭据、独立应用凭据和文件公开地址。启用 TURN 时一并检查其他 Docker 容器是否占用中继端口。检查不通过时保留当前目录和运行中的服务，只报告缺失的键名或冲突类型。仅发布客户端或 MCP 时不要求配置对象存储。
+
+会议通过 Socket.IO 的 `/meeting` 命名空间建立连接，握手路径仍为 `/socket.io/`。断线后立即释放席位，重连时重新鉴权并发送 `meeting:join`，关闭页面时可用 `POST /meeting/leave` 兜底。会议模块在单进程内维护房间与连接代次，详见[会议事件方案](../meeting/meeting-events-design.md)。ICE 通过 `MEETING_STUN_URLS`、`MEETING_TURN_URLS`、`MEETING_TURN_SECRET` 配置，密钥只存在于服务端，TURN 地址与密钥必须成对提供。
 
 | 文件 | 用途 |
 |------|------|
-| `socket/user-handler.ts` | 用户在线人数状态 |
+| `socket/meeting/server.ts` | 创建会议专属 Socket.IO 服务并接入账号和房间生命周期 |
 | `socket/authentication.ts` | Socket Session/JWT 握手认证 |
 | `socket/meeting/` | 会议室 WebRTC 信令和房间状态 |
 
@@ -56,6 +84,12 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 
 ## 客户端基础设施
 
+### 浏览器运行契约（2026-11-06）
+
+- `client` 使用 `createRoot` 在浏览器挂载，当前没有 SSR / hydration 入口。浏览器专用的环境地址解析与 `useIsMobile` 直接读取 `window`，不维护服务端空地址或固定桌面状态兜底。
+- Vite 地址配置沿用已声明的可选字符串类型：去掉首尾空白与尾部斜杠，API / Socket 未配置时使用当前 origin，Auth 未配置时使用 API 地址；不增加未知类型兼容层。
+- 本轮仅清理已确认冗余的内部兼容分支；外部响应、持久化数据、权限隔离、请求互斥与网络错误处理继续保留。
+
 ### API 层
 
 | 文件 | 用途 |
@@ -70,7 +104,7 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 | 文件 | 用途 |
 |------|------|
 | `store/atom/common.ts` | `sideBarOpenedAtom` — 侧边栏展开/收起 |
-| `store/atom/noteAtom.ts` | 笔记全局状态（allNotes, rootNotes, children, detail, mutations） |
+| `store/atom/note/noteAtom.ts` | 笔记全局状态（allNotes, rootNotes, children, detail, mutations） |
 | `store/atom/FileAtom.ts` | 文件上传状态 |
 
 使用 **Jotai** + **TanStack Query** 实现全局状态和服务端缓存。
@@ -79,37 +113,81 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 
 | 文件 | 用途 |
 |------|------|
-| `hooks/useAuth.ts` | 认证状态（登录/用户信息/初始化状态） |
+| `lib/auth/auth-client.ts` | 原生 `authClient.useSession()` 提供认证状态；身份变化由 `auth-navigation.ts` 整页重建 |
 
 ### 共享 UI 组件
 
 | 组件 | 路径 | 用途 |
 |------|------|------|
-| Header | `component/Header.tsx` | 页面顶部栏（侧边栏按钮 + 面包屑插槽） |
-| SideBar | `component/SideBar/` | 左侧导航（头像、菜单、笔记树、可拖拽宽度） |
-| Tree | `component/SideBar/components/Tree` | 通用树形组件 |
-| Dialog | `component/UI/Dialog/` | 弹窗 |
-| Popover | `component/UI/Popover/` | 浮层 |
-| Image | `component/UI/Image/` | 图片（含 fallback） |
-| Divider | `component/UI/Divider/` | 分割线 |
+| Header | `components/layout/Header.tsx` | 页面顶部栏（侧边栏按钮 + 面包屑插槽） |
+| SideBar | `components/layout/sidebar/` | 左侧导航（头像、菜单、笔记树、可拖拽宽度） |
+| Tree | `components/layout/sidebar/components/Tree` | 通用树形组件 |
+| Dialog | `components/ui/dialog.tsx` | 弹窗（`Modal`，桌面 Dialog / 移动 Sheet） |
+| Popover | `components/ui/popover.tsx` | 非模态浮层 |
+| Image | `components/ui/image.tsx` | 图片（含 fallback），沿用既有行为 |
+| Separator | `components/ui/separator.tsx` | 统一分隔线；无调用的旧 Divider 已清理 |
 
 ### 路由系统
 
 | 文件 | 说明 |
 |------|------|
-| `Route.tsx` | 完整路由配置、ProtectedRoute、PublicOnlyRoute、AuthRouteFallback |
+| `Route.tsx` | 路由装配与页面、受保护布局的按需加载 |
+| `components/routing/auth-guards.tsx` | ProtectedRoute、PublicOnlyRoute，保留既有会话状态与安全回跳契约 |
+| `components/routing/route-content.tsx` | 路由级 Suspense 与可随导航恢复的错误边界 |
+| `components/layout/user-layout.tsx` | 稳定的页面内容树，按屏幕尺寸切换应用壳 |
+| `lib/routing/mobile-routes.ts` | 与 React Router 一致的移动端主导航匹配 |
 | `utils/routes.ts` | 路由路径常量 |
+
+路由路径统一（2026-11-10）：`Route.tsx` 的业务路径与导航共用 `routes`，不再同时维护字符串声明。根路径使用 `routes.root`；笔记与会议动态路径分别使用 `routes.note(":Id")`、`routes.meeting(":roomId")`，保留既有参数名称；文件子路径使用 `${routes.file}/*`。`*` 仅作为路由兜底匹配语法保留在装配文件，不作为可导航地址加入路径表。无路径布局的子路由使用绝对路径，现有 URL、权限与匹配范围不变。
+
+认证公开入口：`/login`、`/register`、`/reset-password` 作为 AuthLayout 的三个子路由，直接挂载 `views/login/pages/` 下的 LoginPage、RegisterPage、ResetPasswordPage；`views/login/index.tsx` 只组合 PublicOnlyRoute、AuthShell 和 Outlet。不使用 kind 分发或 location.key 强制重建，不保留 `/forgot-password` 路由或兼容跳转。URL、历史导航与回跳规则以认证 PRD「独立认证入口（2026-11-04）」为准。
+
+认证页加载简化（2026-11-05）：RoutePending 统一只显示顶部细进度，保留辅助技术可读名称，不提供居中转圈或等待说明；RouteContent 按 React Router 路径匹配为错误边界传入 authPage，认证页异常使用暖白恢复卡、“重新加载”主动作及“返回登录”次动作，不修改其他业务页面的默认兜底。业务与流程细节见认证 PRD「客户端页面」。
+
+RoutePending 样式使用 `min-h-dvh` 与已有语义类 `bg-brand`，避免为相同值重复使用任意值写法；最小高度仍为 100dvh，进度条颜色仍来自 --brand，动效与可访问说明保持不变。
+
+#### 2026-10-19 路由审查修复
+
+2026-11-22 恢复界面：业务页异常显示与内容底色融合的轻量图标、标题「暂时无法显示此页面」及短说明，取消厚重卡片和双列满宽按钮；「重新加载」为主动作、「返回首页」为次动作。导航异常使用紧凑底部恢复区域。保留真实异常捕获和控制台诊断，不自动刷新或隐藏错误；认证页既有恢复界面不变。
+
+首页开发热更新：移除上传 Hook 时曾因保留旧 Hook 状态触发 `Should have a queue`，整页刷新后恢复，接口正常。首页组件使用 Fast Refresh 重置指令，只在开发热更新时重建首页，避免跨 Hook 结构复用状态；不扩展到笔记编辑器，不改变生产导航的状态保留规则。
+
+- 跨越 768px 时只切换 Sidebar、Bottom Navigation 与布局属性，不替换页面内容容器、错误边界或 Outlet，保留页面 controller 与其局部状态；移动端仍不渲染 Desktop Sidebar。
+- 页面错误边界同时覆盖桌面、手机和布局外页面。导航标识变化时只清除旧错误，不用路由 key 重挂载正常页面；错误界面提供重新加载、返回首页，技术详情仅记录控制台。
+- 移动端主路由和选中态统一通过 React Router 的匹配规则派生，支持 `/home/`、`/note-lib/`、`/HOME` 等已经能匹配页面的地址；文件路径仍覆盖既有 `/file/*`，二级页面规则与选择模式沿用原契约。
+- 页面与受保护布局按需加载，用户身份未确认时不挂载或加载受保护布局。嵌套页面加载仅替换内容区，保留已经显示的导航；分片加载失败由相同错误边界提供恢复入口。
+- Sidebar 新建笔记弹窗中的编辑器也按需加载，避免编辑器从共享导航被提前引入。加载提示只描述真实等待，不改变新建笔记、草稿、保存或关闭语义。
+- 保留 `/reset-password` 的公开入口、会议自身访问校验、通配回首页及原有 source 校验；本轮不新增依赖、测试或实际认证操作。
 
 ### 响应式应用壳
 
-- `768px` 以下启用移动端壳：底部导航固定为「首页 / 笔记 / 新建 / 文件 / 更多」。
-- 「更多」与页面顶部菜单共用侧滑抽屉，承载笔记树、会议、回收站和账户操作；路由切换、遮罩点击或 Escape 会关闭抽屉。
-- 桌面侧栏保留宽度拖拽和持久化开关；收起后鼠标移入左侧边缘时，以带页面边距、圆角和阴影的固定宽度浮层临时出现，仅使用透明度和轻微位移动效，不触发宽度渐变或挤压正文。离开浮层后自动收回且不改变持久化状态。移动抽屉使用独立的临时 UI 状态，默认关闭。
+#### 2026-09-29 桌面侧栏交互修正
+
+- 每次加载应用默认固定展开，不读取旧的 `sidebar-opened` 持久化值；同次应用内切换路由保留当前开关状态。只有用户主动收起后，才启用边缘悬停预览。
+- 固定展开时顶部按钮为「收起侧边栏」；收起后边缘悬停 200ms 才临时展开，离开 250ms 后收回，进入浮层取消收回。临时展开时顶部按钮为「固定侧边栏」，点击恢复固定展开。
+- 临时侧栏内有键盘焦点或账户菜单开启时保持可见；隐藏内容使用 inert，避免 Tab 进入不可见按钮。
+- 鼠标只经过边缘后直接移回正文，也必须触发延迟收回；鼠标点击产生的焦点不锁住浮层，仅键盘可见焦点保持展开。
+- 调整宽度期间不使用宽度过渡；拖拽结束、窗口失焦或组件卸载时恢复原有光标和文字选择样式。
+- 本次仅优化桌面容器，不改变笔记拖拽、删除确认或移动端独立导航。
+
+- `768px` 以下启用移动端壳：一级底部导航固定为「首页 / 笔记 / 文件 / 更多」，二级页面默认隐藏。
+- 「更多」使用共享 Bottom Sheet，承载会议、回收站和账户操作；不渲染 Desktop Sidebar。
+- 桌面侧栏保留宽度拖拽，初始展开，开关仅在当前应用会话内保留；收起后鼠标移入左侧边缘时，以带页面边距、圆角和阴影的固定宽度浮层临时出现，仅使用透明度和轻微位移动效，不触发宽度渐变或挤压正文。离开浮层后延迟收回且不改变固定展开状态。移动抽屉使用独立的临时 UI 状态，默认关闭。
 - 页面高度使用动态视口并为系统安全区、顶部栏和底部导航预留空间；触摸设备不依赖 hover 暴露关键操作。
 
 ---
 
 ## 开发约定
+
+### Nubbi Blog 工作区（2026-09-05）
+
+`nubbi-blog/`（`nubbi-blog`）导入自 dawNotPoi/dawn，产品和公开 API 边界见
+[`博客 PRD`](../blog/PRD.md)。替代已移除的 Website，独立升级 Next.js / React，不影响原 Client。
+`pnpm dev:blog` 仅启动博客（3002）；`pnpm dev:blog:full` 启动博客与主服务；
+`pnpm dev:all` 再加入 Client。原 `pnpm dev` 行为保持不变。
+`build:blog`、`start:blog`、`lint:blog`、`typecheck:blog` 是博客的构建、运行和检查入口。
+主服务在 `/blog` 注册只读公开接口，Nubbi Blog 服务端通过 `NUBBI_API_URL` 调用。
+接口使用 Note 的发布状态，按白名单返回公开字段，无需给博客配置数据库或认证密钥。
 
 ### 添加新的 API 调用
 1. 在 `client/src/api/` 新建文件，参考 `request.ts` 的封装
@@ -117,10 +195,34 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 3. 在页面组件中通过 TanStack Query 或直接调用
 
 ### 添加共享组件
-1. 放在 `client/src/component/` 下
-2. UI 基础组件放 `component/UI/`
-3. 业务组件按模块放 `component/<module>/`
-4. 使用 Tailwind CSS + Ant Design，遵循界面样式规范
+1. 新的无业务基础控件统一放在 `client/src/components/ui/`。
+2. 交互底座使用 `@base-ui/react`，采用 shadcn 风格的项目自有源码封装，适配 Tailwind 4.3。
+3. 页面专属组件放在 `views/<page>/components/`；跨入口共享业务组件放在 `components/<domain>/`，自身私有 Hook 与工具就近放置。
+4. 旧 `component/UI/` 已清理；直接引用 `components/ui`，不新增兼容转导出目录。
+5. 不得重新引入 Ant Design 或任何第三方组件库；复杂表单、树和表格保留业务控制器，用共享控件重组。
+
+### 全系统圆角规范（2026-09-20）
+
+- `client/src/theme.css` 是圆角数值的唯一来源；Tailwind 与原生 CSS 共用这些 Token。
+- `rounded-compact` / `--radius-compact`：6px，紧凑工具按钮、菜单项、树节点和轻量标签。
+- `rounded-control` / `--radius-control`：8px，常规按钮、输入框、小容器和卡片内提示。
+- `rounded-panel` / `--radius-panel`：10px，卡片、对话框、菜单浮层和内容面板；登录卡片也遵守此档位。
+- `rounded-t-sheet` / `--radius-sheet`：14px，仅用于贴底移动面板的顶部；桌面同组件恢复 panel 档位。
+- `rounded-full` 用于头像、状态圆点、胶囊和进度条；直角拼接继续使用 `rounded-none`。16px 复选框保留独立的 `--radius-checkbox`（4px），避免小方框过度圆化；品牌资产和编辑器用户内容的图形不做机械替换。
+- 同一角色跨页面、跨断点保持同档位；嵌套提示和控件使用 control/compact，不能跟随外层卡片无限增大。
+- 覆盖共享新旧控件、认证、首页、笔记/回收站、文件、会议和账户浮层；只调整外观，不改变高度、热区、接口和交互流程。
+- 旧 `rounded` / `sm` 对应 compact，`md` 对应 control，`lg` / `xl` / `2xl` / `3xl` 对应 panel，仅保留兼容映射；业务源码使用语义名称，避免继续引入任意圆角值。
+
+### UI 基础控件迁移第一阶段
+
+- 以 `refactor/ui-theme-v1` 的 NoteLibrary 为样板，不改变 SideBar、Header、标题、工具栏、表格的布局及业务控制器。
+- Button、Input、Checkbox、DropdownMenu 的项目封装统一消费 `theme.css`；不重新执行 shadcn init 覆盖现有主题。
+- 为保护未迁移页面，Button/Input 的旧默认尺寸与 Button 的 `asChild` 兼容入口暂时保留；NoteLibrary 显式选择 36/32/28px 原有控件尺寸。
+- Checkbox 使用 `checked: boolean`、`indeterminate: boolean` 和 `onCheckedChange`。每个控件必须有可访问名称；选中的行在鼠标移出后仍显示勾选状态。
+- 菜单通过 `render` 组合现有按钮，不嵌套 button；复用 Base UI 的键盘导航、Escape、焦点管理和定位，Portal 点击不得冒泡触发行选择或打开。
+- 输入框保留搜索清空、原位编辑和 Enter/Escape 语义，输入法组合期间不得提前提交。
+- 菜单和基础控件支持 reduced-motion；通知、确认、选择与浮层已全部收敛到 `components/ui` 出口，不再存在 AntD 残留。
+- 依赖版本和根锁文件必须由 pnpm 一起生成，完成全量 lint/build 和浏览器交互验收后才能标记迁移完成。
 
 ### 添加服务端中间件
 1. 放在 `server/app/middleware/`
@@ -134,17 +236,17 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 | 层级 | 技术 | 版本约束 |
 |------|------|---------|
 | 运行时 | Node.js | - |
-| 后端框架 | Express | 4.x |
+| 后端框架 | Express | 5.x |
 | 数据库 | MongoDB + Mongoose | 8.x |
 | 认证 | Better-Auth | 1.x |
-| 验证 | Zod | 3.x |
+| 验证 | Zod | 4.x（业务统一走 `zod/v3` API） |
 | 实时通信 | Socket.io | 4.x |
 | WebRTC | simple-peer | - |
-| 前端框架 | React | 18.x |
+| 前端框架 | React | 19.x |
 | 构建 | Vite | 5.x |
 | 状态管理 | Jotai + TanStack Query | - |
-| UI 库 | Ant Design | 5.x |
-| 样式 | Tailwind CSS | 3.x |
+| UI 库 | Base UI + 项目自有 `components/ui` 源码层 | 见 client/package.json；不引入第三方组件库 |
+| 样式 | Tailwind CSS | 4.3.x |
 | 编辑器 | Tiptap (ProseMirror) | - |
 | 路由 | react-router-dom | 6.x |
 | 邮件 | Nodemailer | - |
@@ -158,3 +260,28 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 - MCP 不直连 MongoDB，只通过主服务 `/mcp-api/*` 调用业务逻辑。
 - Docker Compose 中 MCP 服务监听 3100，主服务地址通过 `NUBBI_API_URL` 注入；宿主端口默认仅绑定 `127.0.0.1`，改绑其他网卡必须显式配置 `MCP_BIND_ADDRESS`。
 - HTTP 对外必须经 HTTPS 反向代理，并配置允许的 Host 与 Origin。
+
+
+### Tailwind v4 升级边界（2026-09-16）
+
+- 客户端固定 `tailwindcss` 与 `@tailwindcss/vite` 为 4.3.3，通过 Vite 插件处理 CSS，不升级 Vite 或其他 workspace。
+- `index.css` 使用 `@import`、显式 `@config` 和限定到客户端的源码扫描；`tailwind.config.js` 暂时保留原语义 Token、圆角和动画映射，避免一次改写所有页面。
+- 移除客户端旧 PostCSS 配置、Autoprefixer 和第三方 scrollbar 插件；滚动条工具类由 Tailwind 4.3 提供，现有原生 CSS 滚动条外观仍保留。
+- 共享控件置于 `components` 层，utility 位于最后；编辑器独立 CSS 用 `@reference` 获得原有 `@apply` 上下文。
+- `tailwind-compat.css` 临时保留旧细阴影、模糊、透明轮廓和裸圆角；不要继续扩充历史兼容类，新控件使用明确语义样式。
+- 浏览器最低目标变为 Safari 16.4、Chrome 111、Firefox 128；旧浏览器不在本次 v4 验收范围。
+- 不改 NoteLibrary 表格列宽、侧栏、业务事件、接口或数据模型。尚需实际浏览器确认与预览部署；构建成功不能代替视觉验收。
+
+### 统一 UI 源码层（2026-09-21）
+
+- 基础控件唯一交互依赖为 `@base-ui/react`，源码统一放在 `client/src/components/ui/`；Label 使用原生 `label`，Separator 使用 Base UI，Button 的 `asChild` 通过 Base UI `useRender` 组合子元素，保留链接导航、事件和 ref 透传。
+- 不保留 Radix、Tippy 或旧 Markdown 编辑器作为平行控件依赖；清理其无调用方的包与样式。笔记继续使用 Tiptap、自有 Markdown 文本输入和现有浮层实现，不改变保存与编辑契约。
+- 客户端依赖只保留真实调用、构建工具或必需的 peer dependency；移除未接入的 `@xyflow/react`、`@tiptap/cli`、`@tiptap/extension-file-handler` 和 `@tanstack/query-sync-storage-persister`。`@tanstack/query-core` 与 `@better-auth/utils` 分别由 Jotai Query 集成和 Better-Auth 插件要求，不能仅因源码未直接导入而删除。
+- `Modal` 提供可选 `fixedHeader`，启用时固定标题与关闭入口，仅正文滚动；默认布局保持原有行为。移动端通过 `SheetContent.header` 插槽将标题置于滚动正文之外，保留安全区和键盘适配。
+- 主客户端全量迁移到 `components/ui`，不再依赖 AntD 控件、静态消息、图标或 CSS-in-JS Provider。
+- 采用 shadcn/ui 的 Base UI 源码模式，手动接入 `client/components.json`（base-nova），保留现有主题与别名；没有运行 init 覆盖主题，也不将项目定制接口宣称为官方原样组件。
+- Button、Input、Checkbox、Select、Tabs、Popover、Dialog、Sheet、Tooltip、Toast 共用语义 Token、焦点与键盘规则；旧基础路径除 Divider、Image 外均为纯转导出，不保留重复实现（待收拢项见 [rebuild-plan 第 10 节](../ui/rebuild-plan.md)）。
+- `Modal` 桌面展示 Dialog，移动展示共享 Sheet；危险操作使用 AlertDialog。异步提交时阻止重复确认，失败保留内容，账号切换可以通过确认句柄销毁待执行操作。
+- `toast` 为唯一操作结果出口，最大显示 3 条，同标识通知原位更新；短暂失败不重复插入表单错误块。长期不可用状态通常留在页面提供重试；登录页会话确认失败按认证 PRD 使用全局 info 消息提供重新确认，不在卡片内追加状态块，不改认证判断。
+- 业务表单采用受控输入；日期采用本地日期时间输入后转换现有时间戳契约。目录树、表格与会议日历保留业务归属，不为迁移仿制通用 AntD API。
+- 迁移范围、任务和验收记录见 [AntD 迁移计划](../ui/antd-removal-plan.md)。

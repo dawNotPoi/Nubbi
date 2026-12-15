@@ -1,54 +1,100 @@
-import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import { Button as BaseButton } from "@base-ui/react/button";
+import { useRender } from "@base-ui/react/use-render";
+import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 
+/**
+ * 按钮尺寸同时拥有 hit box 与 icon visual size，业务调用端不再修正内部 SVG 几何。
+ */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[10px] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "nubbi-button inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-sm font-medium leading-none max-md:min-h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
+      pressable: { true: "nubbi-pressable" },
       variant: {
-        default: "bg-foreground text-white hover:bg-foreground/90",
-        primary: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_4px_14px_rgba(79,140,255,0.22)]",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-border-button bg-white text-text-primary hover:bg-bg-hover hover:border-border-button-hover hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)]",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "text-text-muted hover:bg-bg-hover hover:text-text-primary",
-        link: "text-primary underline-offset-4 hover:underline",
+        default: "nubbi-button-default",
+        primary: "nubbi-button-primary",
+        "primary-outline": "nubbi-button-primary-outline",
+        destructive: "nubbi-button-destructive",
+        outline: "nubbi-button-outline",
+        filter: "nubbi-button-filter [&_svg[data-indicator]]:size-3",
+        secondary: "nubbi-button-secondary",
+        ghost: "nubbi-button-ghost",
+        link: "nubbi-button-link underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-[46px] px-4 py-2",
-        sm: "h-9 rounded-[8px] px-3",
-        lg: "h-12 rounded-[10px] px-8 text-[15px]",
-        icon: "size-9",
+        default: "h-8 px-3 [&_svg]:size-4",
+        xs: "h-7 rounded-compact px-2 [&_svg]:size-[14px]",
+        sm: "h-[30px] rounded-compact px-3 [&_svg]:size-4",
+        toolbar: "h-8 rounded-compact px-2 [&_svg]:size-4",
+        lg: "h-9 rounded-control px-4 [&_svg]:size-4",
+        icon: "size-8 max-md:min-w-11 [&_svg]:size-4",
+        "icon-sm": "size-[30px] rounded-compact max-md:min-w-11 [&_svg]:size-4",
+        "icon-xs": "size-7 rounded-compact max-md:min-w-11 [&_svg]:size-[14px]",
+        "icon-compact": "size-7 rounded-compact max-md:min-h-0 [&_svg]:size-[var(--icon-size-list)] pointer-coarse:size-11",
       },
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-)
+    defaultVariants: { variant: "default", size: "default" },
+  },
+);
 
+/** 共享按钮属性，保留链接组合与加载期间的禁用行为。 */
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
-  asChild?: boolean
+  asChild?: boolean;
+  loading?: boolean;
+  icon?: React.ReactNode;
 }
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button"
-    return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref}
-        {...props}
-      />
-    )
-  }
-)
-Button.displayName = "Button"
+/**
+ * 统一按钮样式与交互，链接组合复用 Base UI 的属性、事件和 ref 合并能力。
+ * @param props 按钮外观、状态和原生属性。
+ * @param ref 按钮或组合子元素的引用。
+ * @returns 按钮或保留原生语义的子元素。
+ */
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { className, variant, size, pressable, asChild = false, loading = false, icon, children, disabled, type, ...props },
+  ref,
+) {
+  const classes = cn(buttonVariants({ variant, size, pressable, className }));
+  const unavailable = disabled || loading;
+  const child = asChild ? React.Children.only(children) : undefined;
+  const renderedChild = useRender({
+    enabled: asChild,
+    render: React.isValidElement(child) ? child : undefined,
+    ref,
+    props: {
+      ...props,
+      disabled: unavailable,
+      type,
+      className: classes,
+      "aria-busy": loading || undefined,
+    },
+  });
+
+  if (asChild) return renderedChild;
+
+  return (
+    <BaseButton
+      {...props}
+      ref={ref}
+      type={type ?? "button"}
+      className={classes}
+      disabled={unavailable}
+      focusableWhenDisabled={loading}
+      aria-busy={loading || props["aria-busy"]}
+    >
+      {loading ? (
+        <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+      ) : icon}
+      {children}
+    </BaseButton>
+  );
+});
+Button.displayName = "Button";
 
 // eslint-disable-next-line react-refresh/only-export-components
-export { Button, buttonVariants }
+export { Button, buttonVariants };

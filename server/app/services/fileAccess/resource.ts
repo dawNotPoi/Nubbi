@@ -1,53 +1,30 @@
+import { httpError } from "@/common/http-error";
 import { File } from "@/models/file/file";
-import fse from "fs-extra";
+import { headObject, type ObjectLocation } from "@/services/fileObjectStorage";
 
-export type FileResource = {
-  fileId: string;
-  userId: string;
-  expiresAt: number;
-  storagePath: string;
-  mimeType?: string | null;
-  extension?: string | null;
+/** 签名时使用当前文件记录中的名称和媒体类型，以支持重命名与秒传别名。 */
+export type OwnedFileResource = ObjectLocation & {
   name: string;
+  extension?: string | null;
+  mimeType?: string | null;
 };
 
-export type OwnedActiveFile = {
-  storagePath: string;
-  mimeType?: string | null;
-  extension?: string | null;
-  name: string;
-};
-
-const previewStreamCache = new Map<string, FileResource>();
-
-export const normalizeRouteParam = (
-  value: string | string[] | undefined,
-): string | undefined => (Array.isArray(value) ? value[0] : value);
-
-export const getOwnedActiveFile = async (
+/**
+ * 每次换取短期地址都重新校验数据库引用和物理对象。
+ * @param fileId 文件记录标识。
+ * @param userId 通过登录或应用签名校验的账号。
+ * @returns 可签发读取权限的文件记录。
+ */
+export const requireOwnedFileResource = async (
   fileId: string,
-  userId?: string,
-): Promise<OwnedActiveFile | null> => {
-  if (!userId) return null;
-  return File.findOne({ _id: fileId, ownerId: userId, status: "active" });
-};
-
-export const fileResourceExists = (storagePath: string): Promise<boolean> =>
-  fse.pathExists(storagePath);
-
-export const getCachedPreview = (token: string): FileResource | undefined =>
-  previewStreamCache.get(token);
-
-export const cachePreview = (token: string, file: FileResource): void => {
-  previewStreamCache.set(token, file);
-};
-
-export const deleteCachedPreview = (token: string): void => {
-  previewStreamCache.delete(token);
-};
-
-export const prunePreviewCache = (now = Date.now()): void => {
-  for (const [token, file] of previewStreamCache.entries()) {
-    if (file.expiresAt < now) previewStreamCache.delete(token);
+  userId: string,
+): Promise<OwnedFileResource> => {
+  const file = await File.findOne({ _id: fileId, ownerId: userId, status: "active" })
+    .select("name extension mimeType bucket objectKey")
+    .lean();
+  if (!file) throw httpError(404, "文件不存在或无权访问");
+  if (!file.bucket || !file.objectKey || !(await headObject(file))) {
+    throw httpError(404, "文件资源不存在");
   }
+  return file;
 };

@@ -1,28 +1,28 @@
-const getEnvValue = (value: unknown) => {
-  return typeof value === "string" ? value.trim() : "";
-};
-
-const trimTrailingSlash = (value: string) => {
+/**
+ * 去掉基础地址尾部斜杠，供调用方直接拼接接口路径。
+ * @param value 配置地址或当前浏览器地址。
+ * @returns 无尾部斜杠的地址。
+ */
+const trimTrailingSlash = (value: string): string => {
   return value.replace(/\/+$/, "");
 };
 
-const getCurrentOrigin = () => {
-  return typeof window === "undefined" ? "" : window.location.origin;
+/** @returns 配置的 API 基础地址，未配置时使用当前站点。 */
+export const getApiBaseUrl = (): string => {
+  const apiUrl = import.meta.env.VITE_API_URL?.trim();
+  return trimTrailingSlash(apiUrl || window.location.origin);
 };
 
-export const getApiBaseUrl = () => {
-  const apiUrl = getEnvValue(import.meta.env.VITE_API_URL);
-  return trimTrailingSlash(apiUrl || getCurrentOrigin());
-};
-
-export const getAuthBaseUrl = () => {
-  const authUrl = getEnvValue(import.meta.env.VITE_AUTH_URL);
+/** @returns 配置的认证基础地址，未配置时沿用 API 地址。 */
+export const getAuthBaseUrl = (): string => {
+  const authUrl = import.meta.env.VITE_AUTH_URL?.trim();
   if (authUrl) return trimTrailingSlash(authUrl);
 
   return getApiBaseUrl();
 };
 
-export const getSocketBaseUrl = () => {
-  const socketUrl = getEnvValue(import.meta.env.VITE_SOCKET_URL);
-  return trimTrailingSlash(socketUrl || getCurrentOrigin());
+/** @returns 配置的 Socket 基础地址，未配置时使用当前站点。 */
+export const getSocketBaseUrl = (): string => {
+  const socketUrl = import.meta.env.VITE_SOCKET_URL?.trim();
+  return trimTrailingSlash(socketUrl || window.location.origin);
 };

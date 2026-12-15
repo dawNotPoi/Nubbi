@@ -1,0 +1,20 @@
+.fileToolbar .workspace-page__toolbar-right { gap: 5px; color: var(--text-muted); }
+.fileToolbar .workspace-search { width: clamp(164px, 17vw, 222px); margin-right: 5px; }
+.fileToolbar .nubbi-button { font-size: 13px; }
+.fileToolbar button[aria-label="筛选文件类型"] svg { width: 13px; height: 13px; }
+.fileToolbar .toolbarDivider { height: 16px; width: 1px; background: var(--border-default); }
+.filePath, .filePath > span { min-width: 0; display: flex; align-items: center; gap: 4px; }
+.filePath > span > svg { width: 14px; height: 14px; flex: none; color: var(--text-subtle); }
+.filePath > span > button { min-width: 0; max-width: 180px; padding: 5px 6px; font-size: 14px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--radius-compact); }
+.filePath button[aria-current] { color: var(--text-primary); font-weight: 500; }
+.filePath button:hover { background: var(--bg-hover); }
+.filePath button[data-drop=true], .fileToolbar button[data-filtered=true] { color: var(--brand); background: var(--brand-soft); }
+.typeCheck { display: grid; width: 16px; place-items: center; }
+.typeCheck svg { width: 15px; height: 15px; }
+
+.fileToolbar .filePath { overflow: hidden; }
+.fileToolbar .filePath > span:first-child { flex-shrink: 0; }
+@container workspace-page (max-width: 700px) {
+  .fileToolbar.workspace-page__toolbar { flex-wrap: wrap; gap: 6px; }
+  .fileToolbar .workspace-page__toolbar-right { margin-left: auto; }
+}

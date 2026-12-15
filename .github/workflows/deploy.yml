@@ -68,7 +68,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -107,7 +107,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -139,7 +139,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -170,6 +170,7 @@ jobs:
     environment: production
     env:
       DEPLOY_SERVICE: client
+      DEPLOY_WITH_SERVER: ${{ needs.changes.outputs.server }}
       DEPLOY_BRANCH: ${{ github.event.inputs.branch || github.ref_name }}
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}
@@ -224,6 +225,18 @@ jobs:
           path: client/dist
 
       - name: Deploy client
+        env:
+          RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY || '' }}
+          RUSTFS_SECRET_KEY: ${{ secrets.RUSTFS_SECRET_KEY || '' }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID || '' }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY || '' }}
+          S3_PUBLIC_ENDPOINT: ${{ vars.S3_PUBLIC_ENDPOINT || '' }}
+          S3_REGION: ${{ vars.S3_REGION || '' }}
+          S3_BUCKET: ${{ vars.S3_BUCKET || '' }}
+          S3_CORS_ORIGINS: ${{ vars.S3_CORS_ORIGINS || '' }}
+          RUSTFS_BIND_ADDRESS: ${{ vars.RUSTFS_BIND_ADDRESS || '' }}
+          RUSTFS_PORT: ${{ vars.RUSTFS_PORT || '' }}
+          RUSTFS_API_STALE_UPLOADS_EXPIRY: ${{ vars.RUSTFS_API_STALE_UPLOADS_EXPIRY || '' }}
         run: bash .github/scripts/deploy-service.sh
 
   deploy-server:
@@ -294,6 +307,18 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.ref }}
 
       - name: Deploy server
+        env:
+          RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY || '' }}
+          RUSTFS_SECRET_KEY: ${{ secrets.RUSTFS_SECRET_KEY || '' }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID || '' }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY || '' }}
+          S3_PUBLIC_ENDPOINT: ${{ vars.S3_PUBLIC_ENDPOINT || '' }}
+          S3_REGION: ${{ vars.S3_REGION || '' }}
+          S3_BUCKET: ${{ vars.S3_BUCKET || '' }}
+          S3_CORS_ORIGINS: ${{ vars.S3_CORS_ORIGINS || '' }}
+          RUSTFS_BIND_ADDRESS: ${{ vars.RUSTFS_BIND_ADDRESS || '' }}
+          RUSTFS_PORT: ${{ vars.RUSTFS_PORT || '' }}
+          RUSTFS_API_STALE_UPLOADS_EXPIRY: ${{ vars.RUSTFS_API_STALE_UPLOADS_EXPIRY || '' }}
         run: bash .github/scripts/deploy-service.sh
 
   deploy-mcp:
@@ -366,4 +391,16 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.ref }}
 
       - name: Deploy MCP
+        env:
+          RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY || '' }}
+          RUSTFS_SECRET_KEY: ${{ secrets.RUSTFS_SECRET_KEY || '' }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID || '' }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY || '' }}
+          S3_PUBLIC_ENDPOINT: ${{ vars.S3_PUBLIC_ENDPOINT || '' }}
+          S3_REGION: ${{ vars.S3_REGION || '' }}
+          S3_BUCKET: ${{ vars.S3_BUCKET || '' }}
+          S3_CORS_ORIGINS: ${{ vars.S3_CORS_ORIGINS || '' }}
+          RUSTFS_BIND_ADDRESS: ${{ vars.RUSTFS_BIND_ADDRESS || '' }}
+          RUSTFS_PORT: ${{ vars.RUSTFS_PORT || '' }}
+          RUSTFS_API_STALE_UPLOADS_EXPIRY: ${{ vars.RUSTFS_API_STALE_UPLOADS_EXPIRY || '' }}
         run: bash .github/scripts/deploy-service.sh

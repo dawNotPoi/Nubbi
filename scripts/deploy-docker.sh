@@ -81,6 +81,13 @@ if has_service server || has_service mcp; then
   fi
 fi
 
+# 在替换现有 API 容器前确认部署配置和对象存储初始化成功。
+docker compose config --quiet
+if has_service server; then
+  docker compose up -d --wait rustfs
+  docker compose run --rm --no-deps rustfs-init
+fi
+
 log "starting all containers"
 # 镜像先构建完成，再切换容器；2C2G 服务器上避免并行构建造成内存尖峰。
 # TURN 已单独更新并检查；不要在后端重启时再次中断正在中继的通话。
@@ -108,6 +115,10 @@ if command -v curl >/dev/null 2>&1; then
 
     sleep 3
   done
+fi
+
+if has_service server && has_service turn; then
+  verify_turn_runtime
 fi
 
 log "containers"

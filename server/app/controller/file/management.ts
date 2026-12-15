@@ -4,7 +4,7 @@ import {
   type DeleteTarget,
 } from "@/services/fileManagement/delete";
 import { listFiles } from "@/services/fileManagement/list";
-import { moveFileBatch, moveFileItem } from "@/services/fileManagement/move";
+import { getMoveConflicts, moveFileBatch, moveFileItem } from "@/services/fileManagement/move";
 import { getFileStats } from "@/services/fileManagement/stats";
 import type {
   FileListInput,
@@ -12,6 +12,16 @@ import type {
   MoveFileInput,
   MoveTarget,
 } from "@/services/fileManagement/input-types";
+
+/**
+ * @param ownerId 当前账号。
+ * @param targets 待移动的项目。
+ * @returns 目录树需要标记的同名冲突目录。
+ */
+export const getManagedMoveConflicts = (
+  ownerId: string,
+  targets: MoveTarget[],
+): Promise<(string | null)[]> => getMoveConflicts(ownerId, targets);
 
 /** 删除单个文件/文件夹的输入参数 */
 type DeleteItemInput = {

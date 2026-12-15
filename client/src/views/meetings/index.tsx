@@ -1,51 +1,78 @@
-import { Header } from "@/component/Header";
-import Meetingmanage from "@/component/MeetingList/Meetingmanage";
-import RecentMeetings from "@/component/MeetingList/RecentMeeting";
-import { CreateMeetingModal } from "@/component/MeetingList/create-meeting-modal";
-import { Button } from "antd";
-import { Plus } from "lucide-react";
+import {
+  WorkspacePageHeader,
+  WorkspacePageShell,
+} from "@/components/layout/workspace-page";
+import MobileSecondaryHeader from "@/components/layout/MobileSecondaryHeader";
+import { CreateMeetingModal } from "@/components/meeting/create-meeting-modal";
+import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import { Plus, Video } from "lucide-react";
 import { useState, type ReactElement } from "react";
+import MeetingManage from "./components/meeting-manage";
+import { meetingStart, type AgendaStatus } from "./model/meeting-manage";
+import "./meetings.css";
 
-/**
- * 渲染会议列表页，并统一承载创建、近期会议和会议管理入口。
- * @returns 会议列表页面。
- */
+/** @returns 使用统一桌面工作区容器、真实会议列表与共享创建表单的会议路由。 */
 export default function Meetings(): ReactElement {
+  const mobile = useIsMobile();
   const [createOpen, setCreateOpen] = useState(false);
+  const [date, setDate] = useState<string | null>(null);
+  const [status, setStatus] = useState<AgendaStatus>("upcoming");
+
+  const createModal = (
+    <CreateMeetingModal
+      open={createOpen}
+      initialDate={date}
+      onClose={() => setCreateOpen(false)}
+      onCreated={(meeting) => {
+        setDate(meetingStart(meeting).format("YYYY-MM-DD"));
+        setStatus("upcoming");
+      }}
+    />
+  );
+
+  if (mobile) {
+    return (
+      <div className="home-workspace meetings-page">
+        <MobileSecondaryHeader
+          title="会议"
+          action={
+            <Button size="icon" variant="ghost" aria-label="创建会议" onClick={() => setCreateOpen(true)}>
+              <Plus />
+            </Button>
+          }
+        />
+        <div className="meetings-content">
+          <MeetingManage date={date} onDate={setDate} status={status} onStatus={setStatus} />
+        </div>
+        {createModal}
+      </div>
+    );
+  }
 
   return (
-    <div className="min-w-0 bg-white text-text-primary">
-      <Header className="bg-white/95" />
-      <main className="px-4 pb-16 pt-4 sm:px-6 md:px-10 md:pt-7 lg:px-[68px]">
-        <section className="mx-auto max-w-screen-xl space-y-8">
-          <div className="flex flex-wrap items-start justify-between gap-5">
-            <div>
-              <h1 className="text-3xl font-bold leading-none tracking-normal text-text-primary md:text-[40px]">
-                Meetings
-              </h1>
-              <p className="mt-3 text-sm text-text-muted">
-                管理会议安排、审批状态与历史记录。
-              </p>
-            </div>
-            <Button
-              className="h-9 rounded-md px-4 font-medium"
-              icon={<Plus size={16} />}
-              onClick={() => setCreateOpen(true)}
-              type="primary"
-            >
-              创建会议
-            </Button>
-          </div>
-
-          <RecentMeetings showCreateAction={false} />
-          <Meetingmanage variant="page" />
-        </section>
-      </main>
-
-      <CreateMeetingModal
-        onClose={() => setCreateOpen(false)}
-        open={createOpen}
+    <WorkspacePageShell
+      breadcrumbLabel="会议"
+      className="home-workspace meetings-page"
+      contentClassName="meetings-content"
+    >
+      <WorkspacePageHeader
+        icon={<Video aria-hidden="true" />}
+        title="会议"
+        actions={
+          <Button
+            className="h-9 rounded-control px-4 font-medium"
+            variant="primary"
+            size="lg"
+            icon={<Plus aria-hidden="true" />}
+            onClick={() => setCreateOpen(true)}
+          >
+            创建会议
+          </Button>
+        }
       />
-    </div>
+      <MeetingManage date={date} onDate={setDate} status={status} onStatus={setStatus} />
+      {createModal}
+    </WorkspacePageShell>
   );
 }

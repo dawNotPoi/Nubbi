@@ -1,203 +1,123 @@
 import logger from "@/common/logger";
-import { waitForAll } from "@/common/promises";
 import { UploadTask } from "@/models/file/uploadTask";
-import { withFileFolderStructureLock } from "@/services/fileManagement/structureLock";
-import fse from "fs-extra";
-import path from "path";
+import { signUploadPart } from "@/services/fileObjectStorage";
 import { expectedChunkBytes } from "./chunk-math";
 import { fileUploadConfig } from "./config";
 import { FileUploadError } from "./errors";
 import { finalizeUploadFile } from "./finalizeTask";
 import { claimUploadForMerge } from "./mergeClaim";
 import { startMergeLeaseRenewal } from "./mergeLease";
-import { mergeTaskChunks } from "./storage";
-import {
-  removeUnreferencedUploadFile,
-  removeUploadStagingFiles,
-} from "./storageCleanup";
-import {
-  getActiveUploadTaskGuard,
-  isUploadTaskExpired,
-} from "./taskPolicy";
-import type {
-  StoreUploadChunkInput,
-  StoreUploadChunkResult,
-  UploadedFileDto,
-} from "./types";
+import { getActiveUploadTaskGuard } from "./taskPolicy";
+import type { UploadedFileDto, UploadChunkInput } from "./types";
 
-/** 计算任务的新过期时间 */
-const nextExpiry = () => new Date(Date.now() + fileUploadConfig.taskTtlMs);
-const UPLOAD_MERGE_FAILED_MESSAGE = "文件合并失败，请稍后重试";
-
-/** 清理合并失败后的物理文件 */
-const cleanupFailedMerge = async (
+/**
+ * 对当前用户的单个分片签名。分片长度进入签名，浏览器按已知长度的 Blob 发起 PUT。
+ * @param ownerId 上传者 ID。
+ * @param input 任务 ID 和零基分片序号。
+ * @returns 只允许写入该分片的短时地址。
+ */
+export const getUploadPartUrl = async (
   ownerId: string,
-  uploadId: string,
-  storagePath: string,
-) => {
-  await waitForAll(
-    [
-      removeUnreferencedUploadFile(storagePath),
-      removeUploadStagingFiles(ownerId, uploadId),
-    ],
-    "上传失败后的物理文件清理未全部完成",
-  ).catch((error) => {
-    logger.warn("上传失败后的物理文件清理失败", {
-      uploadId,
-      storagePath,
-      error,
-    });
-  });
-};
-
-/** 将失败的合并任务标记为 failed 并清理残留文件 */
-const failClaimedMerge = (
-  ownerId: string,
-  uploadId: string,
-  mergeToken: string,
-  storagePath: string,
-  message: string,
-) => withFileFolderStructureLock(ownerId, async () => {
+  input: UploadChunkInput,
+): Promise<{ url: string }> => {
   const cutoff = new Date();
-  const leaseGuard = {
-    _id: uploadId,
-    ownerId,
-    status: "merging",
-    mergeToken,
-    mergeLeaseExpiresAt: { $gt: cutoff },
-    ...getActiveUploadTaskGuard(cutoff),
-  };
-  const owned = await UploadTask.exists(leaseGuard);
-  if (!owned) return;
-  await cleanupFailedMerge(ownerId, uploadId, storagePath);
-  await UploadTask.updateOne(
-    leaseGuard,
+  const task = await UploadTask.findOneAndUpdate(
+    {
+      _id: input.uploadId,
+      ownerId,
+      ...getActiveUploadTaskGuard(cutoff),
+      status: { $in: ["uploading", "failed"] },
+      totalChunks: { $gt: input.chunkIndex },
+    },
     {
       $set: {
-        status: "failed",
-        storagePath,
-        error: message,
-        expiresAt: nextExpiry(),
+        status: "uploading",
+        error: null,
+        expiresAt: new Date(cutoff.getTime() + fileUploadConfig.taskTtlMs),
       },
-      $unset: { mergeToken: 1, mergeLeaseExpiresAt: 1 },
     },
+    { new: true },
   );
-});
-
-/** 存储上传分片：校验任务状态、分片大小，移动分片文件并登记 */
-export const storeUploadChunk = ({
-  ownerId,
-  uploadId,
-  chunkIndex,
-  incomingFile,
-}: StoreUploadChunkInput): Promise<StoreUploadChunkResult> =>
-  withFileFolderStructureLock(ownerId, async () => {
-  const cutoff = new Date();
-  const task = await UploadTask.findOne({ _id: uploadId, ownerId });
   if (!task) {
-    throw new FileUploadError(404, "UPLOAD_NOT_FOUND", "上传任务已失效");
+    if (!(await UploadTask.exists({ _id: input.uploadId, ownerId }))) {
+      throw new FileUploadError(404, "UPLOAD_NOT_FOUND", "上传任务已失效");
+    }
+    throw new FileUploadError(
+      409,
+      "UPLOAD_NOT_WRITABLE",
+      "上传任务或分片不可写入，请重新初始化",
+    );
   }
-  if (isUploadTaskExpired(task.expiresAt, cutoff)) {
-    throw new FileUploadError(409, "UPLOAD_EXPIRED", "上传任务已过期");
-  }
-  if (task.cleanupToken || ["completed", "merging"].includes(task.status)) {
-    throw new FileUploadError(409, "UPLOAD_NOT_WRITABLE", "上传任务当前不可写入");
-  }
-
-  const expected = expectedChunkBytes(
+  if (!task.s3UploadId)
+    throw new FileUploadError(
+      409,
+      "UPLOAD_NOT_WRITABLE",
+      "上传会话尚未建立，请重新初始化",
+    );
+  const bytes = expectedChunkBytes(
     task.totalSize,
     task.chunkSize,
     task.totalChunks,
-    chunkIndex,
+    input.chunkIndex,
   );
-  if (expected === null || incomingFile.size !== expected) {
-    throw new FileUploadError(400, "CHUNK_SIZE_INVALID", "分片序号或大小不正确");
-  }
+  if (bytes === null)
+    throw new FileUploadError(400, "CHUNK_SIZE_INVALID", "分片序号不正确");
+  return {
+    url: await signUploadPart(
+      task,
+      task.s3UploadId,
+      input.chunkIndex + 1,
+      bytes,
+    ),
+  };
+};
 
-  await fse.ensureDir(task.tempDir);
-  const chunkPath = path.join(task.tempDir, String(chunkIndex));
-  await fse.move(incomingFile.path, chunkPath, { overwrite: true });
-  const update = await UploadTask.updateOne(
-    {
-      _id: uploadId,
-      ownerId,
-      ...getActiveUploadTaskGuard(cutoff),
-      status: task.status,
-    },
-    {
-      $addToSet: { uploadedChunks: chunkIndex },
-      $set: { status: "uploading", error: null, expiresAt: nextExpiry() },
-    },
-  );
-  if (update.matchedCount === 0) {
-    await fse.remove(chunkPath).catch((error: unknown) => {
-      logger.warn("不可写分片的临时文件清理失败", {
-        uploadId,
-        chunkPath,
-        error,
-      });
-    });
-    throw new FileUploadError(409, "UPLOAD_NOT_WRITABLE", "上传任务当前不可写入");
-  }
-  return { chunkIndex };
-  });
-
-/** 完成上传：声明合并权、合并分片、落库，失败时清理并标记任务 */
+/**
+ * 校验对象存储分片的实际编号、长度及 ETag，发布对象后按相同任务 ID 幂等落库。
+ * @param ownerId 上传者 ID。
+ * @param uploadId Nubbi 上传任务 ID。
+ * @returns 已完成的公开文件。
+ */
 export const completeUpload = async (
   ownerId: string,
   uploadId: string,
 ): Promise<UploadedFileDto> => {
   const claimed = await claimUploadForMerge(ownerId, uploadId);
   if (claimed.completedFile) return claimed.completedFile;
-  const task = claimed.task!;
+  const task = claimed.task;
   const mergeToken = task.mergeToken!;
-  const stopLeaseRenewal = startMergeLeaseRenewal(
-    ownerId,
-    uploadId,
-    mergeToken,
-  );
-  let storagePath = task.storagePath!;
-
+  const stopRenewal = startMergeLeaseRenewal(ownerId, uploadId, mergeToken);
   try {
-    storagePath = await mergeTaskChunks(task);
-    const file = await finalizeUploadFile(ownerId, task, storagePath);
-    await waitForAll(
-      [
-        fse.remove(task.tempDir),
-        removeUploadStagingFiles(ownerId, uploadId),
-      ],
-      "上传完成后临时文件清理未全部完成",
-    ).catch((error) => {
-      logger.warn("上传完成后临时文件清理失败", { uploadId, error });
-    });
-    return file;
+    return await finalizeUploadFile(ownerId, task);
   } catch (error) {
     const publicError =
       error instanceof FileUploadError
         ? error
         : new FileUploadError(
-            500,
+            503,
             "UPLOAD_MERGE_FAILED",
-            UPLOAD_MERGE_FAILED_MESSAGE,
+            "文件完成失败，请稍后重试",
           );
-    if (!(error instanceof FileUploadError)) {
-      logger.error("文件合并失败", { ownerId, uploadId, error });
-    }
-    await failClaimedMerge(
-      ownerId,
-      uploadId,
-      mergeToken,
-      storagePath,
-      publicError.message,
-    ).catch((cleanupError) => {
-      logger.warn("未能获取物理文件清理锁", {
-        uploadId,
-        storagePath,
-        error: cleanupError,
-      });
-    });
+    if (!(error instanceof FileUploadError))
+      logger.error("完成对象上传失败", { uploadId, error });
+    // 保留对象或现有分片，避免提交结果不明确时破坏下次重试。
+    await UploadTask.updateOne(
+      {
+        _id: uploadId,
+        ownerId,
+        status: "merging",
+        mergeToken,
+        ...getActiveUploadTaskGuard(new Date()),
+      },
+      {
+        $set: { status: "failed", error: publicError.message },
+        $unset: { mergeToken: 1, mergeLeaseExpiresAt: 1 },
+      },
+    ).catch((updateError) =>
+      logger.warn("记录上传失败状态失败", { uploadId, error: updateError }),
+    );
     throw publicError;
   } finally {
-    stopLeaseRenewal();
+    stopRenewal();
   }
 };

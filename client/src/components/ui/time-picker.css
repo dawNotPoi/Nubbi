@@ -1,0 +1,41 @@
+.nubbi-time-field { position: relative; min-width: 0; }
+.nubbi-time-field input[type="time"] {
+  display: block; height: 40px; border-radius: var(--radius-control); padding-inline: 11px 34px; font-family: inherit;
+  font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .025em;
+}
+.nubbi-time-field input::-webkit-datetime-edit { padding: 0; }
+.nubbi-time-field input::-webkit-datetime-edit-text { color: var(--auth-text-secondary); padding-inline: 1px; }
+.nubbi-time-field:not([data-native]) input::-webkit-calendar-picker-indicator { display: none; }
+.nubbi-time-field .time-clock, .nubbi-time-field .time-native-icon {
+  position: absolute; inset-inline-end: 4px; top: 0; bottom: 0; margin-block: auto;
+  color: var(--auth-text-secondary);
+}
+.nubbi-time-field .time-clock { width: 32px; height: 32px; border-radius: var(--radius-compact); }
+.time-clock svg, .nubbi-time-field .time-native-icon { width: 16px; height: 16px; stroke-width: 1.65; }
+.nubbi-time-field .time-native-icon { inset-inline-end: 10px; pointer-events: none; }
+.nubbi-time-field[data-native] input::-webkit-calendar-picker-indicator { position: absolute; inset: 0 0 0 auto; width: 30px; height: 100%; margin: 0; padding: 0; opacity: 0; }
+.time-clock[aria-expanded="true"] { background: var(--bg-row-hover); color: var(--text-primary); }
+.time-clock:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.nubbi-time-popover {
+  width: 168px; max-height: var(--available-height); overflow: auto; padding: 8px; outline: 0;
+  color: var(--text-primary); background: var(--surface); border: 1px solid var(--border-row);
+  border-radius: var(--radius-panel); box-shadow: var(--shadow-popover);
+}
+.time-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.time-column { min-width: 0; padding-inline: 4px; text-align: center; }
+.time-column + .time-column { border-inline-start: 1px solid var(--border-row); }
+.time-column-title { display: block; padding: 2px 0 6px; font-size: 12px; color: var(--auth-text-secondary); }
+.time-values { position: relative; height: 160px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-button) transparent; }
+.time-values label { position: relative; display: block; }
+.time-values input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.time-values span { display: grid; place-items: center; height: 32px; border-radius: var(--radius-compact); font-variant-numeric: tabular-nums; }
+.time-values input:disabled + span { opacity: .4; }
+.time-values input:checked + span { background: var(--brand-soft); color: var(--primary); font-weight: 600; }
+.time-values input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .time-clock:hover, .time-values label:hover input:not(:checked) + span { background: var(--bg-row-hover); }
+}
+@media (max-width: 360px) {
+  .nubbi-time-field[data-native] input { padding-inline: 6px 21px; }
+  .nubbi-time-field .time-native-icon { inset-inline-end: 5px; width: 14px; }
+}

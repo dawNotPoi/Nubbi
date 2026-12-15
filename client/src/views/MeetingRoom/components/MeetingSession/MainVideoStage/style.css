@@ -1,0 +1,470 @@
+/* 视频舞台专属样式：就近内聚在 MainVideoStage 包内，覆盖纯语音阵列、满铺单屏、列表与宫格布局。 */
+.meeting-room__stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 12px 14px;
+  background: var(--surface);
+}
+
+.meeting-room__stage-viewport {
+  container-type: size;
+  display: flex;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.meeting-room__stage-empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  flex: 1;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.meeting-room__stage-overlays {
+  position: absolute;
+  z-index: 12;
+  inset-block-start: 14px;
+  inset-inline-start: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  inline-size: max-content;
+  max-inline-size: calc(100% - 32px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.meeting-room__connection-capsule {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: 100%;
+  min-block-size: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.meeting-room__connection-capsule-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--signal-danger);
+}
+
+.meeting-room__connection-capsule-text {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+}
+
+.meeting-room__connection-capsule-retry {
+  flex: none;
+  block-size: 22px;
+  min-block-size: 22px;
+  padding-inline: 9px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+}
+
+/* 全员无视频态：纯白画布中央无方框大圆形头像水平居中队列，人多自动折行。 */
+.meeting-room__audio-stage-scroll {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 24px 20px;
+}
+
+.meeting-room__audio-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 32px 44px;
+  max-inline-size: 920px;
+  margin: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.meeting-room__audio-member {
+  --meeting-avatar-size: 96px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  inline-size: 148px;
+  min-inline-size: 0;
+}
+
+.meeting-room__audio-member .meeting-room__avatar {
+  font-size: 32px;
+}
+
+.meeting-room__audio-member .meeting-room__avatar:not([data-speaking="true"]) {
+  box-shadow: 0 4px 16px rgba(18, 22, 33, 0.06);
+}
+
+.meeting-room__audio-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-inline-size: 100%;
+  min-block-size: 26px;
+  padding-inline: 10px;
+  border: 1px solid var(--border-row);
+  border-radius: var(--radius-full);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.meeting-room__audio-pill svg[data-active="true"] {
+  flex: none;
+  color: var(--status-active-text);
+}
+
+.meeting-room__audio-member[data-speaking="true"] .meeting-room__audio-pill {
+  border-color: var(--accent-border);
+  background: var(--brand-soft);
+}
+
+/* 单人画面态与左键点击独占放大态：100% 撑满大舞台内容区。 */
+.meeting-room__solo-stage {
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meeting-room__solo-stage > .meeting-room__tile {
+  --meeting-avatar-size: clamp(68px, 12cqw, 104px);
+
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: auto;
+}
+
+/* 宫格布局：自适应列数 100% 铺满舞台视口，人数超过 4 人允许自然滚动。 */
+.meeting-room__gallery {
+  display: grid;
+  grid-template-columns: repeat(var(--meeting-grid-columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--meeting-grid-rows), minmax(0, 1fr));
+  gap: var(--meeting-room-gap);
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meeting-room__gallery > .meeting-room__tile {
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: auto;
+}
+
+.meeting-room__gallery[data-dense="true"] {
+  grid-template-rows: none;
+  grid-auto-rows: minmax(144px, 1fr);
+  padding: 2px;
+  overflow: auto;
+}
+
+/* 列表布局：左侧主大屏 100% 满铺 + 右侧垂直成员队列。 */
+.meeting-room__list-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(176px, 20cqw, 224px);
+  gap: var(--meeting-room-gap);
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.meeting-room__list-main {
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meeting-room__list-main > .meeting-room__tile {
+  --meeting-avatar-size: clamp(64px, 12cqw, 96px);
+
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: auto;
+}
+
+.meeting-room__filmstrip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+}
+
+.meeting-room__filmstrip > .meeting-room__tile {
+  --meeting-avatar-size: 38px;
+
+  flex: none;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+/* 舞台画框：移除外圈说话描边，按位置形态区分 cover 满铺与深炭灰 contain 防裁切。 */
+.meeting-room__tile {
+  --meeting-avatar-size: clamp(42px, 18cqw, 72px);
+
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 16 / 9;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--meeting-tile-border);
+  border-radius: var(--radius-panel);
+  background: linear-gradient(
+    180deg,
+    var(--meeting-tile-bg-top) 0%,
+    var(--meeting-tile-bg-bottom) 100%
+  );
+  transition: border-color 140ms ease;
+}
+
+.meeting-room__tile[data-interactive="true"]:hover {
+  border-color: var(--meeting-tile-hover-border);
+}
+
+.meeting-room__tile[data-mode="video"] {
+  border-color: rgba(18, 22, 33, 0.08);
+  background: var(--meeting-tile-video-bg);
+}
+
+.meeting-room__tile[data-mode="share"],
+.meeting-room__tile:is([data-variant="solo"], [data-variant="list-main"])[data-mode="video"] {
+  border-color: rgba(18, 22, 33, 0.12);
+  background: var(--meeting-share-matte);
+}
+
+.meeting-room__media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.meeting-room__video {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.meeting-room__tile[data-mode="share"] .meeting-room__video,
+.meeting-room__tile:is([data-variant="solo"], [data-variant="list-main"])[data-mode="video"] .meeting-room__video {
+  object-fit: contain;
+}
+
+.meeting-room__media[data-mirrored="true"] .meeting-room__video {
+  transform: scaleX(-1);
+}
+
+.meeting-room__media-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-inline-size: 0;
+  padding-block-end: 16px;
+  text-align: center;
+}
+
+.meeting-room__media-status {
+  color: var(--text-subtle);
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+
+.meeting-room__filmstrip .meeting-room__media-placeholder {
+  padding-block-end: 12px;
+}
+
+.meeting-room__filmstrip .meeting-room__media-status {
+  display: none;
+}
+
+.meeting-room__tile .meeting-room__avatar {
+  font-size: clamp(14px, 7cqw, 26px);
+}
+
+.meeting-room__tile .meeting-room__avatar:not([data-speaking="true"]) {
+  box-shadow: 0 2px 8px rgba(18, 22, 33, 0.06);
+}
+
+.meeting-room__tile .meeting-room__avatar[data-speaking="true"] {
+  box-shadow:
+    0 0 0 3px var(--meeting-tile-bg-top),
+    0 0 0 5px rgba(21, 112, 239, 0.38),
+    0 0 18px 2px rgba(21, 112, 239, 0.24);
+}
+
+.meeting-room__tile:is([data-variant="solo"], [data-variant="list-main"]) .meeting-room__avatar {
+  font-size: clamp(22px, 5cqw, 34px);
+}
+
+.meeting-room__filmstrip .meeting-room__avatar {
+  font-size: 14px;
+}
+
+/* 左下角名牌固定为只读磨砂信息徽章，麦克风声波在亮/暗底色下自动切换可读绿色。 */
+.meeting-room__nameplate {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 8px;
+  inset-inline-start: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  block-size: 22px;
+  max-inline-size: calc(100% - 16px);
+  padding-inline: 7px;
+  border: 0;
+  border-radius: var(--radius-compact);
+  background: var(--meeting-frost-light);
+  backdrop-filter: blur(8px);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.meeting-room__nameplate svg[data-active="true"] {
+  flex: none;
+  color: var(--status-active-text);
+}
+
+.meeting-room__media:is([data-mode="video"], [data-mode="share"]) .meeting-room__nameplate {
+  background: var(--meeting-frost-dark);
+  color: #FFFFFF;
+}
+
+.meeting-room__media:is([data-mode="video"], [data-mode="share"]) .meeting-room__nameplate svg[data-active="true"] {
+  color: #4ADE80;
+}
+
+.meeting-room__media:is([data-mode="video"], [data-mode="share"]) .meeting-room__mic-wave {
+  --meeting-mic-color: #4ADE80;
+}
+
+.meeting-room__media:is([data-mode="video"], [data-mode="share"]) .meeting-room__self-label {
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+}
+
+.meeting-room__media:is([data-mode="video"], [data-mode="share"]) .meeting-room__rtt-badge {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.meeting-room__media:is([data-mode="video"], [data-mode="share"]) .meeting-room__rtt-badge[data-warning="true"] {
+  color: var(--signal-warning);
+}
+
+/* 铺满整卡的透明点击层：鼠标左键单击任意位置即可聚焦切换或独占放大/还原。 */
+.meeting-room__tile-activate {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.meeting-room__tile-activate:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: -2px;
+  border-radius: inherit;
+}
+
+@container (max-width: 210px) {
+  .meeting-room__media-placeholder { padding-block-end: 12px; }
+  .meeting-room__media-status { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meeting-room__stage :is(.meeting-room__tile, .meeting-room__audio-pill) {
+    transition: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .meeting-room__stage { padding: 8px; }
+  .meeting-room__stage-overlays { inset-block-start: 10px; max-inline-size: calc(100% - 16px); }
+
+  .meeting-room__audio-stage-scroll { padding: 16px 12px; }
+  .meeting-room__audio-stage { gap: 22px 18px; }
+  .meeting-room__audio-member {
+    --meeting-avatar-size: 76px;
+    inline-size: 112px;
+    gap: 10px;
+  }
+  .meeting-room__audio-member .meeting-room__avatar { font-size: 26px; }
+
+  .meeting-room__gallery[data-dense="true"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .meeting-room__list-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .meeting-room__filmstrip { flex-direction: row; }
+  .meeting-room__filmstrip > .meeting-room__tile { inline-size: clamp(112px, 32cqw, 144px); }
+}

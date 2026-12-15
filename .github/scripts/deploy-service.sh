@@ -65,6 +65,8 @@ node .github/scripts/render-deploy-env.cjs
 
 tar \
   --exclude='.git' \
+  --exclude='./.env' \
+  --exclude='./server/.env' \
   --exclude='turn/.env' \
   --exclude='turn/certs' \
   --exclude='.tmp' \
@@ -78,14 +80,28 @@ tar \
   -czf "$RUNNER_TEMP/nubbi-release.tgz" .
 
 "$RUNNER_TEMP/ssh-run" \
-  "rm -rf ~/nubbi-deploy.next && mkdir -p ~/nubbi-deploy.next ~/nubbi-deploy/server"
+  "rm -rf ~/nubbi-deploy.next && mkdir -p ~/nubbi-deploy.next/server"
 
 "$RUNNER_TEMP/scp-run" \
   "$RUNNER_TEMP/nubbi-release.tgz" \
   "~/nubbi-release.tgz"
 
+"$RUNNER_TEMP/scp-run" \
+  "$RUNNER_TEMP/nubbi.root.env" \
+  "~/nubbi-deploy.next/.env.generated"
+
+"$RUNNER_TEMP/scp-run" \
+  "$RUNNER_TEMP/nubbi.server.env" \
+  "~/nubbi-deploy.next/server/.env"
+
+# 联合发布只有第一个作业同步目录，需要在替换前端之前检查后端依赖。
+check_server=0
+if [ "$DEPLOY_SERVICE" = server ] || [ "${DEPLOY_WITH_SERVER:-false}" = true ]; then
+  check_server=1
+fi
+
 "$RUNNER_TEMP/ssh-run" \
-  "bash -s" <<'REMOTE'
+  "bash -s -- $check_server" <<'REMOTE'
 set -Eeuo pipefail
 
 tar -xzf ~/nubbi-release.tgz -C ~/nubbi-deploy.next
@@ -95,15 +111,14 @@ if [ -f ~/nubbi-deploy/.env ]; then
   cp -f ~/nubbi-deploy/.env ~/nubbi-deploy.next/.env
 fi
 
-mkdir -p ~/nubbi-deploy.next/server
-if [ -f ~/nubbi-deploy/server/.env ]; then
-  cp -f ~/nubbi-deploy/server/.env ~/nubbi-deploy.next/server/.env
-fi
-
 # TURN 配置与私钥不随发布包分发，目录切换时只保留服务器现有内容。
 mkdir -p ~/nubbi-deploy.next/turn/certs
 if [ -f ~/nubbi-deploy/turn/.env ]; then
-  cp -p ~/nubbi-deploy/turn/.env ~/nubbi-deploy.next/turn/.env
+  install -m 0600 ~/nubbi-deploy/turn/.env ~/nubbi-deploy.next/turn/.env
+  if ! cmp -s ~/nubbi-deploy/turn/.env ~/nubbi-deploy.next/turn/.env; then
+    printf '[deploy] TURN 配置复制校验失败，保留当前发布目录。\n' >&2
+    exit 1
+  fi
 fi
 if [ -d ~/nubbi-deploy/turn/certs ]; then
   cp -aL ~/nubbi-deploy/turn/certs/. ~/nubbi-deploy.next/turn/certs/
@@ -115,25 +130,7 @@ if [ ! -f ~/nubbi-deploy.next/client/dist/index.html ] && [ -d ~/nubbi-deploy/cl
   cp -a ~/nubbi-deploy/client/dist/. ~/nubbi-deploy.next/client/dist/
 fi
 
-rm -rf ~/nubbi-deploy.prev
-if [ -d ~/nubbi-deploy ]; then
-  mv ~/nubbi-deploy ~/nubbi-deploy.prev
-fi
-mv ~/nubbi-deploy.next ~/nubbi-deploy
-REMOTE
-
-"$RUNNER_TEMP/ssh-run" \
-  "mkdir -p ~/nubbi-deploy/server"
-
-"$RUNNER_TEMP/scp-run" \
-  "$RUNNER_TEMP/nubbi.root.env" \
-  "~/nubbi-deploy/.env.generated"
-
-"$RUNNER_TEMP/ssh-run" \
-  "bash -s" <<'REMOTE'
-set -Eeuo pipefail
-
-cd ~/nubbi-deploy
+cd ~/nubbi-deploy.next
 
 preserve_env_value() {
   key="$1"
@@ -149,16 +146,26 @@ preserve_env_value() {
   fi
 }
 
-for key in WEB_PORT SERVER_PORT SOCKET_PORT MCP_PORT MCP_BIND_ADDRESS MCP_ALLOWED_HOSTS MCP_ALLOWED_ORIGINS; do
+for key in WEB_PORT SERVER_PORT SOCKET_PORT MCP_PORT MCP_BIND_ADDRESS MCP_ALLOWED_HOSTS MCP_ALLOWED_ORIGINS \
+  RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_PUBLIC_ENDPOINT \
+  S3_REGION S3_BUCKET S3_CORS_ORIGINS RUSTFS_BIND_ADDRESS RUSTFS_PORT RUSTFS_API_STALE_UPLOADS_EXPIRY; do
   preserve_env_value "$key"
 done
 
 mv .env.generated .env
-REMOTE
 
-"$RUNNER_TEMP/scp-run" \
-  "$RUNNER_TEMP/nubbi.server.env" \
-  "~/nubbi-deploy/server/.env"
+if [ "$1" = 1 ]; then
+  source scripts/deploy-docker-support.sh
+  verify_server_prerequisites
+fi
+
+cd ~
+rm -rf ~/nubbi-deploy.prev
+if [ -d ~/nubbi-deploy ]; then
+  mv ~/nubbi-deploy ~/nubbi-deploy.prev
+fi
+mv ~/nubbi-deploy.next ~/nubbi-deploy
+REMOTE
 fi
 
 "$RUNNER_TEMP/ssh-run" \

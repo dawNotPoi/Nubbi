@@ -1,85 +1,113 @@
-import type { Note } from "@/api/note";
-import Image from "@/component/UI/Image";
-import clsx from "clsx";
-import dayjs from "dayjs";
-import { Notebook } from "lucide-react";
+import { NoteTag } from "@/components/note/NoteTag";
+import { getNoteAncestors, getNoteDetail, type Note } from "@/api/note";
+import { useQuery } from "@tanstack/react-query";
+import { noteKeys } from "@/lib/note/keys";
+import { authClient } from "@/lib/auth/auth-client";
+import { noteExcerpt } from "./noteExcerpt";
+import Image from "@/components/ui/image";
+import { normalizeNoteTitle } from "@/lib/note/hierarchy";
+import { formatNoteEditedTime } from "@/lib/note/library";
+import { routes } from "@/utils/routes";
+import { Fragment, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
+import { getNoteBreadcrumbItems } from "../note/NoteBreadcrumb";
 
-const TITLE_LIMIT = 34;
+const rootDirectory = { _id: "root", title: "我的笔记" };
 
-const getDisplayTitle = (title?: string) => {
-  const value = title?.trim();
-  if (!value) return "未命名笔记";
-  return value.length > TITLE_LIMIT ? `${value.slice(0, TITLE_LIMIT)}...` : value;
-};
-
-export function RecentNoteCard({
-  avatarSrc,
-  note,
-}: {
-  avatarSrc?: string;
+/** 当前账号笔记卡片所需的作者展示资料。 */
+interface RecentNoteCardProps {
   note: Note;
-}) {
+  authorName: string;
+  authorImage: string;
+}
+
+/**
+ * 纸面卡片以标题和作者头像呈现内容，整卡支持键盘打开。
+ * @param props 笔记与当前账号作者资料。
+ * @returns 最近笔记卡片。
+ */
+export function RecentNoteCard({ note, authorName, authorImage }: RecentNoteCardProps): ReactElement {
   const navigate = useNavigate();
-  const displayTitle = getDisplayTitle(note.title);
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
+  const { data, isPending, isError } = useQuery({
+    queryKey: noteKeys.detail(user?.id || "", note._id),
+    queryFn: async () => (await getNoteDetail(note._id)).data,
+    enabled: Boolean(user?.id),
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+  });
+  const { data: ancestors, isError: pathError } = useQuery({
+    queryKey: noteKeys.ancestors(user?.id || "", note._id),
+    queryFn: async () => (await getNoteAncestors(note._id)).data,
+    enabled: Boolean(user?.id && note.parentId),
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+  });
+  const directories = note.parentId && ancestors?.length ? [rootDirectory, ...ancestors] : [rootDirectory];
+  const pathStatus = note.parentId && !ancestors?.length
+    ? (pathError || ancestors ? "路径暂不可用" : "正在读取路径…")
+    : "";
+  const path = pathStatus || directories.map((item) => normalizeNoteTitle(item.title)).join(" / ");
+  const breadcrumbs = getNoteBreadcrumbItems(directories.slice(0, -1), directories[directories.length - 1]);
+  const excerpt = noteExcerpt(data?.content || "", note.title);
 
   return (
-    <li
-      className="flex min-h-[164px] w-[76vw] min-w-[76vw] snap-start cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-colors hover:border-sky-400 sm:w-[168px] sm:min-w-[168px] sm:max-w-[168px]"
-      onClick={() => {
-        navigate("/note/" + note._id);
-      }}
-    >
-      <header className="relative mb-4">
-        <div className="h-11 bg-slate-50" />
-        <div className="absolute bottom-0 flex size-7 translate-x-5 translate-y-3 items-center justify-center overflow-hidden rounded-md bg-white text-slate-700 shadow-sm ring-1 ring-slate-200">
-          <Notebook className="size-4" />
-        </div>
-      </header>
-      <div className="flex flex-1 flex-col px-4 pb-4 pt-2">
-        <div
-          className={clsx(
-            "h-10 overflow-hidden break-words text-[14px] font-medium leading-5 text-slate-800 [overflow-wrap:anywhere]",
-            !note.title && "text-zinc-500",
-          )}
-          style={{
-            WebkitBoxOrient: "vertical",
-            WebkitLineClamp: 2,
-            display: "-webkit-box",
-          }}
-          title={note.title || "未命名笔记"}
-        >
-          {displayTitle}
-        </div>
-        <section className="mt-auto flex items-center gap-1.5 pt-3 text-[13px] text-gray-500">
-          <Image
-            alt="user avatar"
-            className="size-5 shrink-0 rounded-full border border-slate-200 bg-slate-100 object-cover"
-            src={avatarSrc}
-          />
-          <span className="truncate">{dayjs(note.updatedAt).format("YYYY-MM-DD")}</span>
-        </section>
-      </div>
+    <li className="w-[304px] shrink-0 snap-start">
+      <button
+        type="button"
+        className="flex h-[236px] w-full flex-col overflow-hidden rounded-control border border-border-button bg-surface p-5 text-left transition-[background-color,border-color,scale] duration-100 hover:border-border-button-hover hover:bg-sidebar focus-visible:bg-control-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring motion-safe:active:scale-[var(--press-scale-row)] motion-reduce:transition-none"
+        onClick={() => navigate(routes.note(note._id))}
+        aria-label={`打开笔记：${normalizeNoteTitle(note.title)}`}
+        aria-describedby={`recent-note-path-${note._id}`}
+      >
+        <span className="flex min-h-0 w-full flex-1 flex-col">
+          <span title={path} className="mb-1 flex min-w-0 items-center gap-1 text-xs leading-4 text-text-muted">
+            <span id={`recent-note-path-${note._id}`} className="sr-only">{path}</span>
+            {pathStatus || breadcrumbs.map((crumb, index) => (
+              <Fragment key={crumb.type === "note" ? crumb.item._id : crumb.key}>
+                {index > 0 && <span aria-hidden="true" className="shrink-0">/</span>}
+                {crumb.type === "ellipsis"
+                  ? <span aria-hidden="true" className="shrink-0">…</span>
+                  : <span aria-hidden="true" className="truncate">{normalizeNoteTitle(crumb.item.title)}</span>}
+              </Fragment>
+            ))}
+          </span>
+          <span className="line-clamp-2 min-h-12 break-words text-base font-medium leading-6 text-text-primary [overflow-wrap:anywhere]" title={normalizeNoteTitle(note.title)}>
+            {normalizeNoteTitle(note.title)}
+          </span>
+          <span className="mt-1 min-h-12 line-clamp-2 text-sm leading-6 text-text-muted [overflow-wrap:anywhere]">
+            {isPending ? "正在读取内容…" : isError ? "打开笔记查看内容" : excerpt || "还没有正文，继续写下你的想法"}
+          </span>
+          <span className="mt-2 flex h-[var(--tag-height)] min-w-0 gap-1.5 overflow-hidden">
+            {(note.tags || []).slice(0, 2).map((tag, index) => (
+              <NoteTag key={`${tag}-${index}`} name={tag} className="max-w-[105px]" />
+            ))}
+            {note.tags?.length > 2 ? <span className="shrink-0 py-1 text-xs text-text-muted">+{note.tags.length - 2}</span> : null}
+          </span>
+          <span className="mt-auto flex items-center gap-2 pt-2 text-xs text-text-muted">
+            <Image className="size-5 shrink-0 rounded-full object-cover" src={authorImage} defaultLink="/default.jpg" alt="" />
+            <span className="min-w-0 flex-1 truncate">{authorName}</span>
+            <span className="shrink-0">{formatNoteEditedTime(note)}</span>
+          </span>
+        </span>
+      </button>
     </li>
   );
 }
 
-export function RecentNoteCardSkeleton() {
+/**
+ * 以相同卡片高度保持加载前后布局稳定。
+ * @returns 最近笔记骨架。
+ */
+export function RecentNoteCardSkeleton(): ReactElement {
   return (
-    <li className="flex min-h-[164px] w-[76vw] min-w-[76vw] snap-start flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:w-[168px] sm:min-w-[168px] sm:max-w-[168px]">
-      <header className="relative mb-4">
-        <div className="h-11 animate-pulse bg-slate-100" />
-        <div className="absolute bottom-0 size-7 translate-x-5 translate-y-3 rounded-md bg-slate-200" />
-      </header>
-      <div className="flex flex-1 flex-col px-4 pb-4 pt-2">
-        <div className="space-y-2">
-          <div className="h-4 animate-pulse rounded bg-slate-200" />
-          <div className="h-4 w-4/5 animate-pulse rounded bg-slate-200" />
-        </div>
-        <div className="mt-auto flex items-center gap-2 pt-3">
-          <div className="size-5 animate-pulse rounded-full bg-slate-200" />
-          <div className="h-3 w-20 animate-pulse rounded bg-slate-200" />
-        </div>
+    <li aria-hidden="true" className="flex h-[236px] w-[304px] shrink-0 snap-start flex-col overflow-hidden rounded-control border border-border-button bg-surface">
+      <div className="flex flex-1 flex-col p-5">
+        <div className="mb-1 h-4 w-1/3 animate-pulse rounded-compact bg-skeleton motion-reduce:animate-none" />
+        <div className="h-4 w-3/4 animate-pulse rounded-compact bg-skeleton motion-reduce:animate-none" />
+        <div className="mt-2 h-4 w-1/2 animate-pulse rounded-compact bg-skeleton motion-reduce:animate-none" />
+        <div className="mt-auto h-5 w-24 animate-pulse rounded-compact bg-skeleton motion-reduce:animate-none" />
       </div>
     </li>
   );

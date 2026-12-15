@@ -1,6 +1,7 @@
 import { httpError } from "@/common/http-error";
 import { File } from "@/models/file/file";
 import { Folder } from "@/models/file/folder";
+import { isItemNameTaken } from "./itemName";
 import type {
   MoveBatchInput,
   MoveFileInput,
@@ -12,8 +13,32 @@ import {
   type FolderGraph,
 } from "./moveGraph";
 
-/** 移动项的类型 */
-type MoveKind = MoveTarget["kind"];
+/** 同名时整项留在原目录，批量接口透传同一原因。 */
+const NAME_CONFLICT = "目标目录已有同名项目，请先重命名";
+
+/**
+ * 为目录选择器一次返回含同名项的目录，不传输其他文件的详情。实际移动会在锁内复核。
+ * @param ownerId 当前账号。
+ * @param targets 要移动的项目。
+ * @returns 冲突目录 ID，根目录为 null。
+ */
+export const getMoveConflicts = async (
+  ownerId: string,
+  targets: MoveTarget[],
+): Promise<(string | null)[]> => {
+  const files = targets.filter((target) => target.kind === "file").map((target) => target.id);
+  const folders = targets.filter((target) => target.kind === "folder").map((target) => target.id);
+  const [fileNames, folderNames] = await Promise.all([
+    File.distinct("name", { ownerId, _id: { $in: files }, status: "active" }),
+    Folder.distinct("name", { ownerId, _id: { $in: folders } }),
+  ]);
+  const filter = { ownerId, name: { $in: [...fileNames, ...folderNames] } };
+  const [fileParents, folderParents] = await Promise.all([
+    File.distinct("folderId", { ...filter, _id: { $nin: files }, status: "active" }),
+    Folder.distinct("parentId", { ...filter, _id: { $nin: folders } }),
+  ]);
+  return [...new Set([...fileParents, ...folderParents].map((id) => id ? String(id) : null))];
+};
 
 export type MovedItem = MoveTarget & { targetFolderId: string | null };
 export type UnmovedItem = MoveTarget & { reason: string };
@@ -74,13 +99,16 @@ const moveFile = async (
     ownerId,
     status: "active",
   })
-    .select("_id folderId")
+    .select("_id folderId name")
     .lean();
   if (!file) return failed(target, "文件不存在或无权操作", 404);
   if (sameFolder(file.folderId, targetFolderId)) {
     return { state: "skipped", item: { ...target, reason: "已在目标目录" } };
   }
 
+  if (await isItemNameTaken(ownerId, targetFolderId, file.name)) {
+    return failed(target, NAME_CONFLICT, 409);
+  }
   const result = await File.updateOne(
     { _id: target.id, ownerId, status: "active" },
     { $set: { folderId: targetFolderId } },
@@ -108,6 +136,11 @@ const moveFolder = async (
     return { state: "skipped", item: { ...target, reason: "已在目标目录" } };
   }
 
+  const folder = await Folder.findOne({ _id: target.id, ownerId }).select("name").lean();
+  if (!folder) return failed(target, "文件夹不存在或无权操作", 404);
+  if (await isItemNameTaken(ownerId, targetFolderId, folder.name)) {
+    return failed(target, NAME_CONFLICT, 409);
+  }
   const result = await Folder.updateOne(
     { _id: target.id, ownerId },
     { $set: { parentId: targetFolderId } },

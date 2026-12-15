@@ -1,30 +1,36 @@
 /** 文件夹层级图：folderId → parentId */
 export type FolderGraph = Map<string, string | null>;
-export type FolderNode = { _id: string; parentId?: string | null };
-
-/** 收集文件夹的所有后代 ID（广度优先） */
-export const collectDescendantFolderIds = (
-  folders: FolderNode[],
-  rootId: string,
+/**
+ * 在同一份目录快照中展开批量选择，嵌套选择或循环引用只访问一次。
+ * @param graph 当前账号的目录及其父目录。
+ * @param rootIds 请求删除的目录标识。
+ * @returns 实际存在的选中目录及其全部后代。
+ */
+export const collectFolderSubtrees = (
+  graph: FolderGraph,
+  rootIds: string[],
 ): Set<string> => {
   const childrenMap = new Map<string, string[]>();
-  for (const folder of folders) {
-    const parentKey = folder.parentId ? String(folder.parentId) : "";
-    const children = childrenMap.get(parentKey) ?? [];
-    children.push(String(folder._id));
-    childrenMap.set(parentKey, children);
+  for (const [id, parentId] of graph) {
+    if (parentId === null) continue;
+    const children = childrenMap.get(parentId) ?? [];
+    children.push(id);
+    childrenMap.set(parentId, children);
   }
-  const descendants = new Set<string>();
-  const queue = [rootId];
-  while (queue.length > 0) {
-    const children = childrenMap.get(queue.shift()!) ?? [];
-    for (const childId of children) {
-      if (descendants.has(childId)) continue;
-      descendants.add(childId);
-      queue.push(childId);
+  const selected = new Set<string>();
+  for (const rootId of rootIds) {
+    if (!graph.has(rootId) || selected.has(rootId)) continue;
+    const queue = [rootId];
+    selected.add(rootId);
+    for (let i = 0; i < queue.length; i++) {
+      for (const childId of childrenMap.get(queue[i]) ?? []) {
+        if (selected.has(childId)) continue;
+        selected.add(childId);
+        queue.push(childId);
+      }
     }
   }
-  return descendants;
+  return selected;
 };
 
 /** 判断目标文件夹是否为源文件夹自身或其后代（不可移动） */

@@ -1,31 +1,69 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* 固定主题、基础控件和工具类的覆盖顺序。 */
+@layer theme, base, components, utilities;
+@import "tailwindcss" source(".");
+@import "./styles/tailwind-compat.css";
+@import "./styles/primitives.css";
+@config "../tailwind.config.js";
+@source "../index.html";
 
-/* Custom CSS Needed for TipTap PlaceHolder */
-/* .tiptap .is-empty::before {
-  @apply text-slate-300;
-  @apply content-[attr(data-placeholder)];
-  @apply float-left;
-  @apply pointer-events-none;
-  @apply h-0;
-} */
+/* 独立工具使用透明墨水叠层自动适配所在背景，列表行使用上下文实色阶梯；点击改由微缩动效反馈，不闪深底色。 */
+@utility tool-feedback {
+  &:where(:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"])) {
+    &:focus-visible { background-color: var(--stack-focus); }
+    &:hover { background-color: var(--bg-tool-hover); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease, scale var(--press-duration) var(--press-ease);
+    &:active:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+      scale: var(--press-scale);
+    }
+  }
+}
+
+@utility row-feedback {
+  &:where(:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"])) {
+    &:hover { background-color: var(--bg-row-hover); }
+    &:is([aria-current="page"], [aria-selected="true"], [aria-pressed="true"], [data-selected]):hover {
+      background-color: var(--bg-selected-hover);
+    }
+    &:focus-visible { background-color: var(--bg-control-focus); }
+  }
+}
+
+@theme inline {
+  --text-2xs: var(--font-size-2xs);
+  --text-xs: var(--font-size-xs);
+  --text-sm: var(--font-size-sm);
+  --text-base: var(--font-size-base);
+  --text-lg: var(--font-size-lg);
+}
 
 @layer base {
   * {
-    border-color: var(--border-row, #efefed);
+    border-color: var(--border-row, #EFEFF1);
+  }
+
+  html {
+    font-family: var(--font-ui);
   }
 
   body {
+    position: relative;
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
     width: 100vw;
     overflow-x: hidden;
     max-width: 100vw;
-    color: var(--text-primary, #37352f);
-    background: #fbfbfa;
+    color: var(--text-primary, #18191B);
+    background: var(--canvas, #FFFFFF);
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+    line-height: 1.5;
     font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
   }
@@ -35,23 +73,31 @@
   input,
   textarea,
   select {
+    font: inherit;
     touch-action: manipulation;
+  }
+
+  /* 统一真实交互控件的鼠标指针；局部特殊控件仍可显式覆盖。 */
+  :where(button, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="combobox"], [role="checkbox"], [role="radio"]) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    color: var(--text-primary);
+    background: var(--brand-soft);
   }
 
   :root {
     --app-scrollbar-size: 12px;
     --app-scrollbar-track: transparent;
-    --app-scrollbar-thumb: rgba(55, 53, 47, 0.18);
-    --app-scrollbar-thumb-hover: rgba(55, 53, 47, 0.28);
-    --app-scrollbar-thumb-active: rgba(55, 53, 47, 0.38);
     --app-scrollbar-thumb-inset: 3px;
 
-    --novel-highlight-default: #ffffff;
-    --novel-highlight-purple: #f6f3f8;
-    --novel-highlight-red: #fdebeb;
+    --novel-highlight-default: var(--surface);
+    --novel-highlight-purple: #f3f0ff;
+    --novel-highlight-red: #fdeceb;
     --novel-highlight-yellow: #fbf4a2;
-    --novel-highlight-blue: #c1ecf9;
-    --novel-highlight-green: #acf79f;
+    --novel-highlight-blue: #dceeff;
+    --novel-highlight-green: #dff5ea;
     --novel-highlight-orange: #faebdd;
     --novel-highlight-pink: #faf1f5;
     --novel-highlight-gray: #f1f1ef;
@@ -75,7 +121,7 @@
     background-clip: content-box;
     background-color: var(--app-scrollbar-thumb);
     border: var(--app-scrollbar-thumb-inset) solid transparent;
-    border-radius: 999px;
+    border-radius: var(--radius-full);
     min-height: 48px;
   }
 
@@ -110,22 +156,12 @@
   }
 }
 
-@media (max-width: 767px) {
-  .ant-modal {
-    max-width: calc(100vw - 24px) !important;
-    top: 12px;
-    margin-bottom: 12px;
-    padding-bottom: 0;
+@layer utilities {
+  /* 禁用态覆盖业务里已有的 cursor-pointer，显式 disabled:cursor-default 仍可优先；等待态显示 wait。 */
+  :where(button, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="combobox"], [role="checkbox"], [role="radio"]):is(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: not-allowed;
   }
-
-  .ant-modal-content {
-    max-height: calc(100dvh - 24px);
-    overflow: auto;
-    border-radius: 16px !important;
-  }
-
-  .ant-dropdown-menu-item,
-  .ant-select-item {
-    min-height: 40px;
+  :where(button, [role="button"], [role="switch"], [role="combobox"])[aria-busy="true"] {
+    cursor: wait;
   }
 }

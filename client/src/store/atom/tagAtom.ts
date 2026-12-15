@@ -1,35 +1,71 @@
+import { assertCurrentSession, requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
+import type { NoteTagColor } from "../../../../shared/note-tag-color";
 import { atomWithMutation, atomWithQuery } from "jotai-tanstack-query";
-import { noteKeys } from "@/features/note/model/keys";
-import { createTag, deleteTag, getTags } from "../../api/tag";
+import { atom } from "jotai";
+import { noteKeys } from "@/lib/note/keys";
+import { createTag, deleteTag, getTags, updateTagColor } from "../../api/tag";
 import { queryClient } from "../../utils/queryClient";
 
-/** 标签列表 query key，供列表查询和缓存失效共用 */
-export const tagListQueryKey = ["tags", "list"];
+/** @param ownerId 当前账号 ID。@returns 当前账号的标签列表 key。 */
+export const tagListQueryKey = (ownerId: string) =>
+  ["account", ownerId, "tags", "list"] as const;
 
 /** 标签列表查询 atom，缓存 5 分钟 */
-export const tagListAtom = atomWithQuery(() => ({
-  queryKey: tagListQueryKey,
-  queryFn: async () => {
-    const response = await getTags();
-    return response.data || [];
-  },
-  staleTime: 5 * 60 * 1000,
-  gcTime: 10 * 60 * 1000,
-}));
+export const tagCatalogAtom = atomWithQuery(() => {
+  const authSession = requireSession();
+  return {
+    queryKey: tagListQueryKey(authSession.user.id),
+    queryFn: async () => (await getTags()).data,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  };
+});
+
+/** 共享整份目录的颜色索引，列表内的标签按名称直接读取。 */
+export const tagColorsAtom = atom((get) =>
+  new Map(get(tagCatalogAtom).data?.map(({ name, color }) => [name, color] as const)),
+);
+
+/** 选择器只订阅可用名称，笔记保存时仍提交名称数组。 */
+export const tagNamesAtom = atom((get) => Array.from(get(tagColorsAtom).keys()));
 
 /** 创建标签 mutation，成功后刷新标签列表 */
 export const createTagAtom = atomWithMutation(() => ({
   mutationFn: ({ name }: { name: string }) => createTag(name),
-  onSuccess: () => {
-    queryClient.invalidateQueries({ queryKey: tagListQueryKey });
+  onMutate: () => ({ authSession: requireSession() }),
+  onSuccess: (_response, _variables, context) => {
+    if (!context || !isCurrentSession(context.authSession)) return;
+    return queryClient.invalidateQueries({ queryKey: tagListQueryKey(context.authSession.user.id) });
   },
 }));
 
-/** 删除标签 mutation，成功后刷新标签列表和相关笔记缓存 */
-export const deleteTagAtom = atomWithMutation(() => ({
-  mutationFn: ({ name }: { name: string }) => deleteTag(name),
-  onSuccess: () => {
-    queryClient.invalidateQueries({ queryKey: tagListQueryKey });
-    queryClient.invalidateQueries({ queryKey: noteKeys.all });
+type TagEdit = { action: "delete"; names: string[] } | { action: "color"; names: string[]; color: NoteTagColor };
+
+/** 逐项写入当前账号，一轮操作统一刷新缓存，并返回可重试的失败项。 */
+export const editTagsAtom = atomWithMutation(() => ({
+  mutationFn: async (edit: TagEdit) => {
+    const session = requireSession();
+    const saved: string[] = [];
+    const failed: string[] = [];
+    for (const name of edit.names) {
+      assertCurrentSession(session);
+      try {
+        const result = edit.action === "delete" ? await deleteTag(name) : await updateTagColor({ name, color: edit.color });
+        (result.code === 1 ? saved : failed).push(name);
+      } catch {
+        failed.push(name);
+      }
+    }
+    assertCurrentSession(session);
+    return { saved, failed };
+  },
+  onMutate: () => ({ authSession: requireSession() }),
+  onSuccess: (_result, edit, context) => {
+    if (!context || !isCurrentSession(context.authSession)) return;
+    const owner = context.authSession.user.id;
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: tagListQueryKey(owner) }),
+      edit.action === "delete" && queryClient.invalidateQueries({ queryKey: noteKeys.all(owner) }),
+    ]);
   },
 }));

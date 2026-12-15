@@ -1,5 +1,5 @@
 import SparkMD5 from "spark-md5";
-import { FULL_HASH_THRESHOLD_BYTES } from "@/features/upload/hashPolicy";
+import { FULL_HASH_THRESHOLD_BYTES } from "@/lib/upload/hashPolicy";
 
 const FULL_HASH_CHUNK_SIZE = 2 * 1024 * 1024;   // 2MB per read for full hash
 const SAMPLE_SIZE = 1 * 1024 * 1024;             // 1MB per sample point

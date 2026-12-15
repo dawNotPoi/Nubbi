@@ -1,0 +1,19 @@
+.filePage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  min-height: 460px;
+  font-size: 14px;
+}
+.filePage .fileContent {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 16px;
+}
+.filePage .workspace-page__actions .nubbi-button { font-size: 14px; }
+.filePage :focus-visible { outline: 2px solid var(--focus-border); outline-offset: 1px; }
+.filePage .workspace-search__input:focus-visible, .filePage .renameField:focus-visible { outline: none; }

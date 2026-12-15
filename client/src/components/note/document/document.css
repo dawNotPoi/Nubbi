@@ -1,0 +1,102 @@
+/* 弹窗内容槽只分配可用高度，滚动由封面下方的内容层承接。 */
+div:has(> .note-document--draft) {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.note-document {
+  --note-column-width: 760px;
+  --note-gutter: 48px;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  font-family: var(--font-ui);
+}
+
+.note-document__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+.note-document--draft {
+  --note-gutter: 56px;
+  flex: 1;
+}
+
+.note-document__column {
+  width: min(var(--note-column-width), calc(100% - 2 * var(--note-gutter)));
+  min-width: 0;
+  margin-inline: auto;
+  padding-block-start: 32px;
+}
+
+.note-document--draft .note-document__column {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  padding-block-start: 16px;
+}
+
+.note-document__cover {
+  flex: none;
+  width: 100%;
+  height: clamp(180px, 30vh, 280px);
+}
+
+.note-document__header { margin-bottom: 24px; }
+
+.note-document-tag {
+  --tag-height: var(--document-tag-height);
+  --tag-padding-inline: var(--document-tag-padding-inline);
+  --tag-font-size: var(--document-tag-font-size);
+  --tag-line-height: var(--document-tag-line-height);
+}
+
+/* 镜像和输入区共享行宽及断行规则，中文输入、粘贴和外部更新都能撑开标题。 */
+.note-document__title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--text-primary);
+  font-size: clamp(28px, 3.5vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.note-document__title > * {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note-document__title span { visibility: hidden; }
+.note-document__title textarea {
+  overflow: hidden;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  caret-color: var(--primary);
+}
+.note-document__title textarea::placeholder { color: var(--text-subtle); }
+.note-document__title textarea:focus::placeholder { color: var(--text-muted); }
+
+@media (max-width: 767px) {
+  .note-document { --note-gutter: 20px; }
+  /* 展开到移动抽屉的两侧，正文通过阅读列恢复内边距。 */
+  .note-document--draft { --note-gutter: 1rem; margin-inline: -1rem; }
+  .note-document__column { padding-block-start: 20px; }
+  .note-document__cover { height: clamp(140px, 24vh, 220px); }
+  .note-document__header { margin-bottom: 20px; }
+}

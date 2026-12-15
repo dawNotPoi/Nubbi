@@ -1,51 +1,41 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Provider } from "jotai";
+import { Provider, createStore } from "jotai";
 import { queryClientAtom } from "jotai-tanstack-query";
 import { useHydrateAtoms } from "jotai/utils";
-import { useEffect } from "react";
-import { ModalProvider } from "./component/UI/Dialog";
-import UploadLifecycle from "./component/upload/UploadLifecycle";
-import { restoreAuthSession } from "./utils/auth";
+import { useSyncExternalStore, type PropsWithChildren, type ReactElement } from "react";
+import { ConfirmDialogHost } from "@/components/ui/confirm-dialog";
+import { Toaster } from "@/components/ui/toast";
+import UploadLifecycle from "@/components/upload/UploadLifecycle";
+import { RoutePending } from "@/components/routing/route-pending";
+import { isAuthNavigating, subscribeAuthNavigation } from "@/lib/auth/auth-navigation";
 import { queryClient } from "./utils/queryClient";
 
-/**
- * 将 React Query 的 queryClient 单例桥接到 jotai 的 queryClientAtom，
- * 使 atomWithQuery / atomWithMutation 与组件里的 useQuery 共享同一实例和缓存。
- */
-const HydrateQueryClient = ({ children }: { children: React.ReactNode }) => {
+const appStore = createStore();
+
+/** @param props 应用子树。 @returns 共用查询缓存的组件树。 */
+function HydrateQueryClient({ children }: PropsWithChildren): ReactElement {
   useHydrateAtoms([[queryClientAtom, queryClient]]);
-  return children;
-};
+  return <>{children}</>;
+}
 
 /**
- * 应用启动时的会话恢复（无 UI）：首次挂载调用 restoreAuthSession，
- * 从服务端拉取会话并写回内存 token，标记 initialized，让路由守卫知道登录态已就绪。
+ * 身份导航期间卸载旧业务树，其余时间由页面直接订阅原生会话。
+ * @param props 应用子树。
+ * @returns 应用上下文或导航期间的轻量进度。
  */
-const AuthBootstrap = ({ children }: { children: React.ReactNode }) => {
-  useEffect(() => {
-    void restoreAuthSession();
-  }, []);
-
-  return children;
-};
-
-/**
- * 应用根 Provider：组装 React Query + jotai 状态树，
- * 并挂载上传生命周期管理与会话恢复等全局副作用。
- */
-const AppProvider = ({ children }: { children: React.ReactNode }) => {
+export default function AppProvider({ children }: PropsWithChildren): ReactElement {
+  const navigating = useSyncExternalStore(subscribeAuthNavigation, isAuthNavigating, isAuthNavigating);
+  if (navigating) return <RoutePending label="正在更新登录状态" />;
   return (
     <QueryClientProvider client={queryClient}>
-      <Provider>
+      <Provider store={appStore}>
         <HydrateQueryClient>
-          <AuthBootstrap>
-            <UploadLifecycle />
-            <ModalProvider>{children}</ModalProvider>
-          </AuthBootstrap>
+          <UploadLifecycle />
+          {children}
+          <ConfirmDialogHost />
+          <Toaster />
         </HydrateQueryClient>
       </Provider>
     </QueryClientProvider>
   );
-};
-
-export default AppProvider;
+}

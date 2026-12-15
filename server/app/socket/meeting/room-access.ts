@@ -1,5 +1,5 @@
 import { isMeetingActive } from "@/controller/meeting/realtime";
-import type { Server } from "socket.io";
+import type { Namespace } from "socket.io";
 import { endMeetingRoom } from "./room-state";
 
 const ACTIVE_STATE_TTL_MS = 5_000;
@@ -10,7 +10,7 @@ const activeStateCache = new Map<
 
 /** 二次校验已入会成员，避免会议状态变化后继续使用实时通道。 */
 export const ensureMeetingRoomActive = async (
-  io: Server,
+  io: Namespace,
   roomId: string,
 ): Promise<boolean> => {
   const now = Date.now();
@@ -24,6 +24,6 @@ export const ensureMeetingRoomActive = async (
   if (active) return true;
 
   activeStateCache.delete(roomId);
-  await endMeetingRoom(io, roomId, "system");
+  await endMeetingRoom(io, roomId, "system", "expired");
   return false;
 };

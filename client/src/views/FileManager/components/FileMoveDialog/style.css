@@ -1,0 +1,14 @@
+.folderPicker { max-height: min(45vh,310px); overflow: auto; border: 1px solid var(--border-default); border-radius: var(--radius-control); padding: 5px; }
+.folderPicker button { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 10px; width: 100%; border-radius: var(--radius-compact); }
+.folderPicker button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folderPicker button > small, .folderPicker button > svg:last-child { margin-left: auto; flex-shrink: 0; }
+.folderPicker button:not(:disabled):hover { background: var(--bg-hover); }
+.folderPicker button:disabled { cursor: default; color: var(--text-subtle); }
+.folderPicker button[aria-pressed=true] { background: var(--bg-selected); }
+.folderPicker svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--text-muted); }
+.folderPicker .lucide-folder { color: var(--entity-folder); }
+
+.folderPicker button:focus-visible { outline: 2px solid var(--focus-border); outline-offset: -2px; }
+.folderPicker button > span { min-width: 0; }
+.folderPicker button > small { font-size: 12px; }
+.folderPicker .folderBranch { padding-left: 16px; }

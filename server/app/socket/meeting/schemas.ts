@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 const meetingIdSchema = z
   .string()
@@ -13,21 +13,26 @@ export const roomMediaSchema = z
   })
   .strict();
 
-export const joinMeetingSchema = z
+/** 页面和本次入会的联合标识，认证账号与连接身份从服务端取得。 */
+export const leaveMeetingSchema = z
   .object({
     roomId: meetingIdSchema,
-    accessToken: z.string().min(1).max(4096),
     clientSessionId: z.string().uuid(),
-    media: roomMediaSchema.optional(),
+    attemptId: z.number().int().safe().positive(),
   })
   .strict();
 
-export const syncMeetingUserSchema = z
-  .object({
-    roomId: meetingIdSchema,
-    media: roomMediaSchema,
-  })
-  .strict();
+/** 入会初始媒体快照对应版本 0，后续变更从 1 开始。 */
+export const joinMeetingSchema = leaveMeetingSchema.extend({
+  accessToken: z.string().min(1).max(4096),
+  media: roomMediaSchema.optional(),
+});
+
+/** 每次发送全量媒体开关，允许跳过中间版本。 */
+export const syncMeetingUserSchema = leaveMeetingSchema.extend({
+  mediaRevision: z.number().int().safe().positive(),
+  media: roomMediaSchema.required({ isVideoEnabled: true, isAudioEnabled: true }),
+});
 
 export const signalSchema = z
   .object({
@@ -53,4 +58,8 @@ export const meetingCommentSchema = z
   })
   .strict();
 
+/** 入会时可省略的初始设备状态。 */
 export type RoomMedia = z.infer<typeof roomMediaSchema>;
+
+/** 通过完整开关校验的会中媒体快照。 */
+export type SyncedRoomMedia = z.infer<typeof syncMeetingUserSchema>["media"];

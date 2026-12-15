@@ -1,0 +1,18 @@
+/* 暂时维持 v3 的细阴影与模糊强度，避免升级框架时改变未迁移页面。 */
+@theme {
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --blur-sm: 4px;
+  --default-ring-width: 3px;
+  --default-ring-color: #1570EF;
+}
+
+/* 旧代码用 outline-none 表示透明轮廓；保留强制颜色模式的可访问性。 */
+@utility outline-none {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+/* 裸 rounded 仅保留兼容入口，与紧凑控件共用圆角。 */
+@utility rounded {
+  border-radius: var(--radius-compact);
+}

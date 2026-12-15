@@ -44,7 +44,7 @@ else
     case "$path" in
       client/*) client=true ;;
       server/*) server=true ;;
-      turn/*|scripts/turn/*) server=true ;;
+      turn/*|scripts/turn/*|rustfs/*) server=true ;;
       mcp/*) mcp=true ;;
       .dockerignore|docker-compose.yml|package.json|pnpm-workspace.yaml)
         mark_all
