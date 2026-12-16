@@ -3,58 +3,19 @@ set -Eeuo pipefail
 
 test -n "${DEPLOY_HOST:-}"
 [[ "${DEPLOY_REVISION:-}" =~ ^[0-9a-f]{40}$ ]] && [ "$(git rev-parse HEAD)" = "$DEPLOY_REVISION" ] || exit 1
+[[ "${DEPLOY_DIGEST:-}" =~ ^[0-9a-f]{64}$ ]] || exit 1
+archive="${RUNNER_TEMP:?}/nubbi-release.tgz"
+if [ "$(sha256sum "$archive" | cut -d' ' -f1)" != "$DEPLOY_DIGEST" ]; then
+  printf '[deploy] 下载的发布包与已验证的制品不一致\n' >&2
+  exit 1
+fi
 
 # 先更新 API 和依赖它的 MCP，客户端只在前置服务健康后切换。
 services=()
 if [ "${DEPLOY_WITH_SERVER:-}" = true ]; then services+=(server); fi
 if [ "${DEPLOY_WITH_MCP:-}" = true ]; then services+=(mcp); fi
-if [ "${DEPLOY_WITH_CLIENT:-}" = true ]; then
-  test -s client/dist/index.html
-  test -s client/nginx.conf
-  services+=(client)
-fi
+if [ "${DEPLOY_WITH_CLIENT:-}" = true ]; then services+=(client); fi
 test "${#services[@]}" -gt 0
-
-mkdir -p ~/.ssh
-if [ -n "${DEPLOY_SSH_KEY:-}" ]; then
-  printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-  chmod 600 ~/.ssh/deploy_key
-elif [ -z "${DEPLOY_PASSWORD:-}" ]; then
-  printf '[deploy] missing DEPLOY_SSH_KEY or DEPLOY_PASSWORD\n' >&2
-  exit 1
-fi
-ssh-keyscan -T 15 -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
-
-if [ ! -f "$HOME/.ssh/deploy_key" ] && ! command -v sshpass >/dev/null; then
-  sudo apt-get update
-  sudo apt-get install -y sshpass
-fi
-
-cat > "$RUNNER_TEMP/ssh-run" <<'SH'
-#!/usr/bin/env bash
-set -Eeuo pipefail
-options=(-o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -p "$DEPLOY_PORT")
-if [ -f "$HOME/.ssh/deploy_key" ]; then
-  exec ssh "${options[@]}" -i "$HOME/.ssh/deploy_key" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
-fi
-export SSHPASS="$DEPLOY_PASSWORD"
-exec sshpass -e ssh "${options[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
-SH
-
-cat > "$RUNNER_TEMP/scp-run" <<'SH'
-#!/usr/bin/env bash
-set -Eeuo pipefail
-source_path="$1"
-target_path="$2"
-options=(-o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -P "$DEPLOY_PORT")
-if [ -f "$HOME/.ssh/deploy_key" ]; then
-  exec scp "${options[@]}" -i "$HOME/.ssh/deploy_key" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
-fi
-export SSHPASS="$DEPLOY_PASSWORD"
-exec sshpass -e scp "${options[@]}" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
-SH
-
-chmod +x "$RUNNER_TEMP/ssh-run" "$RUNNER_TEMP/scp-run"
 
 required_vars=(
   DEPLOY_HOST
@@ -78,33 +39,13 @@ for name in "${required_vars[@]}"; do
 done
 
 node .github/scripts/render-deploy-env.cjs
-
-mkdir -p "$RUNNER_TEMP/runtime-images"
-tar \
-  --exclude='.git' \
-  --exclude='./docs' \
-  --exclude='./.agent' \
-  --exclude='./.nubbi-tools' \
-  --exclude='./nubbi-blog' \
-  --exclude='./.env' \
-  --exclude='./server/.env' \
-  --exclude='turn/.env' \
-  --exclude='turn/certs' \
-  --exclude='.tmp' \
-  --exclude='client/node_modules' \
-  --exclude='server/node_modules' \
-  --exclude='mcp/node_modules' \
-  --exclude='mcp/dist' \
-  --exclude='server/storage' \
-  --exclude='.pnpm-store' \
-  --exclude='*.log' \
-  -czf "$RUNNER_TEMP/nubbi-release.tgz" . -C "$RUNNER_TEMP" runtime-images
+bash .github/scripts/check-deploy-host.sh
 
 "$RUNNER_TEMP/ssh-run" \
-  "rm -rf ~/nubbi-deploy.next && mkdir -p ~/nubbi-deploy.next/server"
+  "umask 077 && rm -rf ~/nubbi-deploy.next && mkdir -p ~/nubbi-deploy.next/server"
 
 "$RUNNER_TEMP/scp-run" \
-  "$RUNNER_TEMP/nubbi-release.tgz" \
+  "$archive" \
   "~/nubbi-release.tgz"
 
 "$RUNNER_TEMP/scp-run" \
@@ -116,13 +57,19 @@ tar \
   "~/nubbi-deploy.next/server/.env"
 
 "$RUNNER_TEMP/ssh-run" \
-  "bash -s -- $DEPLOY_REVISION ${services[*]}" <<'REMOTE'
+  "bash -s -- $DEPLOY_REVISION $DEPLOY_DIGEST ${services[*]}" <<'REMOTE'
 set -Eeuo pipefail
 revision="$1"
-shift
+digest="$2"
+shift 2
 export COMPOSE_PROJECT_NAME=nubbi-deploy
 export COMPOSE_PARALLEL_LIMIT=1
+export COMPOSE_FILE=docker-compose.yml
 
+if [ "$(sha256sum ~/nubbi-release.tgz | cut -d' ' -f1)" != "$digest" ]; then
+  printf '[deploy] 上传后的发布包摘要不匹配，保留当前服务。\n' >&2
+  exit 1
+fi
 tar -xzf ~/nubbi-release.tgz -C ~/nubbi-deploy.next
 rm -f ~/nubbi-release.tgz
 
@@ -228,8 +175,7 @@ for service in "$@"; do
       mv "$path.next" "$path"
     done
   fi
-  SKIP_GIT_UPDATE=1 DEPLOY_PREBUILT=1 DEPLOY_SERVICES="$service" \
-    bash scripts/deploy-docker.sh "$revision" </dev/null
+  DEPLOY_SERVICES="$service" bash scripts/deploy-docker.sh "$revision" </dev/null
 done
 rm -rf -- client/dist.previous client/nginx.conf.previous client/nginx.conf.next
 REMOTE

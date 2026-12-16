@@ -7,7 +7,7 @@ directory="${2:?缺少制品目录}"
 shift 2
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]] && [ "$#" -gt 0 ] || exit 1
 
-images="$(docker compose -p nubbi-deploy --profile meeting config --images)"
+images="$(docker compose -p nubbi-deploy -f docker-compose.yml --profile meeting config --images)"
 declare -A expectedIds
 
 # 先检查全部归档，再逐个导入。元数据只用来比对，不从制品中读取执行命令或文件路径。

@@ -194,14 +194,3 @@ resolve_healthcheck_url() {
   env_port="${WEB_PORT:-$(get_env_value WEB_PORT || true)}"
   printf 'http://127.0.0.1:%s/\n' "${env_port:-80}"
 }
-
-print_diagnostics() {
-  log "containers"
-  docker compose ps || true
-  log "client logs"
-  docker compose logs --tail 80 client || true
-  log "server logs"
-  docker compose logs --tail 80 server || true
-  log "mcp logs"
-  docker compose logs --tail 80 mcp || true
-}
