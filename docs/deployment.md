@@ -2,6 +2,21 @@
 
 推送到 `deploy` 自动触发 GitHub Actions。GitHub 负责构建、打包和验证，服务器只接收校验通过的发布包与配置。手动上线也使用同一工作流。旧版工作流和源码部署命令会在服务器构建，禁止重跑。
 
+## 测试站 HTTPS
+
+测试站使用独立的 Caddy 服务 `nubbi-gateway`。保留现有代理的 443 和 8443，网站监听 TCP 9443，TCP 80 用于 Let's Encrypt 的 HTTP-01 验证和续期。旧 HTTP 链接以 307 跳转并保留路径及查询参数。网站链接显式携带 `:9443`，直接使用不带端口的 HTTPS 链接会进入原有代理。
+
+网关配置位于主机的 `/opt/nubbi-gateway/Caddyfile`，由系统服务管理，独立于每次替换的部署目录。证书私钥留在主机受限状态目录内。以下设置适用于当前测试站，其他环境按各自域名和监听地址配置。
+
+| GitHub Actions 变量 | 测试站取值 |
+| --- | --- |
+| `WEB_PORT` | `127.0.0.1:18080`，仅供网关访问网页容器 |
+| `CLIENT_URL`、`BETTER_AUTH_URL`、`S3_PUBLIC_ENDPOINT` | 网站 HTTPS 来源，含端口，不含路径 |
+| `VITE_AUTH_URL`、`VITE_SOCKET_URL` | 同一 HTTPS 来源，认证走 `/api/auth/`，会议握手走 `/socket.io/` |
+| `VITE_API_URL` | 同一 HTTPS 来源加 `/backend`，网关转给业务接口时去掉该前缀 |
+
+网页路由 `/meeting/<会议编号>` 交给客户端处理。文件传输路径 `/nubbi-files/` 交给客户端 Nginx，保留原始 Host、端口和签名查询参数。更换网站来源时同步核对第三方登录的 `/api/auth/callback/github` 和 `/api/auth/callback/google` 回调白名单，并在 GitHub 重新构建网页。
+
 ## RustFS 文件存储
 
 后端依赖 Compose 中的 RustFS。首次部署前按 [RustFS 部署说明](../rustfs/README.md) 在根 `.env` 配置管理员密钥、应用密钥、文件域名和允许的网页来源。后端使用内网 S3 地址处理元数据和完成分片，浏览器通过独立的文件域名直传和读取对象。RustFS 就绪并完成私有桶初始化后，后端才启动。

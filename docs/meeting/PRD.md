@@ -182,7 +182,9 @@
 
 没有默认公共 STUN/TURN。未配置时传递空 ICE 列表，并在界面提示跨网络能力受限。
 TURN 用户名为 `到期秒数:用户ID`，密码为共享密钥计算的 HMAC-SHA1 Base64；凭证有效一小时，入会及后续媒体重建重新签发。长期密钥不进入 ack、信令、日志或邀请。
-部署必须验证中继候选确实能连通，仅能解析域名或端口开放不足以验收；本轮没有部署 TURN 服务。
+两位成员都必须中继时，允许同一台 coturn 的两个分配互通。生产部署只为中继容器自身保留单地址例外，不允许通过环境变量指定私网目标。其他容器、宿主机内网地址、环回、链路本地地址和其余私网仍禁止作为中继目标。浏览器只收到原有公开服务地址和短期凭证。
+
+验收分别覆盖直连、单端中继和双端强制中继。检查实际选中的候选对、双向音频接收和视频解码增量，并验证其他内网目标仍被拒绝。端口开放、STUN 响应或出现中继候选均不足以判定通话成功。
 
 客户端连接读取顺序：`useMeetingSession` → `useP2PConnection` → `socketEvents` / `useSocketActions` → `PeerNetwork`（`rtc/`）→ `PeerSession`。
 服务端读取顺序：`membership-events` → `peer-negotiation` → `peer-negotiation-state` → `room-state`（统一成员表与超时空房收尾）。
