@@ -7,7 +7,7 @@ Compose 启动单节点 RustFS，将对象、桶配置和权限保存在 `rustfs
 1. 参考根目录的 [.example.env](../.example.env)，将所需项加入根 `.env`。已有部署保留既有端口和应用变量。分别生成两份随机密钥，例如执行两次 `openssl rand -hex 32`，填入 `RUSTFS_SECRET_KEY` 与 `S3_SECRET_ACCESS_KEY`。管理员和应用各有独立的 access key，以便单独轮换。生产配置文件应只允许部署用户读取。
 2. 将 `S3_PUBLIC_ENDPOINT` 设为浏览器能访问的文件 origin，例如 `https://files.example.com`。在 `S3_CORS_ORIGINS` 中填前端的完整 origin，多个用逗号分开，例如 `https://app.example.com,https://preview.example.com`。两个变量都应包含协议和实际非默认端口。浏览器通过 HTTPS 打开 Nubbi 时，文件域名也需 HTTPS。
 3. 按[项目部署说明](../docs/deployment.md)准备后端的 `server/.env`。容器内的应用凭据由 Compose 从根 `.env` 注入。开发时若在宿主机运行 Node，另按 [server/.example.env](../server/.example.env) 填入应用的六个 `S3_*` 字段；其中 `S3_ENDPOINT` 指向宿主机发布的 S3 端口。管理员凭据仅供 RustFS 和一次性初始化容器使用。
-4. 在仓库根目录执行下列命令。首次下载两个官方镜像。仅运行宿主机 Node 时，可只执行到 `rustfs-init`。
+4. 以下命令仅用于本地开发，在源码工作区根目录执行。首次下载两个官方镜像。仅运行宿主机 Node 时，可只执行到 `rustfs-init`。服务器发布使用 [GitHub Actions 制品](../docs/deployment.md)，不在服务器运行构建命令。
 
 ```sh
 docker compose config -q

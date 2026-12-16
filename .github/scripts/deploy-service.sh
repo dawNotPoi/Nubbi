@@ -2,46 +2,21 @@
 set -Eeuo pipefail
 
 test -n "${DEPLOY_HOST:-}"
-test -n "${DEPLOY_SERVICE:-}"
-
-mkdir -p ~/.ssh
-if [ -n "${DEPLOY_SSH_KEY:-}" ]; then
-  printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-  chmod 600 ~/.ssh/deploy_key
-elif [ -z "${DEPLOY_PASSWORD:-}" ]; then
-  printf '[deploy] missing DEPLOY_SSH_KEY or DEPLOY_PASSWORD\n' >&2
+[[ "${DEPLOY_REVISION:-}" =~ ^[0-9a-f]{40}$ ]] && [ "$(git rev-parse HEAD)" = "$DEPLOY_REVISION" ] || exit 1
+[[ "${DEPLOY_DIGEST:-}" =~ ^[0-9a-f]{64}$ ]] || exit 1
+archive="${RUNNER_TEMP:?}/nubbi-release.tgz"
+if [ "$(sha256sum "$archive" | cut -d' ' -f1)" != "$DEPLOY_DIGEST" ]; then
+  printf '[deploy] 下载的发布包与已验证的制品不一致\n' >&2
   exit 1
 fi
-ssh-keyscan -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
-sudo apt-get update
-sudo apt-get install -y sshpass
+# 先更新 API 和依赖它的 MCP，客户端只在前置服务健康后切换。
+services=()
+if [ "${DEPLOY_WITH_SERVER:-}" = true ]; then services+=(server); fi
+if [ "${DEPLOY_WITH_MCP:-}" = true ]; then services+=(mcp); fi
+if [ "${DEPLOY_WITH_CLIENT:-}" = true ]; then services+=(client); fi
+test "${#services[@]}" -gt 0
 
-cat > "$RUNNER_TEMP/ssh-run" <<'SH'
-#!/usr/bin/env bash
-set -Eeuo pipefail
-if [ -f "$HOME/.ssh/deploy_key" ]; then
-  exec ssh -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -i "$HOME/.ssh/deploy_key" -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
-fi
-export SSHPASS="$DEPLOY_PASSWORD"
-exec sshpass -e ssh -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
-SH
-
-cat > "$RUNNER_TEMP/scp-run" <<'SH'
-#!/usr/bin/env bash
-set -Eeuo pipefail
-source_path="$1"
-target_path="$2"
-if [ -f "$HOME/.ssh/deploy_key" ]; then
-  exec scp -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -i "$HOME/.ssh/deploy_key" -P "$DEPLOY_PORT" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
-fi
-export SSHPASS="$DEPLOY_PASSWORD"
-exec sshpass -e scp -o ServerAliveInterval=60 -o ServerAliveCountMax=3 -P "$DEPLOY_PORT" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
-SH
-
-chmod +x "$RUNNER_TEMP/ssh-run" "$RUNNER_TEMP/scp-run"
-
-if [ "${DEPLOY_SYNC:-1}" != "0" ]; then
 required_vars=(
   DEPLOY_HOST
   MONGO_URI
@@ -64,28 +39,13 @@ for name in "${required_vars[@]}"; do
 done
 
 node .github/scripts/render-deploy-env.cjs
-
-tar \
-  --exclude='.git' \
-  --exclude='./.env' \
-  --exclude='./server/.env' \
-  --exclude='turn/.env' \
-  --exclude='turn/certs' \
-  --exclude='.tmp' \
-  --exclude='client/node_modules' \
-  --exclude='server/node_modules' \
-  --exclude='mcp/node_modules' \
-  --exclude='mcp/dist' \
-  --exclude='server/storage' \
-  --exclude='.pnpm-store' \
-  --exclude='*.log' \
-  -czf "$RUNNER_TEMP/nubbi-release.tgz" .
+bash .github/scripts/check-deploy-host.sh
 
 "$RUNNER_TEMP/ssh-run" \
-  "rm -rf ~/nubbi-deploy.next && mkdir -p ~/nubbi-deploy.next/server"
+  "umask 077 && rm -rf ~/nubbi-deploy.next && mkdir -p ~/nubbi-deploy.next/server"
 
 "$RUNNER_TEMP/scp-run" \
-  "$RUNNER_TEMP/nubbi-release.tgz" \
+  "$archive" \
   "~/nubbi-release.tgz"
 
 "$RUNNER_TEMP/scp-run" \
@@ -96,16 +56,20 @@ tar \
   "$RUNNER_TEMP/nubbi.server.env" \
   "~/nubbi-deploy.next/server/.env"
 
-# 联合发布只有第一个作业同步目录，需要在替换前端之前检查后端依赖。
-check_server=0
-if [ "$DEPLOY_SERVICE" = server ] || [ "${DEPLOY_WITH_SERVER:-false}" = true ]; then
-  check_server=1
-fi
-
 "$RUNNER_TEMP/ssh-run" \
-  "bash -s -- $check_server" <<'REMOTE'
+  "bash -s -- $DEPLOY_REVISION $DEPLOY_DIGEST ${services[*]}" <<'REMOTE'
 set -Eeuo pipefail
+revision="$1"
+digest="$2"
+shift 2
+export COMPOSE_PROJECT_NAME=nubbi-deploy
+export COMPOSE_PARALLEL_LIMIT=1
+export COMPOSE_FILE=docker-compose.yml
 
+if [ "$(sha256sum ~/nubbi-release.tgz | cut -d' ' -f1)" != "$digest" ]; then
+  printf '[deploy] 上传后的发布包摘要不匹配，保留当前服务。\n' >&2
+  exit 1
+fi
 tar -xzf ~/nubbi-release.tgz -C ~/nubbi-deploy.next
 rm -f ~/nubbi-release.tgz
 
@@ -124,12 +88,6 @@ if [ -f ~/nubbi-deploy/turn/.env ]; then
 fi
 if [ -d ~/nubbi-deploy/turn/certs ]; then
   cp -aL ~/nubbi-deploy/turn/certs/. ~/nubbi-deploy.next/turn/certs/
-fi
-
-# 后端或 MCP 单独发布时，保留当前客户端构建产物。
-if [ ! -f ~/nubbi-deploy.next/client/dist/index.html ] && [ -d ~/nubbi-deploy/client/dist ]; then
-  mkdir -p ~/nubbi-deploy.next/client/dist
-  cp -a ~/nubbi-deploy/client/dist/. ~/nubbi-deploy.next/client/dist/
 fi
 
 cd ~/nubbi-deploy.next
@@ -156,9 +114,42 @@ done
 
 mv .env.generated .env
 
-if [ "$1" = 1 ]; then
-  source scripts/deploy-docker-support.sh
-  verify_server_prerequisites
+images=()
+for service in "$@"; do
+  case "$service" in
+    server)
+      source scripts/deploy-docker-support.sh
+      verify_server_prerequisites
+      images+=(server turn)
+      ;;
+    mcp) images+=(mcp) ;;
+    client)
+      test -s client/dist/index.html
+      test -s client/nginx.conf
+      ;;
+    *) exit 1 ;;
+  esac
+done
+
+docker compose config --quiet
+if [ "${#images[@]}" -gt 0 ]; then
+  bash scripts/deploy-docker-images.sh "$revision" runtime-images "${images[@]}"
+fi
+rm -rf -- ~/nubbi-deploy.next/runtime-images
+
+# 容器跟随挂载的文件和目录。先备份，再把原件随当前版本保留，避免下次清理旧版本时删掉线上文件。
+mkdir -p client
+clientPaths=(client/dist client/nginx.conf)
+boundPaths=()
+for path in "${clientPaths[@]}"; do
+  if [ ! -e ~/nubbi-deploy/"$path" ]; then continue; fi
+  boundPaths+=("$path")
+  if [ -e "$path" ]; then mv "$path" "$path.next"; fi
+  cp -a ~/nubbi-deploy/"$path" "$path.backup"
+done
+if [ -d ~/nubbi-deploy/turn/certs ]; then
+  boundPaths+=(turn/certs)
+  mv turn/certs turn/certs.backup
 fi
 
 cd ~
@@ -167,8 +158,24 @@ if [ -d ~/nubbi-deploy ]; then
   mv ~/nubbi-deploy ~/nubbi-deploy.prev
 fi
 mv ~/nubbi-deploy.next ~/nubbi-deploy
-REMOTE
-fi
+cd ~/nubbi-deploy
+for path in "${boundPaths[@]}"; do
+  mv ~/nubbi-deploy.prev/"$path" "$path"
+  mv "$path.backup" ~/nubbi-deploy.prev/"$path"
+done
 
-"$RUNNER_TEMP/ssh-run" \
-  "cd ~/nubbi-deploy && SKIP_GIT_UPDATE=1 DEPLOY_SERVICES='$DEPLOY_SERVICE' DEPLOY_BRANCH='$DEPLOY_BRANCH' bash scripts/deploy-docker.sh '$DEPLOY_BRANCH'"
+# 隔离标准输入，避免 Compose 的交互命令读走 SSH 传入的后续脚本。
+for service in "$@"; do
+  printf '[deploy] 开始发布 %s\n' "$service"
+  if [ "$service" = client ]; then
+    # 前置服务全部健康后才切换网页，避免中途失败后重启 Nginx 读到未发布的版本。
+    for path in "${clientPaths[@]}"; do
+      if [ ! -e "$path.next" ]; then continue; fi
+      mv "$path" "$path.previous"
+      mv "$path.next" "$path"
+    done
+  fi
+  DEPLOY_SERVICES="$service" bash scripts/deploy-docker.sh "$revision" </dev/null
+done
+rm -rf -- client/dist.previous client/nginx.conf.previous client/nginx.conf.next
+REMOTE

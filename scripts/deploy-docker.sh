@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-BRANCH="${1:-${DEPLOY_BRANCH:-master}}"
+revision="${1:?缺少发布提交号，请通过 GitHub Actions 发布}"
 APP_DIR="${APP_DIR:-$(pwd)}"
 HEALTHCHECK_URL="${HEALTHCHECK_URL:-}"
-DEPLOY_SERVICES="${DEPLOY_SERVICES:-client server mcp}"
+application="${DEPLOY_SERVICES:?缺少要更新的应用}"
 
 log() {
   printf '[docker-deploy] %s\n' "$*"
@@ -23,17 +23,18 @@ source "$(dirname "${BASH_SOURCE[0]}")/deploy-docker-support.sh"
 cd "$APP_DIR"
 
 require_command docker
-export COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-1}"
+require_command curl
+export COMPOSE_PARALLEL_LIMIT=1
+export COMPOSE_PROJECT_NAME=nubbi-deploy
+export COMPOSE_FILE=docker-compose.yml
 
-log "deploying branch: $BRANCH"
-if [ "${SKIP_GIT_UPDATE:-0}" = "1" ]; then
-  log "skipping git update"
-else
-  require_command git
-  git fetch origin "$BRANCH"
-  git checkout "$BRANCH"
-  git pull --ff-only origin "$BRANCH"
-fi
+# 发布入口只消费已校验的成品。拒绝旧版脚本传入分支名或一次更新多个应用。
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]] || { log "发布提交号无效"; exit 1; }
+case "$application" in
+  client|server|mcp) ;;
+  *) log "每次发布需要指定单个应用"; exit 1 ;;
+esac
+log "发布 $application，提交 $revision"
 
 if [ ! -f "server/.env" ]; then
   printf '[docker-deploy] missing server/.env\n' >&2
@@ -45,9 +46,8 @@ if [ ! -f ".env" ]; then
   exit 1
 fi
 
-if has_service client && [ ! -f "client/dist/index.html" ]; then
-  printf '[docker-deploy] missing client/dist/index.html\n' >&2
-  printf '[docker-deploy] build the client before deploying\n' >&2
+if has_service client && { [ ! -s client/dist/index.html ] || [ ! -s client/nginx.conf ]; }; then
+  log "缺少网页成品或配置，请在 GitHub 重新打包"
   exit 1
 fi
 
@@ -58,64 +58,47 @@ if [ -f turn/.env ]; then
 fi
 
 # 配置文件留在服务器，后端发布时一同启动 TURN；未配置的环境保持原部署范围。
-if has_service server && [ -f turn/.env ] && ! has_service turn; then
+if has_service server && [ -f turn/.env ]; then
   DEPLOY_SERVICES="$DEPLOY_SERVICES turn"
 fi
+
+docker compose config --quiet
+for service in turn server mcp; do
+  if ! has_service "$service"; then continue; fi
+  docker image inspect "nubbi-deploy-$service:latest" >/dev/null
+done
+
 if has_service turn; then
   [ -f turn/.env ] || { log "missing turn/.env; initialize TURN first"; exit 1; }
   log "validating TURN configuration before replacing application containers"
-  docker compose build turn
-  docker compose run --rm --no-deps turn check
-  docker compose up -d --no-deps --wait turn
+  docker compose run --rm -T --no-deps --pull never turn check
+  docker compose up -d --no-build --no-deps --wait --wait-timeout 180 turn
 fi
 
 log "selected services: $DEPLOY_SERVICES"
 
-if has_service server || has_service mcp; then
-  log "building runtime images sequentially"
-  if has_service server; then
-    docker compose build server
-  fi
-  if has_service mcp; then
-    docker compose build mcp
-  fi
-fi
-
 # 在替换现有 API 容器前确认部署配置和对象存储初始化成功。
-docker compose config --quiet
 if has_service server; then
-  docker compose up -d --wait rustfs
-  docker compose run --rm --no-deps rustfs-init
+  docker compose up -d --no-build --wait --wait-timeout 180 rustfs
+  docker compose run --rm -T --no-deps rustfs-init
 fi
 
-log "starting all containers"
-# 镜像先构建完成，再切换容器；2C2G 服务器上避免并行构建造成内存尖峰。
-# TURN 已单独更新并检查；不要在后端重启时再次中断正在中继的通话。
-runtime_services="${DEPLOY_SERVICES//turn/}"
-if [ -n "${runtime_services// /}" ]; then
-  docker compose stop $runtime_services || true
-  docker compose rm -f $runtime_services || true
-fi
-docker compose up -d --no-build --remove-orphans $DEPLOY_SERVICES
+# 依赖已经单独检查。强制重新挂载发布目录，但不连带重启其他服务。
+docker compose up -d --no-build --no-deps --force-recreate "$application"
+HEALTHCHECK_URL="$(resolve_healthcheck_url)"
+log "health checking: $HEALTHCHECK_URL"
 
-if command -v curl >/dev/null 2>&1; then
-  HEALTHCHECK_URL="$(resolve_healthcheck_url)"
-  log "health checking: $HEALTHCHECK_URL"
-
-  for attempt in $(seq 1 20); do
-    if curl -fsS "$HEALTHCHECK_URL" >/dev/null; then
-      break
-    fi
-
-    if [ "$attempt" = "20" ]; then
-      log "health check failed after $attempt attempts"
-      print_diagnostics
-      exit 1
-    fi
-
-    sleep 3
-  done
-fi
+for attempt in $(seq 1 20); do
+  if curl -fsS --connect-timeout 3 --max-time 6 "$HEALTHCHECK_URL" >/dev/null; then
+    break
+  fi
+  if [ "$attempt" = "20" ]; then
+    log "health check failed after $attempt attempts"
+    docker compose ps
+    exit 1
+  fi
+  sleep 3
+done
 
 if has_service server && has_service turn; then
   verify_turn_runtime

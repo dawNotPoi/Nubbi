@@ -24,19 +24,14 @@ pnpm dev:server
 
 ## 一起部署
 
-在服务器上首次初始化生产配置（与本地配置分开，不上传本地密钥）：
+首次使用时，在受信任的独立目录生成生产专用配置，按仓库原有相对路径放置 `scripts/turn/configure.mjs`。已有配置直接保留，不复用本地开发密钥。
 
 ```bash
-pnpm turn:init --mode production --address <真实公网IPv4> --host <TURN域名>
+mkdir -p turn
+node scripts/turn/configure.mjs --mode production --address <真实公网IPv4> --host <TURN域名>
 ```
 
-现有 `scripts/deploy-docker.sh` 在部署后端且发现 `turn/.env` 时，自动构建、校验并启动 coturn。代码或配置未变化时不会因为后端重启而再次主动停止 TURN；中继自身升级仍可能中断通话，安排维护窗口。
-
-也可以自行启动整套服务：
-
-```bash
-docker compose --profile meeting up -d --build
-```
+通过受保护的连接将独立生成的生产 `turn/.env` 安装到部署用户的 `~/nubbi-deploy/turn/.env`，权限设为 `0600`，不要提交或存入制品。后端发布时 `scripts/deploy-docker.sh` 校验并启动已导入的 coturn 镜像。手动上线同样使用 GitHub Actions，服务器上不构建。中继自身升级仍可能中断通话，安排维护窗口。
 
 Compose 要求至少 v2.24（可选 `env_file` 支持）。未初始化 TURN 的环境保持原有部署范围；此时 `docker compose up` 不会启动 `meeting` profile。
 
@@ -76,9 +71,9 @@ turn/certs/tls.key
 ## 检查与关闭
 
 ```bash
-pnpm turn:logs
+docker compose --profile meeting logs turn
 docker compose ps turn
-pnpm turn:down
+docker compose --profile meeting stop turn
 ```
 
 `turn:down` 只停止 TURN，不停止网站、数据库或其他服务。

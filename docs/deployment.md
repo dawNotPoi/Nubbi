@@ -1,7 +1,6 @@
 # Deployment
 
-The default deployment path is Docker Compose, triggered by GitHub Actions over
-SSH.
+推送到 `deploy` 自动触发 GitHub Actions。GitHub 负责构建、打包和验证，服务器只接收校验通过的发布包与配置。手动上线也使用同一工作流。旧版工作流和源码部署命令会在服务器构建，禁止重跑。
 
 ## RustFS 文件存储
 
@@ -13,7 +12,7 @@ SSH.
 
 ## 会议 TURN 服务
 
-项目包含独立的 coturn 容器，初始化方法、端口和 TLS 配置见 [TURN 部署说明](../turn/README.md)。服务器首次创建 `turn/.env` 后，现有后端部署脚本会同时构建、校验并启动 TURN；尚未配置的环境保持原来的部署范围。
+项目包含独立的 coturn 容器，初始化方法、端口和 TLS 配置见 [TURN 部署说明](../turn/README.md)。服务器首次创建 `turn/.env` 后，后端部署脚本会校验并启动 TURN。尚未配置的环境保持原来的部署范围。
 
 `turn/.env` 和证书不进入 Git、镜像或发布包。GitHub Actions 切换发布目录时保留服务器已有配置，不会自动生成公网地址或轮换密钥。TURN 需要额外开放 UDP 中继端口，不能仅配置网站的 HTTP 反向代理。
 
@@ -21,24 +20,11 @@ SSH.
 
 上线前确认同一台主机没有其他中继占用 TCP/UDP 3478 和 UDP 49160–49200。网页使用 HTTPS，接口与 Socket.IO 使用可达的安全入口。TURN 的 UDP/TCP 入口与网页证书分开配置。上线后还需从不同网络实际入会，确认媒体收发。
 
-## Server prerequisites
+## 服务器准备
 
-Install these on the server:
+目标主机使用 Linux amd64、Docker Engine、Docker Compose 插件、Bash、curl、tar 和 sha256sum。部署账号可通过 SSH 登录并操作 Docker。服务器无需 Git、Node.js、pnpm 或项目源码。不要在服务器安装项目依赖、编译项目或构建镜像。
 
-- Git
-- Docker Engine
-- Docker Compose plugin
-
-Clone the repository on the server:
-
-```bash
-mkdir -p /var/www
-cd /var/www
-git clone https://github.com/weixiaoing/Nubbi.git
-cd Nubbi
-```
-
-Create `server/.env` on the server. This file must not be committed.
+将业务配置保存在 GitHub Actions 的 Secrets 和 Variables。工作流单独生成并传输 `server/.env` 与根配置，不把它们放入制品。已配置的存储、端口、TURN 和证书按上文保留。
 
 Configure a MongoDB endpoint reachable from the backend container. For example, when a MongoDB service named `mongo` is available on the same network:
 
@@ -92,58 +78,42 @@ Do not put high-privilege secrets in `VITE_` variables. Vite embeds them into
 browser assets. If `VITE_GITHUB_TOKEN` is still needed, use a minimal-scope token
 or move the upload flow behind the server later.
 
-Run the first Docker deployment manually once:
-
-```bash
-bash scripts/deploy-docker.sh master
-```
-
 ## GitHub secrets
 
 Set these in GitHub repository settings:
 
 - `DEPLOY_HOST`: server IP or domain
 - `DEPLOY_USER`: SSH user
-- `DEPLOY_SSH_KEY`: private key that can SSH into the server
-- `DEPLOY_PATH`: repository path on the server, for example `/var/www/Nubbi`
+- `DEPLOY_SSH_KEY` or `DEPLOY_PASSWORD`: SSH credential for the deployment user. A configured private key takes priority.
 - `DEPLOY_PORT`: optional SSH port, defaults to `22`
 
 ## Deploy flow
 
-Push to `deploy` to trigger deployment, or run the Deploy workflow manually.
+推送到 `deploy` 会自动执行。GitHub 对比该分支上一次成功推送的提交，包含中间取消、失败或跳过的改动。仅变更文档且没有未发布的运行改动时跳过部署。PR 只验证。首次或手动全量发布时，在 Actions 选择包含新流程的 `deploy` 分支并以 `deploy` 为目标。不要从旧版默认分支手动运行发布。
 
-The workflow:
-
-1. Checks out the target branch.
-2. Installs client dependencies.
-3. Builds the client.
-4. Installs server dependencies.
-5. SSHs into the server.
-6. Runs `scripts/deploy-docker.sh`.
-
-The Docker deploy script:
-
-1. Pulls the latest branch with `git pull --ff-only`, unless the release bundle
-   was uploaded by GitHub Actions.
-2. Verifies `client/dist/index.html` exists.
-3. Builds only the runtime Docker images and starts the containers.
-4. Checks the frontend URL.
-5. Prints `docker compose ps`.
-
-## Manual commands
-
-Deploy:
+在开发分支复核整套制品时勾选 `build_only`，也可执行下列命令。
 
 ```bash
-pnpm --dir client install --frozen-lockfile
-pnpm --dir client build
-
-# Upload this repository, including client/dist, to the server first.
-cd /var/www/Nubbi
-bash scripts/deploy-docker.sh master
+gh workflow run deploy.yml --ref dev/out -f branch=dev/out -f build_only=true
 ```
 
-View logs:
+仅检查主机时勾选 `check_host_only`，GitHub 会只读检查 SSH、Docker、资源和当前容器，不上传文件、不切换服务。两项同时勾选时仅构建，始终不连接服务器。
+
+```bash
+gh workflow run deploy.yml --ref deploy -f check_host_only=true
+```
+
+正式发布与仅构建共用打包校验步骤。GitHub 把选中的网页成品、镜像归档和校验信息，与运行所需的 Compose 文件、Nginx 配置、RustFS 初始化和部署脚本打成 `nubbi-release.tgz`。在独立目录解包验证，使用 Compose 创建但不启动应用容器，核对镜像后清理。禁止临时构建或拉取应用镜像。临时制品保留一天，过期后在 GitHub 重新构建。
+
+项目名固定为 `nubbi-deploy`。正式发布只下载同一次运行验证过的发布包，上传前后核对 SHA-256，再在 `~/nubbi-deploy.next` 预检并顺序导入镜像。缺少制品或校验失败时停止。应用镜像仅从发布包导入，RustFS、初始化工具与 Nginx 使用现成镜像。工作区自动加载的 `docker-compose.override.yml` 仅用于本地开发，不随包分发。
+
+后端和自托管 TURN 先就绪，再发布 MCP，最后更新前端。每次只重建选中的应用容器，健康检查失败会阻止后续步骤。已更新的服务不会自动回滚，前一次目录保存在 `~/nubbi-deploy.prev`。生产发布不会因新的推送自动中断正在执行的切换。
+
+发布脚本会保留现有 Nginx 挂载的 `client/dist`、`client/nginx.conf` 和 TURN 挂载的 `turn/certs`。只更新后端或 MCP 时可以连续发布。若前置服务未通过检查，当前目录仍保留原前端，后续重启 Nginx 也不会提前启用未发布的网页。
+
+## 发布后运维
+
+在服务器的 `~/nubbi-deploy` 目录中查看服务日志。
 
 ```bash
 docker compose logs -f server
@@ -164,8 +134,3 @@ docker compose down
 
 Keep the volumes unless you intentionally want to remove uploaded files and the
 MongoDB data.
-
-## PM2 fallback
-
-`scripts/deploy.sh` is kept as a non-Docker fallback. The GitHub Actions workflow
-uses Docker by default.

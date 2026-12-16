@@ -15,16 +15,50 @@ on:
         description: Branch to deploy
         required: false
         default: deploy
+      build_only:
+        description: 仅构建并在独立运行器验证制品，不连接部署服务器
+        type: boolean
+        default: false
+      check_host_only:
+        description: 只读检查发布主机，不上传或更新服务。仅构建优先
+        type: boolean
+        default: false
 
 concurrency:
-  group: deploy-${{ github.event.inputs.branch || github.ref_name }}
-  cancel-in-progress: true
+  group: ${{ (github.event_name == 'pull_request' || inputs.build_only) && format('verify-{0}', github.ref) || 'deploy-production' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
+  check-host:
+    name: Check Deployment Host
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'workflow_dispatch' && inputs.check_host_only && !inputs.build_only
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check deployment host without uploading
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PASSWORD: ${{ secrets.DEPLOY_PASSWORD || '' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || '' }}
+        run: bash .github/scripts/check-deploy-host.sh
+
   changes:
     name: Detect Service Changes
     runs-on: ubuntu-latest
+    if: ${{ !inputs.check_host_only || inputs.build_only }}
+    permissions:
+      contents: read
+      actions: read
     outputs:
+      revision: ${{ steps.detect.outputs.revision }}
       client: ${{ steps.detect.outputs.client }}
       server: ${{ steps.detect.outputs.server }}
       mcp: ${{ steps.detect.outputs.mcp }}
@@ -33,12 +67,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.sha }}
           fetch-depth: 0
 
       - name: Detect changes
         id: detect
         env:
+          GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
@@ -58,7 +93,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.ref }}
+          ref: ${{ needs.changes.outputs.revision }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -86,6 +121,7 @@ jobs:
         with:
           name: client-dist
           path: client/dist
+          if-no-files-found: error
           retention-days: 1
 
   verify-server:
@@ -97,7 +133,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.ref }}
+          ref: ${{ needs.changes.outputs.revision }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -117,8 +153,18 @@ jobs:
       - name: Typecheck server
         run: pnpm --filter nubbi-server typecheck
 
-      - name: Build server image
-        run: docker build -f server/Dockerfile -t nubbi-server:verify .
+      - name: Build server runtime
+        run: bash .github/scripts/build-runtime.sh server turn
+
+      - name: Upload server runtime
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-server
+          path: ${{ runner.temp }}/runtime-images/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
 
   verify-mcp:
     name: Verify MCP
@@ -129,7 +175,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.ref }}
+          ref: ${{ needs.changes.outputs.revision }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -149,249 +195,135 @@ jobs:
       - name: Test MCP server
         run: pnpm --filter nubbi-mcp-server test
 
-      - name: Build MCP image
-        run: docker build -f mcp/Dockerfile -t nubbi-mcp-server:verify .
+      - name: Build MCP runtime
+        run: bash .github/scripts/build-runtime.sh mcp
 
-  deploy-client:
-    name: Deploy Client
-    runs-on: ubuntu-latest
-    needs:
-      - changes
-      - verify-client
-      - verify-server
-      - verify-mcp
-    if: >-
-      always() &&
-      github.event_name != 'pull_request' &&
-      needs.changes.outputs.client == 'true' &&
-      needs.verify-client.result == 'success' &&
-      (needs.verify-server.result == 'success' || needs.verify-server.result == 'skipped') &&
-      (needs.verify-mcp.result == 'success' || needs.verify-mcp.result == 'skipped')
-    environment: production
-    env:
-      DEPLOY_SERVICE: client
-      DEPLOY_WITH_SERVER: ${{ needs.changes.outputs.server }}
-      DEPLOY_BRANCH: ${{ github.event.inputs.branch || github.ref_name }}
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-      DEPLOY_PASSWORD: ${{ secrets.DEPLOY_PASSWORD || '' }}
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || '' }}
-      VITE_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL || '' }}
-      VITE_AUTH_URL: ${{ vars.VITE_AUTH_URL || secrets.VITE_AUTH_URL || '' }}
-      VITE_SOCKET_URL: ${{ vars.VITE_SOCKET_URL || secrets.VITE_SOCKET_URL || '' }}
-      WEB_PORT: ${{ vars.WEB_PORT || secrets.WEB_PORT || '' }}
-      MONGO_URI: ${{ secrets.MONGO_URI || '' }}
-      SERVER_PORT: ${{ vars.SERVER_PORT || secrets.SERVER_PORT || '' }}
-      SOCKET_PORT: ${{ vars.SOCKET_PORT || secrets.SOCKET_PORT || '' }}
-      MCP_PORT: ${{ vars.MCP_PORT || secrets.MCP_PORT || '' }}
-      MCP_BIND_ADDRESS: ${{ vars.MCP_BIND_ADDRESS || secrets.MCP_BIND_ADDRESS || '' }}
-      MCP_ALLOWED_HOSTS: ${{ vars.MCP_ALLOWED_HOSTS || secrets.MCP_ALLOWED_HOSTS || '' }}
-      MCP_ALLOWED_ORIGINS: ${{ vars.MCP_ALLOWED_ORIGINS || secrets.MCP_ALLOWED_ORIGINS || '' }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || '' }}
-      BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || secrets.BETTER_AUTH_URL || '' }}
-      CLIENT_URL: ${{ vars.CLIENT_URL || secrets.CLIENT_URL || '' }}
-      AUTH_GITHUB_ID: ${{ vars.AUTH_GITHUB_ID || secrets.AUTH_GITHUB_ID || '' }}
-      AUTH_GITHUB_SECRET: ${{ secrets.AUTH_GITHUB_SECRET || '' }}
-      AUTH_GOOGLE_ID: ${{ vars.AUTH_GOOGLE_ID || secrets.AUTH_GOOGLE_ID || vars.AUTH_GOOLE_ID || secrets.AUTH_GOOLE_ID || '' }}
-      AUTH_GOOGLE_SECRET: ${{ secrets.AUTH_GOOGLE_SECRET || secrets.AUTH_GOOLE_SECRET || '' }}
-      AUTH_GOOLE_ID: ${{ vars.AUTH_GOOLE_ID || secrets.AUTH_GOOLE_ID || '' }}
-      AUTH_GOOLE_SECRET: ${{ secrets.AUTH_GOOLE_SECRET || '' }}
-      EMAIL_USER: ${{ secrets.EMAIL_USER || '' }}
-      EMAIL_PASS: ${{ secrets.EMAIL_PASS || '' }}
-      EMAIL_FROM: ${{ vars.EMAIL_FROM || secrets.EMAIL_FROM || '' }}
-      EMAIL_SERVICE: ${{ vars.EMAIL_SERVICE || secrets.EMAIL_SERVICE || '' }}
-      AI_CONFIG_SECRET: ${{ secrets.AI_CONFIG_SECRET || '' }}
-      GH_IMAGE_REPO: ${{ vars.GH_IMAGE_REPO || secrets.GH_IMAGE_REPO || '' }}
-      GH_IMAGE_TOKEN: ${{ secrets.GH_IMAGE_TOKEN || '' }}
-      GH_IMAGE_BRANCH: ${{ vars.GH_IMAGE_BRANCH || secrets.GH_IMAGE_BRANCH || 'main' }}
-      WEB_SEARCH_PROVIDER: ${{ vars.WEB_SEARCH_PROVIDER || secrets.WEB_SEARCH_PROVIDER || '' }}
-      WEB_SEARCH_API_KEY: ${{ secrets.WEB_SEARCH_API_KEY || '' }}
-      WEB_SEARCH_BASE_URL: ${{ vars.WEB_SEARCH_BASE_URL || secrets.WEB_SEARCH_BASE_URL || '' }}
-      SMTP_HOST: ${{ vars.SMTP_HOST || secrets.SMTP_HOST || '' }}
-      SMTP_PORT: ${{ vars.SMTP_PORT || secrets.SMTP_PORT || '' }}
-      SMTP_SECURE: ${{ vars.SMTP_SECURE || secrets.SMTP_SECURE || '' }}
-      DEPLOY_SYNC: "1"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - name: Upload MCP runtime
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.ref }}
+          name: runtime-mcp
+          path: ${{ runner.temp }}/runtime-images/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
 
-      - name: Download client dist
-        uses: actions/download-artifact@v4
+  verify-artifacts:
+    name: Verify Release Artifacts
+    runs-on: ubuntu-latest
+    needs: [changes, verify-client, verify-server, verify-mcp]
+    if: >-
+      !cancelled() &&
+      github.event_name != 'pull_request' &&
+      needs.changes.result == 'success' &&
+      needs.changes.outputs.any == 'true' &&
+      (needs.changes.outputs.client != 'true' || needs.verify-client.result == 'success') &&
+      (needs.changes.outputs.server != 'true' || needs.verify-server.result == 'success') &&
+      (needs.changes.outputs.mcp != 'true' || needs.verify-mcp.result == 'success')
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.changes.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: needs.changes.outputs.client == 'true'
         with:
           name: client-dist
           path: client/dist
-
-      - name: Deploy client
-        env:
-          RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY || '' }}
-          RUSTFS_SECRET_KEY: ${{ secrets.RUSTFS_SECRET_KEY || '' }}
-          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID || '' }}
-          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY || '' }}
-          S3_PUBLIC_ENDPOINT: ${{ vars.S3_PUBLIC_ENDPOINT || '' }}
-          S3_REGION: ${{ vars.S3_REGION || '' }}
-          S3_BUCKET: ${{ vars.S3_BUCKET || '' }}
-          S3_CORS_ORIGINS: ${{ vars.S3_CORS_ORIGINS || '' }}
-          RUSTFS_BIND_ADDRESS: ${{ vars.RUSTFS_BIND_ADDRESS || '' }}
-          RUSTFS_PORT: ${{ vars.RUSTFS_PORT || '' }}
-          RUSTFS_API_STALE_UPLOADS_EXPIRY: ${{ vars.RUSTFS_API_STALE_UPLOADS_EXPIRY || '' }}
-        run: bash .github/scripts/deploy-service.sh
-
-  deploy-server:
-    name: Deploy Server
-    runs-on: ubuntu-latest
-    needs:
-      - changes
-      - verify-client
-      - verify-server
-      - verify-mcp
-      - deploy-client
-    if: >-
-      always() &&
-      github.event_name != 'pull_request' &&
-      needs.changes.outputs.server == 'true' &&
-      needs.verify-server.result == 'success' &&
-      (needs.verify-client.result == 'success' || needs.verify-client.result == 'skipped') &&
-      (needs.verify-mcp.result == 'success' || needs.verify-mcp.result == 'skipped') &&
-      (needs.deploy-client.result == 'success' || needs.deploy-client.result == 'skipped')
-    environment: production
-    env:
-      DEPLOY_SERVICE: server
-      DEPLOY_BRANCH: ${{ github.event.inputs.branch || github.ref_name }}
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-      DEPLOY_PASSWORD: ${{ secrets.DEPLOY_PASSWORD || '' }}
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || '' }}
-      VITE_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL || '' }}
-      VITE_AUTH_URL: ${{ vars.VITE_AUTH_URL || secrets.VITE_AUTH_URL || '' }}
-      VITE_SOCKET_URL: ${{ vars.VITE_SOCKET_URL || secrets.VITE_SOCKET_URL || '' }}
-      WEB_PORT: ${{ vars.WEB_PORT || secrets.WEB_PORT || '' }}
-      MONGO_URI: ${{ secrets.MONGO_URI || '' }}
-      SERVER_PORT: ${{ vars.SERVER_PORT || secrets.SERVER_PORT || '' }}
-      SOCKET_PORT: ${{ vars.SOCKET_PORT || secrets.SOCKET_PORT || '' }}
-      MCP_PORT: ${{ vars.MCP_PORT || secrets.MCP_PORT || '' }}
-      MCP_BIND_ADDRESS: ${{ vars.MCP_BIND_ADDRESS || secrets.MCP_BIND_ADDRESS || '' }}
-      MCP_ALLOWED_HOSTS: ${{ vars.MCP_ALLOWED_HOSTS || secrets.MCP_ALLOWED_HOSTS || '' }}
-      MCP_ALLOWED_ORIGINS: ${{ vars.MCP_ALLOWED_ORIGINS || secrets.MCP_ALLOWED_ORIGINS || '' }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || '' }}
-      BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || secrets.BETTER_AUTH_URL || '' }}
-      CLIENT_URL: ${{ vars.CLIENT_URL || secrets.CLIENT_URL || '' }}
-      AUTH_GITHUB_ID: ${{ vars.AUTH_GITHUB_ID || secrets.AUTH_GITHUB_ID || '' }}
-      AUTH_GITHUB_SECRET: ${{ secrets.AUTH_GITHUB_SECRET || '' }}
-      AUTH_GOOGLE_ID: ${{ vars.AUTH_GOOGLE_ID || secrets.AUTH_GOOGLE_ID || vars.AUTH_GOOLE_ID || secrets.AUTH_GOOLE_ID || '' }}
-      AUTH_GOOGLE_SECRET: ${{ secrets.AUTH_GOOGLE_SECRET || secrets.AUTH_GOOLE_SECRET || '' }}
-      AUTH_GOOLE_ID: ${{ vars.AUTH_GOOLE_ID || secrets.AUTH_GOOLE_ID || '' }}
-      AUTH_GOOLE_SECRET: ${{ secrets.AUTH_GOOLE_SECRET || '' }}
-      EMAIL_USER: ${{ secrets.EMAIL_USER || '' }}
-      EMAIL_PASS: ${{ secrets.EMAIL_PASS || '' }}
-      EMAIL_FROM: ${{ vars.EMAIL_FROM || secrets.EMAIL_FROM || '' }}
-      EMAIL_SERVICE: ${{ vars.EMAIL_SERVICE || secrets.EMAIL_SERVICE || '' }}
-      AI_CONFIG_SECRET: ${{ secrets.AI_CONFIG_SECRET || '' }}
-      GH_IMAGE_REPO: ${{ vars.GH_IMAGE_REPO || secrets.GH_IMAGE_REPO || '' }}
-      GH_IMAGE_TOKEN: ${{ secrets.GH_IMAGE_TOKEN || '' }}
-      GH_IMAGE_BRANCH: ${{ vars.GH_IMAGE_BRANCH || secrets.GH_IMAGE_BRANCH || 'main' }}
-      WEB_SEARCH_PROVIDER: ${{ vars.WEB_SEARCH_PROVIDER || secrets.WEB_SEARCH_PROVIDER || '' }}
-      WEB_SEARCH_API_KEY: ${{ secrets.WEB_SEARCH_API_KEY || '' }}
-      WEB_SEARCH_BASE_URL: ${{ vars.WEB_SEARCH_BASE_URL || secrets.WEB_SEARCH_BASE_URL || '' }}
-      SMTP_HOST: ${{ vars.SMTP_HOST || secrets.SMTP_HOST || '' }}
-      SMTP_PORT: ${{ vars.SMTP_PORT || secrets.SMTP_PORT || '' }}
-      SMTP_SECURE: ${{ vars.SMTP_SECURE || secrets.SMTP_SECURE || '' }}
-      DEPLOY_SYNC: ${{ needs.changes.outputs.client == 'true' && '0' || '1' }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        if: needs.changes.outputs.server == 'true' || needs.changes.outputs.mcp == 'true'
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.ref }}
-
-      - name: Deploy server
+          pattern: runtime-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/runtime-images
+      - name: Package and verify selected services
+        id: package
         env:
-          RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY || '' }}
-          RUSTFS_SECRET_KEY: ${{ secrets.RUSTFS_SECRET_KEY || '' }}
-          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID || '' }}
-          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY || '' }}
-          S3_PUBLIC_ENDPOINT: ${{ vars.S3_PUBLIC_ENDPOINT || '' }}
-          S3_REGION: ${{ vars.S3_REGION || '' }}
-          S3_BUCKET: ${{ vars.S3_BUCKET || '' }}
-          S3_CORS_ORIGINS: ${{ vars.S3_CORS_ORIGINS || '' }}
-          RUSTFS_BIND_ADDRESS: ${{ vars.RUSTFS_BIND_ADDRESS || '' }}
-          RUSTFS_PORT: ${{ vars.RUSTFS_PORT || '' }}
-          RUSTFS_API_STALE_UPLOADS_EXPIRY: ${{ vars.RUSTFS_API_STALE_UPLOADS_EXPIRY || '' }}
-        run: bash .github/scripts/deploy-service.sh
-
-  deploy-mcp:
-    name: Deploy MCP
-    runs-on: ubuntu-latest
-    needs:
-      - changes
-      - verify-client
-      - verify-server
-      - verify-mcp
-      - deploy-client
-      - deploy-server
-    if: >-
-      always() &&
-      github.event_name != 'pull_request' &&
-      needs.changes.outputs.mcp == 'true' &&
-      needs.verify-mcp.result == 'success' &&
-      (needs.verify-client.result == 'success' || needs.verify-client.result == 'skipped') &&
-      (needs.verify-server.result == 'success' || needs.verify-server.result == 'skipped') &&
-      (needs.deploy-client.result == 'success' || needs.deploy-client.result == 'skipped') &&
-      (needs.deploy-server.result == 'success' || needs.deploy-server.result == 'skipped')
-    environment: production
-    env:
-      DEPLOY_SERVICE: mcp
-      DEPLOY_BRANCH: ${{ github.event.inputs.branch || github.ref_name }}
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-      DEPLOY_PASSWORD: ${{ secrets.DEPLOY_PASSWORD || '' }}
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || '' }}
-      VITE_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL || '' }}
-      VITE_AUTH_URL: ${{ vars.VITE_AUTH_URL || secrets.VITE_AUTH_URL || '' }}
-      VITE_SOCKET_URL: ${{ vars.VITE_SOCKET_URL || secrets.VITE_SOCKET_URL || '' }}
-      WEB_PORT: ${{ vars.WEB_PORT || secrets.WEB_PORT || '' }}
-      MONGO_URI: ${{ secrets.MONGO_URI || '' }}
-      SERVER_PORT: ${{ vars.SERVER_PORT || secrets.SERVER_PORT || '' }}
-      SOCKET_PORT: ${{ vars.SOCKET_PORT || secrets.SOCKET_PORT || '' }}
-      MCP_PORT: ${{ vars.MCP_PORT || secrets.MCP_PORT || '' }}
-      MCP_BIND_ADDRESS: ${{ vars.MCP_BIND_ADDRESS || secrets.MCP_BIND_ADDRESS || '' }}
-      MCP_ALLOWED_HOSTS: ${{ vars.MCP_ALLOWED_HOSTS || secrets.MCP_ALLOWED_HOSTS || '' }}
-      MCP_ALLOWED_ORIGINS: ${{ vars.MCP_ALLOWED_ORIGINS || secrets.MCP_ALLOWED_ORIGINS || '' }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || '' }}
-      BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || secrets.BETTER_AUTH_URL || '' }}
-      CLIENT_URL: ${{ vars.CLIENT_URL || secrets.CLIENT_URL || '' }}
-      AUTH_GITHUB_ID: ${{ vars.AUTH_GITHUB_ID || secrets.AUTH_GITHUB_ID || '' }}
-      AUTH_GITHUB_SECRET: ${{ secrets.AUTH_GITHUB_SECRET || '' }}
-      AUTH_GOOGLE_ID: ${{ vars.AUTH_GOOGLE_ID || secrets.AUTH_GOOGLE_ID || vars.AUTH_GOOLE_ID || secrets.AUTH_GOOLE_ID || '' }}
-      AUTH_GOOGLE_SECRET: ${{ secrets.AUTH_GOOGLE_SECRET || secrets.AUTH_GOOLE_SECRET || '' }}
-      AUTH_GOOLE_ID: ${{ vars.AUTH_GOOLE_ID || secrets.AUTH_GOOLE_ID || '' }}
-      AUTH_GOOLE_SECRET: ${{ secrets.AUTH_GOOLE_SECRET || '' }}
-      EMAIL_USER: ${{ secrets.EMAIL_USER || '' }}
-      EMAIL_PASS: ${{ secrets.EMAIL_PASS || '' }}
-      EMAIL_FROM: ${{ vars.EMAIL_FROM || secrets.EMAIL_FROM || '' }}
-      EMAIL_SERVICE: ${{ vars.EMAIL_SERVICE || secrets.EMAIL_SERVICE || '' }}
-      AI_CONFIG_SECRET: ${{ secrets.AI_CONFIG_SECRET || '' }}
-      GH_IMAGE_REPO: ${{ vars.GH_IMAGE_REPO || secrets.GH_IMAGE_REPO || '' }}
-      GH_IMAGE_TOKEN: ${{ secrets.GH_IMAGE_TOKEN || '' }}
-      GH_IMAGE_BRANCH: ${{ vars.GH_IMAGE_BRANCH || secrets.GH_IMAGE_BRANCH || 'main' }}
-      WEB_SEARCH_PROVIDER: ${{ vars.WEB_SEARCH_PROVIDER || secrets.WEB_SEARCH_PROVIDER || '' }}
-      WEB_SEARCH_API_KEY: ${{ secrets.WEB_SEARCH_API_KEY || '' }}
-      WEB_SEARCH_BASE_URL: ${{ vars.WEB_SEARCH_BASE_URL || secrets.WEB_SEARCH_BASE_URL || '' }}
-      SMTP_HOST: ${{ vars.SMTP_HOST || secrets.SMTP_HOST || '' }}
-      SMTP_PORT: ${{ vars.SMTP_PORT || secrets.SMTP_PORT || '' }}
-      SMTP_SECURE: ${{ vars.SMTP_SECURE || secrets.SMTP_SECURE || '' }}
-      DEPLOY_SYNC: ${{ (needs.changes.outputs.client == 'true' || needs.changes.outputs.server == 'true') && '0' || '1' }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+          DEPLOY_REVISION: ${{ needs.changes.outputs.revision }}
+          DEPLOY_WITH_SERVER: ${{ needs.changes.outputs.server }}
+          DEPLOY_WITH_MCP: ${{ needs.changes.outputs.mcp }}
+          DEPLOY_WITH_CLIENT: ${{ needs.changes.outputs.client }}
+        run: bash .github/scripts/package-release.sh
+      - name: Upload verified release
+        uses: actions/upload-artifact@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.ref }}
+          name: nubbi-release
+          path: ${{ runner.temp }}/nubbi-release.tgz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
 
-      - name: Deploy MCP
+  deploy:
+    name: Deploy Services
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [changes, verify-artifacts]
+    if: >-
+      !cancelled() &&
+      github.event_name != 'pull_request' &&
+      !inputs.build_only &&
+      !inputs.check_host_only &&
+      needs.verify-artifacts.result == 'success' &&
+      needs.verify-artifacts.outputs.digest != ''
+    environment: production
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.changes.outputs.revision }}
+          persist-credentials: false
+      - name: Download verified release
+        uses: actions/download-artifact@v4
+        with:
+          name: nubbi-release
+          path: ${{ runner.temp }}
+      - name: Stage release and deploy services sequentially
         env:
+          DEPLOY_REVISION: ${{ needs.changes.outputs.revision }}
+          DEPLOY_DIGEST: ${{ needs.verify-artifacts.outputs.digest }}
+          DEPLOY_WITH_SERVER: ${{ needs.changes.outputs.server }}
+          DEPLOY_WITH_MCP: ${{ needs.changes.outputs.mcp }}
+          DEPLOY_WITH_CLIENT: ${{ needs.changes.outputs.client }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PASSWORD: ${{ secrets.DEPLOY_PASSWORD || '' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || '' }}
+          VITE_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL || '' }}
+          VITE_AUTH_URL: ${{ vars.VITE_AUTH_URL || secrets.VITE_AUTH_URL || '' }}
+          VITE_SOCKET_URL: ${{ vars.VITE_SOCKET_URL || secrets.VITE_SOCKET_URL || '' }}
+          WEB_PORT: ${{ vars.WEB_PORT || secrets.WEB_PORT || '' }}
+          MONGO_URI: ${{ secrets.MONGO_URI || '' }}
+          SERVER_PORT: ${{ vars.SERVER_PORT || secrets.SERVER_PORT || '' }}
+          SOCKET_PORT: ${{ vars.SOCKET_PORT || secrets.SOCKET_PORT || '' }}
+          MCP_PORT: ${{ vars.MCP_PORT || secrets.MCP_PORT || '' }}
+          MCP_BIND_ADDRESS: ${{ vars.MCP_BIND_ADDRESS || secrets.MCP_BIND_ADDRESS || '' }}
+          MCP_ALLOWED_HOSTS: ${{ vars.MCP_ALLOWED_HOSTS || secrets.MCP_ALLOWED_HOSTS || '' }}
+          MCP_ALLOWED_ORIGINS: ${{ vars.MCP_ALLOWED_ORIGINS || secrets.MCP_ALLOWED_ORIGINS || '' }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || '' }}
+          BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || secrets.BETTER_AUTH_URL || '' }}
+          CLIENT_URL: ${{ vars.CLIENT_URL || secrets.CLIENT_URL || '' }}
+          AUTH_GITHUB_ID: ${{ vars.AUTH_GITHUB_ID || secrets.AUTH_GITHUB_ID || '' }}
+          AUTH_GITHUB_SECRET: ${{ secrets.AUTH_GITHUB_SECRET || '' }}
+          AUTH_GOOGLE_ID: ${{ vars.AUTH_GOOGLE_ID || secrets.AUTH_GOOGLE_ID || vars.AUTH_GOOLE_ID || secrets.AUTH_GOOLE_ID || '' }}
+          AUTH_GOOGLE_SECRET: ${{ secrets.AUTH_GOOGLE_SECRET || secrets.AUTH_GOOLE_SECRET || '' }}
+          AUTH_GOOLE_ID: ${{ vars.AUTH_GOOLE_ID || secrets.AUTH_GOOLE_ID || '' }}
+          AUTH_GOOLE_SECRET: ${{ secrets.AUTH_GOOLE_SECRET || '' }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER || '' }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS || '' }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM || secrets.EMAIL_FROM || '' }}
+          EMAIL_SERVICE: ${{ vars.EMAIL_SERVICE || secrets.EMAIL_SERVICE || '' }}
+          AI_CONFIG_SECRET: ${{ secrets.AI_CONFIG_SECRET || '' }}
+          GH_IMAGE_REPO: ${{ vars.GH_IMAGE_REPO || secrets.GH_IMAGE_REPO || '' }}
+          GH_IMAGE_TOKEN: ${{ secrets.GH_IMAGE_TOKEN || '' }}
+          GH_IMAGE_BRANCH: ${{ vars.GH_IMAGE_BRANCH || secrets.GH_IMAGE_BRANCH || 'main' }}
+          WEB_SEARCH_PROVIDER: ${{ vars.WEB_SEARCH_PROVIDER || secrets.WEB_SEARCH_PROVIDER || '' }}
+          WEB_SEARCH_API_KEY: ${{ secrets.WEB_SEARCH_API_KEY || '' }}
+          WEB_SEARCH_BASE_URL: ${{ vars.WEB_SEARCH_BASE_URL || secrets.WEB_SEARCH_BASE_URL || '' }}
+          SMTP_HOST: ${{ vars.SMTP_HOST || secrets.SMTP_HOST || '' }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || secrets.SMTP_PORT || '' }}
+          SMTP_SECURE: ${{ vars.SMTP_SECURE || secrets.SMTP_SECURE || '' }}
           RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY || '' }}
           RUSTFS_SECRET_KEY: ${{ secrets.RUSTFS_SECRET_KEY || '' }}
           S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID || '' }}

@@ -64,9 +64,8 @@ services:
     restart: unless-stopped
 
   server:
-    build:
-      context: .
-      dockerfile: server/Dockerfile
+    image: nubbi-deploy-server:latest
+    pull_policy: never
     env_file:
       - ./server/.env
       - path: ./turn/.env
@@ -90,9 +89,8 @@ services:
     restart: unless-stopped
 
   turn:
-    build:
-      context: ./turn
-      dockerfile: Dockerfile
+    image: nubbi-deploy-turn:latest
+    pull_policy: never
     profiles: [meeting]
     env_file:
       - path: ./turn/.env
@@ -120,9 +118,8 @@ services:
     restart: unless-stopped
 
   mcp:
-    build:
-      context: .
-      dockerfile: mcp/Dockerfile
+    image: nubbi-deploy-mcp:latest
+    pull_policy: never
     environment:
       # 留空表示不校验 Host 头（默认公开）；需要白名单时在根 .env 设置 MCP_ALLOWED_HOSTS。
       MCP_ALLOWED_HOSTS: "${MCP_ALLOWED_HOSTS:-}"

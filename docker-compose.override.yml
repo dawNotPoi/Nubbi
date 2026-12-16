@@ -1,0 +1,22 @@
+# 仅供源码工作区自动加载。清除发布镜像名，沿用本地项目各自的镜像。
+services:
+  server:
+    image: !reset null
+    pull_policy: !reset null
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+
+  turn:
+    image: !reset null
+    pull_policy: !reset null
+    build:
+      context: ./turn
+      dockerfile: Dockerfile
+
+  mcp:
+    image: !reset null
+    pull_policy: !reset null
+    build:
+      context: .
+      dockerfile: mcp/Dockerfile

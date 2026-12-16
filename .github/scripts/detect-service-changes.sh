@@ -5,7 +5,6 @@ client=false
 server=false
 mcp=false
 lockfile_changed=false
-non_lockfile_changed=false
 reason="changed files"
 
 mark_all() {
@@ -21,8 +20,17 @@ is_zero_sha() {
   esac
 }
 
+# 推送前的提交可能尚未上线。沿用上一次成功的自动发布记录，覆盖被跳过、取消或失败的推送。
+if [ "${EVENT_NAME:-}" = push ] && [ "${GITHUB_REF:-}" = refs/heads/deploy ]; then
+  BASE_SHA="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=deploy&event=push&status=success&per_page=1" \
+    --jq '.workflow_runs[0].head_sha // empty')"
+  if [ -n "$BASE_SHA" ] && ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+    BASE_SHA=""
+  fi
+fi
+
 if [ "${FORCE_ALL:-0}" = "1" ]; then
-  reason="manual deployment"
+  reason="manual run"
   mark_all
 elif is_zero_sha "${BASE_SHA:-}" || is_zero_sha "${HEAD_SHA:-}"; then
   reason="missing comparison commit"
@@ -34,16 +42,13 @@ else
     diff_args=("${BASE_SHA}" "${HEAD_SHA}")
   fi
 
+  changedPaths="$(git diff --name-only --no-renames "${diff_args[@]}")"
   while IFS= read -r path; do
-    if [ "$path" = "pnpm-lock.yaml" ]; then
-      lockfile_changed=true
-    else
-      non_lockfile_changed=true
-    fi
-
     case "$path" in
+      pnpm-lock.yaml) lockfile_changed=true ;;
       client/*) client=true ;;
       server/*) server=true ;;
+      shared/*) client=true; server=true ;;
       turn/*|scripts/turn/*|rustfs/*) server=true ;;
       mcp/*) mcp=true ;;
       .dockerignore|docker-compose.yml|package.json|pnpm-workspace.yaml)
@@ -53,10 +58,10 @@ else
         mark_all
         ;;
     esac
-  done < <(git diff --name-only "${diff_args[@]}")
+  done <<< "$changedPaths"
 
-  if [ "$lockfile_changed" = "true" ] && [ "$non_lockfile_changed" = "false" ]; then
-    reason="lockfile-only change"
+  if [ "$lockfile_changed" = true ] && [ "$client" = false ] && [ "$server" = false ] && [ "$mcp" = false ]; then
+    reason="lockfile change without a specific service"
     mark_all
   fi
 fi
@@ -67,6 +72,7 @@ if [ "$client" = "true" ] || [ "$server" = "true" ] || [ "$mcp" = "true" ]; then
 fi
 
 {
+  printf 'revision=%s\n' "$(git rev-parse HEAD)"
   printf 'client=%s\n' "$client"
   printf 'server=%s\n' "$server"
   printf 'mcp=%s\n' "$mcp"
