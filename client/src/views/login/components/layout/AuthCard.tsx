@@ -1,4 +1,10 @@
-import { useEffect, useRef, type KeyboardEvent, type PropsWithChildren, type ReactElement } from "react";
+import {
+  useEffect,
+  useRef,
+  type KeyboardEvent,
+  type PropsWithChildren,
+  type ReactElement,
+} from "react";
 import { NubbiBrand } from "@/components/brand/NubbiBrand";
 import { authText } from "../../model/authText";
 
@@ -14,7 +20,10 @@ interface AuthCardProps {
  * @returns 保留共用样式的认证内容区域。
  */
 export function AuthCard({
-  step, text, focusHeading = false, children,
+  step,
+  text,
+  focusHeading = false,
+  children,
 }: PropsWithChildren<AuthCardProps>): ReactElement {
   const formRef = useRef<HTMLDivElement>(null);
   const { documentTitle } = text;
@@ -25,14 +34,19 @@ export function AuthCard({
       return;
     }
     // 触控环境由用户主动唤起键盘，避免首次展示和入口切换时压缩首屏。
-    if (!window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches) return;
-    formRef.current?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus({ preventScroll: true });
+    if (!window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches)
+      return;
+    formRef.current
+      ?.querySelector<HTMLInputElement>("input:not(:disabled)")
+      ?.focus({ preventScroll: true });
   }, [step, focusHeading]);
 
   useEffect(() => {
     const previousTitle = document.title;
     document.title = documentTitle;
-    return () => { document.title = previousTitle; };
+    return () => {
+      document.title = previousTitle;
+    };
   }, [documentTitle]);
 
   /**
@@ -41,7 +55,8 @@ export function AuthCard({
    * @returns 无返回值。
    */
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (event.key === "Enter" && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault();
+    if (event.key === "Enter" && (event.nativeEvent.isComposing || event.keyCode === 229))
+      event.preventDefault();
   };
 
   return (
@@ -62,10 +77,7 @@ interface AuthCardHeaderProps {
  * @param props 当前认证步骤的标题与必要说明。
  * @returns 含移动端字标、步骤标题和固定便签精灵的欢迎区。
  */
-function AuthCardHeader({
-  title,
-  description,
-}: AuthCardHeaderProps): ReactElement {
+function AuthCardHeader({ title, description }: AuthCardHeaderProps): ReactElement {
   return (
     <header className="auth-card-header" data-has-description={!!description}>
       <div className="auth-card-heading">
@@ -76,11 +88,7 @@ function AuthCardHeader({
       </div>
       {description && <p className="auth-card-description">{description}</p>}
       <div aria-hidden="true" className="auth-card-mascot">
-        <NubbiBrand
-          showWordmark={false}
-          size="lg"
-          markClassName="auth-card-mark"
-        />
+        <NubbiBrand showWordmark={false} size="lg" markClassName="auth-card-mark" />
       </div>
     </header>
   );

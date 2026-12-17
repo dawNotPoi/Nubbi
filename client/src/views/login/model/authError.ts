@@ -19,7 +19,12 @@ const AUTH_ERROR_TEXT: Record<string, string> = {
  * @param fallback 当前操作的中文兜底文案。
  * @returns 面向用户的中文错误说明。
  */
-export function getAuthErrorText(error: { code?: string; message?: string } | null | undefined, fallback: string): string {
+export function getAuthErrorText(
+  error: { code?: string; message?: string } | null | undefined,
+  fallback: string,
+): string {
   const known = error?.code ? AUTH_ERROR_TEXT[error.code] : undefined;
-  return known || (error?.message && /[\u4e00-\u9fff]/.test(error.message) ? error.message : fallback);
+  return (
+    known || (error?.message && /[\u4e00-\u9fff]/.test(error.message) ? error.message : fallback)
+  );
 }

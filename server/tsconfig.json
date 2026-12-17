@@ -6,7 +6,8 @@
     "noImplicitAny": true,
     "moduleResolution": "bundler",
     "paths": {
-      "@/*": ["./app/*"]
+      "@/*": ["./app/*"],
+      "@shared/*": ["../shared/*"]
     },
     "esModuleInterop": true,
     "skipLibCheck": true,

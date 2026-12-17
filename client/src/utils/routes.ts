@@ -8,6 +8,8 @@ export const routes = {
   meetings: "/meetings",
   file: "/file",
   noteLib: "/note-lib",
+  /** 桌面回收站保留笔记库路由及其现有目录状态。 */
+  noteLibraryTrash: "/note-lib?trash=1",
   noteTrash: "/note-trash",
   /**
    * 生成笔记地址，路由声明时可传入既有参数占位符。
@@ -23,13 +25,11 @@ export const routes = {
   meeting: (roomId: string): string => `/meeting/${roomId}`,
 };
 
+/**
+ * 过滤不符合站内回跳格式的地址。
+ * @param path 待检查的导航地址。
+ * @returns 是否可作为站内跳转路径。
+ */
 export const isSafeInternalPath = (path?: string | null): path is string => {
   return !!path && path.startsWith("/") && !path.startsWith("//");
-};
-
-export const resolveReturnTo = (
-  candidates: Array<string | null | undefined>,
-  fallback = routes.home,
-) => {
-  return candidates.find(isSafeInternalPath) ?? fallback;
 };

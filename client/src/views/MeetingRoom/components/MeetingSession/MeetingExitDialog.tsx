@@ -51,11 +51,7 @@ export function MeetingExitDialog({
           </Button>
           {isHost &&
             (confirmEnd ? (
-              <Button
-                variant="destructive"
-                loading={busy}
-                onClick={() => void onEnd()}
-              >
+              <Button variant="destructive" loading={busy} onClick={() => void onEnd()}>
                 确认结束所有人
               </Button>
             ) : (

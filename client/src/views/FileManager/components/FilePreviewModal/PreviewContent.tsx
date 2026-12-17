@@ -1,4 +1,4 @@
-import type { FileEntryItem } from "@/api/file";
+import type { FileEntryItem } from "@shared/contracts/file";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileWarning, Presentation } from "lucide-react";
@@ -15,17 +15,19 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
   useEffect(() => {
     const controller = new AbortController();
     let imageUrl: string | undefined;
-    void loadPreview(record, controller.signal).then((result) => {
-      if (result.mode === "image") imageUrl = result.objectUrl;
-      if (!controller.signal.aborted) setPreviewState(result);
-      else if (imageUrl) URL.revokeObjectURL(imageUrl);
-    }).catch((error: unknown) => {
-      if (controller.signal.aborted) return;
-      setPreviewState({
-        mode: "unsupported",
-        message: error instanceof Error ? error.message : "文件预览失败，请稍后重试。",
+    void loadPreview(record, controller.signal)
+      .then((result) => {
+        if (result.mode === "image") imageUrl = result.objectUrl;
+        if (!controller.signal.aborted) setPreviewState(result);
+        else if (imageUrl) URL.revokeObjectURL(imageUrl);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setPreviewState({
+          mode: "unsupported",
+          message: error instanceof Error ? error.message : "文件预览失败，请稍后重试。",
+        });
       });
-    });
     return () => {
       controller.abort();
       if (imageUrl) URL.revokeObjectURL(imageUrl);
@@ -91,7 +93,7 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
             </div>
           ) : null}
           <article
-            className="prose prose-slate max-w-none rounded-panel border border-border-row bg-surface px-6 py-5"
+            className="prose prose-slate dark:prose-invert max-w-none rounded-panel border border-border-row bg-surface px-6 py-5"
             dangerouslySetInnerHTML={{ __html: previewState.html }}
           />
         </div>
@@ -102,7 +104,9 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
           <Tabs defaultValue={previewState.sheets[0]?.key}>
             <TabsList>
               {previewState.sheets.map((sheet) => (
-                <TabsTrigger key={sheet.key} value={sheet.key}>{sheet.label}</TabsTrigger>
+                <TabsTrigger key={sheet.key} value={sheet.key}>
+                  {sheet.label}
+                </TabsTrigger>
               ))}
             </TabsList>
             {previewState.sheets.map((sheet) => (
@@ -131,8 +135,7 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
                 className="rounded-panel border border-border-row bg-surface p-5"
               >
                 <div className="mb-3 flex items-center gap-2 text-sm font-medium text-text-muted">
-                  <Presentation className="size-4" />
-                  第 {index + 1} 页
+                  <Presentation className="size-4" />第 {index + 1} 页
                 </div>
                 <pre className="whitespace-pre-wrap break-words font-sans text-[14px] leading-7 text-text-primary">
                   {slide}
@@ -166,9 +169,7 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
         <div className="space-y-4">
           <div className="flex min-h-[220px] flex-col items-center justify-center rounded-panel border border-dashed border-border-button bg-bg-panel px-6 text-center">
             <FileWarning className="mb-4 size-10 text-text-subtle" />
-            <div className="text-base font-medium text-text-primary">
-              当前文件无法解析预览
-            </div>
+            <div className="text-base font-medium text-text-primary">当前文件无法解析预览</div>
             <div className="mt-2 max-w-[520px] text-sm leading-6 text-text-muted">
               {previewState.message}
             </div>

@@ -48,19 +48,32 @@ import { env } from '@/lib/env';
 
 **服务端状态** → TanStack Query
 ```ts
-const { data } = useQuery({ queryKey: ['note', id], queryFn: () => Get('/note', { id }) });
-const mutation = useMutation({ mutationFn: (body) => request('/note/create', body) });
+const { data } = useQuery({
+  queryKey: noteKeys.detail(ownerId, noteId),
+  queryFn: () => getNoteDetail(noteId),
+});
+const mutation = useMutation({ mutationFn: updateNoteContent });
 ```
 
-**UI 状态** → Jotai atom，文件放 `src/store/atom/<module>Atom.ts`
+**UI 状态** → 输入与单个视图的交互状态放在组件或私有 Hook。跨组件共享的 UI 状态使用 Jotai，文件放 `src/store/atom/<module>Atom.ts`。只写使用 `useSetAtom`，列表行按需订阅单项派生值。
 ```ts
 export const openAtom = atom(false);
 ```
 
-**API 调用** — 统一用 `src/api/request.ts` 导出的函数
+**API 调用** — 在 `src/api/<domain>.ts` 调用 `request`、`getJson` 或 `requestRaw`。统一响应由 `api/request.ts` 检查，调用方直接接收业务对象。失败走异常分支，保留版本冲突、入会拒绝、批量部分成功等业务结果。Better Auth 原生 SDK、专用认证错误、二进制和流式响应沿用各自协议。
+
+跨端共用类型放在 `shared/contracts/<domain>.ts`，使用 `import type`。路由仍由 Zod 解析，`satisfies` 用于静态核对校验结果。模型、数据库查询条件和页面状态留在使用端。
+
 ```ts
-import { Get, request } from '@/api/request';
-if (res.code === 1) { /* 成功 */ }
+import type { FileListData, FileListParams } from "@shared/contracts/file";
+import { getJson } from "./request";
+
+/**
+ * @param params 可省略的目录查询条件。
+ * @returns 当前目录的一页记录和面包屑。
+ */
+export const listFiles = (params: FileListParams = {}): Promise<FileListData> =>
+  getJson("/file/list", params);
 ```
 
 **业务逻辑** — 提取到自定义 hook，组件只做渲染

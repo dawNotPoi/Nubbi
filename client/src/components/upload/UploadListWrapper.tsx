@@ -1,21 +1,23 @@
-import {
-  finishedUploadCountAtom,
-  uploadTasksAtom,
-} from "@/store/atom/FileAtom";
+import { finishedUploadCountAtom, uploadTasksAtom } from "@/store/atom/uploadTaskAtom";
 import clsx from "clsx";
 import { useAtomValue } from "jotai";
 import { X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { type ReactElement, useEffect, useRef } from "react";
 import { useUploadTaskActions } from "./hooks/useUploadTaskActions";
 import UploadItem from "./UploadItem";
 
+/**
+ * 由宿主控制上传列表的展开和关闭。
+ * @param props 可见状态与关闭回调。
+ * @returns 当前上传任务的列表容器。
+ */
 export default function UploadListWrapper({
   open,
   onClose,
 }: {
   open: boolean;
   onClose: () => void;
-}) {
+}): ReactElement {
   const tasks = useAtomValue(uploadTasksAtom);
   const finishedCount = useAtomValue(finishedUploadCountAtom);
   const { cancelTask, clearFinished, removeTask } = useUploadTaskActions();
@@ -23,11 +25,13 @@ export default function UploadListWrapper({
 
   useEffect(() => {
     if (!open) return;
+    /**
+     * 仅在浮层外按下鼠标时收起任务列表。
+     * @param event 页面鼠标按下事件。
+     * @returns 无返回值。
+     */
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        wrapperRef.current &&
-        !wrapperRef.current.contains(event.target as Node)
-      ) {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
         onClose();
       }
     };
@@ -79,9 +83,7 @@ export default function UploadListWrapper({
             />
           ))
         ) : (
-          <div className="py-10 text-center text-sm text-text-subtle">
-            暂无上传任务
-          </div>
+          <div className="py-10 text-center text-sm text-text-subtle">暂无上传任务</div>
         )}
       </div>
     </aside>

@@ -1,17 +1,16 @@
 import react from "@vitejs/plugin-react-swc";
 import tailwindcss from "@tailwindcss/vite";
 import { codeInspectorPlugin } from "code-inspector-plugin";
-import path from "path";
+import path from "node:path";
 import { defineConfig } from "vite";
 
-// https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
     tailwindcss(),
     codeInspectorPlugin({
       bundler: "vite",
       importClient: "file",
-      injectTo: path.resolve(__dirname, "./src/main.tsx"),
+      injectTo: path.resolve(import.meta.dirname, "./src/main.tsx"),
       skipSnippets: ["htmlScript"],
     }),
     react(),
@@ -21,7 +20,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
+      "@shared": path.resolve(import.meta.dirname, "../shared"),
       "simple-peer": "simple-peer/simplepeer.min.js",
     },
     // 强制 react / react-dom 解析到同一个副本，避免 better-auth 等依赖

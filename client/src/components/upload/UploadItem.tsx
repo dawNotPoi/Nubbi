@@ -1,5 +1,10 @@
-import { uploadTaskAtomFamily } from "@/store/atom/FileAtom";
-import { canCancelUpload, isFinishedUpload, UPLOAD_STATUS_LABEL, UploadStatus } from "@/lib/upload/model";
+import { uploadTaskAtomFamily } from "@/store/atom/uploadTaskAtom";
+import {
+  canCancelUpload,
+  isFinishedUpload,
+  UPLOAD_STATUS_LABEL,
+  UploadStatus,
+} from "@/lib/upload/model";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAtomValue } from "jotai";
@@ -28,9 +33,7 @@ export default function UploadItem({
   const canCancel = !task.cancelling && canCancelUpload(task.status);
   const canRemove = isFinishedUpload(task.status);
   const remainingSeconds =
-    task.speed > 0
-      ? Math.max(0, (task.size - (task.uploadedBytes ?? 0)) / task.speed)
-      : 0;
+    task.speed > 0 ? Math.max(0, (task.size - (task.uploadedBytes ?? 0)) / task.speed) : 0;
 
   return (
     <article className="space-y-2 border-b border-border-row py-3 last:border-0">
@@ -46,11 +49,8 @@ export default function UploadItem({
           {task.cancelling ? "正在取消" : UPLOAD_STATUS_LABEL[task.status]}
         </span>
       </header>
-      <Progress
-        value={task.progress}
-        error={task.status === UploadStatus.fail}
-      />
-      {task.error && <p className="text-xs text-red-600">{task.error}</p>}
+      <Progress value={task.progress} error={task.status === UploadStatus.fail} />
+      {task.error && <p className="text-xs text-destructive-foreground">{task.error}</p>}
       {task.status === UploadStatus.needsFile && (
         <p className="text-xs text-text-muted">请点击上传并重新选择同一文件</p>
       )}
@@ -58,9 +58,7 @@ export default function UploadItem({
         <span className="min-w-0 truncate text-xs text-text-subtle">
           {task.status === UploadStatus.uploading
             ? `${formatFileSize(task.speed) + "/s"}${
-                remainingSeconds > 0
-                  ? ` · 约 ${Math.ceil(remainingSeconds)} 秒`
-                  : ""
+                remainingSeconds > 0 ? ` · 约 ${Math.ceil(remainingSeconds)} 秒` : ""
               }`
             : ""}
         </span>

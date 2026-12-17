@@ -29,13 +29,9 @@ type LayoutModeSelectProps = {
  * @param props 当前生效的布局模式与切换回调。
  * @returns 带当前图标、文案与单选勾选菜单的布局下拉按钮。
  */
-export function LayoutModeSelect({
-  layout,
-  onChange,
-}: LayoutModeSelectProps): ReactElement {
+export function LayoutModeSelect({ layout, onChange }: LayoutModeSelectProps): ReactElement {
   const currentOption =
-    LAYOUT_OPTIONS.find((option) => option.value === layout) ??
-    LAYOUT_OPTIONS[0];
+    LAYOUT_OPTIONS.find((option) => option.value === layout) ?? LAYOUT_OPTIONS[0];
   const CurrentIcon = currentOption.icon;
 
   return (
@@ -54,11 +50,7 @@ export function LayoutModeSelect({
       >
         <CurrentIcon size={13.5} aria-hidden="true" />
         <span className="meeting-room__top-label">{currentOption.label}</span>
-        <ChevronDown
-          size={13}
-          className="meeting-room__layout-chevron"
-          aria-hidden="true"
-        />
+        <ChevronDown size={13} className="meeting-room__layout-chevron" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

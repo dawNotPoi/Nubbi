@@ -1,18 +1,15 @@
 import type { AuthSession } from "@/lib/auth/auth-client";
 import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
-import {
-  getTrashNotes,
-  purgeNote,
-  restoreNote,
-  type Note,
-} from "@/api/note";
+import { getTrashNotes, purgeNote, restoreNote } from "@/api/note";
 import { queryClient } from "@/utils/queryClient";
 import { noteKeys } from "@/lib/note/keys";
 import { atomWithMutation, atomWithQuery } from "jotai-tanstack-query";
 
-/** @param ownerId 当前账号 ID。@returns 当前账号的回收站 key。 */
-const trashQueryKey = (ownerId: string) =>
-  [...noteKeys.lists(ownerId), "trash"] as const;
+/**
+ * @param ownerId 当前账号 ID。
+ * @returns 当前账号的回收站 key。
+ */
+const trashQueryKey = (ownerId: string) => [...noteKeys.lists(ownerId), "trash"] as const;
 
 /**
  * 回收站笔记列表查询 atom。
@@ -21,24 +18,8 @@ const trashQueryKey = (ownerId: string) =>
 export const trashNoteAtom = atomWithQuery(() => {
   const authSession = requireSession();
   return {
-  queryKey: trashQueryKey(authSession.user.id),
-  queryFn: async () => {
-    const notesById = new Map<string, Note>();
-    const pageSize = 50;
-    let offset = 0;
-
-    while (true) {
-      const response = await getTrashNotes({ limit: pageSize, offset });
-      const page = response.data;
-      page.items.forEach((note) => notesById.set(note._id, note));
-
-      if (!page.hasMore) return [...notesById.values()];
-      if (page.nextOffset === null || page.nextOffset <= offset) {
-        throw new Error("Invalid trash pagination response");
-      }
-      offset = page.nextOffset;
-    }
-  },
+    queryKey: trashQueryKey(authSession.user.id),
+    queryFn: getTrashNotes,
   };
 });
 

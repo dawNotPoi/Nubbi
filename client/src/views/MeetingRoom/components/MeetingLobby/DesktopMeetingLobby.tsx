@@ -1,11 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  ArrowRight,
-  Headphones,
-  LoaderCircle,
-  LockKeyhole,
-  VideoOff,
-} from "lucide-react";
+import { ArrowRight, Headphones, LoaderCircle, LockKeyhole, VideoOff } from "lucide-react";
 import type { ReactElement } from "react";
 import type { LocalMedia } from "../../hooks/useLocalMedia";
 import { LobbyDeviceCard } from "./LobbyDeviceCard";
@@ -47,9 +41,7 @@ export function DesktopMeetingLobby({
                   className="lobby-camera-trigger"
                   disabled={media.busy.video}
                   aria-busy={media.busy.video}
-                  aria-label={
-                    media.busy.video ? "正在等待摄像头权限" : "开启摄像头预览"
-                  }
+                  aria-label={media.busy.video ? "正在等待摄像头权限" : "开启摄像头预览"}
                   onClick={() => void media.toggle("video", true)}
                 >
                   <span className="lobby-camera-symbol" aria-hidden="true">
@@ -62,9 +54,7 @@ export function DesktopMeetingLobby({
                   <span className="lobby-camera-label">
                     {media.busy.video ? "等待摄像头权限…" : "摄像头已关闭"}
                   </span>
-                  {!media.busy.video && (
-                    <span className="lobby-camera-action">点击开启预览</span>
-                  )}
+                  {!media.busy.video && <span className="lobby-camera-action">点击开启预览</span>}
                 </button>
               </div>
             )}
@@ -75,9 +65,7 @@ export function DesktopMeetingLobby({
           </figcaption>
         </figure>
         <section aria-labelledby="lobby-meeting-title" className="min-w-0 pb-7">
-          <p className="mb-2 select-none text-sm font-medium text-text-muted">
-            准备加入
-          </p>
+          <p className="mb-2 select-none text-sm font-medium text-text-muted">准备加入</p>
           <h1 id="lobby-meeting-title" className="meeting-lobby-title">
             {title || "会议"}
           </h1>
@@ -86,10 +74,7 @@ export function DesktopMeetingLobby({
             <LobbyDeviceCard kind="video" media={media} />
           </div>
           {pending && (
-            <p
-              role="status"
-              className="mt-2.5 select-none text-[13px] text-text-muted"
-            >
+            <p role="status" className="mt-2.5 select-none text-[13px] text-text-muted">
               正在等待设备权限，仍可仅收听加入。
             </p>
           )}

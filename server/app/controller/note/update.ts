@@ -1,3 +1,4 @@
+import type { NoteContentOptions, UpdateNoteContentResult } from "@shared/contracts/note";
 import { httpError } from "@/common/http-error";
 import note, {
   type NoteDocument,
@@ -26,29 +27,20 @@ export const updateNote = async (
   return await updateNoteMeta(req.userId, req._id, req.config);
 };
 
-/** 更新笔记内容的选项 */
-export type UpdateNoteContentOptions = {
-  baseContentRevision?: number;
-  clientMutationId?: string;
-};
-
-/** 更新笔记内容的结果类型（含冲突检测） */
-export type UpdateNoteContentResult = {
-  accepted: boolean;
-  clientMutationId?: string;
-  conflict?: {
-    serverContentRevision: number;
-  };
-  note: NoteDocument | null;
-};
-
-/** 更新笔记正文：基于乐观锁（contentRevision）检测冲突，失败时返回服务端最新版本 */
+/**
+ * 用修订号检测并发写入，冲突时附上服务端当前版本。
+ * @param userId 当前账号。
+ * @param noteId 目标笔记。
+ * @param content 待写入的完整正文。
+ * @param options 可选的基准修订号和写入标识。
+ * @returns 成功保存的笔记或带最新修订号的冲突信息。
+ */
 export const updateNoteContent = async (
   userId: string,
   noteId: string,
   content: string,
-  options: UpdateNoteContentOptions = {},
-): Promise<UpdateNoteContentResult> => {
+  options: NoteContentOptions = {},
+): Promise<UpdateNoteContentResult<NoteDocument>> => {
   const hasBaseRevision = typeof options.baseContentRevision === "number";
   const existingNote = await note
     .findOne({ _id: noteId, userId, deletedAt: null })

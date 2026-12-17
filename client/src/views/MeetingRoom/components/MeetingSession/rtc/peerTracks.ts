@@ -8,14 +8,8 @@ const sentTracks = new WeakMap<Peer.Instance, Map<string, MediaStreamTrack>>();
  * @param stream 构造连接时已发送的本地媒体流。
  * @returns 无返回值。
  */
-export function rememberPeerTracks(
-  peer: Peer.Instance,
-  stream: MediaStream | null,
-): void {
-  sentTracks.set(
-    peer,
-    new Map(stream?.getTracks().map((track) => [track.kind, track]) ?? []),
-  );
+export function rememberPeerTracks(peer: Peer.Instance, stream: MediaStream | null): void {
+  sentTracks.set(peer, new Map(stream?.getTracks().map((track) => [track.kind, track]) ?? []));
 }
 
 /**

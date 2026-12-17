@@ -10,7 +10,7 @@
 
 新图沿用用户当前选择的绘图工具和格式。移除仓库内原有手绘生成器、字体构建及导出命令，保留已归档的源图、预览和离线白板。业务端的图表显示和新版开发工作流的绘图入口继续独立使用。
 
-## 客户端目录职责整理（2026-10-19）
+## 客户端目录职责整理（2026-12-16）
 
 本轮以[客户端目录职责整理方案](./client-directory-plan.md)为准：移除顶层 `component/` 和 `features/`；页面专属内容归入 `views/<page>/`，共享组件、React Hook 和非 UI 能力分别归属 `components/`、`hooks/`、`lib/`。现有请求与状态职责保持在 `api/`、`store/`，不改变产品交互和业务契约。
 
@@ -109,22 +109,37 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 - Vite 地址配置沿用已声明的可选字符串类型：去掉首尾空白与尾部斜杠，API / Socket 未配置时使用当前 origin，Auth 未配置时使用 API 地址；不增加未知类型兼容层。
 - 本轮仅清理已确认冗余的内部兼容分支；外部响应、持久化数据、权限隔离、请求互斥与网络错误处理继续保留。
 
+### 桌面外观偏好
+
+- [桌面外观方案](../ui/rebuild-plan.md#221-桌面外观偏好2026-12-16)在当前浏览器同源下保存配色与模式，跨刷新及同源标签页同步。偏好不含账户信息，不请求服务端，不跨设备同步。无记录、记录无效或读取受限时采用澄明浅色，写入受限时当前页面仍能切换。
+- 页面初始化时应用已存外观。仅「跟随系统」随系统明暗实时变化。统一更新文档根节点，使原生控件、Portal 与路由页面配色一致，切换不重载业务树。进入手机布局临时采用原主题，回到桌面恢复偏好。
+- 沿用原有偏好记录，兼容仅包含预设和模式的旧数据。自定义配色按所选模式实际对应的浅色或深色分别保存页面背景、侧栏前景、强调色。只接受完整的六位十六进制颜色组，损坏的组回退到内置预设。选择预设和「恢复默认」停用自定义配色并保留色组。
+- 试色仅在当前页面预览，「应用」后再同步其他标签页。窗口缩至手机宽度时隐藏面板并暂停预览，在内存中保留同一页面最后一次有效的草稿，恢复桌面可继续调色。系统明暗切换导致正在编辑的模式改变或其他标签页更新偏好时结束旧预览，避免草稿覆盖新选择。控件与卡片明暗跟随实际页面亮度，编辑、保存始终按用户所选模式归属。
+
 ### API 层
+
+Nubbi 的业务 JSON 接口使用 `shared/contracts/response.ts` 定义成功与失败两种响应。`client/src/api/request.ts` 只在请求边界读取 `code`、`message`、`data`。成功时返回业务数据本身，允许协议约定的 `null`。HTTP 失败、业务错误或无效响应统一抛出 `ApiRequestError`，保留 HTTP 状态、服务端消息与业务错误码。分页、查询缓存和组件只接触业务对象，正文冲突、入会拒绝和批量部分成功仍是正常业务结果。Better Auth 原生 SDK、流式读取、对象存储直传及认证流程专用的错误数据保留原有处理。
+
+分页、笔记写入与路径、文件管理、会议创建与准入、评论、密钥目录的共用类型按业务放在 `shared/contracts/`，通过 `import type` 引用。请求在 `server/app/routes/` 用 Zod 校验并补齐默认值，服务端内部使用校验后的类型。浏览器只依赖传输字段，保留页面自己的草稿和选择状态。数据库文档、查询条件和 React 组件属性均留在所属端。接口路径、权限与 JSON 格式不变。
 
 | 文件 | 用途 |
 |------|------|
-| `api/request.ts` | 请求基类：自动注入 Token、401 处理、GET/POST/PUT/DELETE 封装 |
+| `api/request.ts` | 封装 JSON、原始请求体和查询参数，复用 authorizedFetch 处理会话 |
 | `api/note.ts` | 笔记 API + TypeScript 类型 |
 | `api/meeting.ts` | 会议 API + TypeScript 类型 |
 | `api/file.ts` | 文件管理 API |
+| `api/apiKey.ts` | 密钥摘要与创建、删除结果，统一 SDK 和受信业务接口的调用方式 |
+| `api/collectPages.ts` | 分页聚合与账号切换检查，按需要使用记录 ID 去重 |
 
 ### 状态管理
 
 | 文件 | 用途 |
 |------|------|
-| `store/atom/common.ts` | `sideBarOpenedAtom` — 侧边栏展开/收起 |
-| `store/atom/note/noteAtom.ts` | 笔记全局状态（allNotes, rootNotes, children, detail, mutations） |
-| `store/atom/FileAtom.ts` | 文件上传状态 |
+| `store/atom/common.ts` | `sidebarOpenedAtom` — 侧边栏展开/收起 |
+| `store/atom/appearance.ts` | `appearanceAtom` — 桌面配色与明暗模式 |
+| `store/atom/note/noteAtom.ts` | 笔记集合查询、目录展开与单节点派生状态 |
+| `store/atom/meetingAtom.ts` | 近期与全部会议的查询以及创建操作 |
+| `store/atom/uploadTaskAtom.ts` | 文件上传状态 |
 
 使用 **Jotai** + **TanStack Query** 实现全局状态和服务端缓存。
 
@@ -139,8 +154,8 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 | 组件 | 路径 | 用途 |
 |------|------|------|
 | Header | `components/layout/Header.tsx` | 页面顶部栏（侧边栏按钮 + 面包屑插槽） |
-| SideBar | `components/layout/sidebar/` | 左侧导航（头像、菜单、笔记树、可拖拽宽度） |
-| Tree | `components/layout/sidebar/components/Tree` | 通用树形组件 |
+| WorkspaceSidebar | `components/layout/WorkspaceSidebar/` | 左侧导航（头像、菜单、笔记树、可拖拽宽度） |
+| NoteMenu | `components/layout/WorkspaceSidebar/components/NoteMenu/` | 侧栏笔记树与根目录投放区 |
 | Dialog | `components/ui/dialog.tsx` | 弹窗（`Modal`，桌面 Dialog / 移动 Sheet） |
 | Popover | `components/ui/popover.tsx` | 非模态浮层 |
 | Image | `components/ui/image.tsx` | 图片（含 fallback），沿用既有行为 |
@@ -151,9 +166,9 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 | 文件 | 说明 |
 |------|------|
 | `Route.tsx` | 路由装配与页面、受保护布局的按需加载 |
-| `components/routing/auth-guards.tsx` | ProtectedRoute、PublicOnlyRoute，保留既有会话状态与安全回跳契约 |
-| `components/routing/route-content.tsx` | 路由级 Suspense 与可随导航恢复的错误边界 |
-| `components/layout/user-layout.tsx` | 稳定的页面内容树，按屏幕尺寸切换应用壳 |
+| `components/routing/AuthGuards.tsx` | ProtectedRoute、PublicOnlyRoute，保留既有会话状态与安全回跳契约 |
+| `components/routing/RouteContent.tsx` | 路由级 Suspense 与可随导航恢复的错误边界 |
+| `components/layout/UserLayout.tsx` | 稳定的页面内容树，按屏幕尺寸切换应用壳 |
 | `lib/routing/mobile-routes.ts` | 与 React Router 一致的移动端主导航匹配 |
 | `utils/routes.ts` | 路由路径常量 |
 

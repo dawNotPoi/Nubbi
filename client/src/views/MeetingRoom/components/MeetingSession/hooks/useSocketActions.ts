@@ -111,11 +111,7 @@ export function useSocketActions({
    * @returns 当前入会结果，过期确认不会修改房间或媒体状态。
    */
   const joinRoom = useCallback(
-    async (
-      roomId: string,
-      accessToken: string,
-      media: RoomMedia,
-    ): Promise<JoinMeetingResponse> => {
+    async (roomId: string, accessToken: string, media: RoomMedia): Promise<JoinMeetingResponse> => {
       if (!roomId || !accessToken) return failedJoin("INVALID_PAYLOAD");
       const socket = socketRef.current;
       if (!socket?.connected || !socket.id) return failedJoin("DISCONNECTED");
@@ -137,9 +133,7 @@ export function useSocketActions({
       const previous = attemptRef.current;
       if (previous?.peerId === socket.id && previous.identity.roomId === roomId) {
         // 只保留上次已确认的身份。尚未确认的请求可能已登记，先定向取消再发起新请求。
-        attempt.previousIdentity = previous.joined
-          ? previous.identity
-          : previous.previousIdentity;
+        attempt.previousIdentity = previous.joined ? previous.identity : previous.previousIdentity;
         if (!previous.joined) socket.emit(MEETING_EVENTS.LEAVE, previous.identity);
       }
       attemptRef.current = attempt;
@@ -184,14 +178,7 @@ export function useSocketActions({
       peerManager.reconcile(users.map((user) => user.peerId));
       return result;
     },
-    [
-      attemptRef,
-      leaveRoom,
-      peerManager,
-      setLocalPeerId,
-      setRoomUsers,
-      socketRef,
-    ],
+    [attemptRef, leaveRoom, peerManager, setLocalPeerId, setRoomUsers, socketRef],
   );
 
   /**
@@ -210,7 +197,8 @@ export function useSocketActions({
         attempt.media.isAudioEnabled === media.isAudioEnabled &&
         attempt.media.isVideoEnabled === media.isVideoEnabled &&
         attempt.media.isScreenSharing === media.isScreenSharing
-      ) return;
+      )
+        return;
       attempt.media = media;
       socket.emit(MEETING_EVENTS.MEDIA_SYNC, {
         ...attempt.identity,
@@ -222,20 +210,14 @@ export function useSocketActions({
   );
 
   const sendMeetingComment = useCallback(
-    async (
-      roomId: string,
-      content: string,
-    ): Promise<SendMeetingCommentResponse> => {
+    async (roomId: string, content: string): Promise<SendMeetingCommentResponse> => {
       if (!content.trim()) return { ok: false, reason: "INVALID_PAYLOAD" };
-      const response =
-        await requestAcknowledgement<SendMeetingCommentResponse>(
-          socketRef.current,
-          MEETING_EVENTS.COMMENT_SEND,
-          { roomId, content },
-        );
-      return response.ok
-        ? response.value
-        : { ok: false, reason: response.reason };
+      const response = await requestAcknowledgement<SendMeetingCommentResponse>(
+        socketRef.current,
+        MEETING_EVENTS.COMMENT_SEND,
+        { roomId, content },
+      );
+      return response.ok ? response.value : { ok: false, reason: response.reason };
     },
     [socketRef],
   );
@@ -247,9 +229,7 @@ export function useSocketActions({
         MEETING_EVENTS.END,
         { roomId },
       );
-      return response.ok
-        ? response.value
-        : { ok: false, reason: response.reason };
+      return response.ok ? response.value : { ok: false, reason: response.reason };
     },
     [socketRef],
   );

@@ -8,16 +8,30 @@ import { Label } from "@/components/ui/label";
  * @param props 字段标识、标签、错误和共享输入控件。
  * @returns 统一布局的认证字段。
  */
-export function AuthField({ id, label, error, children }: {
-  id: string; label: string; error?: string; children: ReactNode;
+export function AuthField({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  children: ReactNode;
 }): ReactElement {
-  return <div className="auth-field">
-    <Label htmlFor={id}>{label}</Label>
-    {children}
-    <div className="auth-field-feedback">
-      {error ? <p id={`${id}-error`} className="auth-field-error" role="alert">{error}</p> : null}
+  return (
+    <div className="auth-field">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      <div className="auth-field-feedback">
+        {error ? (
+          <p id={`${id}-error`} className="auth-field-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
     </div>
-  </div>;
+  );
 }
 
 /**
@@ -25,7 +39,14 @@ export function AuthField({ id, label, error, children }: {
  * @param props 验证码字段与发码状态。
  * @returns 验证码输入及可选发码入口。
  */
-export function VerificationCodeInput({ id, value, onChange, error, disabled, send }: {
+export function VerificationCodeInput({
+  id,
+  value,
+  onChange,
+  error,
+  disabled,
+  send,
+}: {
   id: string;
   value: string;
   onChange: (value: string) => void;
@@ -33,17 +54,37 @@ export function VerificationCodeInput({ id, value, onChange, error, disabled, se
   disabled?: boolean;
   send?: { busy: boolean; remaining: number; onClick: () => void };
 }): ReactElement {
-  return <div className="flex gap-2.5">
-    <Input id={id} name="code" className="h-12 min-w-0 flex-1" maxLength={6}
-      inputMode="numeric" autoComplete="one-time-code" value={value} disabled={disabled}
-      aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined}
-      placeholder="6 位验证码" onChange={event => onChange(event.target.value.replace(/\D/g, "").slice(0, 6))} />
-    {send ? <Button className="h-12 w-[120px] shrink-0 px-2 text-xs" variant="outline" type="button"
-      disabled={disabled || send.remaining > 0} loading={send.busy} onClick={send.onClick}
-      aria-label={send.remaining > 0 ? `${send.remaining} 秒后可重新发送验证码` : "发送验证码"}>
-      {send.busy ? "发送中" : send.remaining > 0 ? `${send.remaining} 秒后重发` : "发送验证码"}
-    </Button> : null}
-  </div>;
+  return (
+    <div className="flex gap-2.5">
+      <Input
+        id={id}
+        name="code"
+        className="h-12 min-w-0 flex-1"
+        maxLength={6}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        value={value}
+        disabled={disabled}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        placeholder="6 位验证码"
+        onChange={(event) => onChange(event.target.value.replace(/\D/g, "").slice(0, 6))}
+      />
+      {send ? (
+        <Button
+          className="h-12 w-[120px] shrink-0 px-2 text-xs"
+          variant="outline"
+          type="button"
+          disabled={disabled || send.remaining > 0}
+          loading={send.busy}
+          onClick={send.onClick}
+          aria-label={send.remaining > 0 ? `${send.remaining} 秒后可重新发送验证码` : "发送验证码"}
+        >
+          {send.busy ? "发送中" : send.remaining > 0 ? `${send.remaining} 秒后重发` : "发送验证码"}
+        </Button>
+      ) : null}
+    </div>
+  );
 }
 
 interface EmailVerificationFieldsProps {
@@ -66,8 +107,17 @@ interface EmailVerificationFieldsProps {
  * @returns 注册和重置共用的邮箱验证区域。
  */
 export function EmailVerificationFields({
-  prefix, email, code, errors, disabled, sending, requested, remaining,
-  onEmailChange, onCodeChange, onSend,
+  prefix,
+  email,
+  code,
+  errors,
+  disabled,
+  sending,
+  requested,
+  remaining,
+  onEmailChange,
+  onCodeChange,
+  onSend,
 }: EmailVerificationFieldsProps): ReactElement {
   const emailId = `${prefix}-email`;
   const codeId = `${prefix}-code`;
@@ -77,32 +127,60 @@ export function EmailVerificationFields({
       <legend>邮箱</legend>
       <div className="auth-email-fields">
         <div className="auth-field">
-          <Label className="sr-only" htmlFor={emailId}>邮箱地址</Label>
+          <Label className="sr-only" htmlFor={emailId}>
+            邮箱地址
+          </Label>
           <Input
-            id={emailId} name="email" type="email" inputMode="email" autoComplete="email"
-            autoCapitalize="none" spellCheck={false} className="h-12"
-            placeholder="请输入邮箱地址" value={email} disabled={disabled || sending}
+            id={emailId}
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            className="h-12"
+            placeholder="请输入邮箱地址"
+            value={email}
+            disabled={disabled || sending}
             aria-invalid={!!errors.email}
             aria-describedby={errors.email ? `${emailId}-error` : undefined}
-            onChange={event => onEmailChange(event.target.value)}
+            onChange={(event) => onEmailChange(event.target.value)}
           />
           <div className="auth-field-feedback">
-            {errors.email ? <p id={`${emailId}-error`} className="auth-field-error" role="alert">{errors.email}</p> : null}
+            {errors.email ? (
+              <p id={`${emailId}-error`} className="auth-field-error" role="alert">
+                {errors.email}
+              </p>
+            ) : null}
           </div>
         </div>
         <div className="auth-field">
-          <Label className="sr-only" htmlFor={codeId}>邮箱验证码</Label>
+          <Label className="sr-only" htmlFor={codeId}>
+            邮箱验证码
+          </Label>
           <VerificationCodeInput
-            id={codeId} value={code} onChange={onCodeChange} error={errors.code} disabled={disabled}
+            id={codeId}
+            value={code}
+            onChange={onCodeChange}
+            error={errors.code}
+            disabled={disabled}
             send={{ busy: sending, remaining, onClick: onSend }}
           />
           <div className="auth-field-feedback">
-            {errors.code ? <p id={`${codeId}-error`} className="auth-field-error" role="alert">{errors.code}</p> : null}
+            {errors.code ? (
+              <p id={`${codeId}-error`} className="auth-field-error" role="alert">
+                {errors.code}
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
       <p className="auth-delivery-status" role="status">
-        {sending ? "正在请求发送验证码…" : requested ? "已请求发送，请查收邮箱。" : "验证码将发送至上方邮箱。"}
+        {sending
+          ? "正在请求发送验证码…"
+          : requested
+            ? "已请求发送，请查收邮箱。"
+            : "验证码将发送至上方邮箱。"}
       </p>
     </fieldset>
   );

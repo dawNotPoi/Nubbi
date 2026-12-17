@@ -50,7 +50,7 @@
 | `lucide-react` | 图标 | 导航、工具栏和业务状态图标 | 保持统一图标语言；安装类型约束见 workspace 的 `packageExtensions` |
 | `@dnd-kit/core` | 笔记拖拽 | `components/layout/sidebar/NoteDnd/` 与 `NoteMenu/NoteTree.tsx` | 保留目录移动、放置判定和悬停展开；不替代移动端的移动操作路径 |
 | `jotai` | UI 状态 | `src/store/atom/` 与 `AppProvider.tsx` | 与 Jotai 扩展的 peer 范围共同核对 |
-| `jotai-family` | 状态工具 | `src/store/atom/FileAtom.ts` 中按键管理 atom | 与 Jotai 配套，检查上传任务状态的创建和清理 |
+| `jotai-family` | 状态工具 | `src/store/atom/uploadTaskAtom.ts` 中按键管理 atom | 与 Jotai 配套，检查上传任务状态的创建和清理 |
 | `jotai-tanstack-query` | 状态桥接 | Query / Mutation atom 与 `AppProvider.tsx` | 同时满足 Jotai、React Query、Query Core 的 peer 约束 |
 | `@tanstack/react-query` | 服务端状态 | 查询、变更、缓存及 `src/utils/queryClient.ts` | 与 Query Core 配套；保留账号隔离、缓存回滚与失效语义 |
 | `@tanstack/query-core` | 必需 peer | `jotai-tanstack-query` 明确要求的核心依赖 | 没有直接源码导入仍需保留，并与 React Query 的解析版本协调 |
@@ -91,8 +91,8 @@
 | `jszip` | 文件解析 | `FilePreviewModal.tsx` 解压 PPTX，提取每页文本 | 当前提供文字预览，不代表还原幻灯片排版 |
 | `mammoth` | Word 预览 | `FilePreviewModal.tsx` 将 DOCX 转为 HTML | 样式可能简化；保留现有文件访问与预览处理边界 |
 | `xlsx` | 表格预览 | 工作簿解析、工作表切换和 HTML 预览 | 核对支持格式、解析行为与上游维护来源 |
-| `spark-md5` | 文件摘要 | `public/worker.ts`、`src/utils/worker.ts` 的上传文件摘要 | 与上传分片、去重流程及 Worker 打包共同验证 |
-| `simple-peer` | WebRTC | `src/hooks/meeting/p2p/` 的媒体点对点连接 | 保留协商、ICE 和销毁逻辑；Vite 仍配置其浏览器入口别名 |
+| `spark-md5` | 文件摘要 | `src/lib/upload/hashWorker.ts` 的上传文件摘要 | 与上传分片、去重流程及 Worker 打包共同验证 |
+| `simple-peer` | WebRTC | `src/views/MeetingRoom/components/MeetingSession/rtc/` 的媒体点对点连接 | 保留协商、ICE 和销毁逻辑；Vite 仍配置其浏览器入口别名 |
 | `socket.io-client` | 实时通信 | 会议连接、信令与 ack 请求 | 与服务端 Socket.IO 的协议兼容性共同验证 |
 | `@types/simple-peer`、`@types/spark-md5` | 类型，当前列在运行依赖 | 为上述两个库补充 TypeScript 声明 | 类型确有用途；是否迁入开发依赖见待核查项 |
 

@@ -12,12 +12,7 @@ import {
 import type { ReactElement } from "react";
 import type { MeetingPanels } from "../hooks/useMeetingPanels";
 import type { MediaSnapshot } from "../../../media/mediaState";
-import type {
-  DeviceStatus,
-  MediaDeviceKind,
-  MediaDevices,
-  MediaToggleKind,
-} from "../../../types";
+import type { DeviceStatus, MediaDeviceKind, MediaDevices, MediaToggleKind } from "../../../types";
 import { ControlActionButton } from "./ControlActionButton";
 import { MediaDeviceControl } from "./MediaDeviceControl";
 
@@ -58,11 +53,7 @@ export default function VideoControls({
   onEndMeeting,
 }: VideoControlsProps): ReactElement {
   const { activePanel, unreadCommentCount, togglePanel } = panels;
-  const shareLabel = busy.screen
-    ? "选择共享…"
-    : isScreenSharing
-      ? "停止共享"
-      : "共享屏幕";
+  const shareLabel = busy.screen ? "选择共享…" : isScreenSharing ? "停止共享" : "共享屏幕";
 
   return (
     <footer className="meeting-room__controls" aria-label="会议控制">
@@ -143,16 +134,8 @@ export default function VideoControls({
           title={endActionLabel}
           onClick={onEndMeeting}
         >
-          {!ending && (
-            <PhoneOff
-              size={14}
-              className="meeting-room__exit-icon"
-              aria-hidden="true"
-            />
-          )}
-          <span className="meeting-room__control-label">
-            {ending ? "处理中…" : endActionLabel}
-          </span>
+          {!ending && <PhoneOff size={14} className="meeting-room__exit-icon" aria-hidden="true" />}
+          <span className="meeting-room__control-label">{ending ? "处理中…" : endActionLabel}</span>
         </Button>
       </div>
     </footer>

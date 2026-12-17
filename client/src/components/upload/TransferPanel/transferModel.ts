@@ -1,7 +1,11 @@
 import { atom } from "jotai";
 import { formatFileSize } from "@/lib/file/presentation";
 import { UPLOAD_STATUS_LABEL, UploadStatus } from "@/lib/upload/model";
-import { uploadTaskAtomFamily, uploadTasksAtom, type UploadTask } from "@/store/atom/FileAtom";
+import {
+  uploadTaskAtomFamily,
+  uploadTasksAtom,
+  type UploadTask,
+} from "@/store/atom/uploadTaskAtom";
 
 /** 按文件大小加权汇总未完成任务，任务顺序不随每次进度更新而改变。 */
 export const transferSummaryAtom = atom((get) => {
@@ -39,7 +43,11 @@ export const transferSummaryAtom = atom((get) => {
   ].filter(Boolean);
   const summary = [...hints, done.length && done.length + " 项已完成"].filter(Boolean).join("，");
   return {
-    pending, done, running, failed: failed + missing, progress,
+    pending,
+    done,
+    running,
+    failed: failed + missing,
+    progress,
     summary: summary || "暂无上传任务",
     status: hints.slice(0, 2).join(" · ") || "全部完成",
   };
@@ -51,7 +59,10 @@ export const transferSummaryAtom = atom((get) => {
  * @returns 传输用量、状态及可估算时的剩余时间。
  */
 export function transferDetails(task: UploadTask): {
-  amount: string; total: string; rate: string; eta: string;
+  amount: string;
+  total: string;
+  rate: string;
+  eta: string;
 } {
   const uploaded = task.uploadedBytes ?? 0;
   const amount = formatFileSize(uploaded);
@@ -59,6 +70,10 @@ export function transferDetails(task: UploadTask): {
   const active = !task.cancelling && task.status === UploadStatus.uploading && task.speed > 0;
   const seconds = active ? Math.ceil((task.size - uploaded) / task.speed) : 0;
   const eta = seconds >= 60 ? Math.ceil(seconds / 60) + " 分钟" : seconds + " 秒";
-  const rate = active ? formatFileSize(task.speed) + "/s" : task.cancelling ? "正在取消" : UPLOAD_STATUS_LABEL[task.status];
+  const rate = active
+    ? formatFileSize(task.speed) + "/s"
+    : task.cancelling
+      ? "正在取消"
+      : UPLOAD_STATUS_LABEL[task.status];
   return { amount, total, rate, eta: seconds > 0 ? " · 约剩 " + eta : "" };
 }

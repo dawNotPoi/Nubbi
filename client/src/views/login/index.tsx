@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { Outlet } from "react-router-dom";
-import { PublicOnlyRoute } from "@/components/routing/auth-guards";
+import { PublicOnlyRoute } from "@/components/routing/AuthGuards";
 import { AuthShell } from "./components/layout/AuthShell";
 import "./styles/authShell.css";
 

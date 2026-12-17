@@ -1,0 +1,198 @@
+/* 目录在工作区中独立滚动。页头和批量操作栏都留在文档流内。 */
+main[data-button-surface="content"]:has(> .note-library) {
+  padding-bottom: 0;
+}
+
+.note-library,
+.note-library__content {
+  display: flex;
+  flex-direction: column;
+}
+
+.note-library {
+  height: 100%;
+  min-height: 390px;
+}
+
+.note-library__content {
+  container: note-library / inline-size;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding-bottom: 0;
+}
+
+.note-library .workspace-page__header,
+.note-library .workspace-page__toolbar {
+  flex-shrink: 0;
+}
+
+.note-library .workspace-page__actions {
+  gap: 2px;
+}
+
+.note-library .workspace-page__actions .nubbi-button-ghost {
+  gap: 7px;
+  padding-inline: 11px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.note-library__divider {
+  flex: 0 0 1px;
+  height: 15px;
+  margin-inline: 7px;
+  background: var(--border-default);
+}
+
+.workspace-page__actions > .note-library__divider {
+  height: 18px;
+  margin-inline: 6px 16px;
+}
+
+:where(.note-library__tools, .note-trash__tools) .nubbi-button {
+  gap: 7px;
+  padding-inline: 10px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+:where(.note-library__tools, .note-trash__tools) .nubbi-button .lucide-chevron-down {
+  width: 13px;
+  height: 13px;
+}
+
+:is(.note-library, .note-filter, .note-trash) button:not(:disabled) {
+  cursor: pointer;
+}
+
+:is(.note-library, .note-filter, .note-trash) button:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+}
+
+/* 图标和复选框固定于同一格。只读本行状态，批量栏出现时其他行保持原样。 */
+.note-choice {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 28px;
+  color: var(--text-subtle);
+}
+
+.note-choice > svg,
+.note-choice .nubbi-checkbox {
+  grid-area: 1 / 1;
+}
+
+.note-choice > svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+  pointer-events: none;
+}
+
+.note-choice .lucide-files {
+  color: var(--text-muted);
+}
+.note-choice .nubbi-checkbox::before {
+  position: absolute;
+  inset: -5px;
+  content: "";
+}
+
+.note-choice .nubbi-checkbox {
+  opacity: 0;
+}
+
+/* 只切换当前行的图标，其他行的内容和标题占位保持不动。 */
+.note-selectable:is(:hover, :has(:focus-visible), [data-selected]) .note-choice {
+  > svg {
+    opacity: 0;
+  }
+  .nubbi-checkbox {
+    opacity: 1;
+  }
+}
+
+/* 半选描述层级关系，实心强调色只留给实际选中的笔记。 */
+:is(.note-library, .note-trash) .nubbi-checkbox[data-indeterminate] {
+  border-color: var(--border-button-hover);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.note-selectable {
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+
+.note-selectable:is(
+  :hover,
+  :has(:focus-visible),
+  :has(.note-library__actions [aria-expanded="true"])
+) {
+  background: var(--bg-row-hover);
+}
+
+.note-selectable[data-selected] {
+  background: color-mix(in srgb, var(--brand-soft) 72%, var(--canvas));
+}
+
+.note-selectable[data-selected]:hover {
+  background: color-mix(in srgb, var(--brand-soft) 70%, var(--bg-selected-hover));
+}
+
+.note-library__empty {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  overflow: auto;
+}
+
+.note-library__empty strong {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.note-library__empty > svg {
+  color: var(--text-subtle);
+}
+
+@container note-library (max-width: 565px) {
+  .note-library .workspace-page__header {
+    gap: 10px;
+  }
+  .note-library .workspace-page__actions .nubbi-button-ghost {
+    gap: 5px;
+    padding-inline: 7px;
+  }
+  .note-library__divider {
+    margin-inline: 4px;
+  }
+}
+
+@container note-library (max-width: 465px) {
+  .note-library .workspace-page__actions {
+    flex-basis: 100%;
+  }
+  .note-library .workspace-page__actions .note-library__divider {
+    margin-right: auto;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-selectable {
+    transition: none;
+  }
+}

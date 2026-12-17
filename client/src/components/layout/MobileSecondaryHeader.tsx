@@ -1,7 +1,7 @@
 import { Header } from "@/components/layout/Header";
 import { isSafeInternalPath, routes } from "@/utils/routes";
 import { ArrowLeft } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 type MobileSecondaryHeaderProps = {
@@ -10,12 +10,16 @@ type MobileSecondaryHeaderProps = {
   fallback?: string;
 };
 
-/** 二级页统一 Back / Title / Action 布局，优先恢复 More Sheet 跳转前的来源页。 */
+/**
+ * 返回时优先恢复从更多面板跳转前的来源页。
+ * @param props 标题、右侧操作和备用返回地址。
+ * @returns 二级页面页头。
+ */
 export default function MobileSecondaryHeader({
   action,
   fallback = routes.home,
   title,
-}: MobileSecondaryHeaderProps) {
+}: MobileSecondaryHeaderProps): ReactElement {
   const location = useLocation();
   const navigate = useNavigate();
   const state = location.state as { mobileReturnTo?: string } | null;
@@ -33,7 +37,9 @@ export default function MobileSecondaryHeader({
         >
           <ArrowLeft className="size-5" />
         </button>
-        <div className="truncate text-center text-[15px] font-medium text-text-primary">{title}</div>
+        <div className="truncate text-center text-[15px] font-medium text-text-primary">
+          {title}
+        </div>
         <div className="grid size-11 place-items-center">{action}</div>
       </div>
     </Header>

@@ -19,9 +19,7 @@ export function ParticipantSpeakingMonitor({
   onSpeakingChange,
 }: ParticipantSpeakingMonitorProps): null {
   const { id, stream, isAudioEnabled } = participant;
-  const speaking =
-    useAudioLevel(stream?.getAudioTracks()[0], isAudioEnabled) >
-    SPEAKING_THRESHOLD;
+  const speaking = useAudioLevel(stream?.getAudioTracks()[0], isAudioEnabled) > SPEAKING_THRESHOLD;
 
   useEffect(() => {
     if (!speaking) return;

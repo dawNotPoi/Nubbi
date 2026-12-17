@@ -1,4 +1,4 @@
-import type { NoteTagColor } from "../../../../shared/note-tag-color";
+import type { NoteTagColor } from "@shared/note-tag-color";
 
 /** 每个目录色组共用一组标签底色与文字色。 */
 export const TAG_STYLES = {

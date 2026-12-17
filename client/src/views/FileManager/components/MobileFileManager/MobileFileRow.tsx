@@ -1,10 +1,10 @@
 import { useDraftValue } from "@/hooks/useDraftValue";
-import type { FileListItem } from "@/api/file";
+import type { FileListItem } from "@shared/contracts/file";
 import { Input } from "@/components/ui/input";
 import { getFileMobileMeta } from "../../model/file";
 import { useLongPress } from "@/hooks/useLongPress";
 import { Check, FileText, Folder, MoreHorizontal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactElement, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { MobileFileActionsSheet } from "./MobileFileActionsSheet";
 
@@ -42,7 +42,7 @@ export function MobileFileRow({
   onToggleSelection,
   selected,
   selecting,
-}: MobileFileRowProps) {
+}: MobileFileRowProps): ReactElement {
   const [actionsOpen, setActionsOpen] = useState(false);
   const [draftName, setDraftName] = useDraftValue(item.name);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -169,7 +169,9 @@ export function MobileFileRow({
             onClick={handleOpen}
             type="button"
           >
-            <div className="truncate text-[15px] font-medium leading-5 text-text-primary">{item.name}</div>
+            <div className="truncate text-[15px] font-medium leading-5 text-text-primary">
+              {item.name}
+            </div>
             <div className="mt-1 truncate text-[12px] leading-4 text-text-muted">
               {getFileMobileMeta(item)}
             </div>

@@ -1,4 +1,4 @@
-import type { FileEntryItem } from "@/api/file";
+import type { FileEntryItem } from "@shared/contracts/file";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { ChevronLeft, ChevronRight, FileText, Presentation, Table2 } from "lucide-react";
@@ -21,7 +21,13 @@ interface FilePreviewModalProps {
  * @returns 保留媒体和文档控件焦点的预览弹窗。
  */
 export default function FilePreviewModal({
-  record, onClose, onDownload, onNext, onPrev, onKeyDown, position,
+  record,
+  onClose,
+  onDownload,
+  onNext,
+  onPrev,
+  onKeyDown,
+  position,
 }: FilePreviewModalProps): ReactElement {
   const preview = useRef<HTMLDivElement>(null);
   const previewCategory = getPreviewCategory(record);
@@ -48,7 +54,9 @@ export default function FilePreviewModal({
       width={960}
       footer={
         <div className="flex items-center justify-end gap-3">
-          <Button variant="outline" onClick={onClose}>关闭</Button>
+          <Button variant="outline" onClick={onClose}>
+            关闭
+          </Button>
           <Button variant="primary" onClick={() => onDownload(record)}>
             下载文件
           </Button>
@@ -72,7 +80,10 @@ export default function FilePreviewModal({
           <button
             aria-label="上一个文件"
             className="absolute left-1 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-border-button bg-surface text-text-primary shadow-md tool-feedback"
-            onClick={() => { onPrev(); preview.current?.focus(); }}
+            onClick={() => {
+              onPrev();
+              preview.current?.focus();
+            }}
             type="button"
           >
             <ChevronLeft className="size-4" />
@@ -83,7 +94,10 @@ export default function FilePreviewModal({
           <button
             aria-label="下一个文件"
             className="absolute right-1 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-border-button bg-surface text-text-primary shadow-md tool-feedback"
-            onClick={() => { onNext(); preview.current?.focus(); }}
+            onClick={() => {
+              onNext();
+              preview.current?.focus();
+            }}
             type="button"
           >
             <ChevronRight className="size-4" />

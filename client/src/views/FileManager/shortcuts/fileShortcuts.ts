@@ -1,5 +1,5 @@
 import type { KeyboardEvent, KeyboardEventHandler } from "react";
-import type { FileListItem } from "@/api/file";
+import type { FileListItem } from "@shared/contracts/file";
 import type { FileSelectModifiers } from "../model/file";
 import type { ListBindings, RunFileAction } from "../types";
 
@@ -17,9 +17,17 @@ interface ShortcutActions {
 /** 输入、菜单、媒体和已消费的事件交给原控件，浮层事件不得穿透列表。 */
 function shouldIgnore(event: KeyboardEvent<HTMLElement>): boolean {
   const target = event.target;
-  return event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229 || event.altKey ||
-    !(target instanceof HTMLElement) || !event.currentTarget.contains(target) ||
-    !!target.closest("input,textarea,select,a,[contenteditable]:not([contenteditable=false]),[role=menu],[role=menuitem],[role=tab],video,audio,iframe,button:not([data-name])");
+  return (
+    event.defaultPrevented ||
+    event.nativeEvent.isComposing ||
+    event.keyCode === 229 ||
+    event.altKey ||
+    !(target instanceof HTMLElement) ||
+    !event.currentTarget.contains(target) ||
+    !!target.closest(
+      "input,textarea,select,a,[contenteditable]:not([contenteditable=false]),[role=menu],[role=menuitem],[role=tab],video,audio,iframe,button:not([data-name])",
+    )
+  );
 }
 
 /**
@@ -38,7 +46,7 @@ export function createFileShortcuts(actions: ShortcutActions): {
     if (actions.blocked || !rows.length || shouldIgnore(event)) return;
     const target = event.target as HTMLElement;
     const id = target.closest<HTMLElement>("[data-entry]")?.dataset.entry ?? selected[0]?._id;
-    const index = rows.findIndex(item => item._id === id);
+    const index = rows.findIndex((item) => item._id === id);
     const current = rows[index];
     const key = event.key;
     if (event.ctrlKey || event.metaKey) {
@@ -49,7 +57,10 @@ export function createFileShortcuts(actions: ShortcutActions): {
       return;
     }
     const steps: Record<string, number> = {
-      Home: 0, End: rows.length - 1, ArrowUp: index - 1, ArrowDown: index + 1,
+      Home: 0,
+      End: rows.length - 1,
+      ArrowUp: index - 1,
+      ArrowDown: index + 1,
     };
     if (Object.prototype.hasOwnProperty.call(steps, key)) {
       event.preventDefault();
@@ -58,7 +69,8 @@ export function createFileShortcuts(actions: ShortcutActions): {
       select(rows[next]._id, { shiftKey: event.shiftKey });
       return;
     }
-    if (!current || !["Enter", " ", "Delete", "Escape", "F2"].includes(key) || event.shiftKey) return;
+    if (!current || !["Enter", " ", "Delete", "Escape", "F2"].includes(key) || event.shiftKey)
+      return;
     event.preventDefault();
     if (event.repeat) return;
     if (key === "Escape") clear();

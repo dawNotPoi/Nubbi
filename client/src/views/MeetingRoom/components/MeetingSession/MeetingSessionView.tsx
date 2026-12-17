@@ -1,17 +1,9 @@
 import { useIsMobile } from "@/hooks/useIsMobile";
-import {
-  useCallback,
-  useState,
-  type ComponentProps,
-  type ReactElement,
-} from "react";
+import { useCallback, useState, type ComponentProps, type ReactElement } from "react";
 import type { StageParticipant } from "../../types";
 import type { MeetingPanels } from "./hooks/useMeetingPanels";
 import type { MeetingStage } from "./hooks/useMeetingStage";
-import {
-  deriveConnectionCapsule,
-  type ConnectionPhaseControl,
-} from "./model/connectionStatus";
+import { deriveConnectionCapsule, type ConnectionPhaseControl } from "./model/connectionStatus";
 import { CommentFeedback } from "./CommentFeedback";
 import MainVideoStage from "./MainVideoStage";
 import MeetingSidePanel from "./MeetingSidePanel";
@@ -28,10 +20,7 @@ type MeetingSessionViewProps = {
   stage: MeetingStage;
   panels: MeetingPanels;
   conversation: ComponentProps<typeof MeetingSidePanel>["conversation"];
-  controls: Omit<
-    ComponentProps<typeof VideoControls>,
-    "panels" | "participantCount"
-  >;
+  controls: Omit<ComponentProps<typeof VideoControls>, "panels" | "participantCount">;
 };
 
 /**
@@ -49,22 +38,17 @@ export function MeetingSessionView({
   controls,
 }: MeetingSessionViewProps): ReactElement {
   const isMobile = useIsMobile();
-  const [speakingIds, setSpeakingIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
+  const [speakingIds, setSpeakingIds] = useState<ReadonlySet<string>>(() => new Set());
 
-  const updateSpeaking = useCallback(
-    (participantId: string, speaking: boolean): void => {
-      setSpeakingIds((previous) => {
-        if (previous.has(participantId) === speaking) return previous;
-        const next = new Set(previous);
-        if (speaking) next.add(participantId);
-        else next.delete(participantId);
-        return next;
-      });
-    },
-    [],
-  );
+  const updateSpeaking = useCallback((participantId: string, speaking: boolean): void => {
+    setSpeakingIds((previous) => {
+      if (previous.has(participantId) === speaking) return previous;
+      const next = new Set(previous);
+      if (speaking) next.add(participantId);
+      else next.delete(participantId);
+      return next;
+    });
+  }, []);
 
   const canFocusParticipant = !stage.isAudioOnly && participants.length > 1;
   const focusedParticipantId = canFocusParticipant
@@ -87,11 +71,7 @@ export function MeetingSessionView({
 
   return (
     <div className="meeting-room">
-      <MeetingTopBar
-        invitation={invitation}
-        connection={connection}
-        stage={stage}
-      />
+      <MeetingTopBar invitation={invitation} connection={connection} stage={stage} />
       <RemoteAudio participants={participants} />
       {participants.map((participant) => (
         <ParticipantSpeakingMonitor
@@ -119,16 +99,9 @@ export function MeetingSessionView({
         />
       </main>
       {panels.activePanel !== "chat" && (
-        <CommentFeedback
-          chat={conversation.chat}
-          onOpenChat={() => panels.openPanel("chat")}
-        />
+        <CommentFeedback chat={conversation.chat} onOpenChat={() => panels.openPanel("chat")} />
       )}
-      <VideoControls
-        {...controls}
-        panels={panels}
-        participantCount={participants.length}
-      />
+      <VideoControls {...controls} panels={panels} participantCount={participants.length} />
     </div>
   );
 }

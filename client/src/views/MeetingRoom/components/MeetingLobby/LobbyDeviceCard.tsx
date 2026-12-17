@@ -22,11 +22,7 @@ type LobbyDeviceCardProps = {
  * @param props 设备类型、本地媒体状态与可选音频电平。
  * @returns 单路设备控制卡片。
  */
-export function LobbyDeviceCard({
-  kind,
-  media,
-  level,
-}: LobbyDeviceCardProps): ReactElement {
+export function LobbyDeviceCard({ kind, media, level }: LobbyDeviceCardProps): ReactElement {
   const id = useId();
   const { name, on, off } = DEVICE_CONTROLS[kind];
   const { open, deviceId } = media[kind];
@@ -40,11 +36,7 @@ export function LobbyDeviceCard({
     }));
 
   return (
-    <div
-      className="lobby-device-card"
-      data-open={open || undefined}
-      data-busy={busy || undefined}
-    >
+    <div className="lobby-device-card" data-open={open || undefined} data-busy={busy || undefined}>
       <div className="lobby-device-row">
         <label className="lobby-device-toggle" htmlFor={id}>
           <span className="lobby-device-icon" aria-hidden="true">
@@ -55,9 +47,7 @@ export function LobbyDeviceCard({
             )}
           </span>
           <span className="lobby-device-heading">
-            <span className="text-[15px] font-semibold text-text-primary">
-              {name}
-            </span>
+            <span className="text-[15px] font-semibold text-text-primary">{name}</span>
             {level !== undefined && (
               <span
                 className="lobby-input-meter"
@@ -69,19 +59,12 @@ export function LobbyDeviceCard({
                 data-live={open || undefined}
               >
                 {Array.from({ length: 7 }, (_, index) => (
-                  <span
-                    key={index}
-                    data-active={open && index < Math.ceil((level * 7) / 100)}
-                  />
+                  <span key={index} data-active={open && index < Math.ceil((level * 7) / 100)} />
                 ))}
               </span>
             )}
           </span>
-          <span
-            aria-hidden="true"
-            className="lobby-device-status"
-            data-open={open || undefined}
-          >
+          <span aria-hidden="true" className="lobby-device-status" data-open={open || undefined}>
             {open && !busy ? <span className="lobby-device-dot" /> : null}
             {busy ? "等待授权" : open ? "已开" : "已关"}
           </span>
@@ -113,9 +96,7 @@ export function LobbyDeviceCard({
           </span>
         )}
       </div>
-      {media.errors[kind] && (
-        <Alert className="mt-2.5" tone="warning" title={media.errors[kind]} />
-      )}
+      {media.errors[kind] && <Alert className="mt-2.5" tone="warning" title={media.errors[kind]} />}
     </div>
   );
 }

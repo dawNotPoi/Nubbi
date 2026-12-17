@@ -1,4 +1,4 @@
-import type { FileListItem } from "@/api/file";
+import type { FileListItem } from "@shared/contracts/file";
 import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,10 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { FILE_PAGE_SIZE } from "../../model/file";
+import { activeUploadCountAtom } from "@/store/atom/uploadTaskAtom";
 import type { FileManagerController } from "../../hooks/useFileManagerController";
 import { mobileBottomNavHiddenAtom } from "@/store/atom/common";
-import { useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -36,7 +37,7 @@ type MobileFileManagerProps = {
   manager: FileManagerController;
 };
 
-const headerActionClass =
+const HEADER_ACTION_CLASS =
   "grid size-11 shrink-0 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring [&>svg]:size-5";
 
 /**
@@ -44,9 +45,22 @@ const headerActionClass =
  * @returns 移动端浏览、选择模式和文件操作面板。
  */
 export default function MobileFileManager({ manager }: MobileFileManagerProps): ReactElement {
+  const activeUploads = useAtomValue(activeUploadCountAtom);
+  const {
+    selection,
+    filters,
+    directory,
+    navigation,
+    actions,
+    access,
+    move,
+    uploads,
+    editing,
+    openItem,
+  } = manager;
   const [createOpen, setCreateOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [searchMode, setSearchMode] = useState(Boolean(manager.search));
+  const [searchMode, setSearchMode] = useState(Boolean(filters.search));
   const [selecting, setSelecting] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const setBottomNavHidden = useSetAtom(mobileBottomNavHiddenAtom);
@@ -56,31 +70,31 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
     return () => setBottomNavHidden(false);
   }, [searchMode, selecting, setBottomNavHidden]);
 
-  if (selecting && manager.selectedItems.length === 0) setSelecting(false);
+  if (selecting && selection.selectedItems.length === 0) setSelecting(false);
 
   /** 从长按或菜单进入独立的选择模式。 */
   const enterSelection = (item: FileListItem) => {
     setSelecting(true);
-    if (!manager.selectedIds.includes(item._id)) manager.toggle(item._id, true);
+    if (!selection.selectedIds.includes(item._id)) selection.toggle(item._id, true);
   };
 
   /** 退出选择时同步清空选中项。 */
   const leaveSelection = () => {
     setSelecting(false);
-    manager.clearSelection();
+    selection.clearSelection();
   };
 
   const activeFilterCount =
-    Number(manager.category !== "all") + Number(manager.sortMode !== "updated-desc");
-  const parentCrumbIndex = manager.breadcrumbs.length - 2;
+    Number(filters.category !== "all") + Number(filters.sortMode !== "updated-desc");
+  const parentCrumbIndex = navigation.breadcrumbs.length - 2;
   const canGoUp = parentCrumbIndex >= 0;
-  const pageSize = manager.data?.limit ?? FILE_PAGE_SIZE;
-  const pageNumber = Math.floor(manager.offset / pageSize) + 1;
+  const pageSize = directory.data?.limit ?? FILE_PAGE_SIZE;
+  const pageNumber = Math.floor(directory.offset / pageSize) + 1;
 
   /** 沿用当前目录的共享上传队列。 */
   const handleUpload = (files: FileList | null) => {
     const nextFiles = Array.from(files ?? []);
-    if (nextFiles.length > 0) manager.upload(nextFiles);
+    if (nextFiles.length > 0) uploads.upload(nextFiles);
     if (uploadInputRef.current) uploadInputRef.current.value = "";
     setCreateOpen(false);
   };
@@ -88,22 +102,22 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
   /** 搜索和浏览共用文件行与选择状态。 */
   const renderRows = () => (
     <ul>
-      {manager.items.map((item) => (
+      {directory.items.map((item) => (
         <MobileFileRow
           key={item._id}
-          editing={manager.editingId === item._id}
+          editing={editing.id === item._id}
           item={item}
           selecting={selecting}
-          selected={manager.selectedIds.includes(item._id)}
-          onCancelRename={() => manager.setEditingId(null)}
-          onDelete={manager.deleteOne}
-          onDownload={(target) => void manager.download(target)}
+          selected={selection.selectedIds.includes(item._id)}
+          onCancelRename={() => editing.finish()}
+          onDelete={actions.deleteOne}
+          onDownload={(target) => void access.download(target)}
           onEnterSelection={enterSelection}
-          onMove={(target) => manager.openMove([target])}
-          onOpen={manager.openItem}
-          onRename={manager.rename}
-          onShare={(target) => void manager.share(target)}
-          onToggleSelection={(target, selected) => manager.toggle(target._id, selected)}
+          onMove={(target) => move.show([target])}
+          onOpen={openItem}
+          onRename={actions.rename}
+          onShare={(target) => void access.share(target)}
+          onToggleSelection={(target, selected) => selection.toggle(target._id, selected)}
         />
       ))}
     </ul>
@@ -121,7 +135,9 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
             >
               取消
             </button>
-            <div className="text-[15px] font-medium text-text-primary">已选择 {manager.selectedItems.length} 项</div>
+            <div className="text-[15px] font-medium text-text-primary">
+              已选择 {selection.selectedItems.length} 项
+            </div>
             <div className="w-[52px]" aria-hidden="true" />
           </div>
         </Header>
@@ -130,24 +146,24 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
           <div className="mx-auto grid max-w-sm grid-cols-2 gap-2">
             <Button
               className="h-11 rounded-control"
-              disabled={manager.selectedItems.length === 0}
+              disabled={selection.selectedItems.length === 0}
               icon={<FolderInput />}
               variant="outline"
               onClick={() => {
                 setSelecting(false);
-                manager.openMove(manager.selectedItems);
+                move.show(selection.selectedItems);
               }}
             >
               移动
             </Button>
             <Button
               className="h-11 rounded-control text-[var(--danger-text)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger-text)]"
-              disabled={manager.selectedItems.length === 0}
+              disabled={selection.selectedItems.length === 0}
               icon={<Trash2 />}
               variant="ghost"
               onClick={() => {
                 setSelecting(false);
-                manager.deleteSelected();
+                actions.deleteSelected(selection.selectedItems);
               }}
             >
               删除
@@ -165,9 +181,9 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
           <div className="flex h-full items-center gap-1.5">
             <button
               aria-label="退出搜索"
-              className={headerActionClass}
+              className={HEADER_ACTION_CLASS}
               onClick={() => {
-                manager.setSearch("");
+                filters.setSearch("");
                 setSearchMode(false);
               }}
               type="button"
@@ -180,14 +196,14 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
                 aria-label="搜索文件"
                 className="h-10 rounded-control border-transparent bg-bg-hover px-3 pl-3 pr-10 text-[16px] focus-visible:bg-surface"
                 placeholder="搜索当前目录"
-                value={manager.search}
-                onChange={(event) => manager.setSearch(event.target.value)}
+                value={filters.search}
+                onChange={(event) => filters.setSearch(event.target.value)}
               />
-              {manager.search ? (
+              {filters.search ? (
                 <button
                   aria-label="清除搜索"
                   className="absolute right-0 top-0 grid size-10 place-items-center rounded-control text-text-subtle tool-feedback"
-                  onClick={() => manager.setSearch("")}
+                  onClick={() => filters.setSearch("")}
                   type="button"
                 >
                   <X className="size-[18px]" />
@@ -198,12 +214,15 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
         </Header>
         <main className="px-3 py-2">
           <div className="px-2 py-2 text-[12px] font-medium text-text-muted">
-            {manager.search ? `搜索结果 · ${manager.items.length}` : "输入关键词搜索当前目录"}
+            {filters.search ? `搜索结果 · ${directory.items.length}` : "输入关键词搜索当前目录"}
           </div>
-          {manager.query.isLoading ? (
+          {directory.isLoading ? (
             <div className="space-y-1 py-2">
               {Array.from({ length: 5 }).map((_, index) => (
-                <div key={index} className="flex min-h-[68px] items-center gap-3 border-b border-border-row px-2">
+                <div
+                  key={index}
+                  className="flex min-h-[68px] items-center gap-3 border-b border-border-row px-2"
+                >
                   <div className="size-9 animate-pulse rounded-control bg-[var(--entity-file-soft)]" />
                   <div className="flex-1 space-y-2">
                     <div className="h-4 w-1/2 animate-pulse rounded-compact bg-bg-hover" />
@@ -212,7 +231,9 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
                 </div>
               ))}
             </div>
-          ) : manager.items.length > 0 ? renderRows() : manager.search ? (
+          ) : directory.items.length > 0 ? (
+            renderRows()
+          ) : filters.search ? (
             <div className="py-20 text-center text-[14px] text-text-muted">没有匹配的文件</div>
           ) : null}
         </main>
@@ -235,28 +256,30 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
           {canGoUp ? (
             <button
               aria-label="返回上级目录"
-              className={headerActionClass}
-              onClick={() => manager.navigateBreadcrumb(manager.breadcrumbs[parentCrumbIndex], parentCrumbIndex)}
+              className={HEADER_ACTION_CLASS}
+              onClick={() => navigation.navigateBreadcrumb(parentCrumbIndex)}
               type="button"
             >
               <ArrowLeft />
             </button>
           ) : null}
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[20px] font-semibold leading-7">{manager.currentFolderName}</h1>
-            {manager.activeUploads > 0 ? (
+            <h1 className="truncate text-[20px] font-semibold leading-7">
+              {directory.currentFolderName}
+            </h1>
+            {activeUploads > 0 ? (
               <button
                 className="tool-feedback rounded-compact text-[11px] text-text-muted"
-                onClick={() => manager.setUploadOpen(true)}
+                onClick={() => uploads.setOpen(true)}
                 type="button"
               >
-                {manager.activeUploads} 个上传任务
+                {activeUploads} 个上传任务
               </button>
             ) : null}
           </div>
           <button
             aria-label="搜索文件"
-            className={headerActionClass}
+            className={HEADER_ACTION_CLASS}
             onClick={() => setSearchMode(true)}
             type="button"
           >
@@ -264,7 +287,7 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
           </button>
           <button
             aria-label="筛选与排序"
-            className={clsx(headerActionClass, "relative")}
+            className={clsx(HEADER_ACTION_CLASS, "relative")}
             onClick={() => setFilterOpen(true)}
             type="button"
           >
@@ -277,7 +300,7 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
           </button>
           <button
             aria-label="新建或上传"
-            className={clsx(headerActionClass, "text-[var(--brand)]")}
+            className={clsx(HEADER_ACTION_CLASS, "text-[var(--brand)]")}
             onClick={() => setCreateOpen(true)}
             type="button"
           >
@@ -287,10 +310,13 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
       </Header>
 
       <main className="px-3 pb-4 pt-2">
-        {manager.query.isLoading ? (
+        {directory.isLoading ? (
           <div className="space-y-1 py-2">
             {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="flex min-h-[68px] items-center gap-3 border-b border-border-row px-2">
+              <div
+                key={index}
+                className="flex min-h-[68px] items-center gap-3 border-b border-border-row px-2"
+              >
                 <div className="size-9 animate-pulse rounded-control bg-[var(--entity-file-soft)]" />
                 <div className="flex-1 space-y-2">
                   <div className="h-4 w-1/2 animate-pulse rounded-compact bg-bg-hover" />
@@ -299,16 +325,20 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
               </div>
             ))}
           </div>
-        ) : manager.query.isError ? (
+        ) : directory.error ? (
           <div className="grid min-h-[260px] place-items-center text-center">
             <div>
               <p className="text-[14px] text-text-muted">文件加载失败</p>
-              <Button className="mt-3 h-10 rounded-control" variant="outline" onClick={() => void manager.query.refetch()}>
+              <Button
+                className="mt-3 h-10 rounded-control"
+                variant="outline"
+                onClick={directory.refetch}
+              >
                 重试
               </Button>
             </div>
           </div>
-        ) : manager.items.length > 0 ? (
+        ) : directory.items.length > 0 ? (
           renderRows()
         ) : (
           <div className="grid min-h-[260px] place-items-center text-center">
@@ -317,30 +347,36 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
                 <FolderPlus className="size-6" />
               </span>
               <p className="mt-3 text-[14px] text-text-muted">当前目录暂无文件</p>
-              <Button className="mt-3 h-10 rounded-control" variant="outline" onClick={() => setCreateOpen(true)}>
+              <Button
+                className="mt-3 h-10 rounded-control"
+                variant="outline"
+                onClick={() => setCreateOpen(true)}
+              >
                 新建或上传
               </Button>
             </div>
           </div>
         )}
 
-        {(manager.offset > 0 || manager.data?.hasMore) && !manager.query.isLoading ? (
+        {(directory.offset > 0 || directory.data?.hasMore) && !directory.isLoading ? (
           <div className="mt-4 flex items-center justify-center gap-3 py-2">
             <button
               aria-label="上一页"
               className="grid size-10 place-items-center rounded-control text-text-muted transition-colors tool-feedback disabled:opacity-35"
-              disabled={manager.offset <= 0}
-              onClick={() => manager.setOffset(Math.max(0, manager.offset - pageSize))}
+              disabled={directory.offset <= 0}
+              onClick={() => directory.setOffset(Math.max(0, directory.offset - pageSize))}
               type="button"
             >
               <ChevronLeft className="size-[18px]" />
             </button>
-            <span className="min-w-12 text-center text-[13px] text-text-muted">第 {pageNumber} 页</span>
+            <span className="min-w-12 text-center text-[13px] text-text-muted">
+              第 {pageNumber} 页
+            </span>
             <button
               aria-label="下一页"
               className="grid size-10 place-items-center rounded-control text-text-muted transition-colors tool-feedback disabled:opacity-35"
-              disabled={!manager.data?.hasMore}
-              onClick={() => manager.setOffset(manager.offset + pageSize)}
+              disabled={!directory.data?.hasMore}
+              onClick={() => directory.setOffset(directory.offset + pageSize)}
               type="button"
             >
               <ChevronRight className="size-[18px]" />
@@ -373,7 +409,7 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
             <SheetRow
               onClick={() => {
                 setCreateOpen(false);
-                void manager.createFolder();
+                void actions.createFolder();
               }}
             >
               <span className="grid size-8 shrink-0 place-items-center rounded-control bg-[var(--entity-folder-soft)] text-[var(--entity-folder)]">
@@ -389,12 +425,12 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
       </Sheet>
 
       <MobileFileFilterSheet
-        category={manager.category}
+        category={filters.category}
         open={filterOpen}
-        sortMode={manager.sortMode}
-        onCategoryChange={manager.setCategory}
+        sortMode={filters.sortMode}
+        onCategoryChange={filters.setCategory}
         onOpenChange={setFilterOpen}
-        onSortModeChange={manager.setSortMode}
+        onSortModeChange={filters.setSortMode}
       />
     </div>
   );

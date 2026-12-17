@@ -3,10 +3,7 @@ import { Popover } from "@/components/ui/popover";
 import { useAtomValue } from "jotai";
 import type { ReactElement } from "react";
 import { useMeetingPing } from "../../hooks/useMeetingPing";
-import {
-  deriveConnectionStatus,
-  type ConnectionPhaseControl,
-} from "../../model/connectionStatus";
+import { deriveConnectionStatus, type ConnectionPhaseControl } from "../../model/connectionStatus";
 import { effectiveSummaryNetworkAtom } from "../../model/networkAtoms";
 import { ConnectionSignalIcon } from "./ConnectionSignalIcon";
 
@@ -48,13 +45,7 @@ export default function ConnectionStatus({
           <span className="meeting-room__signal-icon" aria-hidden="true">
             <ConnectionSignalIcon kind={derived.icon} />
           </span>
-          <span
-            className={
-              derived.isNumericTrigger
-                ? "meeting-room__signal-num"
-                : undefined
-            }
-          >
+          <span className={derived.isNumericTrigger ? "meeting-room__signal-num" : undefined}>
             {derived.triggerText}
           </span>
         </Button>

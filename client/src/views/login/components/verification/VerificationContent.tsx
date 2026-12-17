@@ -15,12 +15,17 @@ interface VerificationContentProps {
  * @returns 聚焦标题的邮箱验证内容。
  */
 export function VerificationContent({
-  email, onBack, onVerified,
+  email,
+  onBack,
+  onVerified,
 }: VerificationContentProps): ReactElement {
   return (
     <AuthCard
       step="verify"
-      text={{ ...authText.pages.verify, description: `${authText.pages.verify.description} ${email}` }}
+      text={{
+        ...authText.pages.verify,
+        description: `${authText.pages.verify.description} ${email}`,
+      }}
       focusHeading
     >
       <EmailVerificationForm email={email} onBack={onBack} onVerified={onVerified} />

@@ -14,9 +14,7 @@ type MeetingAccessProps = {
  * @param props 通过后渲染会议室内容的渲染函数。
  * @returns 登录弹窗与居中密码校验卡片，或已授权的会议室内容。
  */
-export default function MeetingAccess({
-  children,
-}: MeetingAccessProps): ReactElement {
+export default function MeetingAccess({ children }: MeetingAccessProps): ReactElement {
   const access = useMeetingAccess();
 
   if (access.meetingAccessToken) {

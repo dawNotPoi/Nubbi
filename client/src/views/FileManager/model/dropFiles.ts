@@ -3,7 +3,10 @@
  * @param transfer 浏览器提供的拖入数据。
  * @returns 可以上传的文件与被跳过的目录标记。
  */
-export function readDroppedFiles(transfer: DataTransfer): { files: File[]; skippedFolders: boolean } {
+export function readDroppedFiles(transfer: DataTransfer): {
+  files: File[];
+  skippedFolders: boolean;
+} {
   const files: File[] = [];
   let skippedFolders = false;
   const items = Array.from(transfer.items ?? []).filter((item) => item.kind === "file");

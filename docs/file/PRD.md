@@ -1,10 +1,14 @@
 # 文件管理模块 PRD
 
-## 客户端目录归属（2026-12-15）
+## 客户端目录归属（2026-12-16）
 
 文件页统一放在 `client/src/views/FileManager/`，以 [MeetingRoom](../../client/src/views/MeetingRoom/index.tsx) 和[客户端组件架构规范](../../.agent/skills/client-component-architecture/SKILL.md)为准。路由只引入页面包入口，保留 `/file/*` 地址。归属见[目录整理方案](../infrastructure/client-directory-plan.md)，不保留旧路径转导出壳。
 
+`useFileManagerController` 组合当前目录、选中项、写入、预览、拖放和移动弹窗。`useFileDirectory` 统一处理切换目录、空页回退与选择更新。`useFileDeletion` 在确认前固定操作对象，按服务端实际结果更新列表。移动和删除共用 `useFileManagerActions` 的刷新逻辑。仅当移动列表非空时打开移动弹窗。
+
 跨页上传 UI 归入 `components/upload/`，共享上传 Hook 归入 `hooks/upload/`，分片调度、哈希及断点会话归入 `lib/upload/`。文件页只连接这些能力，保持上传、下载、分享和删除的权限及确认流程。
+
+文件列表、用量、移动与删除回执的字段定义见 `shared/contracts/file.ts`。列表以 `kind` 区分文件与文件夹。服务端组装时保留 `Date`，客户端使用 JSON 中的时间字符串，允许空时间。上传记录和旧目录记录仍使用各自的字段范围。
 
 ## 2026-09-28 列表分页
 
@@ -198,6 +202,8 @@
 
 页面、复合组件目录和叶子组件用大驼峰，如 `FileList/index.tsx`、`FileBatchBar.tsx`。每个组件包的 `index.tsx` 只默认导出一个同名主组件。函数、变量、工具模块用小驼峰，Hook 用 `useXxx.ts`，例如 `useFileSelection.ts`、`folderTree.ts`。常量遵循项目大写下划线规范，专属样式用包内 `style.css`。单包私有文件放在包内，兄弟包共享逻辑提到最近的公共父包，不互相穿透导入。
 
+页面按目录、筛选、选择、拖放、预览与写操作组合状态。面包屑只接收路径、导航回调、投放区和当前拖放目标，文件行只接收本行状态及所需动作。页脚按分页、配额和批量操作传递参数，桌面子组件无须依赖完整页面控制器。文件记录契约供目录、文件访问与上传接口共用，上传接口直接从所在模块引入。
+
 ### 快捷键的接入与移除
 
 - 只有页面入口引用 `shortcuts/fileShortcuts.ts`。列表和预览分别接收可省略的局部事件处理函数与提示，不依赖快捷键模块的类型或常量，不挂全局键盘监听。
@@ -224,7 +230,7 @@
 | UploadListWrapper | `components/upload/UploadListWrapper` | 移动端上传任务面板 |
 | UploadItem | `components/upload/UploadItem` | 移动端单项上传进度与操作 |
 | GlobalUpload | `hooks/upload/useGlobalUpload.ts` | 全局上传管理 hook |
-| ImgToGitupload | `views/note/components/note-cover-upload.tsx` | 笔记页面内部的封面图片上传 |
+| ImgToGitupload | `components/note/NoteDocument/NoteCoverUpload.tsx` | 笔记页面内部的封面图片上传 |
 | MarkdownUpload | `components/upload/MarkdownUpload` | Markdown 文件导入 |
 
 ---
@@ -233,7 +239,7 @@
 
 | Atom | 路径 | 用途 |
 |------|------|------|
-| 上传队列 | `store/atom/FileAtom.ts` | 上传任务状态 |
+| 上传队列 | `store/atom/uploadTaskAtom.ts` | 上传任务状态 |
 
 文件列表由 TanStack Query 按目录、分页、搜索、分类和排序条件缓存。目录切换、查询条件或页码变化会清空当前页选择；上传和写操作完成后精确刷新受影响目录。
 

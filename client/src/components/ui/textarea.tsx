@@ -7,6 +7,17 @@ import { cn } from "@/lib/utils";
  * @param ref 输入元素引用。
  * @returns 主题化多行输入框。
  */
-export const Textarea = forwardRef<HTMLTextAreaElement, ComponentPropsWithoutRef<"textarea">>(function Textarea({ className, ...props }, ref) {
-  return <textarea ref={ref} {...props} className={cn("nubbi-input min-h-24 w-full rounded-control border px-3 py-2 text-sm disabled:opacity-50", className)} />;
-});
+export const Textarea = forwardRef<HTMLTextAreaElement, ComponentPropsWithoutRef<"textarea">>(
+  function Textarea({ className, ...props }, ref) {
+    return (
+      <textarea
+        ref={ref}
+        {...props}
+        className={cn(
+          "nubbi-input min-h-24 w-full rounded-control border px-3 py-2 text-sm disabled:opacity-50",
+          className,
+        )}
+      />
+    );
+  },
+);

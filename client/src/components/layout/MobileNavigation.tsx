@@ -1,4 +1,4 @@
-import { activeUploadCountAtom } from "@/store/atom/FileAtom";
+import { activeUploadCountAtom } from "@/store/atom/uploadTaskAtom";
 import { mobileBottomNavHiddenAtom } from "@/store/atom/common";
 import { routes } from "@/utils/routes";
 import { getMobilePrimaryRoute } from "@/lib/routing/mobile-routes";
@@ -46,7 +46,9 @@ function NavItem({ active, activeIconClass, icon, label, onClick }: NavItemProps
   );
 }
 
-/** @returns 按实际路由匹配选中态的移动端主导航和更多面板。 */
+/**
+ * @returns 按实际路由匹配选中态的移动端主导航和更多面板。
+ */
 export default function MobileNavigation(): ReactElement | null {
   const location = useLocation();
   const navigate = useNavigate();

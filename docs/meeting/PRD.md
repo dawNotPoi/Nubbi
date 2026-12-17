@@ -8,9 +8,13 @@
 
 已知遗留：use-meeting-access.ts 中登录后关闭弹窗的 Effect 存在 react-hooks/set-state-in-effect 报错，已对 HEAD 原文件复现；本轮回跳整理不修改该状态逻辑。类型检查（ES2022）和构建通过，实际浏览器回跳尚未验收。
 
-## 客户端目录归属（2026-10-19）
+## 客户端目录归属（2026-12-16）
 
-会议管理与日历的私有组件、Hook 和模型归入 `views/meetings/`；只服务房间的 P2P 连接 Hook 与辅助文件归入 `views/MeetingRoom/components/MeetingSession/`（`hooks/` 与 `rtc/`）。多入口使用的创建会议、近期会议及邀请组件归入 `components/meeting/`，邀请模型仍位于组件内部。详见[目录整理方案](../infrastructure/client-directory-plan.md)，权限、会议确认及媒体资源生命周期不变。
+会议管理入口组合创建弹窗与议程，议程私有 Hook 放在 `MeetingAgenda/`。创建和邀请分别由 `CreateMeetingModal/` 与 `MeetingInvitationButton/` 封装。会中连接状态类型由 `model/connectionStatus.ts` 维护，会话 Hook 依赖该模型。
+
+会议管理与日历的私有组件、Hook 和模型归入 `views/MeetingManager/`；只服务房间的 P2P 连接 Hook 与辅助文件归入 `views/MeetingRoom/components/MeetingSession/`（`hooks/` 与 `rtc/`）。多入口使用的创建会议及邀请组件归入 `components/meeting/`，邀请模型仍位于组件内部。详见[目录整理方案](../infrastructure/client-directory-plan.md)，权限、会议确认及媒体资源生命周期不变。
+
+创建、入会验证、邀请和评论共用 `shared/contracts/meeting.ts`。创建时浏览器提交毫秒时间戳，路由校验后交给控制器的是 `Date`。验证和邀请分别用一个对象描述入参，取消信号留在请求配置中。会议管理和房间使用同一份评论类型。服务端保留日期对象，客户端通过 HTTP 和实时消息读取时间字符串。会议管理复用 `collectPages` 读取全部分页并按会议 ID 去重，首页只读取本人主持的会议。
 
 ## 2026-09-28 列表分页
 
@@ -21,7 +25,7 @@
 在线会议系统，支持会议 CRUD、P2P 视频通话（WebRTC）、实时聊天评论、会议密码保护。
 
 **服务端**: `server/app/routes/meeting/` + `server/app/controller/meeting/` + `server/app/models/meeting*.ts` + `server/app/socket/meeting/`
-**客户端**: `client/src/views/meetings/`（会议列表） + `client/src/views/MeetingRoom/`（视频会议室）
+**客户端**: `client/src/views/MeetingManager/`（会议列表） + `client/src/views/MeetingRoom/`（视频会议室）
 
 ---
 
@@ -94,6 +98,7 @@
 - 从会议列表或详情弹窗点击「进入会议」与首页近期会议一致，直接跳转 `/meeting/:roomId`，不再弹出列表侧「入会准备」弹窗；密码校验、设备准备及主动加入统一在会议室内部的访问守卫（`MeetingAccess`）与入会准备页（`MeetingLobby`）完成。
 - 桌面创建、详情、邀请和评论弹窗复用共享 Dialog，标题与关闭入口固定在上方，正文独立滚动，主要动作收在底栏。详情弹窗展示日期签、会议名称及起止时刻，跨日显示结束日期。邀请支持手动复制，删除确认明确指出受影响的会议及评论，默认焦点在取消。
 - 首页和会议路由共用创建表单。标题必填、密码选填；日期与开始时间并列，时长沿用 30/45/60/120 分钟的滑动分段单选。日期选择后即收起；桌面时间可直接输入或从时分浮层选择。列表已筛日期时预填该日期，其余使用当前本地日期和时刻。
+- 在同一页面切换外观或缩放窗口跨过桌面断点时，已打开的创建表单保留输入内容。桌面弹窗和手机 Sheet 共用当前表单实例，主动关闭后重新打开仍按原规则初始化。
 - 选择器与提交校验沿用「当前时间 − 5 分钟」宽限，以免填写期间默认值过期。提交组合本地日期与时刻为 `startTime` 毫秒时间戳，成功后刷新列表并允许复制邀请；失败保留表单。首页继续提供近期会议。
 
 ### 视频会议室 `/meeting/:roomId`
@@ -107,6 +112,7 @@
 
 ### 桌面端会中界面（Clarity 亮色重构）
 
+- 本节亮色描述为默认外观。入会准备和会中界面跟随[桌面外观偏好](../ui/rebuild-plan.md#221-桌面外观偏好2026-12-16)，调整舞台背景、无画面卡片、协作面板、名牌和控件。视频与共享内容保持原色，舞台衬底和画面上的深色名牌保持辨识度。
 - 桌面端会中页面采用 Clarity 白·灰·蓝亮色体系，整体为全视口四区结构：46px 单行顶栏、纯白底布无白框视频舞台、可收拢的右侧统一协作面板，以及全宽三段式底部控制栏。
 - **顶栏（无 Logo，右侧减噪）**：左侧展示会议标题与极简网络状态按钮；右侧彻底移除「隐藏本机画面 / 显示本机画面 / 已隐藏自己」功能按钮与微提示，仅保留统一 30px 控件高度的 **「宫格布局 / 列表布局」下拉选择器**（带图标、当前文案与下拉箭头，展开单选菜单带蓝色勾选），以及唯一带细框的「邀请」按钮（复用 `MeetingInvitationButton` 分享弹窗）。
 - **极简连接状态、悬浮掉线胶囊与每人独立 RTT 展示**：顶栏左侧展示动态信号图标与本机汇总实时 RTT（`ms`，有人连通 WebRTC 时取各远端媒体链路 `currentRoundTripTime` 的**下中位数**并彻底停发 `meeting:ping`，仅在单人或尚无有效 WebRTC RTT 时按 10s 回退 Socket `meeting:ping`；标签页处于后台 `hidden` 时暂停采样）；点击展开 `224px` 极简浮卡显示网络状态、汇总 RTT 与单行传输说明（连接异常时底部附带手动重连按钮）。同时，**每位参会者的舞台名牌（视频格左下角磨砂名牌与纯语音大头像底部胶囊）及右侧「成员列表」每行状态区均独立展示该成员的实时 RTT 微标**（远端成员展示本机与该成员的 WebRTC 媒体 RTT，本机成员展示汇总 RTT；`< 150 ms` 采用低对比等宽次级文字，高延迟 `>= 150 ms` 采用正黄色警告色 `--signal-warning-text`，未连通时不显示占位噪音）。基于 Jotai `atomFamily`（`networkAtoms.ts`）由叶子组件 `<ParticipantRttBadge />` 与顶栏 `<ConnectionStatus />` 各自点对点独立订阅，RTT 更新不触发 `MeetingSession` 根组件、`<video>` 画面、聊天面板与底部控制栏重渲染。正常状态采用翠绿信号（`--signal-good`），高延迟波动（`>= 150 ms`）采用正黄色警告色（`--signal-warning` / `--signal-warning-text`），掉线重连中与连接异常统一采用红色（`--signal-danger`）。仅在本机信令重连或连接异常时于视频舞台顶部居中浮现白底细边圆角胶囊（不推挤舞台高度），远端单个成员的媒体恢复由后台静默处理；会中本地设备权限或采集报错改由独立弹窗（`DeviceErrorDialog`）展示，不混入网络连接提示。
@@ -236,11 +242,10 @@ TURN 用户名为 `到期秒数:用户ID`，密码为共享密钥计算的 HMAC-
 
 | 组件 | 路径 | 用途 |
 |------|------|------|
-| Meetingmanage | `views/meetings/components/meeting-manage/` | 会议管理列表，Hook 与模型在会议页内部 |
-| RecentMeeting | `components/meeting/RecentMeeting.tsx` | 首页与会议页共享的最近会议卡片 |
-| CreateMeetingModal | `components/meeting/create-meeting-modal.tsx` | 会议页与首页共用的创建会议弹窗 |
-| MeetingSchedule | `views/meetings/components/calendar/MeetingSchedule.tsx` | 会议日历内部的时间表 |
-| addMeeting | `components/meeting/addMeeting.tsx` | 创建会议入口，仅转发 `CreateMeetingModal` |
+| MeetingAgenda | `views/MeetingManager/components/MeetingAgenda/` | 会议管理列表，Hook 与模型在会议页内部 |
+| RecentMeetings | `views/HomePage/components/RecentMeetings/` | 首页近期会议列表，会议管理使用独立的议程 |
+| CreateMeetingModal | `components/meeting/CreateMeetingModal/index.tsx` | 会议页与首页共用的创建会议弹窗 |
+| MeetingSchedule | `views/MeetingManager/components/MeetingCalendar/MeetingSchedule.tsx` | 会议日历内部的时间表 |
 
 ---
 

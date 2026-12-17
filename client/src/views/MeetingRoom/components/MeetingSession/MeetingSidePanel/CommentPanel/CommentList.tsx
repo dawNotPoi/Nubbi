@@ -1,7 +1,7 @@
 import { MessageSquareText } from "lucide-react";
 import type { ReactElement } from "react";
 import { formatCommentTime } from "./commentMention";
-import type { MeetingComment } from "../../../../types";
+import type { MeetingComment } from "@shared/contracts/meeting";
 
 type CommentListProps = {
   comments: MeetingComment[];
@@ -32,18 +32,13 @@ function renderCommentContent(content: string): ReactElement[] {
  * @param props 聊天记录和当前用户身份。
  * @returns 聊天气泡或垂直居中的空记录提示。
  */
-export function CommentList({
-  comments,
-  currentUserId,
-}: CommentListProps): ReactElement {
+export function CommentList({ comments, currentUserId }: CommentListProps): ReactElement {
   if (!comments.length) {
     return (
       <div className="meeting-room__chat-empty">
         <MessageSquareText size={28} aria-hidden="true" />
         <p className="meeting-room__chat-empty-title">暂无聊天消息</p>
-        <p className="meeting-room__chat-empty-hint">
-          输入消息，或用 @ 提及参会成员
-        </p>
+        <p className="meeting-room__chat-empty-hint">输入消息，或用 @ 提及参会成员</p>
       </div>
     );
   }
@@ -53,25 +48,14 @@ export function CommentList({
       {comments.map((comment) => {
         const isSelf = comment.userId === currentUserId;
         return (
-          <li
-            key={comment._id}
-            className="meeting-room__message"
-            data-self={isSelf}
-          >
+          <li key={comment._id} className="meeting-room__message" data-self={isSelf}>
             <div className="meeting-room__message-meta">
-              <span
-                className="meeting-room__participant-name"
-                title={comment.name}
-              >
+              <span className="meeting-room__participant-name" title={comment.name}>
                 {isSelf ? "我" : comment.name}
               </span>
-              <time dateTime={comment.createdAt}>
-                {formatCommentTime(comment.createdAt)}
-              </time>
+              <time dateTime={comment.createdAt}>{formatCommentTime(comment.createdAt)}</time>
             </div>
-            <div className="meeting-room__bubble">
-              {renderCommentContent(comment.content)}
-            </div>
+            <div className="meeting-room__bubble">{renderCommentContent(comment.content)}</div>
           </li>
         );
       })}

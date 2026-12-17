@@ -1,3 +1,4 @@
+import type { CreateApiKeyInput } from "@shared/contracts/apiKey";
 import { validateEmailAddress } from "@/lib/emailAddress";
 import { z } from "zod/v3";
 
@@ -46,6 +47,7 @@ export const passwordResetBodySchema = z.object({
   newPassword: z.string().min(8, "新密码至少需要 8 位"),
 }).strict();
 
+/** 仅允许指定名称和有效期，密钥归属与权限由服务端确定。 */
 export const mcpApiKeyBodySchema = z
   .object({
     name: z.string().trim().min(1).max(100),
@@ -56,7 +58,7 @@ export const mcpApiKeyBodySchema = z
       .max(60 * 60 * 24 * 365)
       .optional(),
   })
-  .strict();
+  .strict() satisfies z.ZodType<CreateApiKeyInput>;
 
 export const avatarBodySchema = z.object({
   imageUrl: z

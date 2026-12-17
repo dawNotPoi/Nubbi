@@ -1,4 +1,4 @@
-import type { MeetingComment } from "../../../types";
+import type { MeetingComment } from "@shared/contracts/meeting";
 
 /** 会议模块统一的 Socket.IO 事件名契约，与服务端保持 1:1 对应。 */
 export const MEETING_EVENTS = {

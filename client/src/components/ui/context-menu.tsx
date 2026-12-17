@@ -12,7 +12,10 @@ export const ContextMenuTrigger = BaseContextMenu.Trigger;
  * @param props 菜单内容和样式。
  * @returns 传送到浮层的右键菜单内容。
  */
-export function ContextMenuContent({ className, ...props }: ComponentProps<typeof BaseContextMenu.Popup>): ReactElement {
+export function ContextMenuContent({
+  className,
+  ...props
+}: ComponentProps<typeof BaseContextMenu.Popup>): ReactElement {
   return (
     <BaseContextMenu.Portal>
       <BaseContextMenu.Positioner className="nubbi-menu-positioner">
@@ -27,7 +30,11 @@ export function ContextMenuContent({ className, ...props }: ComponentProps<typeo
  * @param props 菜单项内容、事件和危险状态。
  * @returns 支持键盘导航的菜单项。
  */
-export function ContextMenuItem({ className, destructive = false, ...props }: ComponentProps<typeof BaseContextMenu.Item> & { destructive?: boolean }): ReactElement {
+export function ContextMenuItem({
+  className,
+  destructive = false,
+  ...props
+}: ComponentProps<typeof BaseContextMenu.Item> & { destructive?: boolean }): ReactElement {
   return (
     <BaseContextMenu.Item
       {...props}
@@ -42,6 +49,13 @@ export function ContextMenuItem({ className, destructive = false, ...props }: Co
  * @param props 分隔线属性。
  * @returns 菜单分隔线。
  */
-export function ContextMenuSeparator(props: ComponentProps<typeof BaseContextMenu.Separator>): ReactElement {
-  return <BaseContextMenu.Separator {...props} className={cn("my-1 h-px bg-border-row", props.className)} />;
+export function ContextMenuSeparator(
+  props: ComponentProps<typeof BaseContextMenu.Separator>,
+): ReactElement {
+  return (
+    <BaseContextMenu.Separator
+      {...props}
+      className={cn("my-1 h-px bg-border-row", props.className)}
+    />
+  );
 }

@@ -16,17 +16,10 @@ type MeetingLobbyProps = {
  * @param props 会议标题、本地媒体状态以及加入操作。
  * @returns 不向其他成员发布媒体的独立准备界面。
  */
-export default function MeetingLobby({
-  title,
-  media,
-  onJoin,
-}: MeetingLobbyProps): ReactElement {
+export default function MeetingLobby({ title, media, onJoin }: MeetingLobbyProps): ReactElement {
   const isMobile = useIsMobile();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const level = useAudioLevel(
-    media.stream.getAudioTracks()[0],
-    media.audio.open,
-  );
+  const level = useAudioLevel(media.stream.getAudioTracks()[0], media.audio.open);
 
   useEffect(() => {
     const video = videoRef.current;

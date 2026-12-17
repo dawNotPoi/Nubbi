@@ -30,8 +30,10 @@ export function EmailVerificationForm({
     <>
       <form noValidate onSubmit={form.submit} className="auth-single-form" aria-busy={form.busy}>
         <AuthFeedback>
-          {form.delivery.busy ? "正在请求发送验证码…"
-            : form.delivery.requested ? "已请求发送，请查收邮箱（含垃圾箱）。"
+          {form.delivery.busy
+            ? "正在请求发送验证码…"
+            : form.delivery.requested
+              ? "已请求发送，请查收邮箱（含垃圾箱）。"
               : "尚未确认发送，请点击下方按钮获取验证码。"}
         </AuthFeedback>
         <AuthField id="verify-code" label="6 位验证码" error={form.error}>
@@ -41,7 +43,13 @@ export function EmailVerificationForm({
             error={form.error}
             disabled={form.fieldsDisabled}
             onChange={form.changeCode}
-            send={{ busy: form.delivery.busy, remaining: form.delivery.remaining, onClick: () => { void form.delivery.request(); } }}
+            send={{
+              busy: form.delivery.busy,
+              remaining: form.delivery.remaining,
+              onClick: () => {
+                void form.delivery.request();
+              },
+            }}
           />
         </AuthField>
         <Button
@@ -128,7 +136,7 @@ function useEmailVerificationForm(
       event.currentTarget.querySelector<HTMLInputElement>("#verify-code")?.focus();
       return;
     }
-    await task.run(async isMounted => {
+    await task.run(async (isMounted) => {
       const result = await verifyEmailWithCode(email, code);
       if (!isMounted()) return;
       if (!result.success) {

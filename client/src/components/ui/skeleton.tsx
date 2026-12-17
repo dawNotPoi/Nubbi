@@ -6,5 +6,14 @@ import { cn } from "@/lib/utils";
  * @returns 不参与朗读的骨架块。
  */
 export function Skeleton({ className, ...props }: HTMLAttributes<HTMLDivElement>): ReactElement {
-  return <div {...props} aria-hidden="true" className={cn("min-h-4 animate-pulse rounded-compact bg-bg-selected motion-reduce:animate-none", className)} />;
+  return (
+    <div
+      {...props}
+      aria-hidden="true"
+      className={cn(
+        "min-h-4 animate-pulse rounded-compact bg-bg-selected motion-reduce:animate-none",
+        className,
+      )}
+    />
+  );
 }

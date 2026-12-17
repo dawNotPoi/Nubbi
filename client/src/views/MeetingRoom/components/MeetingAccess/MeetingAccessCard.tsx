@@ -1,4 +1,4 @@
-import type { MeetingType } from "@/api/meeting";
+import type { Meeting } from "@/api/meeting";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Clock3, LoaderCircle, Video } from "lucide-react";
@@ -7,7 +7,7 @@ import { isMeetingEnded } from "@/components/meeting/access";
 import { meetingRequiresPassword } from "./meetingAccess";
 
 type MeetingAccessCardProps = {
-  meeting: MeetingType | null;
+  meeting: Meeting | null;
   password: string;
   loading: boolean;
   submitting: boolean;
@@ -41,13 +41,9 @@ export default function MeetingAccessCard({
           <Video className="size-5" />
         </div>
         <div>
-          <h2 className="text-xl font-semibold text-text-primary">
-            进入会议室
-          </h2>
+          <h2 className="text-xl font-semibold text-text-primary">进入会议室</h2>
           <p className="text-sm text-text-muted">
-            {isAuthenticated
-              ? "完成入会验证后即可设置设备。"
-              : "请先登录，再验证会议邀请。"}
+            {isAuthenticated ? "完成入会验证后即可设置设备。" : "请先登录，再验证会议邀请。"}
           </p>
         </div>
       </div>
@@ -86,9 +82,7 @@ export default function MeetingAccessCard({
 
           <div className="rounded-control bg-bg-panel px-4 py-3">
             <div className="text-sm text-text-muted">会议主题</div>
-            <div className="mt-1 font-medium text-text-primary">
-              {meeting.title}
-            </div>
+            <div className="mt-1 font-medium text-text-primary">{meeting.title}</div>
           </div>
 
           <Button variant="primary" onClick={onReturnHome}>
@@ -99,9 +93,7 @@ export default function MeetingAccessCard({
         <>
           <div className="rounded-control bg-bg-panel px-4 py-3">
             <div className="text-sm text-text-muted">会议主题</div>
-            <div className="mt-1 font-medium text-text-primary">
-              {meeting.title}
-            </div>
+            <div className="mt-1 font-medium text-text-primary">{meeting.title}</div>
           </div>
 
           <div className="space-y-2">
@@ -114,9 +106,7 @@ export default function MeetingAccessCard({
             <PasswordInput
               id="meeting-access-password"
               placeholder={
-                meetingRequiresPassword(meeting)
-                  ? "请输入会议密码"
-                  : "该会议无密码，可直接进入"
+                meetingRequiresPassword(meeting) ? "请输入会议密码" : "该会议无密码，可直接进入"
               }
               value={password}
               disabled={!meetingRequiresPassword(meeting)}
@@ -135,14 +125,8 @@ export default function MeetingAccessCard({
           </div>
 
           <div className="flex flex-wrap gap-3 [&_button]:min-h-11">
-            <Button
-              variant="primary"
-              loading={submitting}
-              onClick={() => void onSubmit()}
-            >
-              {meetingRequiresPassword(meeting)
-                ? "验证并进入"
-                : "直接进入会议室"}
+            <Button variant="primary" loading={submitting} onClick={() => void onSubmit()}>
+              {meetingRequiresPassword(meeting) ? "验证并进入" : "直接进入会议室"}
             </Button>
           </div>
         </>

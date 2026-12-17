@@ -1,3 +1,4 @@
+import type { PaginationResult } from "@shared/contracts/pagination";
 import { z } from "zod/v3";
 
 /** 分页查询参数：limit 上限 50，offset 从 0 开始 */
@@ -9,18 +10,15 @@ export const paginationQuerySchema = z.object({
 /** 分页输入类型 */
 export type PaginationInput = z.infer<typeof paginationQuerySchema>;
 
-/** 分页结果类型：包含总数、偏移量、是否还有更多数据 */
-export type PaginationResult<T> = {
-  items: T[];
-  total: number;
-  count: number;
-  limit: number;
-  offset: number;
-  hasMore: boolean;
-  nextOffset: number | null;
-};
+export type { PaginationResult } from "@shared/contracts/pagination";
 
-/** 根据当前页数据构建统一分页结果 */
+/**
+ * 按实际返回条数计算下一个偏移量，空页终止遍历。
+ * @param items 本页记录。
+ * @param total 命中过滤条件的记录总数。
+ * @param pagination 已校验并填充默认值的分页参数。
+ * @returns 带翻页信息的单页结果。
+ */
 export const buildPaginationResult = <T>(
   items: T[],
   total: number,

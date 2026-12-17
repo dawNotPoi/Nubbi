@@ -1,9 +1,4 @@
-import type {
-  FileCategory,
-  FileListItem,
-  FileSortBy,
-  FileSortOrder,
-} from "@/api/file";
+import type { FileCategory, FileListItem, FileSortBy, FileSortOrder } from "@shared/contracts/file";
 import dayjs from "dayjs";
 import { formatFileSize, splitFileName } from "@/lib/file/presentation";
 
@@ -12,11 +7,8 @@ export const FILE_PAGE_SIZE = 20;
 /** 文件夹创建后立即进入行内命名。 */
 export const DEFAULT_FOLDER_NAME = "新建文件夹";
 
-export type FileSortMode =
-  | "updated-desc"
-  | "updated-asc"
-  | "name-asc"
-  | "name-desc";
+/** 目录工具栏可选的排序方式，与请求的排序参数对应。 */
+export type FileSortMode = "updated-desc" | "updated-asc" | "name-asc" | "name-desc";
 
 /** 行选择时的修饰键状态 */
 export type FileSelectModifiers = {
@@ -48,7 +40,9 @@ export const SORT_OPTIONS: Array<{ value: FileSortMode; label: string }> = [
  * @param mode 界面保存的排序方式。
  * @returns 服务端查询使用的字段和顺序。
  */
-export const resolveSort = (mode: FileSortMode): {
+export const resolveSort = (
+  mode: FileSortMode,
+): {
   sortBy: FileSortBy;
   sortOrder: FileSortOrder;
 } => {
@@ -69,9 +63,7 @@ export const formatFileDate = (value?: string | null): string => {
   if (date.isSame(today.subtract(1, "day"), "day")) {
     return `昨天 ${date.format("HH:mm")}`;
   }
-  return date.year() === today.year()
-    ? date.format("M 月 D 日")
-    : date.format("YYYY-MM-DD");
+  return date.year() === today.year() ? date.format("M 月 D 日") : date.format("YYYY-MM-DD");
 };
 
 /**
@@ -99,10 +91,8 @@ export const getFileTypeLabel = (item: FileListItem): string => {
  * @param item 文件或文件夹。
  * @returns 紧凑的类型与大小摘要。
  */
-export const getFileTypeAndSize = (item: FileListItem): string =>
-  item.kind === "folder"
-    ? "文件夹"
-    : `${getFileTypeLabel(item)} · ${formatFileSize(item.size)}`;
+const getFileTypeAndSize = (item: FileListItem): string =>
+  item.kind === "folder" ? "文件夹" : `${getFileTypeLabel(item)} · ${formatFileSize(item.size)}`;
 
 /**
  * @param item 当前项目。

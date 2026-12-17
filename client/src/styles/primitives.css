@@ -284,7 +284,7 @@
     user-select: none;
   }
   .nubbi-menu-item:not([data-destructive]) { @apply row-feedback; }
-  .nubbi-menu-item:where([data-highlighted]:not([data-disabled])) { background: var(--bg-row-hover); }
+  .nubbi-menu-item:where(:is([data-highlighted], [data-popup-open]):not([data-disabled])) { background: var(--bg-row-hover); }
   .nubbi-menu-item[data-destructive] { color: var(--danger-text); }
   .nubbi-menu-item[data-destructive][data-highlighted] { background: var(--danger-bg); }
   .nubbi-menu-item:is([data-disabled], [aria-disabled="true"]) { cursor: not-allowed; opacity: 0.5; }
@@ -391,6 +391,19 @@
     border-radius: var(--radius-compact);
     cursor: pointer;
   }
+  /* 短消息与单个操作在桌面共用一行，避免通知遮住页头操作。 */
+  .nubbi-toast-content:has(.nubbi-toast-action-inline) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .nubbi-toast-action.nubbi-toast-action-inline {
+    min-height: 22px;
+    flex: none;
+    color: var(--accent-text);
+    text-decoration: none;
+  }
+  .nubbi-toast-action.nubbi-toast-action-inline:hover { text-decoration: underline; }
   .nubbi-toast-action:disabled { cursor: not-allowed; opacity: 0.5; }
   .nubbi-toast:focus-visible,
   .nubbi-toast-close:focus-visible,

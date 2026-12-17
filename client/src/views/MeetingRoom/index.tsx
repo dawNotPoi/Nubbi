@@ -12,18 +12,11 @@ import type { MeetingRoomProps } from "./types";
  */
 export default function MeetingRoom(): ReactElement {
   const { roomId = "" } = useParams();
-  if (
-    typeof MediaStream === "undefined" ||
-    typeof RTCPeerConnection === "undefined"
-  ) {
-    return (
-      <div className="p-6">当前浏览器不支持音视频会议，请使用现代浏览器。</div>
-    );
+  if (typeof MediaStream === "undefined" || typeof RTCPeerConnection === "undefined") {
+    return <div className="p-6">当前浏览器不支持音视频会议，请使用现代浏览器。</div>;
   }
   return (
-    <MeetingAccess>
-      {(props) => <PreparedMeetingRoom key={roomId} {...props} />}
-    </MeetingAccess>
+    <MeetingAccess>{(props) => <PreparedMeetingRoom key={roomId} {...props} />}</MeetingAccess>
   );
 }
 

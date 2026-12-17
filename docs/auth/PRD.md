@@ -236,7 +236,8 @@ hooks/useAuth.ts                     已删除；页面使用原生 authClient.u
 - AuthShell 管理背景与品牌，AuthBrandPanel 为其私有组件；AuthCard 管理标题、内容容器、浏览器标题、聚焦及中文输入组合期间不提交，AuthCardHeader 为其私有组件。各 Page 显式组合 AuthCard 和对应表单；仅注册入口按已有账号的验证状态进入 VerificationContent，登录密码只保留在登录表单中。
 - SocialLoginButtons 及其渠道类型继续作为 LoginForm.tsx 内的私有实现，品牌图标直接引用图标库，不另设 Mark 包装组件；跨表单共用字段统一从 AuthFields.tsx 导出。组件在模块顶层声明，保留既有 DOM 类名、文案、样式和表单请求行为，不新增组件注册表或通用流程引擎。
 - 模块内组件文件使用 PascalCase，独立 Hook、工具与样式使用 camelCase。四个仅供单一表单使用的 Hook 与其类型留在对应组件文件中，不导出，也不保留旧路径转发文件；仍按私有 Hook 管理逻辑、组件负责渲染的方式组织。CSS 类名、URL、校验和认证业务行为不随文件整理改变。
-- 全站会话、凭据和请求鉴权归属 `lib/auth`，React 会话订阅归属 `hooks`；API Token 弹窗及其私有组件、Hook、类型统一在 `components/api-token` 内部。
+- 全站会话、凭据和请求鉴权归属 `lib/auth`，组件通过 `authClient.useSession()` 订阅会话。API Token 弹窗及私有交互保留在 `components/account/ApiTokenModal/`。
+- `shared/contracts/apiKey.ts` 描述密钥的创建参数和目录摘要。服务端兼容历史记录，筛选可展示字段并转换权限。`client/src/api/apiKey.ts` 对接目录、MCP 创建接口与 Better Auth 的普通密钥操作。完整密钥仅在创建成功后交给弹窗展示，不进入目录或查询缓存。
 - components 按 layout、login、register、resetPassword、verification、shared 分组，页面入口放 pages/，表单及其私有 Hook 放对应业务分组；shared 仅存放认证域内复用的字段和提示。直接导入实际文件，不增加目录转导出或旧路径兼容壳。目录整理沿用当前类名、样式、品牌资产和 Desktop / Mobile 布局，不新增基础组件体系或依赖。
 - 删除 useLoginPage 和 useAuthNavigation，各 Page 直接使用 useLocation / useNavigate。utils/auth.ts 的 resolveAuthSource 仅接收候选路径字符串，校验安全性或回退首页；查询参数由 Page 和守卫使用 useSearchParams 读取，withSource 只拼接安全回跳地址；OAuth callbackURL 仅在 LoginForm 私有 Hook 发起第三方登录时，根据当前 URL 的 source 经安全校验后构造，不作为页面到表单的参数传递。普通返回和操作完成使用不同回调，完成时由 Page 提示一次结果 Toast 并显式传 replace: true，不根据提示内容决定历史行为。OAuth 错误提示与参数清理由 LoginPage 内的私有 Hook 处理，错误回调仍进入登录入口；取消静默、保留其他查询参数 / hash / state 的规则不变。会话使用原生客户端，身份变化后整页导航。
 - 入口切换不传递邮箱、密码或结果提示，完成反馈由原页面负责；各表单 Hook 的发码、冷却、互斥请求和卸载处理沿用现有实现。
@@ -279,8 +280,8 @@ hooks/useAuth.ts                     已删除；页面使用原生 authClient.u
 
 | 组件 | 路径 | 行为 |
 |------|------|------|
-| `ProtectedRoute` | `client/src/components/routing/auth-guards.tsx` | 未登录或会话不可确认 → 保留 `source` 并重定向到 `/login`；确认期间只显示细进度提示，不挂载或加载受保护布局 |
-| `PublicOnlyRoute` | `client/src/components/routing/auth-guards.tsx` | 登录、注册、重置密码入口共用；已登录 → 重定向到 `source` 或 `/home`；会话不可确认时显示对应认证表单 |
+| `ProtectedRoute` | `client/src/components/routing/AuthGuards.tsx` | 未登录或会话不可确认 → 保留 `source` 并重定向到 `/login`；确认期间只显示细进度提示，不挂载或加载受保护布局 |
+| `PublicOnlyRoute` | `client/src/components/routing/AuthGuards.tsx` | 登录、注册、重置密码入口共用；已登录 → 重定向到 `source` 或 `/home`；会话不可确认时显示对应认证表单 |
 
 2026-10-19 路由审查修复仅提取守卫与加载提示的位置；保留首次会话确认、正在登录 / 回跳期间保留表单，以及 URL source 的安全回跳规则。会话不可确认时保留认证表单与安全回跳地址，不再提供卡片底部连接提示和会话重试入口。登录、注册与重置密码现共用公开认证守卫，会议仍保留自身访问校验；各入口共用路由内容的加载和错误恢复能力。
 

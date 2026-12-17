@@ -11,9 +11,7 @@ type ConnectionSignalIconProps = {
  * @param props 当前连接语义对应的图标类型。
  * @returns 无障碍隐藏的矢量图标。
  */
-export function ConnectionSignalIcon({
-  kind,
-}: ConnectionSignalIconProps): ReactElement {
+export function ConnectionSignalIcon({ kind }: ConnectionSignalIconProps): ReactElement {
   if (kind === "reconnecting") {
     return (
       <LoaderCircle
@@ -42,13 +40,7 @@ export function ConnectionSignalIcon({
   }
 
   return (
-    <svg
-      width={14}
-      height={14}
-      viewBox="0 0 16 16"
-      fill="currentColor"
-      aria-hidden="true"
-    >
+    <svg width={14} height={14} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
       <rect x={2} y={10} width={2.6} height={4} rx={1} />
       <rect x={6.7} y={6.5} width={2.6} height={7.5} rx={1} />
       <rect

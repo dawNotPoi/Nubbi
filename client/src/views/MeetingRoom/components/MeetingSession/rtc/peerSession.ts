@@ -1,9 +1,5 @@
 import Peer from "simple-peer";
-import type {
-  MeetingSignal,
-  PeerConnectionStatus,
-  PeerNegotiation,
-} from "./connectionTypes";
+import type { MeetingSignal, PeerConnectionStatus, PeerNegotiation } from "./connectionTypes";
 import { rememberPeerTracks, syncPeerTracks } from "./peerTracks";
 
 /** 单连接采样得到的脱敏链路指标。 */
@@ -27,9 +23,7 @@ type PeerSessionOptions = {
 
 /** simple-peer 的运行时统计接口；候选原始字段不进入外部状态。 */
 type PeerWithStats = Peer.Instance & {
-  getStats: (
-    callback: (error: Error | null, reports: Record<string, unknown>[]) => void,
-  ) => void;
+  getStats: (callback: (error: Error | null, reports: Record<string, unknown>[]) => void) => void;
 };
 
 const CONNECTION_TIMEOUT_MS = 20_000;
@@ -40,27 +34,19 @@ const ICE_DISRUPTION_GRACE_MS = 5_000;
  * @param reports simple-peer 归一化后的统计记录。
  * @returns 脱敏后的路径类型与往返毫秒数。
  */
-function readConnectionStats(
-  reports: Record<string, unknown>[],
-): PeerSampledStats {
+function readConnectionStats(reports: Record<string, unknown>[]): PeerSampledStats {
   const selectedPair = reports.find(
     (report) =>
       report.type === "candidate-pair" &&
-      (report.selected === true ||
-        (report.nominated === true && report.state === "succeeded")),
+      (report.selected === true || (report.nominated === true && report.state === "succeeded")),
   );
   if (!selectedPair) return {};
 
-  const localCandidate = reports.find(
-    (report) => report.id === selectedPair.localCandidateId,
-  );
-  const remoteCandidate = reports.find(
-    (report) => report.id === selectedPair.remoteCandidateId,
-  );
+  const localCandidate = reports.find((report) => report.id === selectedPair.localCandidateId);
+  const remoteCandidate = reports.find((report) => report.id === selectedPair.remoteCandidateId);
   const route =
     localCandidate && remoteCandidate
-      ? localCandidate.candidateType === "relay" ||
-        remoteCandidate.candidateType === "relay"
+      ? localCandidate.candidateType === "relay" || remoteCandidate.candidateType === "relay"
         ? "relay"
         : "direct"
       : undefined;
@@ -102,10 +88,7 @@ export class PeerSession {
       config: { iceServers: options.iceServers },
     });
     rememberPeerTracks(this.peer, options.stream);
-    this.connectionTimeout = setTimeout(
-      () => this.fail(),
-      CONNECTION_TIMEOUT_MS,
-    );
+    this.connectionTimeout = setTimeout(() => this.fail(), CONNECTION_TIMEOUT_MS);
     this.registerPeerEvents();
   }
 
@@ -114,12 +97,7 @@ export class PeerSession {
    * @returns 是否已连通且未处于销毁、失败或 ICE 中断状态。
    */
   isHealthyConnected(): boolean {
-    return (
-      !this.isDisposed &&
-      !this.hasFailed &&
-      this.isConnected &&
-      !this.isIceDisrupted
-    );
+    return !this.isDisposed && !this.hasFailed && this.isConnected && !this.isIceDisrupted;
   }
 
   /**
@@ -160,9 +138,7 @@ export class PeerSession {
       if (!this.isDisposed && stream) this.options.onStream(stream);
     });
     this.peer.on("connect", () => this.markConnected());
-    this.peer.on("iceStateChange", (state: string) =>
-      this.handleIceStateChange(state),
-    );
+    this.peer.on("iceStateChange", (state: string) => this.handleIceStateChange(state));
     this.peer.on("error", () => this.fail());
     this.peer.on("close", () => this.fail());
   }
@@ -188,10 +164,7 @@ export class PeerSession {
     if (state === "disconnected" && !this.disruptionTimeout) {
       this.isIceDisrupted = true;
       this.options.onDisconnected();
-      this.disruptionTimeout = setTimeout(
-        () => this.fail(),
-        ICE_DISRUPTION_GRACE_MS,
-      );
+      this.disruptionTimeout = setTimeout(() => this.fail(), ICE_DISRUPTION_GRACE_MS);
     } else if (state === "failed") {
       this.fail();
     }

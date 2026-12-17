@@ -1,9 +1,5 @@
 import type { Socket } from "socket.io-client";
-import type {
-  MeetingSignal,
-  PeerConnectionStatus,
-  PeerNegotiation,
-} from "./connectionTypes";
+import type { MeetingSignal, PeerConnectionStatus, PeerNegotiation } from "./connectionTypes";
 import { MEETING_EVENTS } from "./events";
 import { PeerSession } from "./peerSession";
 import { requestAcknowledgement } from "./requestAcknowledgement";
@@ -12,10 +8,7 @@ import { requestAcknowledgement } from "./requestAcknowledgement";
 export type PeerTelemetrySink = {
   setPeerRtt: (peerId: string, rttMs: number | null) => void;
   removePeer: (peerId: string) => void;
-  setSummary: (summary: {
-    rttMs: number | null;
-    route?: PeerConnectionStatus["route"];
-  }) => void;
+  setSummary: (summary: { rttMs: number | null; route?: PeerConnectionStatus["route"] }) => void;
   computeSummaryRtt: (rtts: number[]) => number | null;
   resetAll: (peerIds: Iterable<string>) => void;
 };
@@ -49,10 +42,7 @@ export class PeerNetwork {
   private readonly failedPeerIds = new Set<string>();
   private remoteStreams: Record<string, MediaStream> = {};
   private readonly recoveryAttempts = new Map<string, number>();
-  private readonly recoveryTimers = new Map<
-    string,
-    ReturnType<typeof setTimeout>
-  >();
+  private readonly recoveryTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** 服务端主动下发新代次时立即结束对应请求，迟到的确认不能再影响后续重试。 */
   private readonly negotiationRequests = new Map<string, symbol>();
   private readonly pendingNegotiations = new Map<string, PeerNegotiation>();
@@ -109,9 +99,7 @@ export class PeerNetwork {
    */
   reconcile(peerIds: string[]): void {
     const localPeerId = this.options.socket()?.id;
-    const nextMemberIds = new Set(
-      peerIds.filter((peerId) => peerId !== localPeerId),
-    );
+    const nextMemberIds = new Set(peerIds.filter((peerId) => peerId !== localPeerId));
     for (const peerId of this.memberIds) {
       if (!nextMemberIds.has(peerId)) this.remove(peerId);
     }
@@ -134,9 +122,7 @@ export class PeerNetwork {
    * @returns 标签页可见时返回 true。
    */
   private isDocumentVisible(): boolean {
-    return (
-      typeof document === "undefined" || document.visibilityState === "visible"
-    );
+    return typeof document === "undefined" || document.visibilityState === "visible";
   }
 
   /**
@@ -166,10 +152,7 @@ export class PeerNetwork {
    */
   private removeVisibilityListener(): void {
     if (!this.listeningVisibility || typeof document === "undefined") return;
-    document.removeEventListener(
-      "visibilitychange",
-      this.handleVisibilityChange,
-    );
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
     this.listeningVisibility = false;
   }
 
@@ -252,10 +235,7 @@ export class PeerNetwork {
    * @param expectedConnectionId 只替换这个旧代次，避免双方同时重建时互相抢占。
    * @returns 请求处理结束；迟到响应不修改已重置的房间。
    */
-  private async requestNegotiation(
-    peerId: string,
-    expectedConnectionId?: string,
-  ): Promise<void> {
+  private async requestNegotiation(peerId: string, expectedConnectionId?: string): Promise<void> {
     const socket = this.options.socket();
     if (!this.isReady || !socket?.connected) return;
     if (this.negotiationRequests.has(peerId) || !this.memberIds.has(peerId)) {
@@ -287,14 +267,9 @@ export class PeerNetwork {
    * @param iceServers 当前成员刷新后的临时 ICE 配置。
    * @returns 无返回值。
    */
-  acceptSession(
-    negotiation: PeerNegotiation,
-    iceServers?: RTCIceServer[],
-  ): void {
+  acceptSession(negotiation: PeerNegotiation, iceServers?: RTCIceServer[]): void {
     const localPeerId = this.options.socket()?.id;
-    const peerId = negotiation.peerIds.find(
-      (memberId) => memberId !== localPeerId,
-    );
+    const peerId = negotiation.peerIds.find((memberId) => memberId !== localPeerId);
     if (!localPeerId || !peerId || !negotiation.peerIds.includes(localPeerId)) {
       return;
     }
@@ -306,10 +281,7 @@ export class PeerNetwork {
 
     this.memberIds.add(peerId);
     const previousSession = this.sessionsByPeerId.get(peerId);
-    if (
-      previousSession &&
-      previousSession.negotiation.revision >= negotiation.revision
-    ) {
+    if (previousSession && previousSession.negotiation.revision >= negotiation.revision) {
       return;
     }
 
@@ -338,14 +310,9 @@ export class PeerNetwork {
    * @param negotiation 待应用的协商结果。
    * @returns 无返回值。
    */
-  private bufferNegotiation(
-    peerId: string,
-    negotiation: PeerNegotiation,
-  ): void {
+  private bufferNegotiation(peerId: string, negotiation: PeerNegotiation): void {
     const previousNegotiation = this.pendingNegotiations.get(peerId);
-    const isNewer =
-      !previousNegotiation ||
-      previousNegotiation.revision < negotiation.revision;
+    const isNewer = !previousNegotiation || previousNegotiation.revision < negotiation.revision;
     if (this.pendingNegotiations.size < MAX_PENDING_SESSIONS && isNewer) {
       this.pendingNegotiations.set(peerId, negotiation);
     }
@@ -364,6 +331,7 @@ export class PeerNetwork {
     negotiation: PeerNegotiation,
   ): PeerSession {
     const lifecycleVersion = this.lifecycleVersion;
+    /** 异步处理完成前确认连接仍属于当前入会会话。 */
     const ownsCurrentSession = (): boolean => {
       const activeSession = this.sessionsByPeerId.get(peerId);
       return (
@@ -379,11 +347,7 @@ export class PeerNetwork {
       stream: this.localStream,
       send: (signal) => {
         const socket = this.options.socket();
-        if (
-          !ownsCurrentSession() ||
-          !socket?.connected ||
-          socket.id !== localPeerId
-        ) {
+        if (!ownsCurrentSession() || !socket?.connected || socket.id !== localPeerId) {
           return;
         }
         socket.emit(MEETING_EVENTS.RTC_SIGNAL, {
@@ -433,14 +397,9 @@ export class PeerNetwork {
    */
   private deliverPendingSignals(peerId: string, session: PeerSession): void {
     const bufferedSignals = this.pendingSignals;
-    this.pendingSignals = bufferedSignals.filter(
-      (signal) => signal.senderId !== peerId,
-    );
+    this.pendingSignals = bufferedSignals.filter((signal) => signal.senderId !== peerId);
     for (const signal of bufferedSignals) {
-      if (
-        signal.senderId === peerId &&
-        signal.connectionId === session.negotiation.connectionId
-      ) {
+      if (signal.senderId === peerId && signal.connectionId === session.negotiation.connectionId) {
         session.accept(signal.signal);
       }
     }
@@ -479,8 +438,7 @@ export class PeerNetwork {
 
     this.recoveryAttempts.set(peerId, attempts + 1);
     const retryDelayMs =
-      RECOVERY_BASE_DELAY_MS * 2 ** attempts +
-      Math.random() * RECOVERY_JITTER_MS;
+      RECOVERY_BASE_DELAY_MS * 2 ** attempts + Math.random() * RECOVERY_JITTER_MS;
     const timer = setTimeout(() => {
       this.recoveryTimers.delete(peerId);
       if (this.sessionsByPeerId.get(peerId) !== failedSession) return;
@@ -537,9 +495,7 @@ export class PeerNetwork {
     this.clearRecoveryTimer(peerId);
     this.recoveryAttempts.delete(peerId);
     this.pendingNegotiations.delete(peerId);
-    this.pendingSignals = this.pendingSignals.filter(
-      (signal) => signal.senderId !== peerId,
-    );
+    this.pendingSignals = this.pendingSignals.filter((signal) => signal.senderId !== peerId);
     this.options.telemetry.removePeer(peerId);
     this.updateRemoteStream(peerId, null);
     this.syncStatsScheduler();

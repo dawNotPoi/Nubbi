@@ -29,11 +29,21 @@ export function useMeetingPanels(commentCount: number): MeetingPanels {
     }
   }
 
+  /**
+   * 切换会议侧栏内容，进入聊天时清空未读数。
+   * @param panel 要打开的侧栏区域。
+   * @returns 无返回值。
+   */
   function openPanel(panel: MeetingPanel): void {
     setActivePanel(panel);
     if (panel === "chat") setUnreadCommentCount(0);
   }
 
+  /**
+   * 点击当前区域时收起，点击其他区域时直接切换。
+   * @param panel 用户选择的侧栏区域。
+   * @returns 无返回值。
+   */
   function togglePanel(panel: MeetingPanel): void {
     if (activePanel === panel) {
       closePanel();
@@ -42,6 +52,10 @@ export function useMeetingPanels(commentCount: number): MeetingPanels {
     }
   }
 
+  /**
+   * 收起当前会议侧栏。
+   * @returns 无返回值。
+   */
   function closePanel(): void {
     setActivePanel(null);
   }

@@ -1,6 +1,8 @@
 @reference "./index.css";
 
 :root {
+  color-scheme: light;
+  background: var(--canvas);
   --desktop-header-height: 2.5rem;
   /* 按组件角色统一圆角；品牌图形和用户文档内容不属于界面容器。 */
   --radius-compact: 6px;
@@ -13,7 +15,11 @@
 
   --font-ui: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-ui-mixed: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", var(--font-ui);
+}
 
+/* 缩略图单独解析同一组变量，避免继承当前页面的配色。 */
+:root,
+.nubbi-appearance-sample {
   /* Clarity 第一层：12 级微冷中性灰阶（浅部 0..5 等距校准，确保 Hover 与 Selected 肉眼清晰分层）。 */
   --clarity-gray-0: #FFFFFF;
   --clarity-gray-1: #F9F9FA;
@@ -63,6 +69,8 @@
   --shadow-editor-image: 0 1px 3px rgba(18, 22, 33, 0.06);
   --surface-subtle: var(--clarity-gray-1);
   --sidebar: var(--clarity-gray-1);
+  --control-inset: var(--sidebar);
+  --sidebar-row-hover: #F3F4F6;
   --font-size-2xs: 0.625rem;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
@@ -105,6 +113,7 @@
 
   /* 认证页说明与输入聚焦收敛到全局四级黑灰与聚焦环体系。 */
   --auth-text-secondary: var(--text-muted);
+  --auth-backdrop: color-mix(in srgb, var(--canvas) 15%, transparent);
   --auth-input-focus-border: var(--focus-border);
   --auth-input-focus-ring: var(--focus-ring);
   --auth-input-selection: var(--brand-soft);
@@ -118,6 +127,19 @@
   --workspace-featured: var(--brand-soft);
   --workspace-badge: #e1f3f1;
   --workspace-upload: #b77726;
+
+  /* 编辑器代码摘要及语法高亮。 */
+  --code-bg: var(--bg-panel);
+  --code-text: rgba(55, 53, 47, 0.88);
+  --code-comment: #8d8a83;
+  --code-keyword: #7b6fd6;
+  --code-string: #c26d3a;
+  --code-title: #2f7d68;
+  --code-attribute: #9b5f52;
+  --code-meta: #6b7280;
+  --code-builtin: #b14d7d;
+  --code-type: #256f8f;
+  --code-operator: rgba(55, 53, 47, 0.82);
 
   /* 标签保持既有色组与顺序，由名称稳定选择，避免页面间跳色。 */
   --tag-height: 24px;
@@ -240,9 +262,248 @@
   --shadow-toast: 0 4px 16px -2px rgba(18, 22, 33, 0.08), 0 1px 3px rgba(18, 22, 33, 0.05);
 }
 
+/* 柔白与暖纸调节大面积阅读底色，卡片仍为白色。 */
+[data-preset="soft"] {
+  --canvas: #FAFAFA;
+  --sidebar: #F1F3F5;
+  --sidebar-row-hover: #E9ECF0;
+  --clarity-gray-1: #F3F5F7;
+  --clarity-gray-2: #EFF1F4;
+  --clarity-gray-3: #DFE4EA;
+  --clarity-gray-4: #D7DDE4;
+  --clarity-gray-5: #CFD6DF;
+  --clarity-gray-6: #C6CDD7;
+  --clarity-gray-8: #656D78;
+  --border-hairline: #E6E9EC;
+  --border-default: #DFE3E8;
+}
+
+[data-preset="paper"] {
+  --canvas: #FCFAF6;
+  --sidebar: #F3EFE8;
+  --sidebar-row-hover: #EBE6DD;
+  --clarity-gray-1: #F5F2EC;
+  --clarity-gray-2: #F3EFE8;
+  --clarity-gray-3: #E4DED4;
+  --clarity-gray-4: #DCD5CA;
+  --clarity-gray-5: #D4CDC1;
+  --clarity-gray-6: #CCC5B9;
+  --clarity-gray-7: #B9B4AA;
+  --clarity-gray-8: #70685F;
+  --clarity-gray-9: #615B53;
+  --clarity-gray-10: #3D3832;
+  --clarity-gray-11: #292620;
+  --border-hairline: #EBE6DD;
+  --border-default: #E4DED4;
+}
+
+/* 新的浅色画布上加深警告文字，较淡的代码底色避免长段源码看起来像选中区域。 */
+:root:not([data-scheme="dark"]):is([data-preset="soft"], [data-preset="paper"], [data-preset="custom"]) {
+  --clarity-danger-fg: #BC333D;
+  --code-bg: var(--control-inset);
+  --code-comment: var(--text-muted);
+  --code-keyword: #6151AD;
+  --code-string: #994F24;
+  --code-title: #256856;
+  --code-attribute: #8E4F42;
+  --code-meta: var(--text-muted);
+  --code-builtin: #973D67;
+  --code-type: #216281;
+}
+
+/* 深色以画布承载正文，侧栏下沉，浮层和卡片略亮。 */
+:is(:root, .nubbi-appearance-sample)[data-scheme="dark"] {
+  --canvas: #191B20;
+  --sidebar: #13151A;
+  --sidebar-row-hover: #21242B;
+  --clarity-gray-0: #22252B;
+  --clarity-gray-1: #1E2127;
+  --clarity-gray-2: #2B2E36;
+  --clarity-gray-3: #31353E;
+  --clarity-gray-4: #3A3F49;
+  --clarity-gray-5: #454B57;
+  --clarity-gray-6: #555D6B;
+  --clarity-gray-7: #8B91A0;
+  --clarity-gray-8: #A6ACB9;
+  --clarity-gray-9: #BEC4D0;
+  --clarity-gray-10: #DCE0E8;
+  --clarity-gray-11: #EFF1F5;
+  --border-hairline: #30343D;
+  --border-default: #3B414D;
+  color-scheme: dark;
+  --text-primary-active: #FFFFFF;
+  --clarity-ink-rgb: 232, 238, 255;
+  --clarity-alpha-1: rgba(var(--clarity-ink-rgb), 0.05);
+  --clarity-alpha-2: rgba(var(--clarity-ink-rgb), 0.085);
+  --clarity-alpha-3: rgba(var(--clarity-ink-rgb), 0.115);
+  --clarity-alpha-4: rgba(var(--clarity-ink-rgb), 0.15);
+  --clarity-alpha-5: rgba(var(--clarity-ink-rgb), 0.19);
+  --app-scrollbar-thumb: rgba(var(--clarity-ink-rgb), 0.2);
+  --app-scrollbar-thumb-hover: rgba(var(--clarity-ink-rgb), 0.32);
+  --app-scrollbar-thumb-active: rgba(var(--clarity-ink-rgb), 0.42);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-editor-image: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-popover: 0 8px 24px -4px rgba(0, 0, 0, 0.38), 0 1px 4px rgba(0, 0, 0, 0.2);
+  --shadow-toast: var(--shadow-popover);
+  --auth-backdrop: color-mix(in srgb, var(--canvas) 80%, transparent);
+
+  --clarity-blue-50: #1C3555;
+  --clarity-blue-100: #233F62;
+  --clarity-blue-200: #2C4E78;
+  --clarity-blue-500: #68A7FF;
+  --clarity-blue-600: #8CBFFF;
+  --clarity-blue-700: #A5CDFF;
+  --clarity-blue-800: #BDDBFF;
+  --primary-foreground: #0D1B30;
+  --focus-ring: rgba(140, 191, 255, 0.45);
+  --clarity-success-bg: #173D31;
+  --clarity-success-fg: #85DFB5;
+  --clarity-warning-bg: #41331E;
+  --clarity-warning-fg: #FAC57F;
+  --clarity-danger-bg: #48282D;
+  --clarity-danger-hover: #562F35;
+  --clarity-danger-fg: #FF9A9F;
+  --signal-good: #5DD996;
+  --signal-warning: #F6D651;
+  --signal-warning-text: #F6D651;
+  --signal-warning-bg: #3F3718;
+  --status-published-bg: var(--tag-violet-bg);
+  --status-published-text: var(--tag-violet-text);
+  --entity-meeting: #C6B2ED;
+  --entity-meeting-soft: #392F4C;
+  --entity-file: #89D3C0;
+  --entity-file-soft: #203D37;
+  --entity-folder: #E3BF80;
+  --entity-folder-soft: #403523;
+  --file-image: #8BD6AD;
+  --file-video: #C7ACF9;
+  --file-audio: #EEA8CB;
+  --workspace-badge: var(--entity-file-soft);
+  --workspace-upload: var(--entity-folder);
+
+  --code-text: var(--text-primary);
+  --code-comment: var(--text-muted);
+  --code-keyword: #D6BCFF;
+  --code-string: #FFCA97;
+  --code-title: #99E2C9;
+  --code-attribute: #F7B9A7;
+  --code-meta: var(--text-muted);
+  --code-builtin: #F4B6D7;
+  --code-type: #A5DAF5;
+  --code-operator: var(--text-primary);
+
+  --tag-sky-bg: #26384E;
+  --tag-sky-text: #B5D4F6;
+  --tag-emerald-bg: #253D30;
+  --tag-emerald-text: #A9DFB8;
+  --tag-amber-bg: #413727;
+  --tag-amber-text: #EED09E;
+  --tag-violet-bg: #3B314A;
+  --tag-violet-text: #DAC1F5;
+  --tag-rose-bg: #472E39;
+  --tag-rose-text: #F7BED1;
+  --tag-orange-bg: #453327;
+  --tag-orange-text: #F6C399;
+  --tag-cyan-bg: #203D3D;
+  --tag-cyan-text: #A3DBD4;
+  --tag-lime-bg: #343D25;
+  --tag-lime-text: #CDDF9F;
+}
+
+:is(:root, .nubbi-appearance-sample)[data-scheme="dark"][data-preset="soft"] {
+  --canvas: #232426;
+  --sidebar: #1B1C1E;
+  --sidebar-row-hover: #282A2D;
+  --clarity-gray-0: #2B2C2F;
+  --clarity-gray-1: #26282B;
+  --clarity-gray-2: #333538;
+  --clarity-gray-3: #3A3C40;
+  --clarity-gray-4: #43464A;
+  --clarity-gray-5: #4D5055;
+  --clarity-gray-6: #5F636A;
+  --clarity-gray-7: #95989E;
+  --clarity-gray-8: #ADB0B7;
+  --clarity-gray-9: #C1C4CA;
+  --clarity-gray-10: #D5D8DD;
+  --clarity-gray-11: #E5E7EA;
+  --border-hairline: #383A3E;
+  --border-default: #45484E;
+}
+
+:is(:root, .nubbi-appearance-sample)[data-scheme="dark"][data-preset="paper"] {
+  --canvas: #24211E;
+  --sidebar: #1C1917;
+  --sidebar-row-hover: #2C2824;
+  --clarity-gray-0: #2D2925;
+  --clarity-gray-1: #282521;
+  --clarity-gray-2: #37322D;
+  --clarity-gray-3: #403B35;
+  --clarity-gray-4: #4B453E;
+  --clarity-gray-5: #554F48;
+  --clarity-gray-6: #685F56;
+  --clarity-gray-7: #A0968C;
+  --clarity-gray-8: #B5AB9F;
+  --clarity-gray-9: #CEC3B6;
+  --clarity-gray-10: #E2D8CC;
+  --clarity-gray-11: #F1EBE1;
+  --border-hairline: #3C3731;
+  --border-default: #4A443D;
+  --clarity-ink-rgb: 255, 243, 223;
+}
+
+/* 会议控件跟随界面配色，视频衬底及画面上的名牌保持稳定。 */
+:root {
+  --meeting-tile-bg-top: #F6F7FA;
+  --meeting-tile-bg-bottom: #ECEFF4;
+  --meeting-tile-border: rgba(var(--clarity-ink-rgb), 0.06);
+  --meeting-tile-hover-border: rgba(var(--clarity-ink-rgb), 0.14);
+  --meeting-tile-video-bg: #E2E7F0;
+  --meeting-share-matte: #1C1F26;
+  --meeting-frost-light: color-mix(in srgb, var(--surface) 86%, transparent);
+  --meeting-frost-dark: rgba(24, 25, 27, 0.6);
+  --meeting-split-hover: var(--surface-subtle);
+  --meeting-danger-outline: color-mix(in srgb, var(--danger-text) 35%, transparent);
+  --meeting-danger-shadow: 0 2px 8px color-mix(in srgb, var(--danger-text) 24%, transparent);
+  --meeting-media-text: #FFFFFF;
+  --meeting-media-muted: rgba(255, 255, 255, 0.78);
+  --meeting-media-badge: rgba(255, 255, 255, 0.2);
+  --meeting-media-active: #4ADE80;
+  --meeting-avatar-blue-border: #C8DDFE;
+  --meeting-avatar-blue-bg: #E4EEFF;
+  --meeting-avatar-blue-text: #155EEF;
+  --meeting-avatar-teal-border: #C3E6DC;
+  --meeting-avatar-teal-bg: #E1F3EE;
+  --meeting-avatar-teal-text: #0E6B57;
+  --meeting-avatar-slate-border: #D5DCE6;
+  --meeting-avatar-slate-bg: #E5E9F0;
+  --meeting-avatar-slate-text: #344054;
+  --meeting-avatar-violet-border: #D9CEF5;
+  --meeting-avatar-violet-bg: #EDE8FA;
+  --meeting-avatar-violet-text: #5B3FA8;
+}
+
+:root[data-scheme="dark"] {
+  --meeting-tile-bg-top: var(--surface);
+  --meeting-tile-bg-bottom: var(--bg-panel);
+  --meeting-tile-video-bg: var(--surface-subtle);
+  --meeting-split-hover: var(--bg-row-hover);
+  --meeting-avatar-blue-border: var(--accent-border);
+  --meeting-avatar-blue-bg: var(--brand-soft);
+  --meeting-avatar-blue-text: var(--brand);
+  --meeting-avatar-teal-border: color-mix(in srgb, var(--entity-file) 30%, var(--surface));
+  --meeting-avatar-teal-bg: var(--entity-file-soft);
+  --meeting-avatar-teal-text: var(--entity-file);
+  --meeting-avatar-slate-border: var(--border-strong);
+  --meeting-avatar-slate-bg: var(--bg-panel);
+  --meeting-avatar-slate-text: var(--text-muted);
+  --meeting-avatar-violet-border: color-mix(in srgb, var(--entity-meeting) 30%, var(--surface));
+  --meeting-avatar-violet-bg: var(--entity-meeting-soft);
+  --meeting-avatar-violet-text: var(--entity-meeting);
+}
+
 /* 第三层：按所在表面提供实色行阶梯，确保覆盖标题的操作层不透底。 */
 [data-surface="sidebar"] {
-  --bg-row-hover: #F3F4F6;
+  --bg-row-hover: var(--sidebar-row-hover);
   --bg-selected: var(--clarity-gray-3);
   --bg-selected-hover: var(--clarity-gray-4);
   --bg-control-focus: var(--clarity-gray-4);
@@ -256,13 +517,111 @@
   --bg-tool-pressed: var(--stack-nested);
 }
 
-/* 高对比度偏好保留白色标签，通过加深按钮底色提高可读性。 */
+/* 页面共用底色。原色用于主按钮，链接、焦点和小面积指示使用对比度足够的同色系。 */
+:root[data-preset="custom"] {
+  --canvas: var(--custom-page);
+  --sidebar: var(--custom-sidebar);
+  --control-inset: var(--surface-subtle);
+  --surface: color-mix(in srgb, var(--canvas) 10%, var(--clarity-gray-0));
+  /* 先取少量页面色温，再在同一底色上递进行级反馈，避免暖纸上出现冷灰色带。 */
+  --custom-neutral: color-mix(in srgb, var(--canvas) 36%, var(--clarity-gray-0));
+  --clarity-gray-1: color-mix(in srgb, var(--custom-page-ink) 2%, var(--custom-neutral));
+  --clarity-gray-2: color-mix(in srgb, var(--custom-page-ink) 4%, var(--custom-neutral));
+  --clarity-gray-3: color-mix(in srgb, var(--custom-page-ink) 7%, var(--custom-neutral));
+  --clarity-gray-4: color-mix(in srgb, var(--custom-page-ink) 10%, var(--custom-neutral));
+  --clarity-gray-5: color-mix(in srgb, var(--custom-page-ink) 13%, var(--custom-neutral));
+  --clarity-gray-6: color-mix(in srgb, var(--custom-page-ink) 20%, var(--custom-neutral));
+  --border-hairline: var(--clarity-gray-3);
+  --border-default: var(--clarity-gray-4);
+  --text-primary: var(--custom-page-text);
+  --text-primary-hover: var(--custom-page-ink);
+  --text-primary-active: var(--custom-page-ink);
+  --text-muted: var(--custom-page-muted);
+  --text-subtle: var(--custom-page-subtle);
+  --text-placeholder: var(--custom-page-subtle);
+  --clarity-blue-50: color-mix(in srgb, var(--custom-page-link) 7%, var(--surface));
+  --clarity-blue-100: color-mix(in srgb, var(--custom-page-link) 13%, var(--surface));
+  --clarity-blue-200: color-mix(in srgb, var(--custom-page-link) 26%, var(--surface));
+  --clarity-blue-500: var(--custom-page-link);
+  --clarity-blue-600: var(--custom-page-link);
+  --clarity-blue-700: color-mix(in srgb, var(--custom-page-link) 84%, var(--custom-page-ink));
+  --clarity-blue-800: color-mix(in srgb, var(--custom-page-link) 70%, var(--custom-page-ink));
+  --focus-ring: color-mix(in srgb, var(--custom-page-link) 35%, transparent);
+  --button-primary-bg: var(--custom-accent);
+  --button-primary-hover: color-mix(in srgb, var(--custom-accent) 88%, var(--custom-button-edge));
+  --button-primary-active: color-mix(in srgb, var(--custom-accent) 77%, var(--custom-button-edge));
+}
+:root[data-preset="custom"][data-scheme="dark"] {
+  --custom-neutral: color-mix(in srgb, var(--canvas) 64%, var(--clarity-gray-0));
+  --border-default: var(--clarity-gray-5);
+}
+
+/* 浅色强调也能在同色卡片上区分按钮边界。 */
+:root[data-preset="custom"] .nubbi-button-primary {
+  --button-primary-text: var(--custom-button-ink);
+  outline: 1px solid color-mix(in srgb, var(--custom-page-link) 45%, transparent);
+  outline-offset: -1px;
+}
+
+/* 仅侧栏消费前景色。搜索框、代码块和卡片不继承侧栏的明暗。 */
+:root[data-preset="custom"] [data-surface="sidebar"] {
+  --text-primary: var(--custom-sidebar-text);
+  --text-muted: var(--custom-sidebar-muted);
+  --text-subtle: var(--custom-sidebar-subtle);
+  --text-placeholder: var(--custom-sidebar-subtle);
+  --sidebar-icon: var(--text-muted);
+  --sidebar-icon-emphasis: var(--text-primary);
+  --stack-hover: color-mix(in srgb, var(--custom-sidebar-wash) 5%, transparent);
+  --stack-selected: color-mix(in srgb, var(--custom-sidebar-wash) 9%, transparent);
+  --stack-focus: color-mix(in srgb, var(--custom-sidebar-wash) 13%, transparent);
+  --stack-active: color-mix(in srgb, var(--custom-sidebar-wash) 17%, transparent);
+  --bg-row-hover: color-mix(in srgb, var(--custom-sidebar-wash) 4%, var(--sidebar));
+  --bg-selected: color-mix(in srgb, var(--custom-sidebar-selection) 12%, var(--sidebar));
+  --bg-selected-hover: color-mix(in srgb, var(--custom-sidebar-wash) 5%, var(--bg-selected));
+  --bg-control-focus: var(--bg-selected-hover);
+  --bg-tool-hover: var(--stack-selected);
+  --bg-tool-pressed: var(--stack-active);
+  --clarity-gray-5: var(--bg-selected-hover);
+  --border-row: color-mix(in srgb, var(--custom-sidebar-ink) 13%, var(--sidebar));
+  --border-default: var(--border-row);
+  --brand: var(--custom-sidebar-link);
+  --brand-soft: var(--bg-selected);
+  --focus-border: var(--custom-sidebar-link);
+  --focus-ring: color-mix(in srgb, var(--custom-sidebar-link) 40%, transparent);
+}
+
+/* 取色器的光谱与明暗端点属于控件自身，不跟随页面换色。 */
+:root {
+  --picker-spectrum: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  --picker-plane: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  --picker-thumb: #fff;
+  --picker-dark-ink: #000;
+  --picker-thumb-shadow: 0 0 0 1px rgb(0 0 0 / 30%), 0 1px 4px rgb(0 0 0 / 30%);
+  /* 每列的底色与侧栏为相近色相，最后两列可尝试明暗混搭。 */
+  --suggest-page-light: #FFFFFF #FAFAFA #FCFAF6 #F4F7FC #F6F5FC #F3F9F6 #222831 #171A21;
+  --suggest-sidebar-light: #F9F9FA #F1F3F5 #F3EFE8 #E7EFFA #EDE9F7 #E5F0EA #293544 #20232B;
+  --suggest-accent-light: #1570EF #0C807B #308453 #996518 #BC502D #C44571 #9754BD #6554CD;
+  --suggest-page-dark: #191B20 #232426 #24211E #172033 #201E2B #152421 #F5F6F8 #FFFFFF;
+  --suggest-sidebar-dark: #13151A #1B1C1E #1C1917 #101827 #191724 #101B19 #E6EAF1 #F9F9FA;
+  --suggest-accent-dark: #8CBFFF #5CD6CD #7BD59F #F1BF6D #F79776 #F38EB6 #D397EF #B0A1FF;
+}
+
+/* 高对比度下，浅色按钮加深，深色按钮提亮。 */
 @media (prefers-contrast: more) {
+  :root[data-preset="custom"] .nubbi-button-primary {
+    --button-primary-text: var(--primary-foreground);
+    --button-primary-bg: var(--primary-active);
+    --button-primary-hover: var(--custom-page-ink);
+  }
   :root {
     --button-primary-bg: var(--primary-active);
     --button-primary-hover: color-mix(in srgb, var(--primary-active) 90%, black);
     --button-primary-active: color-mix(in srgb, var(--primary-active) 80%, black);
     --button-primary-outline-border: currentColor;
+  }
+  :root[data-scheme="dark"] {
+    --button-primary-hover: color-mix(in srgb, var(--primary-active) 90%, white);
+    --button-primary-active: color-mix(in srgb, var(--primary-active) 80%, white);
   }
 }
 

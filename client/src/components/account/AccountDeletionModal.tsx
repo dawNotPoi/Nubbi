@@ -103,39 +103,35 @@ const AccountDeletionModal = ({
       open={open}
       onCancel={onClose}
       confirmLoading={loading}
-      footer={<div className="mt-5 flex justify-end gap-2">
-        <Button className="max-md:h-11" disabled={loading} onClick={onClose}>
-          取消
-        </Button>
-        <Button
-          className="max-md:h-11"
-          variant="destructive"
-          loading={loading}
-          disabled={!confirmedDeletion || !/^\d{6}$/.test(code)}
-          onClick={handleConfirmDeletion}
-        >
-          确认注销
-        </Button>
-      </div>}
+      footer={
+        <div className="mt-5 flex justify-end gap-2">
+          <Button className="max-md:h-11" disabled={loading} onClick={onClose}>
+            取消
+          </Button>
+          <Button
+            className="max-md:h-11"
+            variant="destructive"
+            loading={loading}
+            disabled={!confirmedDeletion || !/^\d{6}$/.test(code)}
+            onClick={handleConfirmDeletion}
+          >
+            确认注销
+          </Button>
+        </div>
+      }
     >
       <div className="space-y-4">
-        <Alert
-          tone="warning"
-          title="账号注销后不可恢复"
-        >你的账号、登录会话以及个人笔记和文件记录将被删除。</Alert>
+        <Alert tone="warning" title="账号注销后不可恢复">
+          你的账号、登录会话以及个人笔记和文件记录将被删除。
+        </Alert>
 
         <label className="flex items-start gap-2 text-sm">
-          <Checkbox
-            checked={confirmedDeletion}
-            onCheckedChange={setConfirmedDeletion}
-          />
+          <Checkbox checked={confirmedDeletion} onCheckedChange={setConfirmedDeletion} />
           我确认要注销当前账号，并了解该操作不可恢复。
         </label>
 
         <div className="space-y-2">
-          <p className="text-sm text-text-muted">
-            验证码将发送至 {email || "当前账号邮箱"}
-          </p>
+          <p className="text-sm text-text-muted">验证码将发送至 {email || "当前账号邮箱"}</p>
           <div className="flex gap-2">
             <Input
               aria-label="注销验证码"

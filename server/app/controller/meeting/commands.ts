@@ -30,26 +30,23 @@ import {
 } from "@/services/meeting/room-events";
 import { signMeetingInvitation, verifyMeetingInvitation } from "@/services/meeting/invitation";
 import { issueMeetingAccessToken, verifyMeetingAccessToken } from "./access-token";
-import type { MeetingAccessResult } from "./types";
+import type {
+  CreateMeetingBody,
+  MeetingAccessResult,
+  MeetingInvitationBody,
+  MeetingInviteResult,
+  ValidateMeetingAccessBody,
+} from "@shared/contracts/meeting";
 
-/** 创建会议输入参数 */
-type CreateMeetingInput = {
-  title: string;
-  startTime: Date;
-  duration: number;
-  password?: string;
-};
-
-/** 校验会议访问输入参数 */
-type ValidateMeetingAccessInput = {
-  id: string;
-  password: string;
-  inviteCode?: string;
-};
-
+/**
+ * 保存已校验的会议排期，仅将公开字段交给客户端。
+ * @param actor 当前登录的主持人。
+ * @param input 路由校验后的会议信息。
+ * @returns 可用于展示和邀请的会议记录。
+ */
 export async function createMeeting(
   actor: AuthenticatedUser,
-  input: CreateMeetingInput,
+  input: CreateMeetingBody<Date>,
 ): Promise<MeetingListItem> {
   const normalizedPassword = input.password?.trim() || "";
   const created = await meeting.create({
@@ -126,8 +123,8 @@ async function checkMeetingPassword(
  */
 export async function prepareMeetingInvitation(
   actor: AuthenticatedUser,
-  input: { id: string; accessToken?: string; password?: string },
-): Promise<{ kind: "plain" | "password_required" } | { kind: "verified"; inviteCode: string }> {
+  input: MeetingInvitationBody,
+): Promise<MeetingInviteResult> {
   const item = await autoEndExpiredMeeting(await meeting.findById(input.id));
   if (!item) throw httpError(404, "会议不存在");
   const expiresAt = getMeetingEndTimestamp(item);
@@ -152,7 +149,7 @@ export async function prepareMeetingInvitation(
  */
 export async function validateMeetingAccess(
   actor: AuthenticatedUser,
-  input: ValidateMeetingAccessInput,
+  input: ValidateMeetingAccessBody,
 ): Promise<MeetingAccessResult> {
   const item = await autoEndExpiredMeeting(await meeting.findById(input.id));
   if (!item) return { passed: false, reason: "NOT_FOUND" };

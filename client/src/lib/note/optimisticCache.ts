@@ -11,14 +11,23 @@ type TreeListSnapshot = {
   queryKey: QueryKey;
 };
 
+/** 记录一次目录更新前的查询键和列表，用于撤销乐观更新。 */
 export type NoteListSnapshot = TreeListSnapshot;
 
+/** 编辑属性前的详情和受影响目录，回滚时只还原本次改动。 */
 export type NotePropertiesSnapshot = {
   lists: TreeListSnapshot[];
   nextParentId: string | null;
   previousDetail?: NoteWithContent;
 };
 
+/**
+ * 在本地更新前保留目录原值，便于失败后恢复。
+ * @param queryClient 当前应用的查询缓存。
+ * @param ownerId 笔记所属账号。
+ * @param parentId 需要记录的目录。
+ * @returns 目录查询键与更新前的笔记列表。
+ */
 const snapshotTreeList = (
   queryClient: QueryClient,
   ownerId: string,
@@ -31,10 +40,13 @@ const snapshotTreeList = (
   };
 };
 
-const rollbackTreeLists = (
-  queryClient: QueryClient,
-  snapshots: TreeListSnapshot[],
-) => {
+/**
+ * 按原查询键逐个恢复移动前的目录列表。
+ * @param queryClient 当前应用的查询缓存。
+ * @param snapshots 受影响目录的快照。
+ * @returns 无返回值。
+ */
+const rollbackTreeLists = (queryClient: QueryClient, snapshots: TreeListSnapshot[]): void => {
   snapshots.forEach(({ previousNotes, queryKey }) => {
     if (previousNotes !== undefined) {
       queryClient.setQueryData(queryKey, previousNotes);
@@ -68,6 +80,14 @@ export const optimisticPrependNoteToList = async (
   return snapshot;
 };
 
+/**
+ * 保存原目录后提前移除笔记，写入失败时可恢复。
+ * @param queryClient 当前应用的查询缓存。
+ * @param authSession 操作开始时的账号会话。
+ * @param parentId 所在目录，根级笔记没有父节点。
+ * @param noteId 要移出的笔记。
+ * @returns 移除前的列表快照。
+ */
 export const optimisticRemoveNoteFromList = async (
   queryClient: QueryClient,
   authSession: AuthSession,
@@ -80,19 +100,30 @@ export const optimisticRemoveNoteFromList = async (
   assertCurrentSession(authSession);
   const snapshot = snapshotTreeList(queryClient, ownerId, parentId);
 
-  queryClient.setQueryData<Note[]>(queryKey, (old) =>
-    old?.filter((note) => note._id !== noteId),
-  );
+  queryClient.setQueryData<Note[]>(queryKey, (old) => old?.filter((note) => note._id !== noteId));
   return snapshot;
 };
 
+/**
+ * 仅在有旧数据时恢复本次操作影响的目录列表。
+ * @param queryClient 当前应用的查询缓存。
+ * @param snapshot 乐观更新前的列表快照。
+ * @returns 无返回值。
+ */
 export const rollbackNoteListSnapshot = (
   queryClient: QueryClient,
   snapshot?: NoteListSnapshot,
-) => {
+): void => {
   if (snapshot) rollbackTreeLists(queryClient, [snapshot]);
 };
 
+/**
+ * 属性更新可能引起跨目录移动，预先保存受影响的目录和详情。
+ * @param queryClient 当前应用的查询缓存。
+ * @param authSession 操作开始时的账号会话。
+ * @param variables 目标笔记、原目录及待更新属性。
+ * @returns 回滚本次更新需要的快照。
+ */
 export const applyOptimisticNotePropertiesUpdate = async (
   queryClient: QueryClient,
   authSession: AuthSession,
@@ -100,11 +131,8 @@ export const applyOptimisticNotePropertiesUpdate = async (
 ): Promise<NotePropertiesSnapshot> => {
   const ownerId = authSession.user.id;
   const currentParentId = parentId ?? null;
-  const nextParentId = Object.prototype.hasOwnProperty.call(
-    properties,
-    "parentId",
-  )
-    ? properties.parentId ?? null
+  const nextParentId = Object.prototype.hasOwnProperty.call(properties, "parentId")
+    ? (properties.parentId ?? null)
     : currentParentId;
   const currentKey = noteKeys.tree(ownerId, currentParentId);
   const nextKey = noteKeys.tree(ownerId, nextParentId);
@@ -120,11 +148,8 @@ export const applyOptimisticNotePropertiesUpdate = async (
 
   const lists = [snapshotTreeList(queryClient, ownerId, currentParentId)];
   if (moved) lists.push(snapshotTreeList(queryClient, ownerId, nextParentId));
-  const previousDetail =
-    queryClient.getQueryData<NoteWithContent>(detailKey);
-  const currentNote =
-    lists[0].previousNotes?.find((note) => note._id === noteId) ??
-    previousDetail;
+  const previousDetail = queryClient.getQueryData<NoteWithContent>(detailKey);
+  const currentNote = lists[0].previousNotes?.find((note) => note._id === noteId) ?? previousDetail;
 
   if (moved) {
     queryClient.setQueryData<Note[]>(currentKey, (old) =>
@@ -154,22 +179,43 @@ export const applyOptimisticNotePropertiesUpdate = async (
  * @param properties 实际提交的属性。
  * @returns 可独立合并的属性补丁。
  */
-export function pickNoteProperties(note: Note, properties: UpdateNotePropertiesVariables["properties"]): Partial<Note> {
-  return Object.fromEntries(Object.keys(properties).map(key => [key, note[key as keyof typeof properties]]));
+export function pickNoteProperties(
+  note: Note,
+  properties: UpdateNotePropertiesVariables["properties"],
+): Partial<Note> {
+  return Object.fromEntries(
+    Object.keys(properties).map((key) => [key, note[key as keyof typeof properties]]),
+  );
 }
 
+/**
+ * 移动失败时还原目录，普通编辑失败时只撤回本次修改的字段。
+ * @param queryClient 当前应用的查询缓存。
+ * @param ownerId 记录所属账号。
+ * @param noteId 本次编辑的笔记。
+ * @param snapshot 更新前受影响的目录与详情。
+ * @param properties 本次提交的属性，用于限定回滚范围。
+ * @returns 无返回值。
+ */
 export const rollbackOptimisticNotePropertiesUpdate = (
   queryClient: QueryClient,
   ownerId: string,
   noteId: string,
   snapshot: NotePropertiesSnapshot,
   properties: UpdateNotePropertiesVariables["properties"],
-) => {
+): void => {
   if (snapshot.lists.length > 1) {
     rollbackTreeLists(queryClient, snapshot.lists);
   } else {
-    const previous = snapshot.lists[0].previousNotes?.find(note => note._id === noteId);
-    if (previous) patchNoteTreeCache(queryClient, ownerId, snapshot.nextParentId, noteId, pickNoteProperties(previous, properties));
+    const previous = snapshot.lists[0].previousNotes?.find((note) => note._id === noteId);
+    if (previous)
+      patchNoteTreeCache(
+        queryClient,
+        ownerId,
+        snapshot.nextParentId,
+        noteId,
+        pickNoteProperties(previous, properties),
+      );
   }
   const previous = snapshot.previousDetail;
   if (previous !== undefined) {

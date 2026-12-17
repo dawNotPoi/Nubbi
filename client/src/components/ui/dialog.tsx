@@ -1,5 +1,12 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { useRef, useState, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from "react";
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { X } from "lucide-react";
 import { Button, type ButtonProps } from "./button";
 import { cn } from "@/lib/utils";
@@ -10,6 +17,8 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./sheet";
 export const Dialog = BaseDialog.Root;
 /** 将自定义对话框内容放到页面浮层。 */
 export const DialogPortal = BaseDialog.Portal;
+/** 自定义面板使用与共享弹窗相同的遮罩及关闭行为。 */
+export const DialogBackdrop = BaseDialog.Backdrop;
 /** 自定义布局的模态容器，沿用对话框的焦点管理。 */
 export const DialogPopup = BaseDialog.Popup;
 /** 对话框触发器，使用 render 组合已有按钮。 */
@@ -57,7 +66,31 @@ export interface ModalProps {
  * @param props 受控状态、标题、内容及明确的确认动作。
  * @returns 主题化、窄屏可滚动的弹窗。
  */
-export function Modal({ open, defaultOpen = false, onOpenChange, trigger, title, children, footer, className, bodyClassName, initialFocus, overlayClassName, nestedBackdrop, showClose = true, fixedHeader = false, maskClosable = true, onCancel, onOk, okText, cancelText, confirmLoading = false, okButtonProps, width, zIndexBase = 1000 }: ModalProps): ReactElement {
+export function Modal({
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  trigger,
+  title,
+  children,
+  footer,
+  className,
+  bodyClassName,
+  initialFocus,
+  overlayClassName,
+  nestedBackdrop,
+  showClose = true,
+  fixedHeader = false,
+  maskClosable = true,
+  onCancel,
+  onOk,
+  okText,
+  cancelText,
+  confirmLoading = false,
+  okButtonProps,
+  width,
+  zIndexBase = 1000,
+}: ModalProps): ReactElement {
   const isMobile = useIsMobile();
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const [pending, setPending] = useState(false);
@@ -78,34 +111,153 @@ export function Modal({ open, defaultOpen = false, onOpenChange, trigger, title,
     if (inFlight.current || confirmLoading) return;
     inFlight.current = true;
     setPending(true);
-    try { await onOk?.(); changeOpen(false); }
-    catch { /* 失败时保留弹窗和用户输入。 */ }
-    finally { inFlight.current = false; setPending(false); }
+    try {
+      await onOk?.();
+      changeOpen(false);
+    } catch {
+      /* 失败时保留弹窗和用户输入。 */
+    } finally {
+      inFlight.current = false;
+      setPending(false);
+    }
   };
-  const actions = footer !== undefined ? footer : (okText || cancelText) ? <div className="mt-5 flex justify-end gap-2">
-    {cancelText && <Button variant="outline" disabled={busy} onClick={() => changeOpen(false)} className="max-md:min-h-11">{cancelText}</Button>}
-    {okText && <Button variant={okButtonProps?.variant ?? "primary"} disabled={busy || okButtonProps?.disabled} loading={busy} onClick={() => void submit()} className="max-md:min-h-11">{okText}</Button>}
-  </div> : null;
-  if (isMobile) return <Sheet open={visible} onOpenChange={(next, details) => { if (busy && !next) { details.cancel(); return; } changeOpen(next); }} disablePointerDismissal={!maskClosable}>
-    {trigger && <SheetTrigger render={trigger} />}
-    <SheetContent header={fixedHeader ? <SheetTitle className={cn(!title && "sr-only")}>{title || "对话框"}</SheetTitle> : undefined} showClose={showClose && !busy} className={className} onClick={(event) => event.stopPropagation()}>
-      {!fixedHeader && <SheetTitle className={cn("mb-4 pr-10", !title && "sr-only")}>{title || "对话框"}</SheetTitle>}
-      {children}
-      {actions}
-    </SheetContent>
-  </Sheet>;
-  return <BaseDialog.Root open={visible} onOpenChange={(next, details) => { if (busy && !next) { details.cancel(); return; } changeOpen(next); }} disablePointerDismissal={!maskClosable}>
-    {trigger && <BaseDialog.Trigger render={trigger} />}
-    <BaseDialog.Portal>
-      <BaseDialog.Backdrop forceRender={nestedBackdrop} className={cn("fixed inset-0 bg-black/35", overlayClassName)} style={{ zIndex: zIndexBase }} onClick={(event) => event.stopPropagation()} />
-      <BaseDialog.Viewport className="fixed inset-0 flex items-center justify-center overflow-y-auto p-3 md:p-6" style={{ zIndex: zIndexBase + 1 }} onClick={(event) => event.stopPropagation()}>
-        <BaseDialog.Popup initialFocus={initialFocus} className={cn("nubbi-dialog relative max-h-[calc(100dvh-24px)] w-full max-w-lg overflow-y-auto rounded-panel border border-border-row bg-surface p-5 text-text-primary shadow-[var(--shadow-popover)] outline-none", fixedHeader && "flex flex-col overflow-hidden md:max-h-[calc(100dvh-48px)]", className)} style={width ? { width, maxWidth: "calc(100vw - 24px)" } as CSSProperties : undefined} onClick={(event) => event.stopPropagation()}>
-          <BaseDialog.Title className={cn("mb-4 shrink-0 text-base font-medium", showClose && "pr-10", !title && "sr-only")}>{title || "对话框"}</BaseDialog.Title>
-          {showClose && <BaseDialog.Close render={<Button variant="ghost" size="icon" className="absolute right-2 top-2 size-11 md:size-8" disabled={busy} aria-label="关闭对话框" />}><X aria-hidden="true" /></BaseDialog.Close>}
-          {fixedHeader ? <div className={cn("min-h-0 flex-auto overflow-y-auto overscroll-contain", bodyClassName)}>{children}</div> : children}
-          {fixedHeader ? <div className="shrink-0">{actions}</div> : actions}
-        </BaseDialog.Popup>
-      </BaseDialog.Viewport>
-    </BaseDialog.Portal>
-  </BaseDialog.Root>;
+  const actions =
+    footer !== undefined ? (
+      footer
+    ) : okText || cancelText ? (
+      <div className="mt-5 flex justify-end gap-2">
+        {cancelText && (
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => changeOpen(false)}
+            className="max-md:min-h-11"
+          >
+            {cancelText}
+          </Button>
+        )}
+        {okText && (
+          <Button
+            variant={okButtonProps?.variant ?? "primary"}
+            disabled={busy || okButtonProps?.disabled}
+            loading={busy}
+            onClick={() => void submit()}
+            className="max-md:min-h-11"
+          >
+            {okText}
+          </Button>
+        )}
+      </div>
+    ) : null;
+  if (isMobile)
+    return (
+      <Sheet
+        open={visible}
+        onOpenChange={(next, details) => {
+          if (busy && !next) {
+            details.cancel();
+            return;
+          }
+          changeOpen(next);
+        }}
+        disablePointerDismissal={!maskClosable}
+      >
+        {trigger && <SheetTrigger render={trigger} />}
+        <SheetContent
+          header={
+            fixedHeader ? (
+              <SheetTitle className={cn(!title && "sr-only")}>{title || "对话框"}</SheetTitle>
+            ) : undefined
+          }
+          showClose={showClose && !busy}
+          className={className}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {!fixedHeader && (
+            <SheetTitle className={cn("mb-4 pr-10", !title && "sr-only")}>
+              {title || "对话框"}
+            </SheetTitle>
+          )}
+          {children}
+          {actions}
+        </SheetContent>
+      </Sheet>
+    );
+  return (
+    <BaseDialog.Root
+      open={visible}
+      onOpenChange={(next, details) => {
+        if (busy && !next) {
+          details.cancel();
+          return;
+        }
+        changeOpen(next);
+      }}
+      disablePointerDismissal={!maskClosable}
+    >
+      {trigger && <BaseDialog.Trigger render={trigger} />}
+      <BaseDialog.Portal>
+        <BaseDialog.Backdrop
+          forceRender={nestedBackdrop}
+          className={cn("fixed inset-0 bg-black/35", overlayClassName)}
+          style={{ zIndex: zIndexBase }}
+          onClick={(event) => event.stopPropagation()}
+        />
+        <BaseDialog.Viewport
+          className="fixed inset-0 flex items-center justify-center overflow-y-auto p-3 md:p-6"
+          style={{ zIndex: zIndexBase + 1 }}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <BaseDialog.Popup
+            initialFocus={initialFocus}
+            className={cn(
+              "nubbi-dialog relative max-h-[calc(100dvh-24px)] w-full max-w-lg overflow-y-auto rounded-panel border border-border-row bg-surface p-5 text-text-primary shadow-[var(--shadow-popover)] outline-none",
+              fixedHeader && "flex flex-col overflow-hidden md:max-h-[calc(100dvh-48px)]",
+              className,
+            )}
+            style={width ? ({ width, maxWidth: "calc(100vw - 24px)" } as CSSProperties) : undefined}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <BaseDialog.Title
+              className={cn(
+                "mb-4 shrink-0 text-base font-medium",
+                showClose && "pr-10",
+                !title && "sr-only",
+              )}
+            >
+              {title || "对话框"}
+            </BaseDialog.Title>
+            {showClose && (
+              <BaseDialog.Close
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-2 top-2 size-11 md:size-8"
+                    disabled={busy}
+                    aria-label="关闭对话框"
+                  />
+                }
+              >
+                <X aria-hidden="true" />
+              </BaseDialog.Close>
+            )}
+            {fixedHeader ? (
+              <div
+                className={cn(
+                  "min-h-0 flex-auto overflow-y-auto overscroll-contain",
+                  bodyClassName,
+                )}
+              >
+                {children}
+              </div>
+            ) : (
+              children
+            )}
+            {fixedHeader ? <div className="shrink-0">{actions}</div> : actions}
+          </BaseDialog.Popup>
+        </BaseDialog.Viewport>
+      </BaseDialog.Portal>
+    </BaseDialog.Root>
+  );
 }

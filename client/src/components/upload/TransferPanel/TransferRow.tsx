@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { useGlobalUpload } from "@/hooks/upload/useGlobalUpload";
 import { splitFileName } from "@/lib/file/presentation";
 import { canCancelUpload, UploadStatus } from "@/lib/upload/model";
-import type { UploadTask } from "@/store/atom/FileAtom";
+import type { UploadTask } from "@/store/atom/uploadTaskAtom";
 import { transferDetails } from "./transferModel";
 import TransferGlyph from "./TransferGlyph";
 
@@ -23,15 +23,29 @@ interface TransferRowProps {
 function RestoreFile({ task }: { task: UploadTask }): ReactElement {
   const input = useRef<HTMLInputElement>(null);
   const { createUploadTasks } = useGlobalUpload();
-  return <>
-    <Button className="retryTransfer" variant="ghost" size="xs" aria-label={"选择原文件 " + task.name}
-      onClick={() => input.current?.click()}>重选</Button>
-    <input hidden ref={input} type="file" onChange={(event) => {
-      const file = event.target.files?.[0];
-      if (file) void createUploadTasks([file], task.folderId, task.folderName, task.id);
-      event.target.value = "";
-    }} />
-  </>;
+  return (
+    <>
+      <Button
+        className="retryTransfer"
+        variant="ghost"
+        size="xs"
+        aria-label={"选择原文件 " + task.name}
+        onClick={() => input.current?.click()}
+      >
+        重选
+      </Button>
+      <input
+        hidden
+        ref={input}
+        type="file"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void createUploadTasks([file], task.folderId, task.folderName, task.id);
+          event.target.value = "";
+        }}
+      />
+    </>
+  );
 }
 
 /**
@@ -45,48 +59,107 @@ export default function TransferRow({ task, onCancel, onRemove }: TransferRowPro
   const progress = Math.floor(task.progress);
   const [base, suffix] = splitFileName(task.name);
   const folder = task.folderName || (task.folderId ? "原文件夹" : "全部文件");
-  const name = <span className="transferName" title={task.name + " · 上传到 " + folder}>
-    <span>{base}</span><span>{suffix}</span>
-  </span>;
-  const glyph = <TransferGlyph item={task} suffix={suffix} />;
-  if (status === UploadStatus.success) return <li className="completedTransfer" aria-label={task.name}>
-    {glyph}{name}<span className="transferTotal">{total}</span>
-    <span className="completedMark">
-      <Check aria-hidden="true" />
-      <Button variant="ghost" size="icon-xs" aria-label={"移除记录 " + task.name} title="移除记录，保留文件"
-        onClick={() => onRemove(id)}><X /></Button>
+  const name = (
+    <span className="transferName" title={task.name + " · 上传到 " + folder}>
+      <span>{base}</span>
+      <span>{suffix}</span>
     </span>
-  </li>;
+  );
+  const glyph = <TransferGlyph item={task} suffix={suffix} />;
+  if (status === UploadStatus.success)
+    return (
+      <li className="completedTransfer" aria-label={task.name}>
+        {glyph}
+        {name}
+        <span className="transferTotal">{total}</span>
+        <span className="completedMark">
+          <Check aria-hidden="true" />
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={"移除记录 " + task.name}
+            title="移除记录，保留文件"
+            onClick={() => onRemove(id)}
+          >
+            <X />
+          </Button>
+        </span>
+      </li>
+    );
 
   const paused = status === UploadStatus.paused;
   const failed = !task.cancelling && status === UploadStatus.fail;
   const issue = task.error || "上传失败，请重试";
-  return <li className="pendingTransfer" data-state={status} aria-label={task.name}>
-    {glyph}
-    <div className="transferInfo">
-      <div className="transferTitle">{name}
-        {!failed && <span className="transferPercent">{progress}%</span>}
-      </div>
-      {failed ? <div className="transferIssue" title={issue}><CircleAlert /><span>{issue}</span></div> : <>
-        <Progress className="transferProgress" label={task.name + " 上传进度"} value={progress} />
-        <div className="transferDetails" title={"上传到 " + folder + eta}>
-          <span>{amount} / {total}</span>
-          <span>{rate}</span>
+  return (
+    <li className="pendingTransfer" data-state={status} aria-label={task.name}>
+      {glyph}
+      <div className="transferInfo">
+        <div className="transferTitle">
+          {name}
+          {!failed && <span className="transferPercent">{progress}%</span>}
         </div>
-      </>}
-    </div>
-    {!task.cancelling && <div className="transferActions">
-      {status === UploadStatus.needsFile && <RestoreFile task={task} />}
-      {failed && instance && <Button className="retryTransfer" variant="ghost" size="xs"
-        aria-label={"重试 " + task.name} onClick={() => instance.retry()}><RotateCcw />重试</Button>}
-      {(paused || status === UploadStatus.uploading) && instance &&
-        <Button variant="ghost" size="icon-sm" className="toggleTransfer"
-          aria-label={(paused ? "继续 " : "暂停 ") + task.name} title={paused ? "继续上传" : "暂停上传"}
-          onClick={() => paused ? instance.resume() : instance.pause()}>
-          {paused ? <Play /> : <Pause />}
-        </Button>}
-      {canCancelUpload(status) && <Button variant="ghost" size="icon-sm" className="cancelTransfer"
-        aria-label={"取消上传 " + task.name} title="取消上传" onClick={() => void onCancel(id)}><X /></Button>}
-    </div>}
-  </li>;
+        {failed ? (
+          <div className="transferIssue" title={issue}>
+            <CircleAlert />
+            <span>{issue}</span>
+          </div>
+        ) : (
+          <>
+            <Progress
+              className="transferProgress"
+              label={task.name + " 上传进度"}
+              value={progress}
+            />
+            <div className="transferDetails" title={"上传到 " + folder + eta}>
+              <span>
+                {amount} / {total}
+              </span>
+              <span>{rate}</span>
+            </div>
+          </>
+        )}
+      </div>
+      {!task.cancelling && (
+        <div className="transferActions">
+          {status === UploadStatus.needsFile && <RestoreFile task={task} />}
+          {failed && instance && (
+            <Button
+              className="retryTransfer"
+              variant="ghost"
+              size="xs"
+              aria-label={"重试 " + task.name}
+              onClick={() => instance.retry()}
+            >
+              <RotateCcw />
+              重试
+            </Button>
+          )}
+          {(paused || status === UploadStatus.uploading) && instance && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="toggleTransfer"
+              aria-label={(paused ? "继续 " : "暂停 ") + task.name}
+              title={paused ? "继续上传" : "暂停上传"}
+              onClick={() => (paused ? instance.resume() : instance.pause())}
+            >
+              {paused ? <Play /> : <Pause />}
+            </Button>
+          )}
+          {canCancelUpload(status) && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="cancelTransfer"
+              aria-label={"取消上传 " + task.name}
+              title="取消上传"
+              onClick={() => void onCancel(id)}
+            >
+              <X />
+            </Button>
+          )}
+        </div>
+      )}
+    </li>
+  );
 }

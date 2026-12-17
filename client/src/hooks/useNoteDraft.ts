@@ -1,7 +1,10 @@
 import type { NoteWithContent } from "@/api/note";
 import { requireSession } from "@/lib/auth/auth-navigation";
 import { openEditorDraft } from "@/lib/note/editorDraft";
-import { updateNoteContentAtom, updateNotePropertiesAtom } from "@/store/atom/note/noteMutationAtom";
+import {
+  updateNoteContentAtom,
+  updateNotePropertiesAtom,
+} from "@/store/atom/note/noteMutationAtom";
 import { useAtomValue } from "jotai";
 import { useEffect, useEffectEvent, useState } from "react";
 
@@ -11,13 +14,21 @@ import { useEffect, useEffectEvent, useState } from "react";
  * @param created 弹窗中新笔记的创建结果。
  * @returns 可以编辑和观察的本篇草稿。
  */
-export function useNoteDraft(note?: NoteWithContent, created?: Promise<boolean>) {
+export function useNoteDraft(
+  note?: NoteWithContent,
+  created?: Promise<boolean>,
+): ReturnType<typeof openEditorDraft> | undefined {
   const { mutateAsync: content } = useAtomValue(updateNoteContentAtom);
   const { mutateAsync: title } = useAtomValue(updateNotePropertiesAtom);
-  const [attached, setAttached] = useState<{ id: string; draft: ReturnType<typeof openEditorDraft> }>();
+  const [attached, setAttached] = useState<{
+    id: string;
+    draft: ReturnType<typeof openEditorDraft>;
+  }>();
   const id = note?._id;
   if (attached && attached.id !== id) setAttached(undefined);
-  const attach = useEffectEvent(() => note && openEditorDraft(requireSession(), note, { content, title }, created));
+  const attach = useEffectEvent(
+    () => note && openEditorDraft(requireSession(), note, { content, title }, created),
+  );
 
   useEffect(() => {
     const draft = attach();
@@ -31,6 +42,10 @@ export function useNoteDraft(note?: NoteWithContent, created?: Promise<boolean>)
         event.returnValue = true;
       }
     }
+    /**
+     * 在页面隐藏时保存当前笔记的恢复信息。
+     * @returns 本次草稿检查的结果。
+     */
     const checkpoint = () => draft.checkpoint();
     window.addEventListener("beforeunload", beforeUnload);
     window.addEventListener("pagehide", checkpoint);

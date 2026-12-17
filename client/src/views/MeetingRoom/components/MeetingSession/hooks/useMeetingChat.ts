@@ -76,8 +76,7 @@ export function useMeetingChat(
     }
     if (version !== lifecycleVersion.current) return;
 
-    uncertainContent.current =
-      outcome.status === "uncertain" ? content : null;
+    uncertainContent.current = outcome.status === "uncertain" ? content : null;
     setUnconfirmedDraft(uncertainContent.current);
     if (outcome.status === "sent" && draftRevision.current === sentRevision) {
       updateDraft("");

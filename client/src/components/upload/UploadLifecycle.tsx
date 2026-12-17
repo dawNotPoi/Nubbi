@@ -1,6 +1,5 @@
-import type { AuthSession } from "@/lib/auth/auth-client";
-import { isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
-import { getUploadTaskStatus } from "@/api/file";
+import { isAuthNavigating, isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
+import { getUploadTaskStatus, type UploadTaskStatusData } from "@/api/fileUpload";
 import { getUploadProgress } from "@/lib/upload/progress";
 import {
   type UploadTask,
@@ -8,8 +7,8 @@ import {
   nextUploadTaskAtom,
   uploadTaskAtomFamily,
   uploadTasksAtom,
-} from "@/store/atom/FileAtom";
-import { UploadStatus } from "@/utils/file";
+} from "@/store/atom/uploadTaskAtom";
+import { UploadStatus, type UploadSession } from "@/lib/upload/model";
 import { toast } from "@/components/ui/toast";
 import { useAtomValue, useStore } from "jotai";
 import { useEffect } from "react";
@@ -21,10 +20,7 @@ import {
   removeLegacyUploadSession,
   removeUploadSession,
 } from "@/lib/upload/session";
-import { authClient } from "@/lib/auth/auth-client";
-import { isAuthNavigating } from "@/lib/auth/auth-navigation";
-import type { UploadSession } from "@/lib/upload/model";
-import type { UploadTaskStatusData } from "@/api/fileUpload";
+import { authClient, type AuthSession } from "@/lib/auth/auth-client";
 
 /** 恢复任务使用独立前缀，避免与本地队列 ID 冲突。 */
 const restoredTaskId = (ownerId: string, uploadId: string): string =>
@@ -54,8 +50,11 @@ const createRestoredTask = (
     folderName: session.folderName,
     uploadId: session.uploadId,
     progress: getUploadProgress(session.size, completed, session.totalChunks),
-    uploadedBytes: status.uploadedChunks.reduce((bytes, index) =>
-      bytes + Math.min(session.chunkSize, session.size - index * session.chunkSize), 0),
+    uploadedBytes: status.uploadedChunks.reduce(
+      (bytes, index) =>
+        bytes + Math.min(session.chunkSize, session.size - index * session.chunkSize),
+      0,
+    ),
     speed: 0,
     status: UploadStatus.needsFile,
     error: status.error || undefined,
@@ -70,7 +69,7 @@ const createRestoredTask = (
  * - 存在活跃上传时监听 beforeunload，拦截页面关闭/刷新，防止上传丢失。
  * @returns 不渲染可见内容。
  */
-export default function UploadLifecycle() {
+export default function UploadLifecycle(): null {
   const store = useStore();
   const { data: session } = authClient.useSession();
   const ownerId = session?.user.id;
@@ -109,14 +108,15 @@ export default function UploadLifecycle() {
     if (!ownerId || !sessionId || isAuthNavigating()) return;
     let restoreVersion = 0;
 
-    /** @param authSession 新认证账号会话。@returns 已完成服务端归属探针的 Promise。 */
+    /**
+     * @param authSession 新认证账号会话。
+     * @returns 已完成服务端归属探针的 Promise。
+     */
     const restore = async (authSession: AuthSession): Promise<void> => {
       const version = ++restoreVersion;
       const legacyNames = consumeLegacyUploadNames();
       if (legacyNames.length > 0) {
-        toast.warning(
-          `发现 ${legacyNames.length} 个旧版中断任务，请重新选择原文件续传`,
-        );
+        toast.warning(`发现 ${legacyNames.length} 个旧版中断任务，请重新选择原文件续传`);
       }
 
       const ownedSessions = getUploadSessions(authSession.user.id);
@@ -125,14 +125,11 @@ export default function UploadLifecycle() {
       await Promise.all(
         [...ownedSessions, ...legacySessions].map(async (candidate) => {
           try {
-            const response = await getUploadTaskStatus(candidate.uploadId);
-            if (
-              version !== restoreVersion ||
-              !isCurrentSession(authSession)
-            ) {
+            const upload = await getUploadTaskStatus(candidate.uploadId);
+            if (version !== restoreVersion || !isCurrentSession(authSession)) {
               return;
             }
-            if (response.data.status === "completed") {
+            if (upload.status === "completed") {
               if ("ownerId" in candidate) {
                 removeUploadSession(authSession.user.id, candidate.uploadId);
               } else {
@@ -145,31 +142,30 @@ export default function UploadLifecycle() {
                 ? { ...candidate, ownerId: candidate.ownerId }
                 : migrateLegacyUploadSession(authSession.user.id, candidate.uploadId);
             if (!session) return;
-            const task = createRestoredTask(authSession, session, response.data);
-            if (store.get(uploadTasksAtom).some((id) =>
-              store.get(uploadTaskAtomFamily(id))?.uploadId === task.uploadId,
-            )) return;
+            const task = createRestoredTask(authSession, session, upload);
+            if (
+              store
+                .get(uploadTasksAtom)
+                .some((id) => store.get(uploadTaskAtomFamily(id))?.uploadId === task.uploadId)
+            )
+              return;
             store.set(uploadTaskAtomFamily(task.id), task);
-            store.set(uploadTasksAtom, (ids) =>
-              ids.includes(task.id) ? ids : [task.id, ...ids],
-            );
+            store.set(uploadTasksAtom, (ids) => (ids.includes(task.id) ? ids : [task.id, ...ids]));
             restoredCount += 1;
           } catch {
             // 403/404、网络错误与 5xx 都保留本地记录；未确认归属时绝不显示文件名。
           }
         }),
       );
-      if (
-        version === restoreVersion &&
-        isCurrentSession(authSession) &&
-        restoredCount > 0
-      ) {
+      if (version === restoreVersion && isCurrentSession(authSession) && restoredCount > 0) {
         toast.info("存在未完成上传，请在文件页重新选择原文件续传");
       }
     };
 
     void restore(requireSession());
-    /** @returns 无返回值；只释放内存任务，账号绑定的续传记录继续保留。 */
+    /**
+     * @returns 无返回值；只释放内存任务，账号绑定的续传记录继续保留。
+     */
     const cleanup = (): void => {
       restoreVersion += 1;
       const ids = store.get(uploadTasksAtom);

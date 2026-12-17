@@ -1,6 +1,10 @@
 # 样式约定
 
+> 遵循 [AGENTS.md 的当前阶段范围](../../AGENTS.md#当前阶段仅开发桌面端)。暂不开发移动端适配，等其他功能全部完成后再由用户启动。下文 Mobile 约定仅供后续阶段参考，当前只设计、开发和验收桌面端。
+
 ## 产品视觉方向
+
+界面层级、交互反馈和边界检查按[项目工作流](../../docs/infrastructure/agent-tools.md#任务分流)选择参考。若本机无法读取 `.nubbi-tools/`，可使用 `.tmp/nubbi-ui-references/` 中与[项目清单](../../scripts/agent-tools/catalog.json)的 SHA-256 一致的同名文档。两处均不可用时，沿用本文件和项目组件。
 
 Nubbi 使用 **Clarity 白·灰·蓝叠层色彩体系 + Soft Semantic Accents + Mascot Identity**（完整色彩规范见 `.agent/skills/clarity-ui-color-system/SKILL.md`）。
 
@@ -156,6 +160,11 @@ feature / page components
 - 三页统一顶栏面包屑（`工作区 / <模块>`）、`1160px` 居中容器、中性细框 `38px` 页头图标与中文大标题（不附加计数），并通过 `secondaryVariant?: "outline" | "ghost"`（默认 `outline`）统一控制页头次级操作风格。
 - 搜索框统一使用极浅底 + 呼吸感细边（outline）样式，避免实灰块破坏纯白画布的通透感；工具栏底部统一以 `1px solid var(--border-row)` 与内容区隔开。
 
+### 桌面列表操作
+
+- 先看当前行真正可用的操作。只有一个动作时直接展示，不为它单设「更多」菜单。多个低频动作确实需要收纳时再用菜单。
+- 图标按钮复用共享 Button 和 Tooltip，提供可读的操作名称，支持悬停和键盘聚焦。危险动作保留独立确认，点击图标直接进入确认步骤。
+
 ### Section Header
 
 同一级 section 使用相同：
@@ -288,7 +297,7 @@ Shared controller / actions
 
 ```text
 NoteLibrary
-├─ Desktop NoteLibraryTable + Toolbar
+├─ Desktop NoteLibraryList + NoteLibraryToolbar + NoteTrash
 └─ MobileNoteLibrary
 
 FileManager

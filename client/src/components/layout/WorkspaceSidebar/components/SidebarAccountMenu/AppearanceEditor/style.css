@@ -1,0 +1,46 @@
+.nubbi-palette-editor .nubbi-palette-field {
+  display: grid;
+  height: auto;
+  gap: 5px;
+  justify-content: stretch;
+  padding: 5px;
+  border: 1px solid transparent;
+  font-size: var(--font-size-xs);
+  line-height: 18px;
+}
+.nubbi-palette-editor .nubbi-palette-field[aria-pressed="true"] {
+  color: var(--text-primary);
+  border-color: var(--focus-border);
+  background: var(--brand-soft);
+}
+.nubbi-palette-field > span,
+.nubbi-color-option > span {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border: 1px solid var(--stack-active);
+  border-radius: var(--radius-compact);
+  color: var(--picker-dark-ink);
+}
+.nubbi-palette-editor span[data-light-ink="true"] {
+  color: var(--picker-thumb);
+}
+.nubbi-color-option > span {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+}
+.nubbi-palette-editor .nubbi-color-option[aria-pressed="true"] > span {
+  outline: 1px solid var(--focus-border);
+  outline-offset: 2px;
+}
+.nubbi-palette-editor .nubbi-color-option svg {
+  width: 14px;
+  height: 14px;
+}
+.nubbi-palette-editor .nubbi-color-option:hover > span {
+  border-color: var(--text-muted);
+}
+@media (max-height: 540px) {
+  .nubbi-palette-editor .nubbi-palette-field > span { height: 22px; }
+}

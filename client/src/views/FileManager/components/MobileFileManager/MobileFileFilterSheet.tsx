@@ -1,4 +1,4 @@
-import type { FileCategory } from "@/api/file";
+import type { FileCategory } from "@shared/contracts/file";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -7,13 +7,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import {
-  CATEGORY_OPTIONS,
-  SORT_OPTIONS,
-  type FileSortMode,
-} from "../../model/file";
+import { CATEGORY_OPTIONS, SORT_OPTIONS, type FileSortMode } from "../../model/file";
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 
 type MobileFileFilterSheetProps = {
   category: FileCategory;
@@ -33,7 +29,7 @@ function ChoiceRow({
   checked: boolean;
   label: string;
   onClick: () => void;
-}) {
+}): ReactElement {
   return (
     <button
       className="flex min-h-11 w-full items-center rounded-control px-2.5 text-left text-[15px] text-text-primary transition-colors row-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
@@ -48,8 +44,11 @@ function ChoiceRow({
   );
 }
 
-/** @param props 面板数据及操作回调。@returns 随面板挂载的筛选表单。 */
-export function MobileFileFilterSheet(props: MobileFileFilterSheetProps) {
+/**
+ * @param props 面板数据及操作回调。
+ * @returns 随面板挂载的筛选表单。
+ */
+export function MobileFileFilterSheet(props: MobileFileFilterSheetProps): ReactElement {
   return (
     <Sheet open={props.open} onOpenChange={props.onOpenChange}>
       <SheetContent showClose className="max-h-[82dvh]">
@@ -59,14 +58,17 @@ export function MobileFileFilterSheet(props: MobileFileFilterSheetProps) {
   );
 }
 
-/** @param props 当前面板的数据与操作。@returns 本次打开期间的表单内容。 */
+/**
+ * @param props 当前面板的数据与操作。
+ * @returns 本次打开期间的表单内容。
+ */
 function FileFilterForm({
   category,
   onCategoryChange,
   onOpenChange,
   onSortModeChange,
   sortMode,
-}: MobileFileFilterSheetProps) {
+}: MobileFileFilterSheetProps): ReactElement {
   const [draftCategory, setDraftCategory] = useState(category);
   const [draftSortMode, setDraftSortMode] = useState(sortMode);
 

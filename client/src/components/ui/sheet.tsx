@@ -23,9 +23,17 @@ const Sheet = ({
   </Drawer.Root>
 );
 
+/** 关联当前面板的打开操作。 */
 const SheetTrigger = Drawer.Trigger;
+/** 触发当前面板的关闭流程。 */
 const SheetClose = Drawer.Close;
 
+/**
+ * 面板主体，协调遮罩与内容的挂载。
+ * @param props 面板内容、头部、关闭入口和挂载位置。
+ * @param ref 面板主体元素。
+ * @returns 包含遮罩和焦点管理的面板。
+ */
 const SheetContent = React.forwardRef<
   React.ComponentRef<typeof Drawer.Popup>,
   React.ComponentPropsWithoutRef<typeof Drawer.Popup> & {
@@ -35,11 +43,20 @@ const SheetContent = React.forwardRef<
     /** 固定在滚动正文之外的标题区域。 */
     header?: React.ReactNode;
   }
->(function SheetContent({ className, children, header, showClose = false, portalContainer, ...props }, ref) {
+>(function SheetContent(
+  { className, children, header, showClose = false, portalContainer, ...props },
+  ref,
+) {
   return (
     <Drawer.Portal container={portalContainer ?? undefined}>
-      <Drawer.Backdrop className="nubbi-sheet-backdrop absolute inset-0 z-[70] bg-black/30" onClick={(event) => event.stopPropagation()} />
-      <Drawer.Viewport className="fixed inset-0 z-[71] flex items-end justify-center" onClick={(event) => event.stopPropagation()}>
+      <Drawer.Backdrop
+        className="nubbi-sheet-backdrop absolute inset-0 z-[70] bg-black/30"
+        onClick={(event) => event.stopPropagation()}
+      />
+      <Drawer.Viewport
+        className="fixed inset-0 z-[71] flex items-end justify-center"
+        onClick={(event) => event.stopPropagation()}
+      >
         <Drawer.Popup
           {...props}
           ref={ref}
@@ -60,7 +77,9 @@ const SheetContent = React.forwardRef<
               <X aria-hidden="true" className="size-5" />
             </Drawer.Close>
           ) : null}
-          {header ? <div className={cn("shrink-0 px-4 pb-2 pt-3", showClose && "pr-14")}>{header}</div> : null}
+          {header ? (
+            <div className={cn("shrink-0 px-4 pb-2 pt-3", showClose && "pr-14")}>{header}</div>
+          ) : null}
           <Drawer.Content className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-4 pb-[max(16px,calc(env(safe-area-inset-bottom)+var(--drawer-keyboard-inset,0px)))] pt-3">
             {children}
           </Drawer.Content>
@@ -71,13 +90,27 @@ const SheetContent = React.forwardRef<
 });
 SheetContent.displayName = "SheetContent";
 
-const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+/**
+ * 为面板标题、说明与操作保留统一布局。
+ * @param props 面板头部的内容及原生属性。
+ * @returns 面板头部容器。
+ */
+const SheetHeader = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>): React.ReactElement => (
   <div
     className={cn("mb-3 flex min-h-10 flex-col justify-center gap-1 pr-10", className)}
     {...props}
   />
 );
 
+/**
+ * 为辅助技术提供面板的可访问标题。
+ * @param props 标题文字和原生属性。
+ * @param ref 面板标题元素。
+ * @returns 面板的可访问标题。
+ */
 const SheetTitle = React.forwardRef<
   React.ComponentRef<typeof Drawer.Title>,
   React.ComponentPropsWithoutRef<typeof Drawer.Title>
@@ -92,6 +125,12 @@ const SheetTitle = React.forwardRef<
 });
 SheetTitle.displayName = "SheetTitle";
 
+/**
+ * 为面板补充可被辅助技术读取的说明。
+ * @param props 描述文字和原生属性。
+ * @param ref 面板说明元素。
+ * @returns 面板的可访问说明。
+ */
 const SheetDescription = React.forwardRef<
   React.ComponentRef<typeof Drawer.Description>,
   React.ComponentPropsWithoutRef<typeof Drawer.Description>
@@ -106,27 +145,40 @@ const SheetDescription = React.forwardRef<
 });
 SheetDescription.displayName = "SheetDescription";
 
-const SheetRow = React.forwardRef<
-  HTMLButtonElement,
-  React.ButtonHTMLAttributes<HTMLButtonElement>
->(function SheetRow({ className, children, type, ...props }, ref) {
-  return (
-    <button
-      {...props}
-      ref={ref}
-      type={type ?? "button"}
-      className={cn(
-        "flex min-h-12 w-full items-center gap-3 rounded-control px-2.5 text-left text-[15px] font-normal text-text-primary transition-colors row-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-45 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-text-subtle",
-        className,
-      )}
-    >
-      {children}
-    </button>
-  );
-});
+/**
+ * 面板内的可操作行，复用统一的图标与文字布局。
+ * @param props 行内容和按钮交互属性。
+ * @param ref 当前行的按钮元素。
+ * @returns 可操作的面板行。
+ */
+const SheetRow = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+  function SheetRow({ className, children, type, ...props }, ref) {
+    return (
+      <button
+        {...props}
+        ref={ref}
+        type={type ?? "button"}
+        className={cn(
+          "flex min-h-12 w-full items-center gap-3 rounded-control px-2.5 text-left text-[15px] font-normal text-text-primary transition-colors row-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-45 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-text-subtle",
+          className,
+        )}
+      >
+        {children}
+      </button>
+    );
+  },
+);
 SheetRow.displayName = "SheetRow";
 
-const SheetSeparator = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+/**
+ * 划分面板中语义独立的操作组。
+ * @param props 分隔元素的样式及原生属性。
+ * @returns 面板分隔线。
+ */
+const SheetSeparator = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>): React.ReactElement => (
   <div className={cn("my-2 h-px bg-border-row", className)} {...props} />
 );
 

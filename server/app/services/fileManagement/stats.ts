@@ -1,16 +1,8 @@
+import type { FileStats } from "@shared/contracts/file";
 import { File } from "@/models/file/file";
 import { Folder } from "@/models/file/folder";
 import { fileUploadConfig } from "@/services/fileUpload/config";
 import { getStorageUsage } from "@/services/fileUpload/reservation";
-
-/** 文件页展示用的存储用量统计 */
-export type FileStats = {
-  usedBytes: number;
-  reservedBytes: number;
-  quotaBytes: number;
-  fileCount: number;
-  folderCount: number;
-};
 
 /**
  * 汇总当前用户的存储用量、配额和条目数量，供文件页用量条展示。

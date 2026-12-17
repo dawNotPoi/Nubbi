@@ -1,5 +1,7 @@
+import type { ReactElement } from "react";
 import { cn } from "@/lib/utils";
 
+/** 共用便签精灵的尺寸、文字组合与样式配置。 */
 export type NubbiBrandProps = {
   className?: string;
   markClassName?: string;
@@ -31,12 +33,9 @@ export function NubbiBrand({
   size = "md",
   showWordmark = true,
   wordmarkClassName,
-}: NubbiBrandProps) {
+}: NubbiBrandProps): ReactElement {
   return (
-    <div
-      aria-label="NUBBI"
-      className={cn("inline-flex min-w-0 items-center gap-2.5", className)}
-    >
+    <div aria-label="NUBBI" className={cn("inline-flex min-w-0 items-center gap-2.5", className)}>
       <img
         alt=""
         aria-hidden="true"

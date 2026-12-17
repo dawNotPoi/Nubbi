@@ -53,21 +53,15 @@ export const useCommentComposer = ({
   const [selectedMentionIndex, setActiveMentionIndex] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const mentionUsers = useMemo(
-    () =>
-      getMentionUsers(currentUserName, currentUserAvatar, roomUsers),
+    () => getMentionUsers(currentUserName, currentUserAvatar, roomUsers),
     [currentUserAvatar, currentUserName, roomUsers],
   );
-  const mentionMatch = useMemo(
-    () => getMentionMatch(draft, cursorIndex),
-    [cursorIndex, draft],
-  );
+  const mentionMatch = useMemo(() => getMentionMatch(draft, cursorIndex), [cursorIndex, draft]);
   const mentionSuggestions = useMemo(
     () => getMentionSuggestions(mentionUsers, mentionMatch),
     [mentionMatch, mentionUsers],
   );
-  const showMentionSuggestions = Boolean(
-    mentionMatch && mentionSuggestions.length,
-  );
+  const showMentionSuggestions = Boolean(mentionMatch && mentionSuggestions.length);
   const activeMentionIndex = Math.min(
     selectedMentionIndex,
     Math.max(0, mentionSuggestions.length - 1),
@@ -108,25 +102,18 @@ export const useCommentComposer = ({
         if (event.key === "ArrowDown") {
           event.preventDefault();
           setActiveMentionIndex(
-            activeMentionIndex >= mentionSuggestions.length - 1
-              ? 0
-              : activeMentionIndex + 1,
+            activeMentionIndex >= mentionSuggestions.length - 1 ? 0 : activeMentionIndex + 1,
           );
           return;
         }
         if (event.key === "ArrowUp") {
           event.preventDefault();
           setActiveMentionIndex(
-            activeMentionIndex <= 0
-              ? mentionSuggestions.length - 1
-              : activeMentionIndex - 1,
+            activeMentionIndex <= 0 ? mentionSuggestions.length - 1 : activeMentionIndex - 1,
           );
           return;
         }
-        if (
-          (event.key === "Enter" && !event.shiftKey) ||
-          event.key === "Tab"
-        ) {
+        if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
           event.preventDefault();
           applyMention(mentionSuggestions[activeMentionIndex]);
           return;
@@ -142,13 +129,7 @@ export const useCommentComposer = ({
         void send();
       }
     },
-    [
-      activeMentionIndex,
-      applyMention,
-      mentionSuggestions,
-      send,
-      showMentionSuggestions,
-    ],
+    [activeMentionIndex, applyMention, mentionSuggestions, send, showMentionSuggestions],
   );
 
   const keyword = mentionMatch?.keyword;

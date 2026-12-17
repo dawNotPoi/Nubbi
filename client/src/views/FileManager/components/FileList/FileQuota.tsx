@@ -1,4 +1,4 @@
-import type { FileStats } from "@/api/file";
+import type { FileStats } from "@shared/contracts/file";
 import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
 import { formatFileSize } from "@/lib/file/presentation";
@@ -12,14 +12,29 @@ import type { ReactElement } from "react";
 export default function FileQuota({ stats }: { stats: FileStats }): ReactElement {
   const { usedBytes, reservedBytes, quotaBytes } = stats;
   const total = usedBytes + reservedBytes;
-  return <Popover ariaLabel="存储空间" className="quotaDetails"
-    trigger={<Button variant="ghost" size="xs" aria-label="查看空间用量" icon={<HardDrive />}>
-      <span>已用 {formatFileSize(total)} / {formatFileSize(quotaBytes)}</span>
-    </Button>}>
-    <strong>存储空间</strong>
-    <progress aria-label="已使用和预留空间" value={total} max={quotaBytes} />
-    <div>已用空间<span>{formatFileSize(usedBytes)}</span></div>
-    <div>上传中预留<span>{formatFileSize(reservedBytes)}</span></div>
-    <div>总容量<span>{formatFileSize(quotaBytes)}</span></div>
-  </Popover>;
+  return (
+    <Popover
+      ariaLabel="存储空间"
+      className="quotaDetails"
+      trigger={
+        <Button variant="ghost" size="xs" aria-label="查看空间用量" icon={<HardDrive />}>
+          <span>
+            已用 {formatFileSize(total)} / {formatFileSize(quotaBytes)}
+          </span>
+        </Button>
+      }
+    >
+      <strong>存储空间</strong>
+      <progress aria-label="已使用和预留空间" value={total} max={quotaBytes} />
+      <div>
+        已用空间<span>{formatFileSize(usedBytes)}</span>
+      </div>
+      <div>
+        上传中预留<span>{formatFileSize(reservedBytes)}</span>
+      </div>
+      <div>
+        总容量<span>{formatFileSize(quotaBytes)}</span>
+      </div>
+    </Popover>
+  );
 }

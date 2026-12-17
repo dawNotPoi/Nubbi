@@ -1,25 +1,62 @@
 /** 压缩包扩展名，用于文件类型展示与预览判断。 */
-export const ARCHIVE_EXTENSIONS = new Set([
-  "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "tgz",
-]);
+export const ARCHIVE_EXTENSIONS = new Set(["zip", "rar", "7z", "tar", "gz", "bz2", "xz", "tgz"]);
 /** 图像扩展名，用于文件类型展示与预览判断。 */
 export const IMAGE_EXTENSIONS = new Set([
-  "jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "ico", "avif", "tiff",
+  "jpg",
+  "jpeg",
+  "png",
+  "gif",
+  "webp",
+  "svg",
+  "bmp",
+  "ico",
+  "avif",
+  "tiff",
 ]);
 /** 视频扩展名，用于文件类型展示与预览判断。 */
-export const VIDEO_EXTENSIONS = new Set([
-  "mp4", "mov", "avi", "mkv", "webm", "m4v", "flv", "wmv",
-]);
+export const VIDEO_EXTENSIONS = new Set(["mp4", "mov", "avi", "mkv", "webm", "m4v", "flv", "wmv"]);
 /** 音频扩展名，用于文件类型展示与预览判断。 */
-export const AUDIO_EXTENSIONS = new Set([
-  "mp3", "wav", "ogg", "flac", "aac", "m4a",
-]);
+export const AUDIO_EXTENSIONS = new Set(["mp3", "wav", "ogg", "flac", "aac", "m4a"]);
 /** 纯文本与代码扩展名，用于文件类型展示与预览判断。 */
 export const TEXT_EXTENSIONS = new Set([
-  "txt", "md", "markdown", "json", "js", "jsx", "ts", "tsx", "css",
-  "scss", "less", "html", "htm", "xml", "yml", "yaml", "csv", "log",
-  "sql", "sh", "bat", "ps1", "java", "kt", "go", "rs", "py", "rb",
-  "php", "c", "cc", "cpp", "h", "hpp", "vue", "svelte", "ini", "conf",
+  "txt",
+  "md",
+  "markdown",
+  "json",
+  "js",
+  "jsx",
+  "ts",
+  "tsx",
+  "css",
+  "scss",
+  "less",
+  "html",
+  "htm",
+  "xml",
+  "yml",
+  "yaml",
+  "csv",
+  "log",
+  "sql",
+  "sh",
+  "bat",
+  "ps1",
+  "java",
+  "kt",
+  "go",
+  "rs",
+  "py",
+  "rb",
+  "php",
+  "c",
+  "cc",
+  "cpp",
+  "h",
+  "hpp",
+  "vue",
+  "svelte",
+  "ini",
+  "conf",
   "properties",
 ]);
 /** 文字处理文档扩展名，用于文件类型展示与预览判断。 */

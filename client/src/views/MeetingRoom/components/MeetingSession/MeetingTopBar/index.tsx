@@ -1,4 +1,4 @@
-import { MeetingInvitationButton } from "@/components/meeting/invitation";
+import MeetingInvitationButton from "@/components/meeting/MeetingInvitationButton";
 import { Button } from "@/components/ui/button";
 import { UserPlus } from "lucide-react";
 import { useState, type ReactElement } from "react";

@@ -25,13 +25,8 @@ export function ParticipantRow({
   canFocus,
   onSelectParticipant,
 }: ParticipantRowProps): ReactElement {
-  const { name, isLocal, isAudioEnabled, isVideoEnabled, isScreenSharing } =
-    participant;
-  const VideoIcon = isScreenSharing
-    ? Monitor
-    : isVideoEnabled
-      ? Camera
-      : CameraOff;
+  const { name, isLocal, isAudioEnabled, isVideoEnabled, isScreenSharing } = participant;
+  const VideoIcon = isScreenSharing ? Monitor : isVideoEnabled ? Camera : CameraOff;
   const videoLabel = isScreenSharing
     ? "正在共享屏幕"
     : isVideoEnabled
@@ -47,19 +42,10 @@ export function ParticipantRow({
         {name}
       </span>
       {isLocal && <span className="meeting-room__self-label">我</span>}
-      {isScreenSharing && (
-        <span className="meeting-room__share-label">共享中</span>
-      )}
+      {isScreenSharing && <span className="meeting-room__share-label">共享中</span>}
       <div className="meeting-room__member-status">
-        <ParticipantRttBadge
-          participantId={participant.id}
-          isLocal={isLocal}
-        />
-        <SpeakingMicIcon
-          isAudioEnabled={isAudioEnabled}
-          isSpeaking={speaking}
-          size={14}
-        />
+        <ParticipantRttBadge participantId={participant.id} isLocal={isLocal} />
+        <SpeakingMicIcon isAudioEnabled={isAudioEnabled} isSpeaking={speaking} size={14} />
         <VideoIcon
           size={14}
           role="img"

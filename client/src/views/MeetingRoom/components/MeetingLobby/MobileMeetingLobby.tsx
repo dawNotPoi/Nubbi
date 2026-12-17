@@ -86,9 +86,7 @@ export function MobileMeetingLobby({
                   />
                 </div>
               ) : null}
-              {media.errors[kind] ? (
-                <Alert tone="warning" title={media.errors[kind]} />
-              ) : null}
+              {media.errors[kind] ? <Alert tone="warning" title={media.errors[kind]} /> : null}
             </div>
           ))}
         </div>

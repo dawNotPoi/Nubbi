@@ -18,11 +18,13 @@
 
 ## 笔记库与编辑页导航
 
-桌面笔记库沿用工作区页头。标题栏提供标签管理、Markdown 导入和新建笔记。搜索框常驻，状态、发布、标签和排序菜单显示当前选择。列表按内容区的实际宽度分配名称、修改时间、状态与标签、操作四列。窄桌面将辅助信息移到名称下方。表头、记录和加载占位对齐，长标题省略，多标签可换行。
+桌面笔记库使用轻目录。工作区页头保留标签管理、Markdown 导入和新建笔记，创建成功后直接打开新笔记。常驻搜索框支持 `/` 聚焦、Esc 清空，输入或打开浮层期间保留原有键盘行为。工具栏右端依次为筛选、排序和回收站。状态、发布状态与标签合并到一个筛选浮层，已选条件可以逐个移除或一起清除，保留搜索词和排序。
 
-桌面目录沿用开放式行表，表头与记录用底部细线分隔。标题旁显示当前账号的笔记总数，「新建笔记」使用品牌蓝，其余标题栏操作呈现为图标加文字。状态以色点配中文名称，标签沿用各自色组。
+目录不设表头，根级笔记之间用细线分组，子笔记缩进并用引导线关联父级。折叠时提示直属子笔记数量。标题旁展示发布标记和至多两个标签，其余用数量及提示呈现。名称列空间有限时先省略长标题，放不下标签时改为显示标签总数，悬停查看完整名称。状态色点、状态名称与修改时间右对齐，窄桌面将辅助信息移到标题下方。点击箭头展开或收起，点击标题打开笔记，按 F2 或通过行末菜单原位重命名，回车或失焦保存，Esc 取消。行末菜单还可移动或移入回收站。移动面板打开时聚焦搜索框，Tab 在面板内切换。搜索框按回车选择列表中实际显示的首个目标，输入法选词期间不提交。在整个面板内都可按 Esc 取消，保留已有选择并将焦点退回操作入口。搜索结果可以回到目录定位。空库可新建，搜索或筛选无结果可清除条件。
 
-点击名称原位重命名，点击行空白处选择，行尾提供「打开」和更多操作。鼠标经过或键盘焦点进入记录时显现复选框和行尾工具；已选记录保留勾选，触屏直接显示工具。搜索或筛选没有结果时可清除条件，空库可直接新建。手机保留「最近 / 目录」、独立搜索、筛选抽屉与选择模式。完整编辑页使用中文发布和保存状态，桌面路径可返回笔记库。
+点击文档图标或行内空白切换选择。鼠标经过或键盘聚焦时，仅当前行用复选框原位替代文档图标。只有实际选中的行常驻勾选。部分选中的父级保留原图标，鼠标经过或键盘聚焦时显示浅色半选，辅助技术可随时读取半选状态。其余行保留原图标与布局。选择父级包含所有后代，取消子级同时解除覆盖它的祖先整组选中，保留其他已选项。半选父级不参与提交。列表刷新时移除已离开当前库的选择。恢复或移入的新子笔记不自动加入原有选择，对应的父级解除整组选中。底部批量栏独占一行，目录独立滚动，首次勾选时保持该行可见。显示已选总数和其中未显示的数量，支持全选当前结果及其子笔记、移动、移入回收站、取消选择。切换筛选或折叠目录保留选择，Esc 可退出选择。目录中移入回收站先确认实际影响范围。批量移动或回收部分成功后，保留未完成项供重试，已成功的笔记不重复提交。桌面笔记库和侧栏移入成功后，在全站通知中提供「查看回收站」入口。
+
+手机保留「最近 / 目录」、独立搜索、筛选抽屉与选择模式。完整编辑页使用中文发布和保存状态，桌面路径可返回笔记库。
 
 手机筛选抽屉将短选项并排显示，点击「完成」统一应用。桌面正文目录位于阅读列右侧，悬停或键盘聚焦均可查看标题；收起时键盘跳过隐藏面板。
 
@@ -36,7 +38,7 @@
 
 ## Sidebar 目录操作（2026-11-22）
 
-目录行平时只显示笔记图标和标题。所有笔记均可悬停并点击箭头展开，右侧同时浮现「创建子笔记 / 删除笔记」两个浅灰图标按钮。根目录为空时用「创建第一篇笔记」直接进入根级创建流程。展开时读取直属子笔记，首次等待时显示加载状态，成功且列表为空时在下一层显示浅灰静态行「还没有子笔记哦」，尺寸和标题对齐方式与同层笔记一致，无背景和操作，失败时显示重试入口。创建首篇或移除最后一篇子笔记后，同一展开位置随列表更新。操作区不预留空间，使用当前行底色覆盖标题右侧，不挤压标题，不新增键盘显隐交互。新建仍打开原草稿弹窗并保留存放位置、保存与取消行为，弹窗由目录节点持有。根级创建在「我的笔记」标题旁使用纯图标按钮；回收站位于侧栏底部，原拖放和删除业务语义不变。视觉与尺寸以 UI 重构方案 Phase 4 完整版本为准。
+目录行平时只显示笔记图标和标题。所有笔记均可悬停并点击箭头展开，右侧同时浮现「创建子笔记 / 删除笔记」两个浅灰图标按钮。根目录为空时用「创建第一篇笔记」直接进入根级创建流程。展开时读取直属子笔记，首次等待时显示加载状态，成功且列表为空时在下一层显示浅灰静态行「还没有子笔记哦」，尺寸和标题对齐方式与同层笔记一致，无背景和操作，失败时显示重试入口。创建首篇或移除最后一篇子笔记后，同一展开位置随列表更新。操作区不预留空间，使用当前行底色覆盖标题右侧，不挤压标题，不新增键盘显隐交互。新建仍打开原草稿弹窗并保留存放位置、保存与取消行为，弹窗由目录节点持有。根级创建在「我的笔记」标题旁使用纯图标按钮；侧栏标题保留链接导航，拖动由笔记树统一处理，避免浏览器拖出链接。回收站常驻入口移到笔记库，仅拖动笔记时在账号区上方显示「移入回收站」落点，保留原拖放和删除业务语义。视觉与尺寸以 UI 重构方案 Phase 4 完整版本为准。
 
 侧栏根目录和每个展开目录均按创建时间倒序显示，同一时间按笔记 ID 倒序。新建笔记提交时即排在同层顶部，保存成功后使用服务端创建时间；后台重新加载和手动刷新采用相同顺序。
 
@@ -46,11 +48,15 @@
 
 桌面弹窗按可用高度定宽，首选宽高比为 4∶3，高度取 86dvh 与 48rem 中较小值；宽度受视口两侧留白约束，窄窗口优先保留编辑高度。手机沿用全宽底部抽屉。
 
-## 客户端目录归属（2026-10-19）
+## 客户端目录归属（2026-12-16）
+
+侧栏与笔记库保留各自的展开范围。侧栏用 Jotai 维护展开 ID 集合，树节点只订阅自身是否展开，点击和拖放共用写入规则。标签组件按名称订阅自己的颜色，已挂载的组件持有对应派生 atom，卸载后不在全局逐个缓存节点与标签。
+
+标签管理由 `views/NoteLibrary/components/LibraryTagManager/` 组合入口、目录、调色板和专用 Hook。调色板显式区分关闭、单标签、已选标签三种状态。保留搜索隐藏的勾选项、删除前确认、保存失败重试与账号切换保护。笔记路径折叠由 `lib/note/breadcrumb.ts` 统一计算，首页和编辑页各自渲染。
 
 路由加载优化：笔记页与 Sidebar 新建笔记弹窗中的编辑器按需加载；弹窗内显示真实加载提示，标题、草稿 controller 和存放位置继续由原组件持有。切换屏幕尺寸不重挂载笔记页，不改变保存、冲突处理或关闭语义。
 
-笔记库入口、列表、工具栏和页面 controller 归入 `views/note-library/`，回收站归入 `views/note-trash/`。完整编辑页的草稿 Hook 和目录导航归入 `views/note/`。共享的文档布局、封面上传与标签编辑归入 `components/note/document/`，新建草稿弹窗归入 `components/note/create-note/`，目标选择器归入 `components/note/target-picker/`。正文编辑器归入 `components/editor/tiptap/`，缓存、查询 key 和层级规则归入 `lib/note/`。详见[目录整理方案](../infrastructure/client-directory-plan.md)。
+笔记库入口、列表、工具栏和页面 controller 归入 `views/NoteLibrary/`，回收站面板和原独立页面归入 `views/NoteLibrary/components/NoteTrash/`。完整编辑页的草稿 Hook 和目录导航归入 `views/NoteEditor/`。其中 `components/HeadingToc/` 负责标题导航，标题提取、跳转和阅读位置跟踪由内部 Hook 管理。共享的文档布局、封面上传与标签编辑归入 `components/note/NoteDocument/`，新建草稿弹窗归入 `components/note/CreateNoteDialog/`，目标选择器归入 `components/note/NoteTargetPicker/`。正文编辑器归入 `components/editor/TiptapEditor/`。图片扩展下的 `components/ImageNodeView/` 负责正文图片、来源选择和管理操作，`components/ImageViewProvider/` 管理单篇笔记内共享的大图预览，二者共用缩略图条和已有图片协议。缓存、查询键和层级规则归入 `lib/note/`。详见[目录整理方案](../infrastructure/client-directory-plan.md)。
 
 ## 2026-09-28 列表分页
 
@@ -230,6 +236,8 @@ Book：
 
 ### 标题、正文保存与恢复
 
+`shared/contracts/note.ts` 约定创建、属性更新、祖先路径和正文写入的字段。创建允许携带初始正文，后续只更新改动的属性。详情和恢复接口在目标不存在时可能返回 `null`。正文写入单独约定请求对象与响应。编辑器、mutation 和请求函数直接传递同一份参数。`accepted` 为真时返回已写入的笔记，为假时携带冲突修订号，若目标已不存在则笔记可为空。仍由服务端校验正文与版本号。
+
 新建弹窗与完整编辑页共用同一篇笔记的标题和正文草稿。标题停输 300 毫秒、正文停输 800 毫秒后触发保存；关闭弹窗或切换笔记时立即提交待保存修改。各篇独立，同一篇同时只写一次，只保留每个字段最新的待保存值。打开完整页直接接管当前草稿，创建成功后才能写入。属性回包只确认本次修改的字段。
 
 同一标签页刷新时恢复当前登录会话未确认的标题和正文，兼容旧的正文草稿。只有最新修改均获确认才显示已保存；请求结果不明时保留输入和失败状态，后续保存核对实际结果，即使用户已改回原文。正文沿用服务端修订号，真正的版本冲突保留本地正文，允许继续修改并提供「复制草稿并载入最新版」，复制成功才切换；浏览器拒绝剪贴板访问时可手动备份并确认载入。远端同步不计入本地撤销历史。
@@ -241,7 +249,7 @@ Book：
 
 - 在代码块内粘贴按原文插入，保留缩进、空行和 Markdown 标点。旧式公式由 Markdown 分词时识别，行内代码、缩进代码、引用和列表中的围栏代码均保留字面内容。
 - Markdown 文件导入保留正文缩进与行尾，标题按 frontmatter、顶层一级标题、文件名取值；仅移除与笔记标题相同的首个正文标题。
-- 打开笔记时沿用原始 Markdown，不因挂载编辑器而发起正文保存。合法缩进的围栏与顶格围栏均按代码块加载。
+- 打开笔记时沿用原始 Markdown，编辑器初始化时静默完成末尾输入段落的准备，不写入撤销历史。挂载、选中、翻看缩略图和打开预览都不应触发正文保存。合法缩进的围栏与顶格围栏均按代码块加载。
 - 代码编辑提供语言选择、折叠、复制、Tab 缩进与 Mermaid 预览。语言选择框使用固定宽度，容纳所有内置语言名称；切换语言时，下拉箭头与复制按钮保持原位。收起时取首个非空行作为摘要。语法着色只用于明确标注且有已注册语法的语言，普通编辑仅重建受影响范围；无语言、未知语言及超过 4,000 个 UTF-16 码元的单块使用等宽纯文本。展开超长的已标注代码块时提示着色已暂停，保留语言及完整编辑、复制和保存能力。
 
 ### 笔记文档排版
@@ -432,31 +440,32 @@ z.object({
 ### 编辑器
 | 文件 | 变更 |
 |------|------|
-| `client/src/components/editor/tiptap/index.tsx` | 接入 Markdown serializer；保存时输出 MD，加载时解析 MD；保留现有 extension |
-| `client/src/components/editor/tiptap/extensions/*` | 不变（image/slash-command/code-block 兼容） |
+| `client/src/components/editor/TiptapEditor/index.tsx` | 接入 Markdown serializer；保存时输出 MD，加载时解析 MD；保留现有 extension |
+| `client/src/components/editor/TiptapEditor/extensions/*` | 不变（image/slash-command/code-block 兼容） |
 
 ### Meta 面板（完全重写）
 | 文件 | 变更 |
 |------|------|
-| `client/src/views/note/NoteMeta.tsx` | 重写为动态面板（见下方设计） |
 
 ### 其他页面组件
 | 文件 | 变更 |
 |------|------|
-| `client/src/views/note/index.tsx` | 适配新 Note 接口；published 开关位置 |
-| `client/src/views/note-library/components/NoteLibraryRow.tsx` | 列表行显示 status badge、tags、published 标记 |
-| `client/src/views/note/NoteBreadcrumb.tsx` | 适配新接口 |
-| `client/src/views/note-library/index.tsx` | 新增 status/published 过滤；适配新 Note 类型 |
-| `client/src/views/note-library/components/NoteLibraryTable.tsx` | 列定义更新 |
-| `client/src/views/note-library/components/NoteLibraryToolbar.tsx` | 新增 status 过滤下拉；published 过滤 checkbox |
+| `client/src/views/NoteEditor/index.tsx` | 适配新 Note 接口；published 开关位置 |
+| `client/src/views/NoteLibrary/components/NoteLibraryList/NoteLibraryRow/index.tsx` | 列表行显示 status badge、tags、published 标记 |
+| `client/src/views/NoteEditor/components/NoteBreadcrumb.tsx` | 适配新接口 |
+| `client/src/views/NoteLibrary/index.tsx` | 新增 status/published 过滤；适配新 Note 类型 |
+| `client/src/views/NoteLibrary/components/NoteLibraryList/index.tsx` | 目录列表与批量操作 |
+| `client/src/views/NoteLibrary/components/NoteLibraryToolbar/index.tsx` | 状态、发布和标签筛选与排序 |
 | `client/src/lib/note/library.ts` | 适配新类型 |
-| `client/src/views/note-library/hooks/useNoteLibraryController.ts` | 适配新接口 |
+| `client/src/views/NoteLibrary/hooks/useNoteLibraryController.ts` | 组合目录、筛选、选择与笔记操作，行组件只接收本行状态与回调 |
+| `client/src/views/NoteLibrary/model/noteSelection.ts`、`hooks/useNoteSelection.ts` | 目录和回收站共享勾选规则，各自维护选择范围 |
+| `client/src/views/NoteLibrary/model/noteActionScope.ts` | 按顶层笔记去重，按整棵子树计算确认框中的总数与隐藏数 |
 
 ### 侧边栏
 | 文件 | 变更 |
 |------|------|
-| `client/src/components/layout/sidebar/NoteMenu/NoteTree.tsx` | 展开时按 `parentId` 查询直属子节点并递归渲染；删除当前笔记或其祖先成功后返回主页 |
-| `client/src/components/layout/sidebar/NoteMenu/index.tsx` | 只查询根节点并处理树根的加载、错误和空状态 |
+| `client/src/components/layout/WorkspaceSidebar/components/NoteMenu/NoteTree.tsx` | 展开时按 `parentId` 查询直属子节点并递归渲染；删除当前笔记或其祖先成功后返回主页 |
+| `client/src/components/layout/WorkspaceSidebar/components/NoteMenu/index.tsx` | 只查询根节点并处理树根的加载、错误和空状态 |
 
 ### 状态管理
 | 文件 | 变更 |
@@ -466,7 +475,7 @@ z.object({
 | `client/src/lib/note/cache.ts` | 详情缓存与指定父节点的树列表按职责更新；最近、全部列表和祖先路径通过失效刷新 |
 | `client/src/lib/note/keys.ts` | 根节点和直属子节点使用统一 tree Query Key 前缀；Note Query Key 不包含用户 ID |
 | `client/src/lib/note/hierarchy.ts` | 仅处理标题、排序和已加载节点的移动目标校验，不保存完整树副本 |
-| `client/src/components/layout/sidebar/hooks/useDeleteNote.ts` | 统一侧边栏菜单与拖入回收站的删除后导航 |
+| `client/src/components/layout/WorkspaceSidebar/hooks/useDeleteNote.ts` | 统一侧边栏菜单与拖入回收站的删除后导航 |
 
 ---
 
@@ -631,13 +640,13 @@ await Note.updateMany({}, { $set: { date: null } });
 11. 验证：新建/编辑/保存 → 数据库存的是 Markdown
 
 ### 第 5 步：Meta 面板
-12. `client/src/views/note/NoteMeta.tsx` — 重写
-13. `client/src/views/note-library/components/NoteLibraryRow.tsx` — 适配
-14. `client/src/views/note/index.tsx` — 适配
+12. `client/src/components/note/NoteDocument/NoteTags.tsx` — 标签编辑
+13. `client/src/views/NoteLibrary/components/NoteLibraryList/NoteLibraryRow/index.tsx` — 适配
+14. `client/src/views/NoteEditor/index.tsx` — 适配
 
 ### 第 6 步：侧边栏
 15. `NoteTree.tsx` — hasChildren 适配
-16. `client/src/components/layout/sidebar/NoteMenu/index.tsx` — 适配
+16. `client/src/components/layout/WorkspaceSidebar/components/NoteMenu/index.tsx` — 适配
 
 ### 第 7 步：笔记库
 17. `NoteLibrary.tsx` + 子组件 — status/published 过滤
@@ -699,7 +708,8 @@ await Note.updateMany({}, { $set: { date: null } });
 
 ### 回收站页面
 
-- 路由 `/note-trash`，从侧边栏 Note 区域进入。
+- 桌面从笔记库排序右侧打开「笔记回收站」右侧面板，关闭后保留原目录选择、筛选、展开状态与滚动位置。旧链接 `/note-trash` 进入 `/note-lib?trash=1`，手机继续使用原独立页面。
+- 面板内独立搜索、筛选来源和刷新，选择范围与桌面目录规则一致。图标、标题、恢复与永久删除对齐在第一行，来源和删除时间或随父级恢复说明排在第二行。恢复、永久删除均用可直接点击的中性图标，提供操作提示和可访问名称，永久删除仅在交互时提示危险色，确认框默认聚焦取消。
 - 树形展示被删除的笔记，支持标题搜索与来源筛选。
 - 支持单项/批量恢复；父节点仍在回收站时不能单独恢复子节点。
 - 支持人类永久删除，必须二次确认；MCP 不暴露 purge 能力。

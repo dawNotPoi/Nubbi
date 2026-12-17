@@ -15,17 +15,12 @@ type ParticipantMediaProps = {
  * @param props 当前成员的媒体轨道、显示状态及发声状态。
  * @returns 始终静音的视频画面或关镜头头像与左下角名牌。
  */
-export function ParticipantMedia({
-  participant,
-  isSpeaking,
-}: ParticipantMediaProps): ReactElement {
+export function ParticipantMedia({ participant, isSpeaking }: ParticipantMediaProps): ReactElement {
   const videoRef = useRef<HTMLVideoElement>(null);
   const { stream } = participant;
   const mode = getParticipantMediaMode(participant);
   const hasVideo = mode !== "placeholder";
-  const isMirrored = Boolean(
-    hasVideo && participant.isLocal && !participant.isScreenSharing,
-  );
+  const isMirrored = Boolean(hasVideo && participant.isLocal && !participant.isScreenSharing);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -38,26 +33,14 @@ export function ParticipantMedia({
   }, [hasVideo, stream]);
 
   return (
-    <div
-      className="meeting-room__media"
-      data-mode={mode}
-      data-mirrored={isMirrored}
-    >
+    <div className="meeting-room__media" data-mode={mode} data-mirrored={isMirrored}>
       {hasVideo ? (
-        <video
-          ref={videoRef}
-          muted
-          playsInline
-          autoPlay
-          className="meeting-room__video"
-        />
+        <video ref={videoRef} muted playsInline autoPlay className="meeting-room__video" />
       ) : (
         <div className="meeting-room__media-placeholder">
           <ParticipantAvatar participant={participant} speaking={isSpeaking} />
           {participant.isScreenSharing && (
-            <span className="meeting-room__media-status">
-              正在连接共享画面…
-            </span>
+            <span className="meeting-room__media-status">正在连接共享画面…</span>
           )}
         </div>
       )}
@@ -70,16 +53,9 @@ export function ParticipantMedia({
         <span className="meeting-room__participant-name" title={participant.name}>
           {participant.name}
         </span>
-        {participant.isLocal && (
-          <span className="meeting-room__self-label">我</span>
-        )}
-        {participant.isScreenSharing && (
-          <span className="meeting-room__share-label">共享中</span>
-        )}
-        <ParticipantRttBadge
-          participantId={participant.id}
-          isLocal={participant.isLocal}
-        />
+        {participant.isLocal && <span className="meeting-room__self-label">我</span>}
+        {participant.isScreenSharing && <span className="meeting-room__share-label">共享中</span>}
+        <ParticipantRttBadge participantId={participant.id} isLocal={participant.isLocal} />
       </div>
     </div>
   );

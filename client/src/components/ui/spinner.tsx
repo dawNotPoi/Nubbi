@@ -6,6 +6,20 @@ import { cn } from "@/lib/utils";
  * @param props 标签及布局样式。
  * @returns 加载状态图标。
  */
-export function Spinner({ className, label = "正在加载" }: { className?: string; label?: string }): ReactElement {
-  return <span role="status" className={cn("inline-flex items-center justify-center text-text-muted", className)}><LoaderCircle aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /><span className="sr-only">{label}</span></span>;
+export function Spinner({
+  className,
+  label = "正在加载",
+}: {
+  className?: string;
+  label?: string;
+}): ReactElement {
+  return (
+    <span
+      role="status"
+      className={cn("inline-flex items-center justify-center text-text-muted", className)}
+    >
+      <LoaderCircle aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />
+      <span className="sr-only">{label}</span>
+    </span>
+  );
 }

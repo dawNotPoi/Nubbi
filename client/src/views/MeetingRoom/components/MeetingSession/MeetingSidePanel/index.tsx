@@ -1,12 +1,9 @@
+import type { MeetingComment } from "@shared/contracts/meeting";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { X } from "lucide-react";
 import type { ReactElement } from "react";
-import type {
-  MeetingComment,
-  StageParticipant,
-  VideoRoomUser,
-} from "../../../types";
+import type { StageParticipant, VideoRoomUser } from "../../../types";
 import type { MeetingChat } from "../hooks/useMeetingChat";
 import type { MeetingPanels } from "../hooks/useMeetingPanels";
 import CommentPanel from "./CommentPanel";
@@ -73,15 +70,9 @@ export default function MeetingSidePanel({
         }}
       >
         <div className="meeting-room__side-header">
-          <TabsList
-            aria-label="会议协作页签"
-            className="meeting-room__side-tablist"
-          >
+          <TabsList aria-label="会议协作页签" className="meeting-room__side-tablist">
             <TabsTrigger value="participants">
-              成员{" "}
-              <span className="meeting-room__side-tab-count">
-                {participants.length}
-              </span>
+              成员 <span className="meeting-room__side-tab-count">{participants.length}</span>
             </TabsTrigger>
             <TabsTrigger value="chat">
               聊天

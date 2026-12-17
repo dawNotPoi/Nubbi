@@ -1,4 +1,4 @@
-import type { FileRecord } from "@/api/file";
+import type { FileRecord } from "@/api/fileRecords";
 
 /** 上传器与等待队列共用的状态。 */
 export enum UploadStatus {
@@ -69,7 +69,10 @@ export interface UploadCallbacks {
   onFinish?: (file?: FileRecord) => void;
 }
 
-/** @param status 上传状态。@returns 关闭页面是否会中断当前工作。 */
+/**
+ * @param status 上传状态。
+ * @returns 关闭页面是否会中断当前工作。
+ */
 export const isActiveUploadStatus = (status: UploadStatus): boolean =>
   [
     UploadStatus.pending,
@@ -80,10 +83,18 @@ export const isActiveUploadStatus = (status: UploadStatus): boolean =>
     UploadStatus.merging,
   ].includes(status);
 
-/** @param status 上传状态。@returns 记录是否可以安全地从历史中清除。 */
+/**
+ * @param status 上传状态。
+ * @returns 记录是否可以安全地从历史中清除。
+ */
 export const isFinishedUpload = (status: UploadStatus): boolean =>
   status === UploadStatus.success || status === UploadStatus.cancelled;
 
-/** @param status 上传状态。@returns 初始化和合并有可能立即写入文件，等待确认后再允许取消。 */
+/**
+ * @param status 上传状态。
+ * @returns 初始化和合并有可能立即写入文件，等待确认后再允许取消。
+ */
 export const canCancelUpload = (status: UploadStatus): boolean =>
-  !isFinishedUpload(status) && status !== UploadStatus.merging && status !== UploadStatus.initializing;
+  !isFinishedUpload(status) &&
+  status !== UploadStatus.merging &&
+  status !== UploadStatus.initializing;

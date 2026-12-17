@@ -16,9 +16,7 @@ export class DeviceCapture {
    * @returns 对应的媒体轨道或空值。
    */
   private track(kind: MediaToggleKind): MediaStreamTrack | null {
-    return kind === "video"
-      ? this.state.camera
-      : this.state.stream.getAudioTracks()[0] ?? null;
+    return kind === "video" ? this.state.camera : (this.state.stream.getAudioTracks()[0] ?? null);
   }
 
   /**
@@ -60,18 +58,13 @@ export class DeviceCapture {
    * @param enabled 采集成功后是否立即启用轨道。
    * @returns 无返回值。
    */
-  private async acquire(
-    kind: MediaToggleKind,
-    deviceId: string,
-    enabled: boolean,
-  ): Promise<void> {
+  private async acquire(kind: MediaToggleKind, deviceId: string, enabled: boolean): Promise<void> {
     if (!this.state.active) return;
     const request = ++this.requests[kind];
     const generation = this.state.generation;
+    /** 仅接受当前会话最近一次设备请求返回的媒体流。 */
     const isCurrent = (): boolean =>
-      this.state.active &&
-      generation === this.state.generation &&
-      request === this.requests[kind];
+      this.state.active && generation === this.state.generation && request === this.requests[kind];
     this.state.update({
       busy: { ...this.state.read().busy, [kind]: true },
       errors: { ...this.state.read().errors, [kind]: "" },

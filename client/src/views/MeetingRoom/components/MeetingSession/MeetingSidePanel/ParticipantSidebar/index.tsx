@@ -48,13 +48,7 @@ export default function ParticipantSidebar({
     >
       <header className="meeting-room__mobile-panel-header">
         <h2>参会成员 · {participants.length}</h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          pressable
-          aria-label="关闭成员列表"
-          onClick={onClose}
-        >
+        <Button variant="ghost" size="icon" pressable aria-label="关闭成员列表" onClick={onClose}>
           <X aria-hidden="true" />
         </Button>
       </header>

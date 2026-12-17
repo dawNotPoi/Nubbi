@@ -1,4 +1,5 @@
-import type { FileListItem, FolderRecord } from "@/api/file";
+import type { FileListItem } from "@shared/contracts/file";
+import type { FolderRecord } from "@/api/fileRecords";
 
 /** 目录树在渲染前完成可用性判断，根目录与子目录使用相同的选择规则。 */
 export interface FolderTreeNode {
@@ -23,7 +24,9 @@ export function buildFolderTree(
   conflicts: (string | null)[],
 ): FolderTreeNode {
   const occupied = new Set(conflicts);
-  const excluded = new Set(targets.filter((item) => item.kind === "folder").map((item) => item._id));
+  const excluded = new Set(
+    targets.filter((item) => item.kind === "folder").map((item) => item._id),
+  );
   const children = new Map<string | null, FolderRecord[]>();
   for (const folder of folders) {
     const parent = folder.parentId ?? null;
@@ -35,10 +38,12 @@ export function buildFolderTree(
   /** 仅从根目录下降，归属异常或循环的目录不作为目标显示。 */
   const branch = (id: string | null, name: string, ancestorDisabled: boolean): FolderTreeNode => {
     const disabled = ancestorDisabled || (id !== null && excluded.has(id));
-    const reason = id === currentId ? "当前位置" : disabled ? "不能移入" :
-      occupied.has(id) ? "已有同名项" : "";
+    const reason =
+      id === currentId ? "当前位置" : disabled ? "不能移入" : occupied.has(id) ? "已有同名项" : "";
     return {
-      id, name, reason,
+      id,
+      name,
+      reason,
       children: (children.get(id) ?? []).map((folder) => branch(folder._id, folder.name, disabled)),
     };
   };

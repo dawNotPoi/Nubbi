@@ -1,8 +1,7 @@
 import { getApiBaseUrl } from "@/utils/env";
-import { isSafeInternalPath } from "@/utils/routes";
+import { isSafeInternalPath, routes } from "@/utils/routes";
 import { authClient } from "./auth-client";
 import { getAuthReturnPath, navigateAfterAuth, refreshAuthSession } from "./auth-navigation";
-import { routes } from "@/utils/routes";
 import { authorizedFetch, ensureAuthCredential } from "./authorized-fetch";
 
 /** 认证操作统一返回结构。 */
@@ -91,12 +90,21 @@ const postAuthApi = async <T>(
         });
     const payload = (await response.json().catch(() => null)) as ApiPayload<T> | null;
     if (response.ok && payload?.code !== 1 && payload?.code !== 0) {
-      return { success: false, error: { code: "AUTH_RESULT_UNKNOWN", message: "操作结果暂时无法确认，请先检查是否已生效。" } };
+      return {
+        success: false,
+        error: {
+          code: "AUTH_RESULT_UNKNOWN",
+          message: "操作结果暂时无法确认，请先检查是否已生效。",
+        },
+      };
     }
     if (!response.ok || !payload || payload.code === 0) {
       return {
         success: false,
-        error: { code: response.status >= 500 ? "AUTH_RESULT_UNKNOWN" : undefined, message: payload?.message || fallback },
+        error: {
+          code: response.status >= 500 ? "AUTH_RESULT_UNKNOWN" : undefined,
+          message: payload?.message || fallback,
+        },
         data: payload?.data,
       };
     }
@@ -136,7 +144,11 @@ export const signInWithEmail = async (
 ): Promise<AuthActionResult> => {
   try {
     const { data, error } = await authClient.signIn.email({ email, password });
-    if (error) return { success: false, error: { code: error.code, message: error.message ?? "登录失败，请重试。" } };
+    if (error)
+      return {
+        success: false,
+        error: { code: error.code, message: error.message ?? "登录失败，请重试。" },
+      };
     navigateAfterAuth(getAuthReturnPath());
     return { success: true, data };
   } catch (error) {
@@ -165,7 +177,10 @@ const buildSocialErrorCallbackURL = (callbackURL: string): string => {
  * @param callbackURL 登录后的回跳地址。
  * @returns 授权结果，取消时返回既有静默错误码。
  */
-async function signInSocial(provider: "github" | "google", callbackURL: string): Promise<AuthActionResult> {
+async function signInSocial(
+  provider: "github" | "google",
+  callbackURL: string,
+): Promise<AuthActionResult> {
   const popup = provider === "github" ? openOAuthPopup() : null;
   try {
     const { data, error } = await authClient.signIn.social({
@@ -174,10 +189,15 @@ async function signInSocial(provider: "github" | "google", callbackURL: string):
       errorCallbackURL: popup?.callbackURL ?? buildSocialErrorCallbackURL(callbackURL),
       disableRedirect: true,
     });
-    if (error) return { success: false, error: { code: error.code, message: error.message ?? "第三方登录失败，请重试。" } };
+    if (error)
+      return {
+        success: false,
+        error: { code: error.code, message: error.message ?? "第三方登录失败，请重试。" },
+      };
     if (!data?.url) throw new Error("认证服务未返回跳转地址。");
     const url = new URL(data.url);
-    if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("认证跳转地址无效。");
+    if (url.protocol !== "https:" && url.protocol !== "http:")
+      throw new Error("认证跳转地址无效。");
     if (!popup) {
       window.location.assign(url.href);
       return { success: true };
@@ -187,7 +207,8 @@ async function signInSocial(provider: "github" | "google", callbackURL: string):
     if (outcome === "cancelled") {
       return { success: false, error: { code: "OAUTH_CANCELLED", message: "用户取消了授权。" } };
     }
-    if (outcome !== "completed") throw new Error(outcome === "timeout" ? "授权等待超时，请重试。" : "授权未完成，请重试。");
+    if (outcome !== "completed")
+      throw new Error(outcome === "timeout" ? "授权等待超时，请重试。" : "授权未完成，请重试。");
     await refreshAuthSession();
     const session = authClient.$store.atoms.session.get();
     if (session.error || !session.data?.user) throw new Error("暂时无法确认登录状态，请重试。");
@@ -200,15 +221,23 @@ async function signInSocial(provider: "github" | "google", callbackURL: string):
   }
 }
 
-/** @param callbackURL 登录成功回调地址。 @returns GitHub OAuth 结果。 */
+/**
+ * @param callbackURL 登录成功回调地址。
+ * @returns GitHub OAuth 结果。
+ */
 export const signInWithGitHub = (callbackURL = window.location.href): Promise<AuthActionResult> =>
   signInSocial("github", callbackURL);
 
-/** @param callbackURL 登录成功回调地址。 @returns Google OAuth 结果。 */
+/**
+ * @param callbackURL 登录成功回调地址。
+ * @returns Google OAuth 结果。
+ */
 export const signInWithGoogle = (callbackURL = window.location.href): Promise<AuthActionResult> =>
   signInSocial("google", callbackURL);
 
-/** @returns 退出结果；成功后整页进入登录，失败保留当前页面供用户重试。 */
+/**
+ * @returns 退出结果；成功后整页进入登录，失败保留当前页面供用户重试。
+ */
 export async function signOut(): Promise<AuthActionResult> {
   try {
     const { error } = await authClient.signOut();
@@ -220,10 +249,11 @@ export async function signOut(): Promise<AuthActionResult> {
   }
 }
 
-/** @param email 邮箱地址。 @returns 注册验证码发送结果。 */
-export const sendRegisterCode = (
-  email: string,
-): Promise<AuthActionResult<RegisterCodeMetadata>> =>
+/**
+ * @param email 邮箱地址。
+ * @returns 注册验证码发送结果。
+ */
+export const sendRegisterCode = (email: string): Promise<AuthActionResult<RegisterCodeMetadata>> =>
   postAuthApi<RegisterCodeMetadata>(
     "/auth/register/send-code",
     { email },
@@ -240,7 +270,11 @@ export const registerWithCode = async (input: {
   password: string;
   code: string;
 }): Promise<AuthRegistrationResult> => {
-  const registered = await postAuthApi("/auth/register/email", input, "注册失败，请检查验证码后重试。");
+  const registered = await postAuthApi(
+    "/auth/register/email",
+    input,
+    "注册失败，请检查验证码后重试。",
+  );
   if (!registered.success) {
     return {
       status: registered.error?.code === "AUTH_RESULT_UNKNOWN" ? "uncertain" : "failed",
@@ -253,7 +287,10 @@ export const registerWithCode = async (input: {
     : { status: "registered", error: signedIn.error ?? { message: "暂时无法登录，请重试。" } };
 };
 
-/** @param email 邮箱地址。 @returns 密码重置验证码发送结果。 */
+/**
+ * @param email 邮箱地址。
+ * @returns 密码重置验证码发送结果。
+ */
 export const requestPasswordReset = (
   email: string,
 ): Promise<AuthActionResult<VerificationCodeMetadata>> =>
@@ -263,11 +300,27 @@ export const requestPasswordReset = (
     "密码重置验证码发送失败，请稍后重试。",
   );
 
-/** @param email 邮箱。 @param code 验证码。 @param newPassword 新密码。 @returns 重置结果。 */
-export const resetPasswordWithCode = (email: string, code: string, newPassword: string): Promise<AuthActionResult> =>
-  postAuthApi("/auth/password/reset-by-code", { email, code, newPassword }, "重置密码失败，请检查验证码后重试。");
+/**
+ * @param email 邮箱。
+ * @param code 验证码。
+ * @param newPassword 新密码。
+ * @returns 重置结果。
+ */
+export const resetPasswordWithCode = (
+  email: string,
+  code: string,
+  newPassword: string,
+): Promise<AuthActionResult> =>
+  postAuthApi(
+    "/auth/password/reset-by-code",
+    { email, code, newPassword },
+    "重置密码失败，请检查验证码后重试。",
+  );
 
-/** @param email 邮箱地址。 @returns 邮箱验证码重发结果。 */
+/**
+ * @param email 邮箱地址。
+ * @returns 邮箱验证码重发结果。
+ */
 export const resendVerificationCode = (
   email: string,
 ): Promise<AuthActionResult<VerificationCodeMetadata>> =>
@@ -277,14 +330,18 @@ export const resendVerificationCode = (
     "验证码发送失败，请稍后重试。",
   );
 
-/** @param email 邮箱。 @param code 验证码。 @returns 邮箱验证结果。 */
+/**
+ * @param email 邮箱。
+ * @param code 验证码。
+ * @returns 邮箱验证结果。
+ */
 export const verifyEmailWithCode = (email: string, code: string): Promise<AuthActionResult> =>
   postAuthApi("/auth/email/verify-by-code", { email, code }, "邮箱验证失败，请检查验证码后重试。");
 
-/** @returns 账号注销验证码发送结果。 */
-export const sendAccountDeletionCode = (): Promise<
-  AuthActionResult<AccountDeletionCodeMetadata>
-> =>
+/**
+ * @returns 账号注销验证码发送结果。
+ */
+export const sendAccountDeletionCode = (): Promise<AuthActionResult<AccountDeletionCodeMetadata>> =>
   postAuthApi<AccountDeletionCodeMetadata>(
     "/auth/account/delete/send-code",
     {},
@@ -302,7 +359,8 @@ export const deleteAccountWithCode = async (code: string): Promise<AuthActionRes
   const timeout = window.setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS);
   try {
     const credential = await ensureAuthCredential();
-    if (!credential) return { success: false, error: { message: "暂时无法确认登录状态，请重试。" } };
+    if (!credential)
+      return { success: false, error: { message: "暂时无法确认登录状态，请重试。" } };
     const response = await fetch(resolveAuthApiUrl("/auth/account/delete/confirm"), {
       method: "POST",
       headers: {
@@ -334,8 +392,13 @@ export const deleteAccountWithCode = async (code: string): Promise<AuthActionRes
   }
 };
 
-/** @param imageUrl 新头像地址。 @returns 头像更新结果。 */
-export const updateAuthAvatar = async (imageUrl: string): Promise<AuthActionResult<{ image: string }>> => {
+/**
+ * @param imageUrl 新头像地址。
+ * @returns 头像更新结果。
+ */
+export const updateAuthAvatar = async (
+  imageUrl: string,
+): Promise<AuthActionResult<{ image: string }>> => {
   const result = await postAuthApi<{ image: string }>(
     "/auth/avatar/update",
     { imageUrl },
@@ -353,9 +416,14 @@ type OAuthPopupResult = "completed" | "failed" | "cancelled" | "timeout";
 interface OAuthPopup {
   callbackURL: string;
   result: Promise<OAuthPopupResult>;
-  /** @param url 已校验的提供方地址。 @returns 无返回值。 */
+  /**
+   * @param url 已校验的提供方地址。
+   * @returns 无返回值。
+   */
   navigate(url: string): void;
-  /** @returns 释放监听器、定时器并关闭窗口。 */
+  /**
+   * @returns 释放监听器、定时器并关闭窗口。
+   */
   dispose(): void;
 }
 
@@ -367,15 +435,21 @@ const POPUP_MESSAGE_TYPE = "nubbi:oauth-complete";
  * @returns 桌面端弹窗；移动端或被拦截时返回 null，调用方沿用整页跳转。
  */
 const openOAuthPopup = (): OAuthPopup | null => {
-  if (typeof BroadcastChannel === "undefined" ||
-    window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) return null;
+  if (
+    typeof BroadcastChannel === "undefined" ||
+    window.matchMedia("(max-width: 767px), (pointer: coarse)").matches
+  )
+    return null;
   const attempt = crypto.randomUUID();
   const width = 520;
   const height = 680;
   const left = Math.max(0, window.screenX + (window.outerWidth - width) / 2);
   const top = Math.max(0, window.screenY + (window.outerHeight - height) / 2);
-  const popup = window.open("about:blank", `nubbi-github-${attempt}`,
-    `popup=yes,width=${width},height=${height},left=${left},top=${top}`);
+  const popup = window.open(
+    "about:blank",
+    `nubbi-github-${attempt}`,
+    `popup=yes,width=${width},height=${height},left=${left},top=${top}`,
+  );
   if (!popup) return null;
   if (import.meta.env.DEV) console.debug("[oauth-popup] opened");
   popup.document.title = "正在连接 GitHub · NUBBI";
@@ -384,7 +458,9 @@ const openOAuthPopup = (): OAuthPopup | null => {
   const callback = new URL("/oauth-callback.html", window.location.origin);
   callback.searchParams.set("attempt", attempt);
   let settle: (result: OAuthPopupResult) => void;
-  const result = new Promise<OAuthPopupResult>((resolve) => { settle = resolve; });
+  const result = new Promise<OAuthPopupResult>((resolve) => {
+    settle = resolve;
+  });
   let finished = false;
 
   /** 清理所有监听，确保关闭窗口后不会继续发布过期结果。 */
@@ -403,11 +479,17 @@ const openOAuthPopup = (): OAuthPopup | null => {
   const onMessage = (event: MessageEvent<unknown>): void => {
     if (event.origin !== window.location.origin) return;
     const data = event.data;
-    if (typeof data !== "object" || data === null ||
-      !("type" in data) || data.type !== POPUP_MESSAGE_TYPE ||
-      !("attempt" in data) || data.attempt !== attempt ||
+    if (
+      typeof data !== "object" ||
+      data === null ||
+      !("type" in data) ||
+      data.type !== POPUP_MESSAGE_TYPE ||
+      !("attempt" in data) ||
+      data.attempt !== attempt ||
       !("outcome" in data) ||
-      (data.outcome !== "completed" && data.outcome !== "cancelled" && data.outcome !== "failed")) return;
+      (data.outcome !== "completed" && data.outcome !== "cancelled" && data.outcome !== "failed")
+    )
+      return;
     finish(data.outcome);
   };
   /** 原页面离开时关闭子窗口，不让旧授权流程留在后台。 */
@@ -424,6 +506,11 @@ const openOAuthPopup = (): OAuthPopup | null => {
   return {
     callbackURL: callback.toString(),
     result,
+    /**
+     * 授权窗口仍有效时才跳转到返回的登录地址。
+     * @param url 登录提供方的跳转地址。
+     * @returns 无返回值。
+     */
     navigate(url) {
       if (import.meta.env.DEV) console.debug("[oauth-popup] navigating");
       if (!finished) popup.location.replace(url);

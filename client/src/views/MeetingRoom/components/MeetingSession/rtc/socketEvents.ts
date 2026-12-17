@@ -42,6 +42,10 @@ export function registerMeetingSocketEvents({
   let hasConnected = false;
   let replaced = false;
 
+  /**
+   * 传输连接建立后按当前入会状态继续房间流程。
+   * @returns 无返回值。
+   */
   const handleConnect = (): void => {
     if (replaced) return;
     setTransportConnected(true);
@@ -90,9 +94,9 @@ export function registerMeetingSocketEvents({
     const attempt = attemptRef.current;
     return Boolean(
       attempt &&
-        attempt.peerId === socket.id &&
-        attempt.identity.clientSessionId === data.clientSessionId &&
-        attempt.identity.attemptId === data.attemptId,
+      attempt.peerId === socket.id &&
+      attempt.identity.clientSessionId === data.clientSessionId &&
+      attempt.identity.attemptId === data.attemptId,
     );
   };
 
@@ -111,22 +115,27 @@ export function registerMeetingSocketEvents({
     }
   };
 
+  /**
+   * 仅在本轮入会仍有效时处理服务端推送的评论。
+   * @param payload 收到的评论列表。
+   * @returns 无返回值。
+   */
   const handleComments = (payload: MeetingCommentsPayload): void => {
     if (!attemptRef.current) return;
     const incoming = payload?.comments ?? [];
     if (incoming.length === 0) return;
     setMeetingComments((previous) =>
       Array.from(
-        new Map(
-          [...previous, ...incoming].map((comment) => [comment._id, comment]),
-        ).values(),
-      ).sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-      ),
+        new Map([...previous, ...incoming].map((comment) => [comment._id, comment])).values(),
+      ).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
     );
   };
 
+  /**
+   * 忽略其他会议或已过期会话的结束通知。
+   * @param payload 结束事件携带的会议标识。
+   * @returns 无返回值。
+   */
   const handleMeetingEnded = (payload?: MeetingEndedPayload): void => {
     const attempt = attemptRef.current;
     if (!attempt || (payload && payload.roomId !== attempt.identity.roomId)) return;

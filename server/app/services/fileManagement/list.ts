@@ -1,6 +1,6 @@
 import { httpError } from "@/common/http-error";
 import { buildPaginationResult } from "@/common/pagination";
-import type { PaginationResult } from "@/common/pagination";
+import type { FileBreadcrumb, FileEntryItem, FileFolderItem, FileListData } from "@shared/contracts/file";
 import { File } from "@/models/file/file";
 import { Folder } from "@/models/file/folder";
 import {
@@ -30,39 +30,14 @@ type FileDocument = FolderDocument & {
   folderId?: unknown;
 };
 
-/** 文件列表项的面包屑类型 */
-export type FileBreadcrumb = { _id: string | null; name: string };
-export type FolderListItem = {
-  _id: string;
-  kind: "folder";
-  name: string;
-  parentId: string | null;
-  createdAt: Date | null;
-  updatedAt: Date | null;
-};
-
-export type FileListItem = {
-  _id: string;
-  kind: "file";
-  name: string;
-  extension: string;
-  mimeType: string;
-  size: number;
-  folderId: string | null;
-  createdAt: Date | null;
-  updatedAt: Date | null;
-};
-
-export type FileListResult = PaginationResult<
-  FolderListItem | FileListItem
-> & {
-  breadcrumbs: FileBreadcrumb[];
-};
-
-/** 将文件夹文档序列化为列表项 */
+/**
+ * 将数据库标识转为目录行中的字符串，时间交给响应层序列化。
+ * @param folder 查询返回的目录。
+ * @returns 可放进目录列表的文件夹行。
+ */
 export const serializeFolderItem = (
   folder: FolderDocument,
-): FolderListItem => ({
+): FileFolderItem<Date> => ({
   _id: String(folder._id),
   kind: "folder" as const,
   name: folder.name,
@@ -71,8 +46,12 @@ export const serializeFolderItem = (
   updatedAt: folder.updatedAt ?? null,
 });
 
-/** 将文件文档序列化为列表项 */
-export const serializeFileItem = (file: FileDocument): FileListItem => ({
+/**
+ * 为旧文件补齐媒体类型和扩展名，保持列表字段稳定。
+ * @param file 查询返回的文件。
+ * @returns 可放进目录列表的文件行。
+ */
+export const serializeFileItem = (file: FileDocument): FileEntryItem<Date> => ({
   _id: String(file._id),
   kind: "file" as const,
   name: file.name,
@@ -123,11 +102,16 @@ const buildNameFilter = (query: string): MongoFilter =>
     ? { name: { $regex: escapeSearchText(query), $options: "i" } }
     : {};
 
-/** 查询文件列表：文件夹与文件混合分页，返回面包屑 */
+/**
+ * 按同一组筛选和排序条件对目录与文件混合分页。
+ * @param ownerId 当前账号 ID。
+ * @param input 目录、分类、搜索、排序和分页条件。
+ * @returns 当前页的混合条目、分页信息和目录路径。
+ */
 export const listFiles = async (
   ownerId: string,
   input: FileListInput,
-): Promise<FileListResult> => {
+): Promise<FileListData<Date>> => {
   const { parentId, category, query, limit, offset, sortBy, sortOrder } = input;
   const includeFolders = category === "all" || category === "folder";
   const includeFiles = category !== "folder";

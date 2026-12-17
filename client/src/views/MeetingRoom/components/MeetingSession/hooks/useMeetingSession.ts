@@ -2,15 +2,9 @@ import { toast as message } from "@/components/ui/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { LocalMedia } from "../../../hooks/useLocalMedia";
+import type { MeetingConnectionStatus } from "../model/connectionStatus";
 import { getJoinErrorMessage } from "../model/joinError";
 import useP2PConnection from "./useP2PConnection";
-
-/** 入会阶段，不以信令连接成功代替真正加入房间。 */
-export type MeetingConnectionStatus =
-  | "connecting"
-  | "joined"
-  | "reconnecting"
-  | "failed";
 
 type SessionOptions = {
   roomId: string;
@@ -103,9 +97,7 @@ export function useMeetingSession({
       setStatus("failed");
       setConnectionError(reason);
       if (
-        ["INVALID_ACCESS", "MEETING_ENDED", "MEETING_NOT_FOUND"].includes(
-          response.reason || "",
-        )
+        ["INVALID_ACCESS", "MEETING_ENDED", "MEETING_NOT_FOUND"].includes(response.reason || "")
       ) {
         allowUnloadRef.current = true;
         currentMedia.current.release();
@@ -132,11 +124,20 @@ export function useMeetingSession({
   // 会中挂载关闭/刷新防误操作确认；用户确认关闭后在 pagehide 中立即离会并释放设备。
   useEffect(() => {
     allowUnloadRef.current = false;
+    /**
+     * 尚未明确离会时请求浏览器提醒，正常离会后允许直接退出。
+     * @param event 浏览器即将卸载页面的事件。
+     * @returns 无返回值。
+     */
     const handleBeforeUnload = (event: BeforeUnloadEvent): void => {
       if (allowUnloadRef.current) return;
       event.preventDefault();
       event.returnValue = "";
     };
+    /**
+     * 页面隐藏退出时释放媒体资源，并尽量完成离会通知。
+     * @returns 无返回值。
+     */
     const handlePageHide = (): void => {
       currentMedia.current.release();
       leaveRoom(roomId, { keepalive: true });
@@ -174,9 +175,7 @@ export function useMeetingSession({
     if (!meetingEndedAt) return;
     allowUnloadRef.current = true;
     currentMedia.current.release();
-    message.info(
-      meetingEndReason === "deleted" ? "会议已被主持人删除" : "会议已结束",
-    );
+    message.info(meetingEndReason === "deleted" ? "会议已被主持人删除" : "会议已结束");
     navigate("/meetings", { replace: true });
   }, [meetingEndedAt, meetingEndReason, navigate]);
 

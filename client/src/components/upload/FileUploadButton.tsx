@@ -27,10 +27,7 @@ export function FileUploadButton({
   return (
     <>
       <Button
-        className={
-          className ??
-          "h-9 w-full rounded-control px-4 font-medium min-[430px]:w-auto"
-        }
+        className={className ?? "h-9 w-full rounded-control px-4 font-medium min-[430px]:w-auto"}
         icon={<Upload />}
         onClick={() => picker.current?.click()}
         size="lg"

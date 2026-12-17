@@ -24,14 +24,18 @@ Assistant API（NestJS + Fastify）已过 `chore: 移除 assistant 并独立为�
 
 引入新依赖前检查 `.agent/rules/core.md` 禁止项。
 
-## 当前开服阶段的 UI 范围
+## 当前阶段仅开发桌面端
 
-页面样式只做桌面端，包括会议室的入会准备页。手机端样式适配和视觉验收留到后续移动端阶段；涉及共享逻辑时仍需保留已有手机端功能。
+**暂不开发移动端适配。** 等其他功能全部完成、用户明确启动移动端阶段后，再统一处理。
+
+- 当前 UI 设计、开发、调试和验收只做桌面端，包含会议室入会准备页。不要主动补做手机布局、触控交互、移动端主题、原型或视觉验收。
+- 下文、Skill 和各模块方案中的移动端要求留作后续参考，不作为当前交付或验收条件。修改共享逻辑时保留已有移动端功能。
 
 ## UI 长期约束
 
 以下是已确认的稳定方向；具体实现、Token、品牌和验收细则必须继续读取 `.agent/skills/style.md` 与 `docs/ui/rebuild-plan.md`。
 
+- 设计、交互优化和视觉评审默认使用 Nubbi 自己的样式规范、Clarity Skill 和已有组件。按[项目工作流](docs/infrastructure/agent-tools.md#任务分流)选用 Impeccable 检查布局与操作层级、Emil 检查交互反馈、Break UI 检查边界情况。用户未指定时，不自动套用全局通用设计 Skill。
 - Nubbi 的色彩方向固定为 **Clarity 白·灰·蓝叠层色彩体系 + Soft Semantic Accents + Mascot Identity**（细则见 `.agent/skills/clarity-ui-color-system/SKILL.md`）：纯白主画布（`#FFFFFF`）+ 低对比极微冷灰侧栏（`#F9F9FA`）+ 内嵌灰槽与长驻选中同色呼应（`#ECEEF2`）+ 文字与图标四级同阶（`#18191B` / `#575B63` / `#8A8F99` / `#B8BCC4`）+ 高饱和强调蓝（`#1570EF`）主操作；青绿 / 紫 / 琥珀等只承担对象身份和状态，不把页面做成彩色 Dashboard。
 - 产品品牌默认使用 **NUBBI**；中文名不是必需 UI 元素。
 - 品牌 Logo 固定使用用户已确认的 **高光眼睛便签精灵**。该 Logo 是品牌资产，不允许 Agent、生成模型或业务页面重新演绎另一版角色；只允许调整尺寸、位置、留白和 lockup。

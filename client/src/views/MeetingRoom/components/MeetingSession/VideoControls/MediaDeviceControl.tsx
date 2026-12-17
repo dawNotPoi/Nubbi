@@ -58,9 +58,7 @@ export function MediaDeviceControl({
         onClick={onToggle}
       >
         {!busy && icon}
-        <span className="meeting-room__control-label">
-          {busy ? "等待权限…" : label}
-        </span>
+        <span className="meeting-room__control-label">{busy ? "等待权限…" : label}</span>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -88,28 +86,17 @@ export function MediaDeviceControl({
           className="meeting-room__device-menu"
         >
           {available.length ? (
-            <DropdownMenuRadioGroup
-              value={status.deviceId}
-              onValueChange={onSelect}
-            >
+            <DropdownMenuRadioGroup value={status.deviceId} onValueChange={onSelect}>
               {available.map((device, index) => (
-                <DropdownMenuRadioItem
-                  key={device.deviceId}
-                  value={device.deviceId}
-                >
-                  <span
-                    className="meeting-room__participant-name"
-                    title={device.label}
-                  >
+                <DropdownMenuRadioItem key={device.deviceId} value={device.deviceId}>
+                  <span className="meeting-room__participant-name" title={device.label}>
                     {device.label || `设备 ${index + 1}`}
                   </span>
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
           ) : (
-            <DropdownMenuItem disabled>
-              暂无设备，请先开启以授权
-            </DropdownMenuItem>
+            <DropdownMenuItem disabled>暂无设备，请先开启以授权</DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>

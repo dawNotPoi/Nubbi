@@ -21,7 +21,7 @@ export function AuthShell({ children }: PropsWithChildren): ReactElement {
           src="/brand/auth-workspace-hq.webp"
           width={1672}
         />
-        <div className="absolute inset-0 bg-canvas/15" />
+        <div className="absolute inset-0 bg-[var(--auth-backdrop)]" />
       </div>
 
       <div className="auth-shell-layout relative z-10 mx-auto grid w-full max-w-[1480px] grid-cols-1 items-center gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-12 xl:gap-16">
@@ -52,12 +52,8 @@ function AuthBrandPanel(): ReactElement {
         />
 
         <div className="mt-8">
-          <p className="auth-brand-title whitespace-pre-line">
-            {authText.brand.tagline}
-          </p>
-          <p className="mt-5 text-[15px] leading-7 text-text-muted">
-            {authText.brand.description}
-          </p>
+          <p className="auth-brand-title whitespace-pre-line">{authText.brand.tagline}</p>
+          <p className="mt-5 text-[15px] leading-7 text-text-muted">{authText.brand.description}</p>
         </div>
 
         <p className="mt-7 flex items-center gap-3 text-[12px] tracking-[0.12em] text-text-muted">

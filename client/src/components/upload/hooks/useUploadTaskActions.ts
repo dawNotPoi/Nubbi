@@ -1,21 +1,25 @@
 import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
-import { cancelUploadTask, fileStatsQueryKey } from "@/api/file";
+import { cancelUploadTask } from "@/api/fileUpload";
+import { fileStatsQueryKey } from "@/api/file";
 import { queryClient } from "@/utils/queryClient";
 import { removeUploadSession } from "@/lib/upload/session";
-import {
-  uploadTaskAtomFamily,
-  uploadTasksAtom,
-} from "@/store/atom/FileAtom";
+import { uploadTaskAtomFamily, uploadTasksAtom } from "@/store/atom/uploadTaskAtom";
 import { canCancelUpload, isFinishedUpload } from "@/lib/upload/model";
 import { toast } from "@/components/ui/toast";
 import { useStore } from "jotai";
 import { useCallback } from "react";
 
+interface UploadTaskActions {
+  cancelTask: (id: string) => Promise<void>;
+  removeTask: (id: string) => void;
+  clearFinished: () => void;
+}
+
 /**
  * 管理上传任务取消和列表清理，取消成功后同步服务端用量。
  * @returns 取消、清除已完成及移除展示条目的操作。
  */
-export const useUploadTaskActions = () => {
+export const useUploadTaskActions = (): UploadTaskActions => {
   const store = useStore();
 
   /** 仅供已完成或已在服务端确认取消的记录调用。 */
@@ -37,10 +41,7 @@ export const useUploadTaskActions = () => {
       const task = store.get(uploadTaskAtomFamily(id));
       if (!task || task.cancelling || !canCancelUpload(task.status)) return;
       const authSession = requireSession();
-      if (
-        task.ownerId !== authSession.user.id ||
-        task.sessionId !== authSession.session.id
-      ) {
+      if (task.ownerId !== authSession.user.id || task.sessionId !== authSession.session.id) {
         return;
       }
       store.set(uploadTaskAtomFamily(id), { ...task, cancelling: true });
@@ -62,9 +63,7 @@ export const useUploadTaskActions = () => {
         store.set(uploadTaskAtomFamily(id), (current) =>
           current ? { ...current, cancelling: false } : null,
         );
-        toast.error(
-          error instanceof Error ? error.message : "上传任务取消失败",
-        );
+        toast.error(error instanceof Error ? error.message : "上传任务取消失败");
       }
     },
     [removeTask, store],
@@ -73,11 +72,16 @@ export const useUploadTaskActions = () => {
   /** 一次性清理历史，未完成任务的队列次序保持不变。 */
   const clearFinished = useCallback(() => {
     const ids = store.get(uploadTasksAtom);
-    const finished = new Set(ids.filter((id) => {
-      const task = store.get(uploadTaskAtomFamily(id));
-      return task && isFinishedUpload(task.status);
-    }));
-    store.set(uploadTasksAtom, ids.filter((id) => !finished.has(id)));
+    const finished = new Set(
+      ids.filter((id) => {
+        const task = store.get(uploadTaskAtomFamily(id));
+        return task && isFinishedUpload(task.status);
+      }),
+    );
+    store.set(
+      uploadTasksAtom,
+      ids.filter((id) => !finished.has(id)),
+    );
     finished.forEach((id) => uploadTaskAtomFamily.remove(id));
   }, [store]);
 

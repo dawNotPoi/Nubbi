@@ -24,28 +24,34 @@ export function requestAcknowledgement<T>(
   }
   return new Promise((resolve) => {
     let settled = false;
+    /**
+     * 仅结算一次请求，收到结果后清理超时和断开监听。
+     * @param result 当前请求的最终结果。
+     * @returns 无返回值。
+     */
     const finish = (result: Acknowledgement<T>): void => {
       if (settled) return;
       settled = true;
       socket.off("disconnect", disconnected);
       resolve(result);
     };
-    const disconnected = (): void =>
-      finish({ ok: false, reason: "DISCONNECTED" });
+    /**
+     * 连接断开时结束对当前回执的等待。
+     * @returns 无返回值。
+     */
+    const disconnected = (): void => finish({ ok: false, reason: "DISCONNECTED" });
     socket.on("disconnect", disconnected);
     // 在线检查和发送之间无异步间隔；不设置 retries，不把已超时的写操作自动重放。
     // 原生超时同时释放 Socket.IO 内部 ack，避免仅清理业务计时器造成回调泄漏。
-    socket
-      .timeout(timeoutMs)
-      .emit(event, payload, (error: Error | null, value: T) => {
-        finish(
-          error
-            ? {
-                ok: false,
-                reason: socket.connected ? "TIMEOUT" : "DISCONNECTED",
-              }
-            : { ok: true, value },
-        );
-      });
+    socket.timeout(timeoutMs).emit(event, payload, (error: Error | null, value: T) => {
+      finish(
+        error
+          ? {
+              ok: false,
+              reason: socket.connected ? "TIMEOUT" : "DISCONNECTED",
+            }
+          : { ok: true, value },
+      );
+    });
   });
 }

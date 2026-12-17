@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import type { AuthActionResult } from "@/lib/auth/auth-actions";
-import type { VerificationCodeMetadata } from "@/lib/auth/auth-actions";
+import type { AuthActionResult, VerificationCodeMetadata } from "@/lib/auth/auth-actions";
 import { toast } from "@/components/ui/toast";
 import { getAuthErrorText } from "../model/authError";
 import { useAuthTask } from "./useAuthTask";
@@ -48,7 +47,9 @@ export function useVerificationCode<T extends VerificationCodeMetadata>(
   const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
 
   useEffect(() => {
-    /** @returns 根据真实时钟校正剩余秒数。 */
+    /**
+     * @returns 根据真实时钟校正剩余秒数。
+     */
     const refresh = (): void => {
       const currentTime = Date.now();
       setNow(currentTime);
@@ -72,27 +73,28 @@ export function useVerificationCode<T extends VerificationCodeMetadata>(
    * @returns 服务端结果，冷却或重复请求时不再发起操作。
    */
   const request = useCallback(
-    (options?: { silentFailure?: boolean }) => run(async isMounted => {
-      if ((deadlines.get(key) ?? 0) > Date.now()) return undefined;
-      const result = await send(email.trim().toLowerCase());
-      const seconds = result.success
-        ? result.data?.cooldownSeconds ?? 60
-        : result.data?.remainingSeconds ?? 0;
-      if (result.success || seconds > 0) {
-        deadlines.set(key, Date.now() + seconds * 1000);
-        listeners.forEach(listener => listener());
-      }
-      if (!isMounted()) return undefined;
+    (options?: { silentFailure?: boolean }) =>
+      run(async (isMounted) => {
+        if ((deadlines.get(key) ?? 0) > Date.now()) return undefined;
+        const result = await send(email.trim().toLowerCase());
+        const seconds = result.success
+          ? (result.data?.cooldownSeconds ?? 60)
+          : (result.data?.remainingSeconds ?? 0);
+        if (result.success || seconds > 0) {
+          deadlines.set(key, Date.now() + seconds * 1000);
+          listeners.forEach((listener) => listener());
+        }
+        if (!isMounted()) return undefined;
 
-      if (result.success) {
-        toast.success("已请求发送验证码，请查收邮箱。");
-      } else if (seconds > 0) {
-        toast.info("近期已请求发送，请查收邮箱或稍后重试。");
-      } else if (!options?.silentFailure) {
-        toast.error(getAuthErrorText(result.error, "验证码发送失败，请稍后重试。"));
-      }
-      return result;
-    }),
+        if (result.success) {
+          toast.success("已请求发送验证码，请查收邮箱。");
+        } else if (seconds > 0) {
+          toast.info("近期已请求发送，请查收邮箱或稍后重试。");
+        } else if (!options?.silentFailure) {
+          toast.error(getAuthErrorText(result.error, "验证码发送失败，请稍后重试。"));
+        }
+        return result;
+      }),
     [key, email, send, run],
   );
 

@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@shared/contracts/response";
 import type {
   AuthRequest,
   RequestAuthContext,
@@ -156,7 +157,7 @@ export const createJsonRouteRegistrar = <Action extends string, Actor>(
               code: 0,
               message: error.message,
               errors: error.errors,
-            });
+            } satisfies ApiFailure);
             return;
           }
           throw error;

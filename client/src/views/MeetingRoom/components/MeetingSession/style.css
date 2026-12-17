@@ -1,17 +1,6 @@
 /* 会中四区公共框架：顶栏、公共头像与动态麦克风、协作面板与底部控制栏；舞台样式内聚在 MainVideoStage/style.css。 */
 .meeting-room {
   --meeting-room-gap: 10px;
-  --meeting-tile-bg-top: #F6F7FA;
-  --meeting-tile-bg-bottom: #ECEFF4;
-  --meeting-tile-border: rgba(18, 22, 33, 0.06);
-  --meeting-tile-hover-border: rgba(18, 22, 33, 0.14);
-  --meeting-tile-video-bg: #E2E7F0;
-  --meeting-share-matte: #1C1F26;
-  --meeting-frost-light: rgba(255, 255, 255, 0.86);
-  --meeting-frost-dark: rgba(24, 25, 27, 0.6);
-  --meeting-split-hover: #F8F9FB;
-  --meeting-danger-outline: rgba(229, 72, 77, 0.35);
-  --meeting-danger-shadow: 0 2px 8px rgba(229, 72, 77, 0.24);
 
   display: flex;
   flex-direction: column;
@@ -20,7 +9,6 @@
   overflow: hidden;
   background: var(--surface);
   color: var(--text-primary);
-  color-scheme: light;
   font-family: var(--font-ui);
 }
 
@@ -239,27 +227,27 @@
 }
 
 .meeting-room__avatar[data-tone="blue"] {
-  border-color: #C8DDFE;
-  background: #E4EEFF;
-  color: #155EEF;
+  border-color: var(--meeting-avatar-blue-border);
+  background: var(--meeting-avatar-blue-bg);
+  color: var(--meeting-avatar-blue-text);
 }
 
 .meeting-room__avatar[data-tone="teal"] {
-  border-color: #C3E6DC;
-  background: #E1F3EE;
-  color: #0E6B57;
+  border-color: var(--meeting-avatar-teal-border);
+  background: var(--meeting-avatar-teal-bg);
+  color: var(--meeting-avatar-teal-text);
 }
 
 .meeting-room__avatar[data-tone="slate"] {
-  border-color: #D5DCE6;
-  background: #E5E9F0;
-  color: #344054;
+  border-color: var(--meeting-avatar-slate-border);
+  background: var(--meeting-avatar-slate-bg);
+  color: var(--meeting-avatar-slate-text);
 }
 
 .meeting-room__avatar[data-tone="violet"] {
-  border-color: #D9CEF5;
-  background: #EDE8FA;
-  color: #5B3FA8;
+  border-color: var(--meeting-avatar-violet-border);
+  background: var(--meeting-avatar-violet-bg);
+  color: var(--meeting-avatar-violet-text);
 }
 
 .meeting-room__avatar img {
@@ -274,8 +262,8 @@
 .meeting-room__avatar[data-speaking="true"] {
   box-shadow:
     0 0 0 3px var(--surface),
-    0 0 0 5px rgba(21, 112, 239, 0.36),
-    0 0 18px 2px rgba(21, 112, 239, 0.22);
+    0 0 0 5px color-mix(in srgb, var(--primary) 36%, transparent),
+    0 0 18px 2px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 .meeting-room__avatar[data-speaking="true"]::after {
@@ -328,7 +316,7 @@
 }
 
 .meeting-room__self-label {
-  background: rgba(18, 22, 33, 0.07);
+  background: var(--stack-focus);
   color: var(--text-muted);
 }
 
@@ -425,7 +413,7 @@
   background: var(--surface);
   color: var(--text-primary);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(18, 22, 33, 0.07);
+  box-shadow: var(--shadow-xs);
 }
 
 .meeting-room__side-close {

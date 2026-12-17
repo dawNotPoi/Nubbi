@@ -28,8 +28,13 @@ export function readRecoveryDraft(session: AuthSession, noteId: string): NoteRec
     const content = typeof draft.content === "string" ? draft.content : undefined;
     const title = typeof draft.title === "string" ? draft.title : undefined;
     if (content === undefined && title === undefined) return null;
-    return { content, title, baseRevision: draft.baseRevision,
-      attemptedContent: typeof draft.attemptedContent === "string" ? draft.attemptedContent : undefined };
+    return {
+      content,
+      title,
+      baseRevision: draft.baseRevision,
+      attemptedContent:
+        typeof draft.attemptedContent === "string" ? draft.attemptedContent : undefined,
+    };
   } catch {
     return null;
   }
@@ -42,7 +47,11 @@ export function readRecoveryDraft(session: AuthSession, noteId: string): NoteRec
  * @param draft 待保留的草稿，空值表示清除。
  * @returns 浏览器是否接受了存储操作。
  */
-export function writeRecoveryDraft(session: AuthSession, noteId: string, draft: NoteRecoveryDraft | null): boolean {
+export function writeRecoveryDraft(
+  session: AuthSession,
+  noteId: string,
+  draft: NoteRecoveryDraft | null,
+): boolean {
   try {
     const key = recoveryKey(session, noteId);
     if (draft) sessionStorage.setItem(key, JSON.stringify(draft));

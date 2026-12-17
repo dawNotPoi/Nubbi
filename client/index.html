@@ -5,6 +5,32 @@
     <link rel="icon" type="image/png" href="/brand/nubbi-favicon-64.png?v=1" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FFFFFF" />
+    <script>
+      // 主包下载期间先让浏览器使用对应的底色，完整偏好和后续变化由外观状态管理。
+      try {
+        const saved = JSON.parse(localStorage.getItem("nubbi.appearance.v1") || "null");
+        if (saved && ["clarity", "soft", "paper"].includes(saved.preset)
+          && ["light", "dark", "system"].includes(saved.mode)
+          && !matchMedia("(max-width: 767px)").matches) {
+          const root = document.documentElement;
+          root.dataset.preset = saved.preset;
+          const dark = saved.mode === "dark" || (saved.mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+          const palette = saved.custom === true && saved.palettes?.[dark ? "dark" : "light"];
+          if (palette && [palette.page, palette.sidebar, palette.accent].every(
+            (value) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value)
+          )) {
+            root.style.backgroundColor = palette.page;
+            root.style.setProperty("--canvas", palette.page);
+          }
+          if (dark) {
+            root.dataset.scheme = "dark";
+            root.style.colorScheme = "dark";
+          }
+        }
+      } catch {
+        // 存储不可用或记录已损坏时沿用默认浅色。
+      }
+    </script>
     <title>NUBBI</title>
   </head>
   <body>

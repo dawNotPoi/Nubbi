@@ -18,24 +18,20 @@ export const peerSummaryNetworkAtom = atom<NetworkSummarySnapshot>({
 });
 
 /** 是否已存在有效 WebRTC 媒体 RTT；供单人回退测速 Hook 订阅以决定是否停发 meeting:ping。 */
-export const hasWebRtcRttAtom = atom(
-  (get) => get(peerSummaryNetworkAtom).rttMs !== null,
-);
+export const hasWebRtcRttAtom = atom((get) => get(peerSummaryNetworkAtom).rttMs !== null);
 
 /** 单人或 WebRTC 尚未产出 RTT 时的 Socket 回退往返延迟（毫秒）。 */
 export const socketFallbackRttAtom = atom<number | null>(null);
 
 /** 顶栏网络状态与本机成员徽章共用的最终有效汇总指标（WebRTC 优先，Socket 回退）。 */
-export const effectiveSummaryNetworkAtom = atom<NetworkSummarySnapshot>(
-  (get) => {
-    const peerSummary = get(peerSummaryNetworkAtom);
-    if (peerSummary.rttMs !== null) return peerSummary;
-    return {
-      rttMs: get(socketFallbackRttAtom),
-      route: undefined,
-    };
-  },
-);
+export const effectiveSummaryNetworkAtom = atom<NetworkSummarySnapshot>((get) => {
+  const peerSummary = get(peerSummaryNetworkAtom);
+  if (peerSummary.rttMs !== null) return peerSummary;
+  return {
+    rttMs: get(socketFallbackRttAtom),
+    route: undefined,
+  };
+});
 
 /** 按远端成员 peerId 独立拆分的实时 RTT 原子族（毫秒），实现单成员叶子级 O(1) 原地更新。 */
 export const peerRttAtomFamily = atomFamily((peerId: string) => {
@@ -49,13 +45,9 @@ export const peerRttAtomFamily = atomFamily((peerId: string) => {
  * @param next 本次新采样的毫秒数。
  * @returns 过滤后的稳定毫秒数。
  */
-export function stabilizeRttMs(
-  previous: number | null,
-  next: number | null,
-): number | null {
+export function stabilizeRttMs(previous: number | null, next: number | null): number | null {
   if (previous === null || next === null) return next;
-  const crossedWarning =
-    (previous >= HIGH_LATENCY_MS) !== (next >= HIGH_LATENCY_MS);
+  const crossedWarning = previous >= HIGH_LATENCY_MS !== next >= HIGH_LATENCY_MS;
   if (crossedWarning) return next;
   if (Math.abs(next - previous) <= RTT_DEADBAND_MS) return previous;
   return next;

@@ -1,3 +1,4 @@
+import type { ApiFailure } from "@shared/contracts/response";
 import logger from "@/common/logger";
 import { getErrorStatusCode } from "@/common/http-error";
 import { getSafeRequestPath } from "@/common/request-path";
@@ -65,7 +66,7 @@ export function errorHandler(
         ? undefined
         : err.stack,
     data: err.data ?? null,
-  });
+  } satisfies ApiFailure);
 }
 
 type AsyncRequestHandler = (

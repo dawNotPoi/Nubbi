@@ -1,0 +1,445 @@
+.note-library__list {
+  --note-step: 28px;
+  --note-fold: 24px;
+  --note-inset: 6px;
+  --note-actions: 36px;
+  --note-quiet: color-mix(in srgb, var(--text-muted) 72%, var(--text-subtle));
+  --note-guide: color-mix(in srgb, var(--border-default) 80%, var(--text-subtle));
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.note-library__list[data-search] {
+  --note-fold: 8px;
+  --note-actions: 64px;
+}
+
+.note-library__rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 0 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 8px 0;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.note-library__row {
+  --note-indent: calc(var(--note-depth, 0) * var(--note-step));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(94px, 12cqw, 123px) clamp(90px, 11cqw, 114px) var(
+      --note-actions
+    );
+  min-height: 54px;
+  align-items: center;
+  padding-inline: var(--note-inset);
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.note-library__row[data-nested] {
+  min-height: 44px;
+}
+
+.note-library__row:not([data-nested], :first-child)::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--border-row);
+  content: "";
+  pointer-events: none;
+}
+
+.note-library__row[data-nested]:has(+ li:not([data-nested])) {
+  margin-bottom: 7px;
+}
+
+.note-library__row:is([data-selected], :hover, :has(:focus-visible))::before,
+.note-library__row:is([data-selected], :hover, :has(:focus-visible)) + li::before {
+  opacity: 0;
+}
+
+.note-library__row[data-selected]:has(+ [data-selected]) {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.note-library__row[data-selected] + [data-selected] {
+  border-top-right-radius: 0;
+  border-top-left-radius: 0;
+}
+
+.note-library__name,
+.note-library__tags,
+.note-library__actions,
+.note-library__state,
+.note-library__batch,
+.note-library__count {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.note-library__name {
+  container: note-name / inline-size;
+  position: relative;
+  height: 100%;
+  padding-left: var(--note-indent);
+  padding-right: 20px;
+}
+
+.note-library__guide,
+.note-library__branch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((var(--note-depth) - 1) * var(--note-step) + var(--note-fold) + 9px);
+  border-left: 1px solid var(--note-guide);
+  pointer-events: none;
+}
+
+.note-library__branch::after {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  border-bottom: 1px solid var(--note-guide);
+  content: "";
+}
+
+.note-library__row[data-last] .note-library__branch {
+  bottom: 50%;
+  width: 12px;
+  border-bottom: 1px solid var(--note-guide);
+  border-bottom-left-radius: 5px;
+}
+
+.note-library__row[data-last] .note-library__branch::after,
+.note-library__row[data-branch] .note-library__branch::after {
+  display: none;
+}
+
+.note-library__row[data-branch] .note-library__branch {
+  width: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  mask-image: linear-gradient(
+    to bottom,
+    black calc(50% - 9px),
+    transparent calc(50% - 9px) calc(50% + 9px),
+    black calc(50% + 9px)
+  );
+}
+
+.note-library__row[data-branch][data-last] .note-library__branch {
+  mask-image: linear-gradient(to bottom, black calc(100% - 9px), transparent calc(100% - 9px));
+}
+
+.note-library__fold {
+  position: relative;
+  display: grid;
+  flex: 0 0 var(--note-fold);
+  place-items: center;
+}
+
+.note-library__fold .nubbi-button {
+  width: 22px;
+  height: 24px;
+  padding: 0;
+}
+.note-library__row[data-branch] .note-library__fold .nubbi-button {
+  position: absolute;
+  left: calc(var(--note-fold) - var(--note-step) - 2px);
+}
+.note-library__fold svg {
+  transition: rotate 150ms ease-out;
+}
+.note-library__fold [aria-expanded="true"] svg {
+  rotate: 90deg;
+}
+
+.note-library__row[data-nested] .note-choice > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.note-library__label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-left: 10px;
+  padding-block: 6px;
+}
+
+.note-library__title,
+.note-library__path {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-library__title {
+  border-radius: 3px;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 26px;
+  text-align: left;
+}
+
+.note-library__row[data-nested] .note-library__title {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.note-library__row .note-library__title:is(:hover, :focus-visible) {
+  color: var(--accent-text);
+}
+
+.note-library__path,
+.note-library__children,
+.note-library__published,
+.note-library__tags {
+  color: var(--note-quiet);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.note-library__children {
+  margin-left: 9px;
+  white-space: nowrap;
+}
+.note-library__published {
+  width: 14px;
+  height: 14px;
+  margin-left: 8px;
+  flex: none;
+}
+
+.note-library__rename {
+  width: min(30ch, 100%);
+  height: 30px;
+  padding-inline: 6px;
+  font-size: 14px;
+}
+
+.note-library__tags {
+  flex: none;
+  gap: 5px;
+  max-width: 40%;
+  margin-left: 13px;
+}
+
+.note-library__tag-total {
+  display: none;
+}
+
+.note-library__tags .nubbi-tag {
+  min-width: min(38px, 100%);
+  max-width: 90px;
+  height: 21px;
+  padding-inline: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* 缩进和侧栏宽度都可能挤占标题，剩余宽度不足时以总数代替截断的标签。 */
+@container note-name (max-width: 280px) {
+  .note-library__tags > :not(.note-library__tag-total) {
+    display: none;
+  }
+  .note-library__tag-total {
+    display: inline;
+  }
+  .note-library__tags {
+    margin-left: 6px;
+  }
+}
+
+.note-library__metadata {
+  display: contents;
+}
+
+.note-library__state,
+.note-library__time {
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.note-library__state::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-subtle);
+  content: "";
+}
+
+.note-library__state[data-status="active"]::before {
+  background: var(--status-active-text);
+}
+.note-library__state[data-status="inbox"]::before {
+  background: var(--status-inbox-text);
+}
+.note-library__time {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--note-quiet);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.note-library__row[data-nested] :is(.note-library__state, .note-library__time) {
+  font-size: 12px;
+}
+
+.note-library__actions {
+  justify-content: flex-end;
+  gap: 2px;
+  transition: opacity 100ms ease;
+}
+
+.note-library__row:not(
+    :hover,
+    :has(:focus-visible),
+    :has(.note-library__actions [aria-expanded="true"])
+  )
+  .note-library__actions {
+  opacity: 0;
+}
+
+.note-library__batch {
+  flex: 0 0 auto;
+  gap: 5px;
+  min-height: 60px;
+  padding: 10px 11px 12px calc(var(--note-inset) + var(--note-fold) + 1px);
+  border-top: 1px solid var(--border-default);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.note-library__count {
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-inline: 6px auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.note-library__count strong {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.note-library__batch button {
+  gap: 6px;
+  font-size: 13px;
+}
+.note-library__batch .note-library__recycle:is(:hover, :focus-visible) {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+/* 依据桌面侧栏调整后的内容宽度安排辅助列。 */
+@container note-library (max-width: 715px) {
+  .note-library__list {
+    --note-step: 25px;
+    --note-fold: 22px;
+    --note-inset: 2px;
+  }
+  .note-library__row {
+    grid-template-columns: minmax(0, 1fr) 80px 75px var(--note-actions);
+  }
+  .note-library__name {
+    padding-right: 12px;
+  }
+  .note-library__title {
+    font-size: 14px;
+  }
+  .note-library__tags {
+    margin-left: 9px;
+  }
+}
+
+@container note-library (max-width: 565px) {
+  .note-library__row,
+  .note-library__row[data-nested] {
+    grid-template-columns: minmax(0, 1fr) var(--note-actions);
+    grid-template-areas: "title actions" "meta actions";
+    min-height: 64px;
+    row-gap: 2px;
+    align-content: center;
+  }
+  .note-library__name {
+    grid-area: title;
+    position: static;
+  }
+  .note-library__label {
+    padding-block: 0;
+  }
+  .note-library__metadata {
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-left: calc(var(--note-fold) + var(--note-indent) + 28px);
+  }
+  .note-library__actions {
+    grid-area: actions;
+  }
+  .note-library__guide,
+  .note-library__branch {
+    left: calc((var(--note-depth) - 1) * var(--note-step) + var(--note-fold) + 11px);
+  }
+  .note-library__row[data-branch]:not([data-last]) .note-library__branch {
+    mask-image: linear-gradient(to bottom, black 13px, transparent 13px 31px, black 31px);
+  }
+  .note-library__branch::after {
+    top: 22px;
+    width: 9px;
+  }
+  .note-library__row[data-last] .note-library__branch {
+    height: 22px;
+    width: 9px;
+  }
+  .note-library__state,
+  .note-library__time {
+    font-size: 12px;
+  }
+  .note-library__batch {
+    min-height: 52px;
+    padding: 6px 4px 8px calc(var(--note-fold) + 3px);
+    gap: 1px;
+  }
+  .note-library__batch button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .note-library__batch button svg:not(.lucide-x),
+  .note-library__batch .note-library__divider {
+    display: none;
+  }
+  .note-library__count {
+    margin-left: 9px;
+  }
+}
+
+@container note-library (max-width: 465px) {
+  .note-library__count strong {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-library__fold svg,
+  .note-library__actions {
+    transition: none;
+  }
+}

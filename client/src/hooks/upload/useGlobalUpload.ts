@@ -4,9 +4,14 @@ import type { AuthSession } from "@/lib/auth/auth-client";
 import { authNavigationSignal, isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
 import { calculateFileHash } from "@/lib/upload/hash";
 import { hasActiveFingerprint } from "@/lib/upload/queue";
-import { type UploadTask, uploadTaskAtomFamily, uploadTasksAtom } from "@/store/atom/FileAtom";
-import { formatFileSize } from "@/utils/common";
-import { Uploader, UploadStatus } from "@/utils/file";
+import {
+  type UploadTask,
+  uploadTaskAtomFamily,
+  uploadTasksAtom,
+} from "@/store/atom/uploadTaskAtom";
+import { formatFileSize } from "@/lib/file/presentation";
+import { Uploader } from "@/lib/upload/Uploader";
+import { UploadStatus } from "@/lib/upload/model";
 import { queryClient } from "@/utils/queryClient";
 import { useStore } from "jotai";
 import { v4 as uuidv4 } from "uuid";
@@ -16,12 +21,18 @@ const THUMBNAIL_LIMIT = 8 * 1024 ** 2;
 const BITMAP = /^image\/(jpeg|png|gif|webp|avif|bmp)$/i;
 
 /** 文件选择器、拖放和重选共用一个入队入口。 */
-type AddFiles = (files: File[], folderId?: string, folderName?: string, restoreId?: string) => Promise<void>;
+type AddFiles = (
+  files: File[],
+  folderId?: string,
+  folderName?: string,
+  restoreId?: string,
+) => Promise<void>;
 
 /** 对不符合服务端约束的本地文件，在分配任务前给出反馈。 */
 const validateFile = (file: File): boolean => {
   if (!file.size) toast.warning("文件为空，无法上传");
-  else if (file.size > MAX_FILE_BYTES) toast.warning("单个文件不能超过 " + formatFileSize(MAX_FILE_BYTES));
+  else if (file.size > MAX_FILE_BYTES)
+    toast.warning("单个文件不能超过 " + formatFileSize(MAX_FILE_BYTES, "limit"));
   else if (!file.name.trim() || file.name.trim().length > 255 || /[\\/\0]/.test(file.name)) {
     toast.warning("文件名称无效，请修改后重新选择");
   } else return true;
@@ -37,7 +48,9 @@ export const useGlobalUpload = (): { createUploadTasks: AddFiles } => {
 
   /** 读取本次会话任务的实时快照，异步校验返回后不使用旧的占位项。 */
   const readTasks = (): UploadTask[] =>
-    store.get(uploadTasksAtom).map((id) => store.get(uploadTaskAtomFamily(id)))
+    store
+      .get(uploadTasksAtom)
+      .map((id) => store.get(uploadTaskAtomFamily(id)))
       .filter((task): task is UploadTask => Boolean(task));
 
   /**
@@ -55,14 +68,22 @@ export const useGlobalUpload = (): { createUploadTasks: AddFiles } => {
       void queryClient.invalidateQueries({ queryKey: fileStatsQueryKey(ownerId) });
     };
     const instance = new Uploader({
-      file, ownerId, folderId, folderName, hash, uploadId,
-      canInitialize: (fingerprint) => isCurrentSession(session) &&
-        !hasActiveFingerprint(readTasks(), id, fingerprint, file.size),
+      file,
+      ownerId,
+      folderId,
+      folderName,
+      hash,
+      uploadId,
+      canInitialize: (fingerprint) =>
+        isCurrentSession(session) && !hasActiveFingerprint(readTasks(), id, fingerprint, file.size),
       onChange: (snapshot) => {
         if (!isCurrentSession(session)) return;
         const previous = store.get(taskAtom);
         if (!previous) return;
-        if (previous.status === UploadStatus.initializing && snapshot.status === UploadStatus.uploading) {
+        if (
+          previous.status === UploadStatus.initializing &&
+          snapshot.status === UploadStatus.uploading
+        ) {
           refreshStats();
         }
         store.set(taskAtom, { ...previous, ...snapshot });
@@ -71,14 +92,22 @@ export const useGlobalUpload = (): { createUploadTasks: AddFiles } => {
         if (!isCurrentSession(session)) return;
         const name = saved?.name ?? file.name;
         // 历史记录只保留缩略图所需的小图，释放分片和原始大文件。
-        store.set(taskAtom, (previous) => previous ? { ...previous, name, instance: null } : null);
+        store.set(taskAtom, (previous) =>
+          previous ? { ...previous, name, instance: null } : null,
+        );
         void queryClient.invalidateQueries({ queryKey: fileDirectoryQueryKey(ownerId, folderId) });
         refreshStats();
         toast.success(name + " 上传完成");
       },
     });
     const thumbnail = file.size <= THUMBNAIL_LIMIT && BITMAP.test(file.type) ? file : undefined;
-    store.set(taskAtom, { ...task, instance, thumbnail, status: UploadStatus.pending, error: undefined });
+    store.set(taskAtom, {
+      ...task,
+      instance,
+      thumbnail,
+      status: UploadStatus.pending,
+      error: undefined,
+    });
     if (!uploadId) store.set(uploadTasksAtom, (ids) => [...ids, id]);
   };
 
@@ -88,11 +117,17 @@ export const useGlobalUpload = (): { createUploadTasks: AddFiles } => {
     const ownerId = session.user.id;
     const sessionId = session.session.id;
     /** 只匹配当前登录会话中未取消的待重选任务。 */
-    const candidates = (file: File): UploadTask[] => readTasks().filter((task) =>
-      task.ownerId === ownerId && task.sessionId === sessionId && !task.cancelling &&
-      task.status === UploadStatus.needsFile && (!restoreId || restoreId === task.id) &&
-      task.name === file.name && task.size === file.size,
-    );
+    const candidates = (file: File): UploadTask[] =>
+      readTasks().filter(
+        (task) =>
+          task.ownerId === ownerId &&
+          task.sessionId === sessionId &&
+          !task.cancelling &&
+          task.status === UploadStatus.needsFile &&
+          (!restoreId || restoreId === task.id) &&
+          task.name === file.name &&
+          task.size === file.size,
+      );
     for (const file of files) {
       if (!validateFile(file)) continue;
       let hash: string | undefined;
@@ -115,9 +150,18 @@ export const useGlobalUpload = (): { createUploadTasks: AddFiles } => {
         return;
       }
       enqueue(session, file, {
-        ownerId, sessionId, id: uuidv4(), name: file.name, size: file.size,
-        folderId, folderName, hash, progress: 0, speed: 0,
-        status: UploadStatus.pending, instance: null,
+        ownerId,
+        sessionId,
+        id: uuidv4(),
+        name: file.name,
+        size: file.size,
+        folderId,
+        folderName,
+        hash,
+        progress: 0,
+        speed: 0,
+        status: UploadStatus.pending,
+        instance: null,
       });
     }
   };

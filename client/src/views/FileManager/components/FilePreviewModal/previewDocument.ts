@@ -1,10 +1,13 @@
-import type { FileEntryItem } from "@/api/file";
-import { fetchFilePreviewBlob, fetchFilePreviewStreamUrl } from "@/api/file";
+import type { FileEntryItem } from "@shared/contracts/file";
+import { fetchFilePreviewBlob, fetchFilePreviewStreamUrl } from "@/api/fileAccess";
 import JSZip from "jszip";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 import {
-  getFileExtension, getPreviewCategory, resolveFileMimeType, type PreviewCategory,
+  getFileExtension,
+  getPreviewCategory,
+  resolveFileMimeType,
+  type PreviewCategory,
 } from "../../model/filePreviewUtils";
 
 /** 解析结果由预览内容区消费，图片地址随当前文件释放。 */
@@ -20,9 +23,42 @@ export type PreviewState =
 
 const OFFICE_PREVIEW_SIZE_LIMIT = 20 * 1024 * 1024;
 const STATIC_TAGS = new Set([
-  "P", "DIV", "SPAN", "BR", "HR", "STRONG", "EM", "B", "I", "U", "S", "SUB", "SUP", "PRE", "CODE",
-  "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "UL", "OL", "LI", "TABLE", "THEAD", "TBODY",
-  "TFOOT", "TR", "TH", "TD", "CAPTION", "COLGROUP", "COL", "IMG",
+  "P",
+  "DIV",
+  "SPAN",
+  "BR",
+  "HR",
+  "STRONG",
+  "EM",
+  "B",
+  "I",
+  "U",
+  "S",
+  "SUB",
+  "SUP",
+  "PRE",
+  "CODE",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "BLOCKQUOTE",
+  "UL",
+  "OL",
+  "LI",
+  "TABLE",
+  "THEAD",
+  "TBODY",
+  "TFOOT",
+  "TR",
+  "TH",
+  "TD",
+  "CAPTION",
+  "COLGROUP",
+  "COL",
+  "IMG",
 ]);
 
 /** 只保留文档转换结果中的静态内容、表格跨度和内嵌位图，不带入外部资源和事件属性。 */
@@ -37,9 +73,18 @@ function staticMarkup(html: string): string {
     }
     for (const attribute of Array.from(node.attributes)) {
       const { name, value } = attribute;
-      if (node.tagName === "IMG" && (name === "alt" ||
-        (name === "src" && /^data:image\/(png|jpeg|webp|gif|bmp|avif);base64,/i.test(value)))) continue;
-      if (["TH", "TD"].includes(node.tagName) && ["colspan", "rowspan"].includes(name) && /^\d+$/.test(value)) continue;
+      if (
+        node.tagName === "IMG" &&
+        (name === "alt" ||
+          (name === "src" && /^data:image\/(png|jpeg|webp|gif|bmp|avif);base64,/i.test(value)))
+      )
+        continue;
+      if (
+        ["TH", "TD"].includes(node.tagName) &&
+        ["colspan", "rowspan"].includes(name) &&
+        /^\d+$/.test(value)
+      )
+        continue;
       node.removeAttribute(name);
     }
   }
@@ -58,10 +103,7 @@ const parseDocx = async (buffer: ArrayBuffer) => {
   const result = await mammoth.convertToHtml({ arrayBuffer: buffer });
   return {
     html: staticMarkup(result.value) || "<p>文档内容为空</p>",
-    note:
-      result.messages.length > 0
-        ? "部分样式或内容可能在预览中被简化。"
-        : undefined,
+    note: result.messages.length > 0 ? "部分样式或内容可能在预览中被简化。" : undefined,
   };
 };
 
@@ -109,7 +151,9 @@ async function textPreview(blob: Blob, note?: string): Promise<PreviewState> {
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     const sample = text.slice(0, 512);
-    const controls = [...sample].filter((char) => char.charCodeAt(0) < 32 && !"\t\n\r".includes(char));
+    const controls = [...sample].filter(
+      (char) => char.charCodeAt(0) < 32 && !"\t\n\r".includes(char),
+    );
     if (!sample.includes("\0") && controls.length <= sample.length * 0.2) {
       return { mode: "text", text: text.trim() || "文件内容为空", note };
     }
@@ -122,14 +166,19 @@ async function textPreview(blob: Blob, note?: string): Promise<PreviewState> {
 /** 保留不支持的 Office 格式和结构化解析失败后的文本降级。 */
 async function officePreview(blob: Blob, extension: string): Promise<PreviewState> {
   try {
-    if (extension === "docx") return { mode: "html", ...await parseDocx(await blob.arrayBuffer()) };
+    if (extension === "docx")
+      return { mode: "html", ...(await parseDocx(await blob.arrayBuffer())) };
     if (extension === "xlsx" || extension === "xls") {
       const sheets = await parseSheet(await blob.arrayBuffer());
       return sheets.length ? { mode: "sheet", sheets } : { mode: "text", text: "工作簿内容为空" };
     }
     if (extension === "pptx") {
       const slides = await parsePptxSlides(await blob.arrayBuffer());
-      return { mode: "slide", slides, note: "已提取 PPTX 中的文本内容进行预览，版式和动画不会保留。" };
+      return {
+        mode: "slide",
+        slides,
+        note: "已提取 PPTX 中的文本内容进行预览，版式和动画不会保留。",
+      };
     }
   } catch {
     return textPreview(blob, "文档解析失败，已切换到文本预览。");
@@ -152,19 +201,24 @@ export async function loadPreview(file: FileEntryItem, signal: AbortSignal): Pro
     return { mode: initial, src: (await fetchFilePreviewStreamUrl(file._id, signal)).url };
   }
   if (["word", "sheet", "slide"].includes(initial) && file.size > OFFICE_PREVIEW_SIZE_LIMIT) {
-    return { mode: "unsupported", message: "文件较大，暂不支持在线预览，请下载后在本地应用中查看。" };
+    return {
+      mode: "unsupported",
+      message: "文件较大，暂不支持在线预览，请下载后在本地应用中查看。",
+    };
   }
   const { blob, contentType } = await fetchFilePreviewBlob(file._id, signal);
   signal.throwIfAborted();
   const kind = getPreviewCategory(file, contentType);
   const extension = getFileExtension(file.name);
-  if (isStream(kind)) return { mode: kind, src: (await fetchFilePreviewStreamUrl(file._id, signal)).url };
+  if (isStream(kind))
+    return { mode: kind, src: (await fetchFilePreviewStreamUrl(file._id, signal)).url };
   if (kind === "image") {
     const type = extension === "svg" ? "image/svg+xml" : resolveFileMimeType(file, contentType);
     const image = type && type !== blob.type ? blob.slice(0, blob.size, type) : blob;
     return { mode: "image", objectUrl: URL.createObjectURL(image) };
   }
   if (kind === "archive") return { mode: "unsupported", message: "压缩包暂不支持在线解压预览。" };
-  if (kind === "word" || kind === "sheet" || kind === "slide") return officePreview(blob, extension);
+  if (kind === "word" || kind === "sheet" || kind === "slide")
+    return officePreview(blob, extension);
   return textPreview(blob);
 }

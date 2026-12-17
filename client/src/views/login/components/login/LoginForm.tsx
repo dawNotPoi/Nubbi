@@ -10,8 +10,12 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { signInWithEmail, signInWithGoogle, signInWithGitHub } from "@/lib/auth/auth-actions";
-import type { AuthActionResult } from "@/lib/auth/auth-actions";
+import {
+  signInWithEmail,
+  signInWithGitHub,
+  signInWithGoogle,
+  type AuthActionResult,
+} from "@/lib/auth/auth-actions";
 import { toast } from "@/components/ui/toast";
 import { getAuthErrorText } from "../../model/authError";
 import { validateAuthEmail } from "../../model/formValidation";
@@ -27,10 +31,7 @@ interface LoginFormProps {
  * @param props 页面切换动作。
  * @returns 登录表单。
  */
-export function LoginForm({
-  onResetPassword,
-  onRegister,
-}: LoginFormProps): ReactElement {
+export function LoginForm({ onResetPassword, onRegister }: LoginFormProps): ReactElement {
   const form = useLoginForm();
 
   return (
@@ -68,7 +69,7 @@ export function LoginForm({
               aria-invalid={!!form.errors.email}
               aria-describedby={form.errors.email ? "login-email-error" : undefined}
               placeholder={authText.login.emailPlaceholder}
-              onChange={event => form.changeEmail(event.target.value)}
+              onChange={(event) => form.changeEmail(event.target.value)}
             />
           </AuthField>
           <div className="auth-field">
@@ -95,7 +96,7 @@ export function LoginForm({
               placeholder={authText.login.passwordPlaceholder}
               aria-invalid={!!form.errors.password}
               aria-describedby={form.errors.password ? "login-password-error" : undefined}
-              onChange={event => form.changePassword(event.target.value)}
+              onChange={(event) => form.changePassword(event.target.value)}
             />
             <div className="auth-field-feedback" aria-live="polite" aria-atomic="true">
               {form.errors.password ? (
@@ -178,7 +179,7 @@ function useLoginForm(): LoginFormModel {
   const changeEmail = (value: string): void => {
     setEmail(value);
     setSubmitError("");
-    setErrors(previous => ({ ...previous, email: undefined }));
+    setErrors((previous) => ({ ...previous, email: undefined }));
   };
 
   /**
@@ -189,7 +190,7 @@ function useLoginForm(): LoginFormModel {
   const changePassword = (value: string): void => {
     setPassword(value);
     setSubmitError("");
-    setErrors(previous => ({ ...previous, password: undefined }));
+    setErrors((previous) => ({ ...previous, password: undefined }));
   };
 
   /**
@@ -215,9 +216,11 @@ function useLoginForm(): LoginFormModel {
     try {
       const result = await signInWithEmail(email.trim(), password);
       if (result.success) return;
-      setSubmitError(result.error?.code === "EMAIL_NOT_VERIFIED"
-        ? "该账号尚未验证邮箱，请通过下方“创建账号”入口完成验证。"
-        : getAuthErrorText(result.error, "暂时无法登录，请稍后重试。"));
+      setSubmitError(
+        result.error?.code === "EMAIL_NOT_VERIFIED"
+          ? "该账号尚未验证邮箱，请通过下方“创建账号”入口完成验证。"
+          : getAuthErrorText(result.error, "暂时无法登录，请稍后重试。"),
+      );
     } finally {
       setPending(null);
     }

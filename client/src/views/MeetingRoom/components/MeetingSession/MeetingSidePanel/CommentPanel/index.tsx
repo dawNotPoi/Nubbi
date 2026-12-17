@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowDown, X } from "lucide-react";
 import type { ComponentProps, ReactElement } from "react";
 import { useCommentScroll } from "./useCommentScroll";
-import type { MeetingComment } from "../../../../types";
+import type { MeetingComment } from "@shared/contracts/meeting";
 import { CommentFeedback } from "../../CommentFeedback";
 import { CommentComposer } from "./CommentComposer";
 import { CommentList } from "./CommentList";
@@ -24,27 +24,16 @@ export default function CommentPanel({
   onClose,
   ...composer
 }: CommentPanelProps): ReactElement {
-  const { scrollRef, onScroll, unreadCount, showLatest } =
-    useCommentScroll(comments);
+  const { scrollRef, onScroll, unreadCount, showLatest } = useCommentScroll(comments);
   return (
     <section
-      className={
-        onClose
-          ? "meeting-room__chat meeting-room__mobile-panel"
-          : "meeting-room__chat"
-      }
+      className={onClose ? "meeting-room__chat meeting-room__mobile-panel" : "meeting-room__chat"}
       aria-label="会议聊天"
     >
       {onClose && (
         <header className="meeting-room__mobile-panel-header">
           <h2>聊天</h2>
-          <Button
-            variant="ghost"
-            size="icon"
-            pressable
-            aria-label="关闭聊天"
-            onClick={onClose}
-          >
+          <Button variant="ghost" size="icon" pressable aria-label="关闭聊天" onClick={onClose}>
             <X aria-hidden="true" />
           </Button>
         </header>
@@ -62,12 +51,7 @@ export default function CommentPanel({
         </div>
         <div className="meeting-room__latest-message" role="status">
           {unreadCount > 0 && (
-            <Button
-              variant="primary-outline"
-              size="xs"
-              pressable
-              onClick={showLatest}
-            >
+            <Button variant="primary-outline" size="xs" pressable onClick={showLatest}>
               {unreadCount} 条新消息
               <ArrowDown aria-hidden="true" />
             </Button>

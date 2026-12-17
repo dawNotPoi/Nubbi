@@ -1,6 +1,11 @@
 import { getApiBaseUrl } from "@/utils/env";
 import { authClient, type AuthSession } from "./auth-client";
-import { assertCurrentSession, isCurrentSession, authNavigationSignal, refreshAuthSession } from "./auth-navigation";
+import {
+  assertCurrentSession,
+  isCurrentSession,
+  authNavigationSignal,
+  refreshAuthSession,
+} from "./auth-navigation";
 
 const JWT_REFRESH_WINDOW_MS = 2 * 60 * 1000;
 
@@ -14,7 +19,10 @@ export interface AuthCredential {
 let credential: AuthCredential | null = null;
 let pending: { authSession: AuthSession; promise: Promise<AuthCredential | null> } | null = null;
 
-/** @param token 服务端已拒绝的 JWT。 @returns 无返回值；晚到的拒绝不清除更新后的凭据。 */
+/**
+ * @param token 服务端已拒绝的 JWT。
+ * @returns 无返回值；晚到的拒绝不清除更新后的凭据。
+ */
 function discardAuthCredential(token: string): void {
   if (credential?.token === token) credential = null;
 }
@@ -24,14 +32,23 @@ authNavigationSignal.addEventListener("abort", () => {
   pending = null;
 });
 
-/** @param token 服务端 JWT。 @returns 用于账号核对和缓存期限的声明，验签仍由服务端负责。 */
+/**
+ * @param token 服务端 JWT。
+ * @returns 用于账号核对和缓存期限的声明，验签仍由服务端负责。
+ */
 function readTokenClaims(token: string): { userId: string; expiresAt: number } | null {
   try {
     const encoded = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const payload: unknown = JSON.parse(atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, "=")));
-    if (!payload || typeof payload !== "object" || !("sub" in payload) || !("exp" in payload)) return null;
-    return typeof payload.sub === "string" && typeof payload.exp === "number" && Number.isFinite(payload.exp)
-      ? { userId: payload.sub, expiresAt: payload.exp * 1000 } : null;
+    const payload: unknown = JSON.parse(
+      atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, "=")),
+    );
+    if (!payload || typeof payload !== "object" || !("sub" in payload) || !("exp" in payload))
+      return null;
+    return typeof payload.sub === "string" &&
+      typeof payload.exp === "number" &&
+      Number.isFinite(payload.exp)
+      ? { userId: payload.sub, expiresAt: payload.exp * 1000 }
+      : null;
   } catch {
     return null;
   }
@@ -51,8 +68,13 @@ export async function ensureAuthCredential(rejectedToken?: string): Promise<Auth
     authSession = authClient.$store.atoms.session.get().data;
   }
   if (!authSession) return null;
-  if (credential && isCurrentSession(credential.authSession) && credential.token !== rejectedToken &&
-    credential.expiresAt > Date.now() + JWT_REFRESH_WINDOW_MS) return credential;
+  if (
+    credential &&
+    isCurrentSession(credential.authSession) &&
+    credential.token !== rejectedToken &&
+    credential.expiresAt > Date.now() + JWT_REFRESH_WINDOW_MS
+  )
+    return credential;
   if (pending && isCurrentSession(pending.authSession)) return pending.promise;
 
   const requestedSession = authSession;
@@ -85,30 +107,53 @@ const BEFORE_HANDLER_REJECTION = "before-handler";
 
 /** 当前会话无法提供业务请求凭据。 */
 export class AuthCredentialUnavailableError extends Error {
-  /** @returns 可识别的凭据不可用错误。 */
+  /**
+   * @returns 可识别的凭据不可用错误。
+   */
   constructor() {
     super("暂时无法确认登录状态，请重试。");
     this.name = "AuthCredentialUnavailableError";
   }
 }
 
-/** @param body 请求体。 @returns 是否能在认证前置拒绝后安全重放。 */
+/**
+ * @param body 请求体。
+ * @returns 是否能在认证前置拒绝后安全重放。
+ */
 function isReplayableRequestBody(body: RequestInit["body"]): boolean {
-  return body == null || typeof body === "string" || body instanceof URLSearchParams ||
-    body instanceof FormData || body instanceof Blob || body instanceof ArrayBuffer || ArrayBuffer.isView(body);
+  return (
+    body == null ||
+    typeof body === "string" ||
+    body instanceof URLSearchParams ||
+    body instanceof FormData ||
+    body instanceof Blob ||
+    body instanceof ArrayBuffer ||
+    ArrayBuffer.isView(body)
+  );
 }
 
-/** @param url 业务 API 地址。 @returns 同源完整地址，禁止向站外发送凭据。 */
+/**
+ * @param url 业务 API 地址。
+ * @returns 同源完整地址，禁止向站外发送凭据。
+ */
 function resolveApiUrl(url: string): string {
   const base = getApiBaseUrl() || window.location.origin;
-  const target = new URL(/^https?:\/\//i.test(url) ? url : `${base}${url.startsWith("/") ? url : `/${url}`}`);
+  const target = new URL(
+    /^https?:\/\//i.test(url) ? url : `${base}${url.startsWith("/") ? url : `/${url}`}`,
+  );
   if (target.origin !== new URL(base).origin) throw new Error("授权请求不能发送到站外地址。");
   return target.href;
 }
 
-/** @param response 服务端响应。 @returns 认证是否在业务执行前明确拒绝。 */
+/**
+ * @param response 服务端响应。
+ * @returns 认证是否在业务执行前明确拒绝。
+ */
 function isBeforeHandlerRejection(response: Response): boolean {
-  return response.status === 401 && response.headers.get(AUTH_REJECTED_HEADER)?.trim().toLowerCase() === BEFORE_HANDLER_REJECTION;
+  return (
+    response.status === 401 &&
+    response.headers.get(AUTH_REJECTED_HEADER)?.trim().toLowerCase() === BEFORE_HANDLER_REJECTION
+  );
 }
 
 /**
@@ -143,14 +188,24 @@ function guardResponse(response: Response, authSession: AuthSession): Response {
 export async function authorizedFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const captured = await ensureAuthCredential();
   if (!captured) throw new AuthCredentialUnavailableError();
-  const signal = init.signal ? AbortSignal.any([init.signal, authNavigationSignal]) : authNavigationSignal;
+  const signal = init.signal
+    ? AbortSignal.any([init.signal, authNavigationSignal])
+    : authNavigationSignal;
 
-  /** @param token 本次使用的 JWT。 @returns 原生响应。 */
+  /**
+   * @param token 本次使用的 JWT。
+   * @returns 原生响应。
+   */
   const send = async (token: string): Promise<Response> => {
     assertCurrentSession(captured.authSession);
     const headers = new Headers(init.headers);
     headers.set("Authorization", `Bearer ${token}`);
-    const response = await fetch(resolveApiUrl(url), { ...init, credentials: "omit", headers, signal });
+    const response = await fetch(resolveApiUrl(url), {
+      ...init,
+      credentials: "omit",
+      headers,
+      signal,
+    });
     assertCurrentSession(captured.authSession);
     return response;
   };

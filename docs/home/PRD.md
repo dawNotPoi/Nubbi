@@ -2,38 +2,37 @@
 
 ## 客户端目录归属（2026-10-19）
 
-首页动作 Hook 放在 `views/home/hooks/`；共享 Header、创建会议及上传组件分别引用 `components/layout/`、`components/meeting/`、`components/upload/`，共享笔记数据规则引用 `lib/note/`。详见[目录整理方案](../infrastructure/client-directory-plan.md)，本次不增加快捷动作或改变交互。
+最近笔记的轮播 Hook 放在 `views/HomePage/components/RecentNoteList/`；共享 Header、创建会议及上传组件分别引用 `components/layout/`、`components/meeting/`、`components/upload/`，共享笔记数据规则引用 `lib/note/`。详见[目录整理方案](../infrastructure/client-directory-plan.md)，本次不增加快捷动作或改变交互。
 
 ## 概述
 
 登录后默认首页，展示最近笔记和近期会议。
 
-**客户端**: `client/src/views/home/` — 路由 `/home`
+**客户端**: `client/src/views/HomePage/` — 路由 `/home`
 
 ## 页面组件
 
 | 组件 | 文件 | 说明 |
 |------|------|------|
-| Home | `views/home/index.tsx` | 主页面 |
-| RecentNoteList | `views/home/RecentNoteList.tsx` | 最近笔记列表 |
-| RecentNoteCard | `views/home/RecentNoteCard.tsx` | 笔记卡片 |
-| CardWrapper | `views/home/CardWrapper.tsx` | 卡片容器 |
+| HomePage | `views/HomePage/index.tsx` | 主页面 |
+| RecentNoteList | `views/HomePage/components/RecentNoteList/index.tsx` | 最近笔记列表 |
+| RecentNoteCard | `views/HomePage/components/RecentNoteList/RecentNoteCard.tsx` | 笔记卡片 |
 
 ## 数据来源
 
 - 笔记：`GET /note/recent`
-- 会议：`components/meeting/RecentMeeting`
+- 近期会议列表归入 `views/HomePage/components/RecentMeetings/`，只保留首页实际使用的卡片布局。创建入口由首页统一管理，列表行继续使用共享邀请组件。
 
 ## 使用组件
 
 | 组件 | 来源 |
 |------|------|
 | Header | `components/layout/Header.tsx` |
-| RecentMeeting | `components/meeting/RecentMeeting` |
+| RecentMeetings | `views/HomePage/components/RecentMeetings/` |
 
 ## 如何扩展
 
-- 新增卡片：在 `views/home/` 添加组件，用 `CardWrapper` 保持风格一致
+- 首页私有内容按区域归入 `views/HomePage/components/`。最近笔记卡片与编辑页共同使用 `lib/note/breadcrumb.ts` 的路径折叠规则。
 - 个性化：存偏好到 localStorage 或用户 meta
 
 ## 依赖
@@ -80,5 +79,7 @@
 - 新建笔记保留账号代次校验与提交中禁用；上传复用全局上传任务并展示进度面板；创建会议复用现有弹窗和校验。
 - 首页作用域内采用青绿主动作、琥珀上传图标和淡紫会议提示，颜色数值集中在 theme.css；不改变其他模块的品牌色。卡片具备中性 hover、pressed 和清晰 focus，加载使用等尺寸骨架，失败有重试入口。
 - 桌面侧栏顶部展示唯一的 NUBBI 品牌组合，账号入口固定在底部；账号菜单每个操作都提供清晰的悬停、焦点和点击反馈。
+- 桌面账号菜单在「更换头像」下提供「外观」子菜单，显示当前配色与模式，提供预设与自定义取色入口。首页正文透明，直接显示页面背景，侧栏是独立前景层。切换后保留当前位置与操作状态，首页卡片、页面背景与侧栏采用[桌面外观方案](../ui/rebuild-plan.md#221-桌面外观偏好2026-12-16)。
+- 首页的创建会议表单由页面持有，切换外观、桌面与手机布局时保留当前输入，沿用[会议创建规则](../meeting/PRD.md#会议列表-meetings)。
 
 - 2026-11-22 Notion 方向细化：桌面内容宽度约 1120px，统一左对齐与紧凑区域标题；翻页按钮移至卡片带下沿右侧，标题栏右侧仅保留查看全部。笔记卡片等宽、细边框、8px 控件圆角，头像与时间弱化；真实标签颜色保持。会议空容器与所有恢复、创建流程继续保留。

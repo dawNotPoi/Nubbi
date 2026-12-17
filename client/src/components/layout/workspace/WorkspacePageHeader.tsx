@@ -1,0 +1,46 @@
+import { cn } from "@/lib/utils";
+import type { ReactElement, ReactNode } from "react";
+import { WorkspaceHeaderContext, type WorkspaceSecondaryVariant } from "./context";
+
+/** 桌面工作区统一页头属性。 */
+interface WorkspacePageHeaderProps {
+  /** 页头左侧 38px 中性细框内的线性图标。 */
+  icon: ReactNode;
+  /** 页面一级中文标题。 */
+  title: string;
+  /** 右侧操作区次级按钮的统一风格，默认 outline，可切换为 ghost。 */
+  secondaryVariant?: WorkspaceSecondaryVariant;
+  /** 右侧操作按钮组（次级动作 + 主蓝 CTA）。 */
+  actions?: ReactNode;
+  /** 页头外层附加类名。 */
+  className?: string;
+}
+
+/**
+ * 渲染三路由对齐的中性细框页头，并通过上下文向次级按钮透传 outline / ghost 风格。
+ * @param props 图标、中文标题、次级按钮风格与操作节点。
+ * @returns 统一高度与基线的页头区域。
+ */
+export default function WorkspacePageHeader({
+  icon,
+  title,
+  secondaryVariant = "outline",
+  actions,
+  className,
+}: WorkspacePageHeaderProps): ReactElement {
+  return (
+    <header className={cn("workspace-page__header", className)}>
+      <div className="workspace-page__title-group">
+        <span className="workspace-page__icon" aria-hidden="true">
+          {icon}
+        </span>
+        <h1 className="workspace-page__title">{title}</h1>
+      </div>
+      {actions ? (
+        <WorkspaceHeaderContext.Provider value={secondaryVariant}>
+          <div className="workspace-page__actions">{actions}</div>
+        </WorkspaceHeaderContext.Provider>
+      ) : null}
+    </header>
+  );
+}

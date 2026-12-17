@@ -1,23 +1,18 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { readApiKeyDirectory, type ApiKeySummary } from "@/services/auth/api-key-directory";
+import type { ApiKeySummary, CreateApiKeyInput } from "@shared/contracts/apiKey";
+import { readApiKeyDirectory } from "@/services/auth/api-key-directory";
 import {
   createMcpPermissions,
   MCP_TOKEN_METADATA,
 } from "@/lib/mcpPolicy";
-
-/** 创建 MCP API Key 的输入参数 */
-export type CreateMcpApiKeyInput = {
-  name: string;
-  expiresIn?: number;
-};
 
 /**
  * 取出供管理弹窗使用的当前账号目录。
  * @param userId 认证中间件提供的唯一账号 ID。
  * @returns 已去除密钥和内部字段的列表。
  */
-export async function listAccountApiKeys(userId: string): Promise<ApiKeySummary[]> {
+export async function listAccountApiKeys(userId: string): Promise<ApiKeySummary<Date>[]> {
   const database = await db;
   if (!database) throw new Error("认证数据库未就绪");
   return readApiKeyDirectory(database, userId);
@@ -36,7 +31,7 @@ type CreateMcpApiKeyResult = Awaited<
  */
 export const createMcpApiKey = (
   userId: string,
-  input: CreateMcpApiKeyInput,
+  input: CreateApiKeyInput,
 ): Promise<CreateMcpApiKeyResult> =>
   auth.api.createApiKey({
     body: {

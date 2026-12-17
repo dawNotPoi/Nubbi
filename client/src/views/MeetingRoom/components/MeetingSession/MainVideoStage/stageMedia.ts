@@ -8,16 +8,10 @@ export type ParticipantMediaMode = "placeholder" | "video" | "share";
  * @param participant 舞台成员的媒体状态与流信息。
  * @returns 对应的画面呈现模式。
  */
-export function getParticipantMediaMode(
-  participant: StageParticipant,
-): ParticipantMediaMode {
+export function getParticipantMediaMode(participant: StageParticipant): ParticipantMediaMode {
   const hasVideo =
     participant.isVideoEnabled &&
-    Boolean(
-      participant.stream
-        ?.getVideoTracks()
-        .some((track) => track.readyState !== "ended"),
-    );
+    Boolean(participant.stream?.getVideoTracks().some((track) => track.readyState !== "ended"));
   if (!hasVideo) return "placeholder";
   return participant.isScreenSharing ? "share" : "video";
 }

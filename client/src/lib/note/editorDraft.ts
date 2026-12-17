@@ -4,11 +4,11 @@ import { isCurrentSession } from "@/lib/auth/auth-navigation";
 import { queryClient } from "@/utils/queryClient";
 import { patchNoteTreeCache } from "./cache";
 import { readRecoveryDraft, writeRecoveryDraft } from "./draftRecovery";
-import type { NoteSaveStatus, UpdateNoteContentVariables, UpdateNotePropertiesVariables } from "./types";
+import type { NoteSaveStatus, UpdateNotePropertiesVariables } from "./types";
 
 type Field = "content" | "title";
 type Writers = {
-  content: (input: UpdateNoteContentVariables) => ReturnType<typeof updateNoteContent>;
+  content: typeof updateNoteContent;
   title: (input: UpdateNotePropertiesVariables) => ReturnType<typeof updateNoteProperties>;
 };
 
@@ -42,27 +42,41 @@ class EditorDraft {
     if (!recovery) return;
     this.edited = true;
     this.checkpointed = true;
-    if (recovery.title !== undefined && recovery.title !== remote.title) this.pending.title = recovery.title;
-    const stillInFlight = recovery.baseRevision === this.revision && recovery.attemptedContent !== undefined;
-    if (recovery.content !== undefined && (recovery.content !== this.baseContent || stillInFlight)) {
+    if (recovery.title !== undefined && recovery.title !== remote.title)
+      this.pending.title = recovery.title;
+    const stillInFlight =
+      recovery.baseRevision === this.revision && recovery.attemptedContent !== undefined;
+    if (
+      recovery.content !== undefined &&
+      (recovery.content !== this.baseContent || stillInFlight)
+    ) {
       this.pending.content = recovery.content;
       if (stillInFlight) this.attemptedContent = recovery.attemptedContent;
-      this.conflict = recovery.baseRevision !== this.revision &&
-        !(recovery.baseRevision + 1 === this.revision && recovery.attemptedContent === this.baseContent);
+      this.conflict =
+        recovery.baseRevision !== this.revision &&
+        !(
+          recovery.baseRevision + 1 === this.revision &&
+          recovery.attemptedContent === this.baseContent
+        );
       if (this.conflict) this.revision = recovery.baseRevision;
     }
     this.checkpoint();
   }
 
   /** 当前最新的本地值优先于详情缓存。 */
-  get title(): string { return this.pending.title ?? this.remote.title; }
+  get title(): string {
+    return this.pending.title ?? this.remote.title;
+  }
   /** 冲突或保存期间继续展示用户输入。 */
-  get content(): string { return this.pending.content ?? this.remote.content ?? ""; }
+  get content(): string {
+    return this.pending.content ?? this.remote.content ?? "";
+  }
   /** 失败、冲突及待写入字段都有明确的保存状态。 */
   get status(): NoteSaveStatus {
     if (this.conflict) return "conflict";
     if (this.failed.size) return "error";
-    if (this.writing || this.pending.title !== undefined || this.pending.content !== undefined) return "saving";
+    if (this.writing || this.pending.title !== undefined || this.pending.content !== undefined)
+      return "saving";
     return this.edited ? "saved" : "idle";
   }
 
@@ -97,8 +111,14 @@ class EditorDraft {
     this.failed.clear();
     this.pending[field] = value;
     if (field === "title") {
-      patchNoteTreeCache(queryClient, this.session.user.id, this.remote.parentId, this.remote._id, { title: value });
-    } else if (!this.conflict && this.attemptedContent === undefined && value === this.baseContent) {
+      patchNoteTreeCache(queryClient, this.session.user.id, this.remote.parentId, this.remote._id, {
+        title: value,
+      });
+    } else if (
+      !this.conflict &&
+      this.attemptedContent === undefined &&
+      value === this.baseContent
+    ) {
       delete this.pending.content;
       this.revision = this.remote.contentRevision ?? 0;
       this.baseContent = this.remote.content ?? "";
@@ -114,9 +134,17 @@ class EditorDraft {
     const hasDraft = this.pending.title !== undefined || this.pending.content !== undefined;
     if (!hasDraft && !this.checkpointed) return true;
     this.checkpointed = hasDraft;
-    const stored = writeRecoveryDraft(this.session, this.remote._id, hasDraft ? {
-      ...this.pending, baseRevision: this.revision, attemptedContent: this.attemptedContent,
-    } : null);
+    const stored = writeRecoveryDraft(
+      this.session,
+      this.remote._id,
+      hasDraft
+        ? {
+            ...this.pending,
+            baseRevision: this.revision,
+            attemptedContent: this.attemptedContent,
+          }
+        : null,
+    );
     return stored || !hasDraft;
   }
 
@@ -139,13 +167,14 @@ class EditorDraft {
     while (isCurrentSession(this.session)) {
       let field: Field;
       if (this.pending.title !== undefined && !this.failed.has("title")) field = "title";
-      else if (this.pending.content !== undefined && !this.conflict && !this.failed.has("content")) field = "content";
+      else if (this.pending.content !== undefined && !this.conflict && !this.failed.has("content"))
+        field = "content";
       else break;
       let value = this.pending[field];
       this.writing = field;
       try {
         if (this.created) {
-          if (!await this.created) {
+          if (!(await this.created)) {
             this.failed.add(field);
             continue;
           }
@@ -155,12 +184,14 @@ class EditorDraft {
         if (!isCurrentSession(this.session)) return;
         if (value === undefined) continue;
         if (field === "title") {
-          const { data } = await this.writers.title({
-            noteId: this.remote._id, parentId: this.remote.parentId, properties: { title: value },
+          const savedNote = await this.writers.title({
+            noteId: this.remote._id,
+            parentId: this.remote.parentId,
+            properties: { title: value },
           });
-          if (!data) throw new Error("保存响应缺少标题");
-          this.remote = { ...this.remote, title: data.title };
-        } else if (!await this.saveContent(value)) {
+          if (!savedNote) throw new Error("保存响应缺少标题");
+          this.remote = { ...this.remote, title: savedNote.title };
+        } else if (!(await this.saveContent(value))) {
           continue;
         }
         if (this.pending[field] === value) {
@@ -187,10 +218,12 @@ class EditorDraft {
   private async saveContent(value: string): Promise<boolean> {
     const previousAttempt = this.attemptedContent;
     this.attemptedContent = value;
-    const { data } = await this.writers.content({
-      noteId: this.remote._id, content: value, baseContentRevision: this.revision,
+    const result = await this.writers.content({
+      noteId: this.remote._id,
+      content: value,
+      baseContentRevision: this.revision,
     });
-    const note = data?.note;
+    const note = result?.note;
     if (!note) throw new Error("保存响应缺少正文");
     const actual = note.content ?? "";
     const previousLanded = note.contentRevision === this.revision + 1 && actual === previousAttempt;
@@ -198,17 +231,19 @@ class EditorDraft {
       this.remote = { ...this.remote, content: actual, contentRevision: note.contentRevision };
     }
     this.attemptedContent = undefined;
-    if (!data.accepted && actual !== value && !previousLanded) {
+    if (!result.accepted && actual !== value && !previousLanded) {
       this.conflict = true;
       return false;
     }
     this.baseContent = actual;
     this.revision = note.contentRevision ?? 0;
-    return data.accepted || actual === value;
+    return result.accepted || actual === value;
   }
 
   /** 更新所有仍在显示本篇笔记的视图。 */
-  private notify(): void { this.listeners.forEach(listener => listener()); }
+  private notify(): void {
+    this.listeners.forEach((listener) => listener());
+  }
 }
 
 /**
@@ -219,7 +254,12 @@ class EditorDraft {
  * @param created 新建笔记的创建结果。
  * @returns 当前笔记的编辑草稿。
  */
-export function openEditorDraft(session: AuthSession, note: NoteWithContent, writers: Writers, created?: Promise<boolean>): EditorDraft {
+export function openEditorDraft(
+  session: AuthSession,
+  note: NoteWithContent,
+  writers: Writers,
+  created?: Promise<boolean>,
+): EditorDraft {
   const key = `${session.user.id}:${session.session.id}:${note._id}`;
   const existing = drafts.get(key);
   if (existing) return existing;

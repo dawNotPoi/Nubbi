@@ -26,11 +26,8 @@ export type MeetingStage = {
  * @param participants 完整参会成员列表，包含本地成员和未开视频成员。
  * @returns 派生后的舞台展示状态及布局/焦点交互动作。
  */
-export function useMeetingStage(
-  participants: StageParticipant[],
-): MeetingStage {
-  const [preferredLayout, setPreferredLayout] =
-    useState<MeetingLayout>("grid");
+export function useMeetingStage(participants: StageParticipant[]): MeetingStage {
+  const [preferredLayout, setPreferredLayout] = useState<MeetingLayout>("grid");
   const [focusedParticipantId, setFocusedParticipantId] = useState<string>();
   const [expandedParticipantId, setExpandedParticipantId] = useState<string>();
   const [dismissedSharingIds, setDismissedSharingIds] = useState<string[]>([]);
@@ -38,20 +35,18 @@ export function useMeetingStage(
 
   const isAudioOnly =
     participants.length > 0 &&
-    !participants.some(
-      (member) => member.isVideoEnabled || member.isScreenSharing,
-    );
+    !participants.some((member) => member.isVideoEnabled || member.isScreenSharing);
   const canSwitchFocus = !isAudioOnly && participants.length > 1;
 
   const hasValidExpanded = Boolean(
     canSwitchFocus &&
-      expandedParticipantId &&
-      participants.some((member) => member.id === expandedParticipantId),
+    expandedParticipantId &&
+    participants.some((member) => member.id === expandedParticipantId),
   );
   const hasValidFocused = Boolean(
     canSwitchFocus &&
-      focusedParticipantId &&
-      participants.some((member) => member.id === focusedParticipantId),
+    focusedParticipantId &&
+    participants.some((member) => member.id === focusedParticipantId),
   );
 
   // 成员离会或退回单人/纯语音态时，及时清理失效的聚焦与独占状态。
@@ -77,12 +72,9 @@ export function useMeetingStage(
     currentSharingIds.length !== seenSharingIds.length ||
     currentSharingIds.some((id, index) => seenSharingIds[index] !== id);
   const hasNewSharing = currentSharingIds.some(
-    (id) =>
-      !seenSharingIds.includes(id) && !stillSharingDismissed.includes(id),
+    (id) => !seenSharingIds.includes(id) && !stillSharingDismissed.includes(id),
   );
-  const shouldAutoFocusNewShare = Boolean(
-    seenChanged && hasNewSharing && !hasValidExpanded,
-  );
+  const shouldAutoFocusNewShare = Boolean(seenChanged && hasNewSharing && !hasValidExpanded);
 
   if (seenChanged) {
     setSeenSharingIds(currentSharingIds);
@@ -91,21 +83,14 @@ export function useMeetingStage(
     }
   }
 
-  const effectiveExpandedId = hasValidExpanded
-    ? expandedParticipantId
-    : undefined;
+  const effectiveExpandedId = hasValidExpanded ? expandedParticipantId : undefined;
   const effectiveFocusedId =
-    hasValidFocused && !shouldAutoFocusNewShare
-      ? focusedParticipantId
-      : undefined;
+    hasValidFocused && !shouldAutoFocusNewShare ? focusedParticipantId : undefined;
 
   const sharingParticipant = participants.find(
-    (member) =>
-      member.isScreenSharing && !stillSharingDismissed.includes(member.id),
+    (member) => member.isScreenSharing && !stillSharingDismissed.includes(member.id),
   );
-  const focusedParticipant = participants.find(
-    (member) => member.id === effectiveFocusedId,
-  );
+  const focusedParticipant = participants.find((member) => member.id === effectiveFocusedId);
   const activeParticipant =
     focusedParticipant ||
     sharingParticipant ||
@@ -121,9 +106,7 @@ export function useMeetingStage(
       setExpandedParticipantId(undefined);
       if (nextLayout === "grid") {
         setDismissedSharingIds(
-          participants
-            .filter((member) => member.isScreenSharing)
-            .map((member) => member.id),
+          participants.filter((member) => member.isScreenSharing).map((member) => member.id),
         );
       } else {
         setDismissedSharingIds([]);
@@ -134,10 +117,7 @@ export function useMeetingStage(
 
   const activateGridTile = useCallback(
     (participantId: string): void => {
-      if (
-        !canSwitchFocus ||
-        !participants.some((member) => member.id === participantId)
-      ) {
+      if (!canSwitchFocus || !participants.some((member) => member.id === participantId)) {
         return;
       }
       setExpandedParticipantId((current) =>
@@ -149,10 +129,7 @@ export function useMeetingStage(
 
   const activateListQueueTile = useCallback(
     (participantId: string): void => {
-      if (
-        !canSwitchFocus ||
-        !participants.some((member) => member.id === participantId)
-      ) {
+      if (!canSwitchFocus || !participants.some((member) => member.id === participantId)) {
         return;
       }
       setFocusedParticipantId(participantId);
@@ -163,10 +140,7 @@ export function useMeetingStage(
 
   const activateListMainTile = useCallback(
     (participantId: string): void => {
-      if (
-        !canSwitchFocus ||
-        !participants.some((member) => member.id === participantId)
-      ) {
+      if (!canSwitchFocus || !participants.some((member) => member.id === participantId)) {
         return;
       }
       setExpandedParticipantId((current) =>
@@ -182,10 +156,7 @@ export function useMeetingStage(
 
   const focusParticipant = useCallback(
     (participantId: string): void => {
-      if (
-        !canSwitchFocus ||
-        !participants.some((member) => member.id === participantId)
-      ) {
+      if (!canSwitchFocus || !participants.some((member) => member.id === participantId)) {
         return;
       }
       if (layout === "grid") {
