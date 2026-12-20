@@ -1,6 +1,9 @@
-import { CSSProperties, forwardRef, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import SuggestionList, { SuggestionListProps, SuggestionListRef } from "./SuggestionList";
+import { useEditorMode } from "../../editorModeContext";
+import { useVisualViewport } from "../../hooks/useVisualViewport";
+import { editorOverlayHost } from "../../model/viewport";
+import SuggestionList, { type SuggestionListProps, type SuggestionListRef } from "./SuggestionList";
 
 const GAP = 6;
 const VIEWPORT_PADDING = 12;
@@ -12,117 +15,110 @@ export interface SuggestionPopoverProps extends SuggestionListProps {
   onClickOutside?: () => void;
 }
 
-interface PopoverPosition {
-  left: number;
-  top?: number;
-  bottom?: number;
-  maxHeight: number;
-}
-
-/** 跳过位置未变的浮层更新。 */
-const isSamePosition = (a: PopoverPosition | null, b: PopoverPosition): boolean =>
-  a !== null &&
-  a.left === b.left &&
-  a.top === b.top &&
-  a.bottom === b.bottom &&
-  a.maxHeight === b.maxHeight;
-
-/** 跟随当前选区显示命令列表并转交键盘事件。 */
+/**
+ * 在当前编辑器的焦点边界内择优向上或向下展开，给软键盘和格式栏留出实际空间。
+ * @param props 命令范围、候选项、光标锚点和退出回调。
+ * @param ref 供建议插件转交键盘事件的列表引用。
+ * @returns 避让可视区边界的命令列表，空查询且无候选时不渲染。
+ */
 const SuggestionPopover = forwardRef<SuggestionListRef, SuggestionPopoverProps>((props, ref) => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [position, setPosition] = useState<PopoverPosition | null>(null);
-
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { mode, editable } = useEditorMode();
+  const viewport = useVisualViewport();
   const { clientRect, onClickOutside, ...listProps } = props;
-  const hasContent = listProps.items.length > 0 || Boolean(listProps.query?.trim());
+  const { editor, items, query } = listProps;
+  const hasContent = items.length > 0 || Boolean(query?.trim());
+  const host = editorOverlayHost(editor.view.dom);
 
-  /** 读取当前光标和可用空间，更新命令浮层的位置。 */
-  const updatePosition = () => {
-    const rect = clientRect?.();
-    const container = containerRef.current;
-    if (!rect || !container) return;
-
-    // 期望高度 = 内容完整高度(内层列表可能已被裁剪滚动,用 scrollHeight 还原)
-    const menu = container.firstElementChild as HTMLElement | null;
-    const chrome = menu ? container.offsetHeight - menu.clientHeight : container.offsetHeight;
-    const desiredHeight = Math.min((menu?.scrollHeight ?? 0) + chrome, MAX_MENU_HEIGHT);
-
-    const spaceBelow = window.innerHeight - rect.bottom - GAP - VIEWPORT_PADDING;
-    const spaceAbove = rect.top - GAP - VIEWPORT_PADDING;
-    const placeBelow = spaceBelow >= desiredHeight || spaceBelow >= spaceAbove;
-    const maxHeight = Math.max(placeBelow ? spaceBelow : spaceAbove, 48);
-
-    const left = Math.min(
-      Math.max(rect.left, VIEWPORT_PADDING),
-      Math.max(window.innerWidth - container.offsetWidth - VIEWPORT_PADDING, VIEWPORT_PADDING),
-    );
-
-    const next: PopoverPosition = placeBelow
-      ? { left, top: rect.bottom + GAP, maxHeight }
-      : { left, bottom: window.innerHeight - rect.top + GAP, maxHeight };
-
-    setPosition((prev) => (isSamePosition(prev, next) ? prev : next));
-  };
-
-  const updatePositionRef = useRef(updatePosition);
-  updatePositionRef.current = updatePosition;
-
-  // 每次渲染后重算(items 过滤、光标移动都会触发渲染);setState 前做了相等判断,不会死循环
   useLayoutEffect(() => {
-    updatePositionRef.current();
-  });
+    const container = containerRef.current;
+    const anchor = container?.parentElement;
+    if (!container || !anchor || !hasContent || !editable) return;
+    const root = editor.view.dom.closest<HTMLElement>(".dn-editor");
+    let frame = 0;
 
-  useEffect(() => {
-    /** 滚动或视口变化时重新定位命令菜单。 */
-    const handleReposition = () => updatePositionRef.current();
-    window.addEventListener("resize", handleReposition);
-    // capture 捕获内层滚动容器的 scroll 事件
-    window.addEventListener("scroll", handleReposition, true);
-    return () => {
-      window.removeEventListener("resize", handleReposition);
-      window.removeEventListener("scroll", handleReposition, true);
+    /** 以实际滚动高度判断能否完整展开。键盘弹起或页面平移后重新夹紧两个方向。 */
+    const position = (): void => {
+      frame = 0;
+      if (editor.isDestroyed) return;
+      const rect = clientRect?.();
+      if (!rect) {
+        container.style.visibility = "hidden";
+        return;
+      }
+      const { offsetLeft, offsetTop, width, height } = viewport;
+      const origin = anchor.getBoundingClientRect();
+      const bounds = host === document.body ? null : host.getBoundingClientRect();
+      const toolbar =
+        mode === "touch"
+          ? parseFloat(root?.style.getPropertyValue("--editor-toolbar-height") ?? "") || 0
+          : 0;
+      const x0 = Math.max(offsetLeft, bounds?.left ?? offsetLeft) + VIEWPORT_PADDING;
+      const x1 = Math.min(offsetLeft + width, bounds?.right ?? Infinity) - VIEWPORT_PADDING;
+      const y0 = Math.max(offsetTop, bounds?.top ?? offsetTop) + VIEWPORT_PADDING;
+      const y1 =
+        Math.min(offsetTop + height, bounds?.bottom ?? Infinity) - toolbar - VIEWPORT_PADDING;
+      container.style.maxWidth = `${Math.max(0, x1 - x0)}px`;
+      const menu = container.firstElementChild;
+      const chrome = container.offsetHeight - (menu?.clientHeight ?? 0);
+      const desired = Math.min((menu?.scrollHeight ?? 0) + chrome, MAX_MENU_HEIGHT);
+      const below = Math.max(0, y1 - Math.max(y0, rect.bottom + GAP));
+      const above = Math.max(0, Math.min(y1, rect.top - GAP) - y0);
+      const placeBelow = below >= desired || below >= above;
+      const maxHeight = Math.min(MAX_MENU_HEIGHT, placeBelow ? below : above);
+      const top = placeBelow
+        ? Math.max(y0, rect.bottom + GAP)
+        : Math.min(y1, rect.top - GAP) - Math.min(desired, maxHeight);
+      const left = Math.max(x0, Math.min(rect.left, x1 - container.offsetWidth));
+      container.style.left = `${left - origin.left}px`;
+      container.style.top = `${top - origin.top}px`;
+      container.style.maxHeight = `${maxHeight}px`;
+      container.style.visibility = maxHeight > chrome && x1 > x0 ? "visible" : "hidden";
     };
-  }, []);
+
+    /** 滚动列表本身无需重新定位外层。 */
+    const schedule = (event?: Event): void => {
+      if (event?.target instanceof Node && container.contains(event.target)) return;
+      if (!frame) frame = requestAnimationFrame(position);
+    };
+    position();
+    const observer = new ResizeObserver(() => schedule());
+    observer.observe(container);
+    if (root) observer.observe(root);
+    window.addEventListener("scroll", schedule, true);
+    host.addEventListener("transitionend", schedule);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule, true);
+      host.removeEventListener("transitionend", schedule);
+    };
+  }, [clientRect, editable, editor, hasContent, host, items, mode, query, viewport]);
 
   useEffect(() => {
-    /**
-     * 区分菜单内交互和外部点击，避免选择命令前菜单就关闭。
-     * @param event 当前页面的鼠标按下事件。
-     * @returns 无返回值。
-     */
-    const handleMouseDown = (event: MouseEvent) => {
-      const container = containerRef.current;
-      const editorElement = props.editor.view.dom;
-      if (
-        container &&
-        event.target instanceof Node &&
-        !container.contains(event.target) &&
-        !editorElement.contains(event.target)
-      ) {
+    if (!editable) {
+      onClickOutside?.();
+      return;
+    }
+    /** 鼠标、触控笔和触摸统一按按下位置关闭，保留菜单内的点击命令。 */
+    function closeOutside(event: PointerEvent): void {
+      if (editor.isDestroyed || !(event.target instanceof Node)) return;
+      if (!containerRef.current?.contains(event.target)) {
         onClickOutside?.();
       }
-    };
-    document.addEventListener("mousedown", handleMouseDown);
-    return () => {
-      document.removeEventListener("mousedown", handleMouseDown);
-    };
-  }, [onClickOutside, props.editor]);
+    }
+    document.addEventListener("pointerdown", closeOutside, true);
+    return () => document.removeEventListener("pointerdown", closeOutside, true);
+  }, [editable, editor, onClickOutside]);
 
-  if (!hasContent) return null;
-
-  const style: CSSProperties = position
-    ? {
-        left: position.left,
-        top: position.top,
-        bottom: position.bottom,
-        maxHeight: position.maxHeight,
-      }
-    : { left: 0, top: 0, visibility: "hidden" };
-
+  if (!hasContent || !editable) return null;
   return createPortal(
-    <div ref={containerRef} className="dn-editor__slash-command-popover" style={style}>
-      <SuggestionList ref={ref} {...listProps} />
+    <div className="dn-editor__suggestion-anchor">
+      <div ref={containerRef} data-editor-mode={mode} className="dn-editor__slash-command-popover">
+        <SuggestionList ref={ref} {...listProps} />
+      </div>
     </div>,
-    document.body,
+    host,
   );
 });
 

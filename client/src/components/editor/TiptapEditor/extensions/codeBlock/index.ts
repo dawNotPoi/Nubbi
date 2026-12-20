@@ -1,4 +1,3 @@
-import type { CodeBlockOptions } from "./types";
 import BaseCodeBlock from "@tiptap/extension-code-block";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import CodeBlockComponent from "./CodeBlockComponent";
@@ -6,7 +5,7 @@ import { highlightRange } from "./highlight";
 import { normalizeCodeBlockLanguage } from "./languages";
 
 /** 使用 Markdown 分词结果构建代码块，源码、编辑视图与着色装饰各自独立。 */
-export const CodeBlock = BaseCodeBlock.extend<CodeBlockOptions>({
+export const CodeBlock = BaseCodeBlock.extend({
   selectable: true,
   draggable: true,
   parseMarkdown: (token, helpers) =>

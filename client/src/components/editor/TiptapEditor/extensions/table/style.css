@@ -3,9 +3,9 @@
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  border: 1px solid var(--border-row);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  border: 1px solid var(--editor-border);
+  border-radius: var(--radius-control, 8px);
+  background: var(--editor-surface);
 }
 
 .dn-editor .dn-editor__content table {
@@ -13,8 +13,8 @@
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
-  color: var(--text-primary);
-  font-size: var(--font-size-sm);
+  color: var(--editor-text);
+  font-size: var(--font-size-sm, 14px);
   line-height: 22px;
   font-variant-numeric: tabular-nums;
 }
@@ -23,18 +23,18 @@
   position: relative;
   padding: 9px 12px;
   border: 0;
-  background: var(--surface);
+  background: var(--editor-surface);
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 
-.dn-editor .dn-editor__content tr + tr > :is(th, td) { border-block-start: 1px solid var(--border-row); }
+.dn-editor .dn-editor__content tr + tr > :is(th, td) { border-block-start: 1px solid var(--editor-border); }
 .dn-editor .dn-editor__content :is(th, td) + :is(th, td) {
-  border-inline-start: 1px solid color-mix(in srgb, var(--border-row) 70%, transparent);
+  border-inline-start: 1px solid color-mix(in srgb, var(--editor-border) 70%, transparent);
 }
 
 .dn-editor .dn-editor__content th {
-  background: var(--bg-panel);
+  background: var(--bg-panel, #eceef2);
   font-weight: 600;
   text-align: start;
 }
@@ -53,17 +53,17 @@
 
 .dn-editor__bubble-menu.dn-editor__table-menu {
   padding: 4px;
-  background: var(--surface);
-  border-color: var(--border-row);
-  box-shadow: var(--shadow-popover);
+  background: var(--editor-surface);
+  border-color: var(--editor-border);
+  box-shadow: var(--editor-shadow-focus);
   max-width: calc(100vw - 24px);
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
 .dn-editor__table-menu > div { flex-shrink: 0; }
-.dn-editor__table-menu button { color: var(--text-muted); }
-.dn-editor__table-menu button:focus-visible { outline: 2px solid var(--focus-border); outline-offset: -2px; }
-.dn-editor__delete-table button:hover { color: var(--danger-text); background: var(--danger-bg); }
+.dn-editor__table-menu button { color: var(--editor-text-muted); }
+.dn-editor__table-menu button:focus-visible { outline: 2px solid var(--editor-border-focus); outline-offset: -2px; }
+.dn-editor__delete-table button:hover { color: var(--editor-danger); background: var(--danger-bg, #fef3f2); }
 
 @media (pointer: coarse) {
   .dn-editor__table-menu button { min-width: 44px; min-height: 44px; }

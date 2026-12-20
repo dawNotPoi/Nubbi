@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-/** 成员和聊天共用一个面板位置，手机端仍各自渲染独立浮层。 */
+/** 会中同时只打开一种协作内容，桌面使用侧栏，手机使用共享 Sheet。 */
 export type MeetingPanel = "participants" | "chat";
 
 /** 当前打开的面板及面板关闭期间累计的聊天未读数。 */

@@ -109,10 +109,11 @@ payload 都执行运行时校验，遗留的跨 socket 私密转发事件已移�
 - Vite 地址配置沿用已声明的可选字符串类型：去掉首尾空白与尾部斜杠，API / Socket 未配置时使用当前 origin，Auth 未配置时使用 API 地址；不增加未知类型兼容层。
 - 本轮仅清理已确认冗余的内部兼容分支；外部响应、持久化数据、权限隔离、请求互斥与网络错误处理继续保留。
 
-### 桌面外观偏好
+### 外观偏好
 
-- [桌面外观方案](../ui/rebuild-plan.md#221-桌面外观偏好2026-12-16)在当前浏览器同源下保存配色与模式，跨刷新及同源标签页同步。偏好不含账户信息，不请求服务端，不跨设备同步。无记录、记录无效或读取受限时采用澄明浅色，写入受限时当前页面仍能切换。
-- 页面初始化时应用已存外观。仅「跟随系统」随系统明暗实时变化。统一更新文档根节点，使原生控件、Portal 与路由页面配色一致，切换不重载业务树。进入手机布局临时采用原主题，回到桌面恢复偏好。
+- [外观方案](../ui/rebuild-plan.md#221-桌面外观偏好2026-12-16)在当前浏览器同源下保存配色与模式，跨刷新及同源标签页同步。偏好不含账户信息，不请求服务端，不跨设备同步。无记录、记录无效或读取受限时采用澄明浅色，写入受限时当前页面仍能切换。
+- 页面初始化时应用已存外观。仅「跟随系统」随系统明暗实时变化。统一更新文档根节点的 `data-preset`、`data-scheme` 和浏览器 `theme-color`（当前画布色），使原生控件、Portal 与路由页面配色一致，切换不重载业务树。
+- 手机端「更多 → 外观」提供显示模式（浅色 / 深色 / 跟随系统）与内置预设（澄明 / 柔白 / 暖纸）两组单选，缩略图跟随实际明暗，点选即时生效并保持面板打开。手机首屏与运行期间仅使用内置预设。缩窄窗口、点击当前选项或只改模式不会改写预设或停用自定义配色，恢复桌面时按当前模式恢复相应色组。主动改选另一内置预设才按原规则停用自定义配色。
 - 沿用原有偏好记录，兼容仅包含预设和模式的旧数据。自定义配色按所选模式实际对应的浅色或深色分别保存页面背景、侧栏前景、强调色。只接受完整的六位十六进制颜色组，损坏的组回退到内置预设。选择预设和「恢复默认」停用自定义配色并保留色组。
 - 试色仅在当前页面预览，「应用」后再同步其他标签页。窗口缩至手机宽度时隐藏面板并暂停预览，在内存中保留同一页面最后一次有效的草稿，恢复桌面可继续调色。系统明暗切换导致正在编辑的模式改变或其他标签页更新偏好时结束旧预览，避免草稿覆盖新选择。控件与卡片明暗跟随实际页面亮度，编辑、保存始终按用户所选模式归属。
 
@@ -136,7 +137,7 @@ Nubbi 的业务 JSON 接口使用 `shared/contracts/response.ts` 定义成功与
 | 文件 | 用途 |
 |------|------|
 | `store/atom/common.ts` | `sidebarOpenedAtom` — 侧边栏展开/收起 |
-| `store/atom/appearance.ts` | `appearanceAtom` — 桌面配色与明暗模式 |
+| `store/atom/appearance.ts` | `appearanceAtom` — 两端共享的明暗模式和内置预设，桌面专用自定义色组 |
 | `store/atom/note/noteAtom.ts` | 笔记集合查询、目录展开与单节点派生状态 |
 | `store/atom/meetingAtom.ts` | 近期与全部会议的查询以及创建操作 |
 | `store/atom/uploadTaskAtom.ts` | 文件上传状态 |
@@ -154,6 +155,7 @@ Nubbi 的业务 JSON 接口使用 `shared/contracts/response.ts` 定义成功与
 | 组件 | 路径 | 用途 |
 |------|------|------|
 | Header | `components/layout/Header.tsx` | 页面顶部栏（侧边栏按钮 + 面包屑插槽） |
+| 手机应用壳与列表 | `components/layout/mobile/` | 一级导航、更多面板、二级页头，以及列表操作、搜索、选择、批量栏与加载反馈 |
 | WorkspaceSidebar | `components/layout/WorkspaceSidebar/` | 左侧导航（头像、菜单、笔记树、可拖拽宽度） |
 | NoteMenu | `components/layout/WorkspaceSidebar/components/NoteMenu/` | 侧栏笔记树与根目录投放区 |
 | Dialog | `components/ui/dialog.tsx` | 弹窗（`Modal`，桌面 Dialog / 移动 Sheet） |
@@ -205,7 +207,8 @@ RoutePending 样式使用 `min-h-dvh` 与已有语义类 `bg-brand`，避免为�
 - 本次仅优化桌面容器，不改变笔记拖拽、删除确认或移动端独立导航。
 
 - `768px` 以下启用移动端壳：一级底部导航固定为「首页 / 笔记 / 文件 / 更多」，二级页面默认隐藏。
-- 「更多」使用共享 Bottom Sheet，承载会议、回收站和账户操作；不渲染 Desktop Sidebar。
+- 按 [Phase M0](../ui/rebuild-plan.md#111-分阶段落地口径) 管理浮层、触控尺寸与安全区。`UserLayout` 根据断点、路由和 `mobileBottomNavHiddenAtom` 同时决定底栏挂载与内容留白。`useMobileListMode` 仅协调列表模式和底栏可见性，搜索词、勾选范围、写入与确认仍由页面控制器管理。
+- 手机底栏使用实色表面、顶部分隔线和统一的中性选中胶囊。每项触控高度至少 56px，图标 20–22px，文件入口保留文件语义色的上传计数。底栏可见时，主滚动区按顶栏与底栏的实际高度预留焦点滚动空间，包含上下安全区。「更多」使用共享 Bottom Sheet，承载会议、回收站、外观和账户操作。手机不渲染 Desktop Sidebar。
 - 桌面侧栏保留宽度拖拽，初始展开，开关仅在当前应用会话内保留；收起后鼠标移入左侧边缘时，以带页面边距、圆角和阴影的固定宽度浮层临时出现，仅使用透明度和轻微位移动效，不触发宽度渐变或挤压正文。离开浮层后延迟收回且不改变固定展开状态。移动抽屉使用独立的临时 UI 状态，默认关闭。
 - 页面高度使用动态视口并为系统安全区、顶部栏和底部导航预留空间；触摸设备不依赖 hover 暴露关键操作。
 
@@ -213,15 +216,14 @@ RoutePending 样式使用 `min-h-dvh` 与已有语义类 `bg-brand`，避免为�
 
 ## 开发约定
 
-### Nubbi Blog 工作区（2026-09-05）
+### Dawn 独立博客（2026-12-19）
 
-`nubbi-blog/`（`nubbi-blog`）导入自 dawNotPoi/dawn，产品和公开 API 边界见
-[`博客 PRD`](../blog/PRD.md)。替代已移除的 Website，独立升级 Next.js / React，不影响原 Client。
+`blog/` 使用 Vue 3 + Vite SSR，自有 pnpm 工作区，先运行 `pnpm --dir blog install`。
+阅读端与 Client、Server 分开构建，产品和公开 API 边界见[博客 PRD](../blog/PRD.md)。
 `pnpm dev:blog` 仅启动博客（3002）；`pnpm dev:blog:full` 启动博客与主服务；
 `pnpm dev:all` 再加入 Client。原 `pnpm dev` 行为保持不变。
 `build:blog`、`start:blog`、`lint:blog`、`typecheck:blog` 是博客的构建、运行和检查入口。
-主服务在 `/blog` 注册只读公开接口，Nubbi Blog 服务端通过 `NUBBI_API_URL` 调用。
-接口使用 Note 的发布状态，按白名单返回公开字段，无需给博客配置数据库或认证密钥。
+独立端可读取本地 Markdown，或使用绑定目录的只读密钥访问通用公开笔记接口。密钥只在服务端使用，所有站点功能由独立端维护。
 
 ### 添加新的 API 调用
 1. 在 `client/src/api/` 新建文件，参考 `request.ts` 的封装
@@ -311,7 +313,7 @@ RoutePending 样式使用 `min-h-dvh` 与已有语义类 `bg-brand`，避免为�
 - 基础控件唯一交互依赖为 `@base-ui/react`，源码统一放在 `client/src/components/ui/`；Label 使用原生 `label`，Separator 使用 Base UI，Button 的 `asChild` 通过 Base UI `useRender` 组合子元素，保留链接导航、事件和 ref 透传。
 - 不保留 Radix、Tippy 或旧 Markdown 编辑器作为平行控件依赖；清理其无调用方的包与样式。笔记继续使用 Tiptap、自有 Markdown 文本输入和现有浮层实现，不改变保存与编辑契约。
 - 客户端依赖只保留真实调用、构建工具或必需的 peer dependency；移除未接入的 `@xyflow/react`、`@tiptap/cli`、`@tiptap/extension-file-handler` 和 `@tanstack/query-sync-storage-persister`。`@tanstack/query-core` 与 `@better-auth/utils` 分别由 Jotai Query 集成和 Better-Auth 插件要求，不能仅因源码未直接导入而删除。
-- `Modal` 提供可选 `fixedHeader`，启用时固定标题与关闭入口，仅正文滚动；默认布局保持原有行为。移动端通过 `SheetContent.header` 插槽将标题置于滚动正文之外，保留安全区和键盘适配。
+- `Modal` 提供可选 `fixedHeader`，启用时固定标题与关闭入口，仅正文滚动；默认布局保持原有行为。移动端通过 `SheetContent.header` 插槽将标题置于滚动正文之外。共享 Sheet 正文的底部留白和焦点滚动空间均包含底部安全区与软键盘占用的高度。
 - 主客户端全量迁移到 `components/ui`，不再依赖 AntD 控件、静态消息、图标或 CSS-in-JS Provider。
 - 采用 shadcn/ui 的 Base UI 源码模式，手动接入 `client/components.json`（base-nova），保留现有主题与别名；没有运行 init 覆盖主题，也不将项目定制接口宣称为官方原样组件。
 - Button、Input、Checkbox、Select、Tabs、Popover、Dialog、Sheet、Tooltip、Toast 共用语义 Token、焦点与键盘规则；旧基础路径除 Divider、Image 外均为纯转导出，不保留重复实现（待收拢项见 [rebuild-plan 第 10 节](../ui/rebuild-plan.md)）。

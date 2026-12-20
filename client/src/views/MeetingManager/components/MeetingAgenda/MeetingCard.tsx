@@ -30,25 +30,40 @@ export function MeetingCard({
   const ended = isMeetingEnded(meeting, now);
   const inProgress = !ended && start.valueOf() <= now;
   const title = meeting.title || "未命名会议";
+  const meta = (
+    <span className="meeting-meta">
+      {inProgress && <span className="meeting-live">进行中</span>}
+      <span>{meeting.duration} 分钟</span>
+      {isHost && <span>我主持</span>}
+      {meeting.hasPassword && (
+        <span>
+          <LockKeyhole size={12} aria-hidden="true" />
+          需密码
+        </span>
+      )}
+      {ended && <span>已结束</span>}
+    </span>
+  );
   return (
     <article className="meeting-row">
-      <div className="meeting-row-copy">
-        <button type="button" className="meeting-name" onClick={() => onAction("detail", meeting)}>
-          {title}
+      {mobile ? (
+        <button
+          type="button"
+          className="meeting-row-copy"
+          aria-haspopup="dialog"
+          onClick={() => onAction("detail", meeting)}
+        >
+          <span className="meeting-name">{title}</span>
+          {meta}
         </button>
-        <div className="meeting-meta">
-          {!mobile && inProgress && <span className="meeting-live">进行中</span>}
-          <span>{meeting.duration} 分钟</span>
-          {isHost && <span>我主持</span>}
-          {meeting.hasPassword && (
-            <span>
-              <LockKeyhole size={12} />
-              需密码
-            </span>
-          )}
-          {ended && <span>已结束</span>}
+      ) : (
+        <div className="meeting-row-copy">
+          <button type="button" className="meeting-name" onClick={() => onAction("detail", meeting)}>
+            {title}
+          </button>
+          {meta}
         </div>
-      </div>
+      )}
       <div className="meeting-times">
         <time dateTime={start.toISOString()}>{start.format("HH:mm")}</time>
         <span aria-hidden="true">–</span>
@@ -81,9 +96,10 @@ export function MeetingCard({
             variant="ghost"
             size="icon"
             aria-label={title + "的操作"}
+            aria-haspopup="dialog"
             onClick={() => onAction("detail", meeting)}
           >
-            <Ellipsis />
+            <Ellipsis aria-hidden="true" />
           </Button>
         ) : (
           <>

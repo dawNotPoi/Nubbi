@@ -29,6 +29,14 @@
 .meeting-invitation-text summary { width: fit-content; color: var(--auth-text-secondary); cursor: pointer; }
 .meeting-invitation-text summary:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
 .meeting-invitation-text textarea { margin-top: 8px; resize: vertical; }
+@media (max-width: 767px) {
+  /* 会议弹窗与会中面板共用安全边距，聊天面板还需扣除键盘占用的高度。 */
+  .nubbi-sheet-popup:is(.meeting-dialog, .meeting-sheet) {
+    max-block-size: var(--meeting-sheet-max-height, calc(100dvh - max(32px, env(safe-area-inset-top))));
+    max-inline-size: min(640px, calc(100% - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))));
+  }
+  .meeting-invitation-text summary { min-height: 44px; padding-block: 12px; }
+}
 @media (min-width: 768px) {
   .nubbi-dialog.meeting-dialog { max-width: 448px; padding: 0; }
   .nubbi-dialog.meeting-dialog > h2 {

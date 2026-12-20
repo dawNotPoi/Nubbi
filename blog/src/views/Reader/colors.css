@@ -1,0 +1,23 @@
+:root {
+  --lightbox-bg: rgb(9 16 27 / 92%);
+  --lightbox-ink: #f4f6fb;
+  --reader-warning: #985217;
+  --reader-danger: #b44142;
+  --reader-tip: #157162;
+  --code-keyword: #8845a2;
+  --code-literal: #a34437;
+  --code-function: #285c9c;
+  --code-bg: #f5f8fb;
+  --diagram-bg: #fff;
+}
+
+:root[data-theme="dark"] {
+  --reader-warning: #efb36b;
+  --reader-danger: #f49da4;
+  --reader-tip: #85d6c1;
+  --code-keyword: #d9abff;
+  --code-literal: #ffb599;
+  --code-function: #a9cdff;
+  --code-bg: #1c2634;
+  --diagram-bg: var(--code-bg);
+}

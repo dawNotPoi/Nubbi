@@ -70,7 +70,8 @@ export const updateNotePropertiesBodySchema = z.object({
   author: z.string().nullable().optional(),
   source: z.enum(["user", "agent"]).optional(),
   status: noteStatusSchema.optional(),
-  published: z.boolean().optional(),
+  // 旧客户端若夹带公开状态，应明确拒绝整次写入，避免误报撤回成功。
+  published: z.never().optional(),
   tags: z.array(z.string()).optional(),
   parentId: noteObjectIdSchema.nullable().optional(),
   meta: noteMetaSchema.optional(),

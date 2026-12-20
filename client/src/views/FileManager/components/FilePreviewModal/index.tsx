@@ -1,40 +1,34 @@
-import type { FileEntryItem } from "@shared/contracts/file";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { ChevronLeft, ChevronRight, FileText, Presentation, Table2 } from "lucide-react";
 import { useRef, type KeyboardEventHandler, type ReactElement } from "react";
 import { getPreviewCategory } from "../../model/filePreviewUtils";
+import MobileFileViewer from "./MobileFileViewer";
 import PreviewContent from "./PreviewContent";
+import type { FilePreviewProps } from "./types";
 
-interface FilePreviewModalProps {
-  record: FileEntryItem;
-  onClose: () => void;
-  onDownload: (record: FileEntryItem) => void;
-  onNext: () => void;
-  onPrev: () => void;
+interface FilePreviewModalProps extends FilePreviewProps {
   onKeyDown?: KeyboardEventHandler<HTMLElement>;
-  position?: { index: number; total: number };
 }
 
 /**
  * @param props 文件、预览位置与页面按需提供的本地操作。
  * @returns 保留媒体和文档控件焦点的预览弹窗。
  */
-export default function FilePreviewModal({
-  record,
-  onClose,
-  onDownload,
-  onNext,
-  onPrev,
-  onKeyDown,
-  position,
-}: FilePreviewModalProps): ReactElement {
+export default function FilePreviewModal(props: FilePreviewModalProps): ReactElement {
+  const isMobile = useIsMobile();
   const preview = useRef<HTMLDivElement>(null);
+  if (isMobile) return <MobileFileViewer {...props} />;
+
+  const { record, onClose, onDownload, onNext, onPrev, onKeyDown, position } = props;
   const previewCategory = getPreviewCategory(record);
   const hasPrev = position && position.index > 0;
   const hasNext = position && position.index < position.total - 1;
 
-  /** 标题图标沿用文档类别。 */
+  /**
+   * @returns 与桌面预览文件类别相符的标题图标。
+   */
   const previewTitleIcon = (): ReactElement => {
     switch (previewCategory) {
       case "sheet":

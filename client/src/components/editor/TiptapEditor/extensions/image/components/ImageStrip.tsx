@@ -83,6 +83,7 @@ export function ImageStrip({ photos, index, onSelect, label }: ImageStripProps):
         <button
           key={i}
           type="button"
+          data-image-thumbnail
           tabIndex={i === index ? 0 : -1}
           aria-label={`第 ${i + 1} 张${photo.alt ? "，" + photo.alt : ""}`}
           aria-current={i === index ? "true" : undefined}

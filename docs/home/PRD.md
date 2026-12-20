@@ -15,6 +15,7 @@
 | 组件 | 文件 | 说明 |
 |------|------|------|
 | HomePage | `views/HomePage/index.tsx` | 主页面 |
+| MobileHome | `views/HomePage/components/MobileHome/` | 手机顶栏、问候、新建面板、最近笔记与近期会议 |
 | RecentNoteList | `views/HomePage/components/RecentNoteList/index.tsx` | 最近笔记列表 |
 | RecentNoteCard | `views/HomePage/components/RecentNoteList/RecentNoteCard.tsx` | 笔记卡片 |
 
@@ -32,19 +33,22 @@
 
 ## 如何扩展
 
-- 首页私有内容按区域归入 `views/HomePage/components/`。最近笔记卡片与编辑页共同使用 `lib/note/breadcrumb.ts` 的路径折叠规则。
+- 首页私有内容按区域归入 `views/HomePage/components/`。两端共享的正文查询与摘录分别放在 `views/HomePage/hooks/useNoteExcerpt.ts` 和 `views/HomePage/model/noteExcerpt.ts`。最近笔记卡片与编辑页共同使用 `lib/note/breadcrumb.ts` 的路径折叠规则。
 - 个性化：存偏好到 localStorage 或用户 meta
 
 ## 依赖
 
 - note 模块（笔记数据）
 - meeting 模块（会议数据）
+- file 模块（手机端根目录上传与全局任务队列）
 
-## 移动端行为
+## 移动端行为（2026-12-19，Phase M2）
 
-- 手机保留独立列表与底部导航，笔记条目使用当前作者头像；桌面采用自适应网格。
-- 近期会议按单列卡片展示，进入会议等主要操作在触摸设备上始终可见。
-- 页面采用紧凑边距，并为固定底部导航和安全区预留空间。
+- 手机首页使用独立单列布局。顶栏左侧使用固定便签精灵和 NUBBI 字标，右侧为「搜索笔记」和「新建」。搜索通过 `routes.noteLib` 的一次性路由状态 `openSearch: true` 直接打开笔记库搜索框。「查看全部」仍进入普通列表。顶栏下方按本地时间显示早上好、下午好或晚上好和当前用户名。应用壳负责底栏及安全区留白。
+- 「新建」底部面板只提供新建笔记、上传文件和创建会议。新建笔记沿用根目录创建流程，提交中禁止重复操作，成功且账号未变时打开。上传可多选，取消不入队，新任务默认放在文件根目录，续传、校验和完成提示沿用全局队列。入队后提示可在文件页查看进度。创建会议打开首页持有的共享表单，确认后才写入。
+- 最近笔记最多展示五篇，使用笔记图标、标题、真实正文摘录、编辑时间与状态，移除重复账号头像。两端共用首页的详情查询、账号隔离缓存和 Markdown 摘录规则。打开已有或刚创建的笔记时传递 `mobileReturnTo: routes.home`。
+- 近期会议沿用本人主持、最多四场的手机列表。排除无效时间、已结束和已过期的会议。开始时间 ≤ 当前时间 < 计划结束时间的会议标注「进行中」，排在待举行的会议前，组内按开始时间升序。整行可进入会议室，继续由会议室校验权限并进行设备准备。无会议时紧凑显示一个「创建会议」操作。
+- 两类列表分别显示加载、失败重试及空态。后台刷新失败时保留已有内容，并提供当前分区的重试操作。
 
 ## 桌面端视觉与操作（2026-09-29，已确认轻盈内容书架）
 

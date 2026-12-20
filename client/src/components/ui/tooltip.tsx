@@ -17,7 +17,7 @@ export function Tooltip({
       <BaseTooltip.Root>
         <BaseTooltip.Trigger render={children} />
         <BaseTooltip.Portal>
-          <BaseTooltip.Positioner sideOffset={6} className="z-[1300]">
+          <BaseTooltip.Positioner sideOffset={6} className="z-[var(--z-tooltip)]">
             <BaseTooltip.Popup className="max-w-xs rounded-control bg-text-primary px-2.5 py-1.5 text-xs text-surface shadow-[var(--shadow-popover)]">
               {content}
             </BaseTooltip.Popup>

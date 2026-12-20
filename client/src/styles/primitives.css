@@ -251,7 +251,7 @@
   }
   .nubbi-checkbox[data-disabled] { cursor: not-allowed; opacity: 0.5; }
 
-  .nubbi-menu-positioner { z-index: 1200; }
+  .nubbi-menu-positioner { z-index: var(--z-popover); }
   .nubbi-menu-popup {
     min-width: 160px;
     max-width: calc(100vw - 24px);
@@ -318,7 +318,7 @@
 
   .nubbi-toast-viewport {
     position: fixed;
-    z-index: 1400;
+    z-index: var(--z-toast);
     top: max(16px, env(safe-area-inset-top));
     right: max(12px, env(safe-area-inset-right));
     left: max(12px, env(safe-area-inset-left));

@@ -1,5 +1,6 @@
-import { Fragment, type PropsWithChildren, type ReactElement } from "react";
+import { Fragment, useEffect, useRef, type PropsWithChildren, type ReactElement } from "react";
 import { NubbiBrand } from "@/components/brand/NubbiBrand";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { authText } from "../../model/authText";
 
 /**
@@ -8,8 +9,40 @@ import { authText } from "../../model/authText";
  * @returns 桌面分栏、移动端单卡片的认证布局。
  */
 export function AuthShell({ children }: PropsWithChildren): ReactElement {
+  const shellRef = useRef<HTMLDivElement>(null);
+  const mobile = useIsMobile();
+
+  useEffect(() => {
+    const shell = shellRef.current;
+    const viewport = window.visualViewport;
+    if (!mobile || !shell || !viewport) return;
+    let previousHeight = viewport.height;
+
+    /**
+     * 键盘可能只压缩可视视口。收窄时按输入框的滚动留白露出下一步操作，收起键盘和双指缩放时不抢滚动。
+     * @returns 无返回值。
+     */
+    const syncViewport = (): void => {
+      if (viewport.scale !== 1) return;
+      const shrinking = viewport.height < previousHeight;
+      previousHeight = viewport.height;
+      shell.style.setProperty("--auth-visible-height", `${viewport.height}px`);
+      const focused = document.activeElement;
+      if (shrinking && focused instanceof HTMLInputElement && shell.contains(focused)) {
+        focused.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    };
+
+    syncViewport();
+    viewport.addEventListener("resize", syncViewport);
+    return () => {
+      viewport.removeEventListener("resize", syncViewport);
+      shell.style.removeProperty("--auth-visible-height");
+    };
+  }, [mobile]);
+
   return (
-    <div className="auth-shell relative w-full bg-surface-subtle text-text-primary">
+    <div ref={shellRef} className="auth-shell relative w-full bg-surface-subtle text-text-primary">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0">
         <img
           alt=""

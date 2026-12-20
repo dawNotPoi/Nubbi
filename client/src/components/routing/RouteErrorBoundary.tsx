@@ -130,7 +130,7 @@ export class RouteErrorBoundary extends Component<
         className={
           this.props.scope === "page"
             ? "flex min-h-full items-center justify-center bg-canvas px-5 py-12 text-text-primary"
-            : "fixed inset-x-0 bottom-0 z-40 flex justify-center border-t border-border-row bg-surface px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-5 text-text-primary"
+            : "fixed inset-x-0 bottom-0 z-[var(--z-mobile-nav)] flex justify-center border-t border-border-row bg-surface px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-5 text-text-primary"
         }
       >
         {recovery}

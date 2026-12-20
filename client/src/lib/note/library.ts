@@ -8,10 +8,17 @@ import { compareNoteTitle, getNoteTime, normalizeNoteTitle } from "./hierarchy";
 dayjs.extend(relativeTime);
 dayjs.locale("zh-cn");
 
+/** 首页、目录与筛选共用同一套笔记状态名称。 */
+export const STATUS_LABELS: Record<NoteStatus, string> = {
+  inbox: "收件箱",
+  active: "进行中",
+  archived: "已归档",
+};
+
 /** 目录使用的同级排序方式。 */
 export type NoteLibrarySortMode = "name-asc" | "name-desc" | "updated-desc" | "updated-asc";
 
-/** 搜索结果平铺显示，普通目录保留层级。 */
+/** 搜索与发布状态筛选平铺显示，普通目录保留层级。 */
 export type NoteLibraryViewMode = "tree" | "search";
 
 /** 树形目录和搜索共用的行模型，树形视图补充兄弟节点和祖先引导线信息。 */
@@ -141,8 +148,8 @@ export const getTopLevelSelectedNotes = (notes: Note[], allNotes: Note[]): Note[
   });
 };
 
-/** 建立当前视图的父子索引，筛选后缺少父级的笔记从根级展示。 */
-const buildNoteLibraryIndex = (notes: Note[], sortMode: NoteLibrarySortMode): NoteLibraryIndex => {
+/** 平铺结果只需要父路径与子项数，树形目录才需要逐层排序。 */
+const buildNoteLibraryIndex = (notes: Note[], sortMode?: NoteLibrarySortMode): NoteLibraryIndex => {
   const noteById = new Map(notes.map((note) => [note._id, note]));
   const childrenByParentId = new Map<string | null, Note[]>();
 
@@ -153,9 +160,11 @@ const buildNoteLibraryIndex = (notes: Note[], sortMode: NoteLibrarySortMode): No
     childrenByParentId.set(parentId, siblings);
   });
 
-  childrenByParentId.forEach((siblings, parentId) => {
-    childrenByParentId.set(parentId, sortLibraryNotes(siblings, sortMode));
-  });
+  if (sortMode) {
+    childrenByParentId.forEach((siblings, parentId) => {
+      childrenByParentId.set(parentId, sortLibraryNotes(siblings, sortMode));
+    });
+  }
 
   return {
     childrenByParentId,
@@ -250,14 +259,9 @@ const getTreeRows = (index: NoteLibraryIndex, expandedIds: string[]): NoteLibrar
   return rows;
 };
 
-/** 平铺搜索结果，并保留笔记所在位置。 */
-const getSearchRows = (
-  index: NoteLibraryIndex,
-  keyword: string,
-  sortMode: NoteLibrarySortMode,
-): NoteLibraryRow[] => {
-  const matches = filterAndSortLibraryNotes([...index.noteById.values()], keyword, sortMode);
-
+/** 从完整目录取路径，即使上级未发布，也能定位本篇所在的位置。 */
+const getSearchRows = (notes: Note[], matches: Note[]): NoteLibraryRow[] => {
+  const index = buildNoteLibraryIndex(notes);
   return matches.map((note) => {
     const children = index.childrenByParentId.get(note._id) ?? [];
     return {
@@ -273,34 +277,41 @@ const getSearchRows = (
 };
 
 /**
- * 搜索和树形目录共用状态、发布与标签条件，关键词决定展示模式。
+ * 最近、目录与搜索共享相同的筛选语义。按开关状态查找，以便撤回暂时受密码保护的笔记。
+ * @param notes 当前页签的候选笔记。
+ * @param filters 已应用的状态、公开发布开关和标签条件。
+ * @returns 不改变原有顺序的匹配项。
+ */
+export function filterLibraryNotes(
+  notes: Note[],
+  { statusFilter, publishedFilter, tagsFilter }: NoteLibraryFilters,
+): Note[] {
+  return notes.filter((note) => {
+    if (statusFilter !== "all" && note.status !== statusFilter) return false;
+    if (publishedFilter === "published" && !note.published) return false;
+    if (publishedFilter === "unpublished" && note.published) return false;
+    return !tagsFilter.length || tagsFilter.some((tag) => note.tags.includes(tag));
+  });
+}
+
+/**
+ * 发布范围以单篇为单位，不能因父级有相同状态且被收起而隐藏子笔记。
  * @param options 完整笔记、展开记录、查询条件与排序方式。
  * @returns 当前视图模式与可见的目录行。
  */
 export const getNoteLibraryRows = ({
   expandedIds,
-  filterText,
   notes,
-  publishedFilter,
-  sortMode,
-  statusFilter,
-  tagsFilter,
+  ...filters
 }: NoteLibraryRowsOptions): { rows: NoteLibraryRow[]; viewMode: NoteLibraryViewMode } => {
-  const keyword = filterText.trim().toLowerCase();
-  const filteredNotes = notes.filter((note) => {
-    if (statusFilter !== "all" && note.status !== statusFilter) return false;
-    if (publishedFilter === "published" && !note.published) return false;
-    if (publishedFilter === "unpublished" && note.published) return false;
-    if (tagsFilter.length > 0 && !tagsFilter.some((tag) => note.tags.includes(tag))) return false;
-    return true;
-  });
-  const index = buildNoteLibraryIndex(filteredNotes, sortMode);
-  const viewMode: NoteLibraryViewMode = keyword ? "search" : "tree";
-
-  return {
-    rows: keyword ? getSearchRows(index, keyword, sortMode) : getTreeRows(index, expandedIds),
-    viewMode,
-  };
+  const { filterText, publishedFilter, sortMode } = filters;
+  const filtered = filterLibraryNotes(notes, filters);
+  if (filterText.trim() || publishedFilter !== "all") {
+    const matches = filterAndSortLibraryNotes(filtered, filterText, sortMode);
+    return { rows: getSearchRows(notes, matches), viewMode: "search" };
+  }
+  const index = buildNoteLibraryIndex(filtered, sortMode);
+  return { rows: getTreeRows(index, expandedIds), viewMode: "tree" };
 };
 
 /**

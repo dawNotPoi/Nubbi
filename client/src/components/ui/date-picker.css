@@ -49,7 +49,15 @@
   .nubbi-calendar-months button:not([aria-pressed="true"]):hover, .nubbi-calendar-day:not([aria-pressed="true"]):hover span { background: var(--bg-row-hover); }
 }
 @media (max-width: 767px) {
+  .nubbi-date-sheet {
+    max-block-size: calc(100dvh - max(32px, env(safe-area-inset-top)));
+    max-inline-size: min(640px, calc(100% - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))));
+  }
   .nubbi-date-trigger, .nubbi-date-trigger[data-compact], .nubbi-calendar-nav button, .nubbi-calendar-footer button, .nubbi-calendar-time input, .nubbi-calendar-months button { min-height: 44px; }
+  /* 窄屏按七列各 44px 预留日期区域，在宽屏恢复面板的常规边距。 */
+  .nubbi-date-sheet [data-drawer-content] { padding-inline: clamp(4px, calc(50% - 154px), 16px); }
+  .nubbi-calendar .nubbi-calendar-caption { min-height: 44px; }
+  .nubbi-calendar-footer button { min-width: 44px; }
   .nubbi-calendar-nav button { width: 44px; }
   .nubbi-calendar { --grid-height: 286px; }
   .nubbi-calendar-day span { width: 35px; height: 35px; }

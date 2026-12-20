@@ -152,20 +152,26 @@ export const updateNoteMeta = async (
   return updatedNote;
 };
 
-/** 切换笔记发布状态 */
+/**
+ * 开启时把密码检查放入同一次更新，避免编辑页打开后新增的密码被忽略。
+ * @param userId 登录账号。
+ * @param noteId 目标笔记标识。
+ * @param published 是否公开，撤回不受密码限制。
+ * @returns 切换后的单篇笔记。
+ */
 export const publishNote = async (
   userId: string,
   noteId: string,
   published: boolean,
 ): Promise<NoteDocument> => {
-  const updatedNote = await note.findOneAndUpdate(
-    { _id: noteId, userId, deletedAt: null },
-    { $set: { published } },
-    { new: true },
-  );
-
-  if (!updatedNote) throw httpError(404, "Note not found");
-  return updatedNote;
+  const owned = { _id: noteId, userId, deletedAt: null };
+  const filter = published ? { ...owned, password: { $in: [null, ""] } } : owned;
+  const updatedNote = await note.findOneAndUpdate(filter, { $set: { published } }, { new: true });
+  if (updatedNote) return updatedNote;
+  if (published && await note.exists(owned)) {
+    throw httpError(409, "带密码的笔记不能公开");
+  }
+  throw httpError(404, "Note not found");
 };
 
 export { recalculateHasChildren } from "./structure-update";

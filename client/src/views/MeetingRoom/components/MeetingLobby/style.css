@@ -146,7 +146,8 @@
   background: var(--accent-border);
 }
 
-.lobby-input-meter [data-active="true"] {
+.lobby-input-meter [data-active="true"],
+.meeting-lobby-mobile .lobby-input-meter [data-active="true"] {
   height: 12px;
   background: var(--primary);
 }
@@ -275,6 +276,98 @@
 .meeting-lobby-desktop :is(button, [role="switch"], [role="combobox"]):focus-visible {
   outline: 2px solid var(--focus-border);
   outline-offset: 2px;
+}
+
+.meeting-lobby-mobile {
+  --lobby-gutter: clamp(16px, 5vw, 24px);
+
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  block-size: 100dvh;
+  padding-block-start: env(safe-area-inset-top);
+  background: var(--canvas);
+  color: var(--text-primary);
+}
+
+.lobby-mobile-scroll,
+.lobby-mobile-footer {
+  padding-inline: max(var(--lobby-gutter), env(safe-area-inset-left))
+    max(var(--lobby-gutter), env(safe-area-inset-right));
+}
+
+.lobby-mobile-scroll {
+  min-inline-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.lobby-mobile-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-inline-size: 448px;
+  margin-inline: auto;
+  padding-block: 20px;
+}
+
+.meeting-lobby-mobile .meeting-lobby-preview {
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  max-block-size: clamp(140px, 34dvh, 320px);
+  border-radius: var(--radius-panel);
+  background: var(--surface-subtle);
+}
+
+.meeting-lobby-mobile .meeting-lobby-preview[data-live="true"] {
+  background: var(--meeting-share-matte);
+}
+
+.meeting-lobby-mobile .lobby-device-row {
+  margin: 0;
+  padding: 0;
+}
+
+.meeting-lobby-mobile .lobby-device-toggle { min-block-size: 44px; }
+.meeting-lobby-mobile .lobby-device-status:not([data-open]),
+.meeting-lobby-mobile .lobby-device-hint { color: var(--text-muted); }
+.meeting-lobby-mobile .lobby-device-select { min-block-size: 44px; }
+.meeting-lobby-mobile .lobby-device-source { overflow-wrap: anywhere; }
+
+/* 用透明边框扩大可点范围，保留共享开关原有的轨道宽度和滑块行程。 */
+.meeting-lobby-mobile .lobby-device-switch {
+  inline-size: 44px;
+  block-size: 44px;
+  border: solid transparent;
+  border-width: 10px 2px;
+  background-clip: padding-box;
+}
+
+.lobby-mobile-footer {
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--border-row);
+  background: var(--surface);
+}
+
+.lobby-mobile-footer .nubbi-button {
+  min-block-size: 48px;
+  padding-inline: 8px;
+  font-size: 15px;
+}
+
+@media (max-height: 670px) {
+  .lobby-mobile-content { gap: 12px; padding-block: 12px; }
+  .meeting-lobby-mobile .meeting-lobby-preview { max-block-size: 28dvh; }
+  .meeting-lobby-mobile .lobby-device-card { padding-block: 6px; }
+}
+
+@media (orientation: landscape) and (min-width: 560px) {
+  .lobby-mobile-content {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-inline-size: none;
+    gap: 12px 20px;
+  }
+  .lobby-mobile-content h1 { grid-column: 1 / -1; }
+  .meeting-lobby-mobile .meeting-lobby-preview { max-block-size: 42dvh; }
 }
 
 @media (prefers-reduced-motion: reduce) {

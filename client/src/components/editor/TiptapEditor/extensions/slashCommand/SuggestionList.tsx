@@ -87,16 +87,21 @@ const SuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>((props
   if (!props.items || props.items.length === 0) {
     if (!props.query?.trim()) return null;
 
-    return <div className="bg-surface px-3 py-2 text-sm text-text-muted">No matching command</div>;
+    return <div className="bg-surface px-3 py-2 text-sm text-text-muted">没有匹配的命令</div>;
   }
 
   return (
     <div
       className="dn-editor__slash-command-menu flex flex-col gap-1 bg-surface p-1"
+      role="listbox"
+      aria-label="斜杠命令"
+      onPointerDown={(event) => event.preventDefault()}
       onMouseDown={(event) => event.preventDefault()}
     >
       {props.items.map((item, index: number) => (
         <div
+          role="option"
+          aria-selected={selectedIndex === index}
           key={index}
           ref={selectedIndex === index ? selectedItemRef : undefined}
           className={clsx(

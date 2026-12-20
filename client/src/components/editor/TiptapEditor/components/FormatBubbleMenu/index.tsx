@@ -1,9 +1,10 @@
-import type { ReactElement } from "react";
+import { useLayoutEffect, useRef, type ReactElement } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
 import { findTable } from "@tiptap/pm/tables";
 import { BubbleMenu } from "@tiptap/react/menus";
+import { editorOverlayHost } from "../../model/viewport";
 import TableMenu from "./TableMenu";
 import TextFormatMenu from "./TextFormatMenu";
 
@@ -17,6 +18,31 @@ type FormatBubbleMenuProps = {
  * @returns 选区浮层，暂不可用时为空。
  */
 const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps): ReactElement | null => {
+  // 选区更新带延迟。切换模式后，到期的旧回调不能把空菜单重新挂到正文或弹窗。
+  const mounted = useRef(false);
+  const textMenu = useRef<HTMLDivElement>(null);
+  const tableMenu = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    // 严格模式会先清理再注册同一浮层。旧注册延迟一帧移除元素，保留选区时需接回仍可见的菜单。
+    const frame = requestAnimationFrame(() => {
+      if (!editor || editor.isDestroyed || !editor.isEditable || !editor.view.hasFocus()) return;
+      for (const menu of [textMenu.current, tableMenu.current]) {
+        if (
+          menu &&
+          !menu.isConnected &&
+          menu.childElementCount &&
+          menu.style.visibility === "visible"
+        ) {
+          editorOverlayHost(editor.view.dom).append(menu);
+        }
+      }
+    });
+    return () => {
+      mounted.current = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [editor]);
   const state = useEditorState({
     editor: editor ?? null,
     selector: ({ editor: currentEditor }) => ({
@@ -51,18 +77,22 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps): ReactElement | nul
   /** 工具栏跟随当前对话框的交互层，弹窗中的按钮也能接收鼠标和键盘事件。 */
   const menuContainer = (): HTMLElement => {
     if (editor.isDestroyed) return document.body;
-    return editor.view.dom.closest<HTMLElement>('[role="dialog"]') ?? document.body;
+    return editorOverlayHost(editor.view.dom);
   };
 
   return (
     <>
       <BubbleMenu
+        ref={textMenu}
         editor={editor}
         data-format-menu-owner={editor.instanceId}
         appendTo={menuContainer}
         shouldShow={({ state: currentState }) => {
           const { empty, $from } = currentState.selection;
           return (
+            mounted.current &&
+            !editor.isDestroyed &&
+            editor.isEditable &&
             currentState.selection instanceof TextSelection &&
             !empty &&
             $from.parent.type.name !== "codeBlock"
@@ -80,10 +110,13 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps): ReactElement | nul
       </BubbleMenu>
 
       <BubbleMenu
+        ref={tableMenu}
         editor={editor}
         data-format-menu-owner={editor.instanceId}
         appendTo={menuContainer}
         shouldShow={({ editor: currentEditor, state: { selection } }) =>
+          mounted.current &&
+          !currentEditor.isDestroyed &&
           currentEditor.isEditable &&
           currentEditor.isActive("table") &&
           !(selection instanceof TextSelection && !selection.empty)

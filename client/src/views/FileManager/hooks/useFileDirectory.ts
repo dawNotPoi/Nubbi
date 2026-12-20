@@ -8,7 +8,11 @@ import type {
   FileTarget,
 } from "@shared/contracts/file";
 import { FILE_PAGE_SIZE, resolveSort, type FileSortMode } from "../model/file";
-import { readFilePreferences, writeFilePreferences } from "../model/preferences";
+import {
+  readFilePreferences,
+  writeFilePreferences,
+  type FilePreferences,
+} from "../model/preferences";
 import {
   buildFilePath,
   getFolderIdFromSplat,
@@ -58,6 +62,7 @@ export interface FileFilters {
   search: string;
   sortMode: FileSortMode;
   clearFilters: () => void;
+  applyOptions: (options: FilePreferences) => void;
   setCategory: (category: FileCategory) => void;
   setSearch: (value: string) => void;
   setSortMode: (mode: FileSortMode) => void;
@@ -206,6 +211,14 @@ export function useFileDirectory(ownerId: string): DirectoryState {
     category,
     search,
     sortMode,
+    applyOptions: (options) => {
+      if (options.category === category && options.sortMode === sortMode) return;
+      writeFilePreferences(options);
+      updateQuery(() => {
+        setCategoryState(options.category);
+        setSortModeState(options.sortMode);
+      });
+    },
     clearFilters: () => {
       writeFilePreferences({ category: "all" });
       updateQuery(() => {

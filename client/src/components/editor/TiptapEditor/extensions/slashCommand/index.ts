@@ -11,14 +11,14 @@ import type { SuggestionListRef } from "./SuggestionList";
 import SuggestionPopover from "./SuggestionPopover";
 import { getSuggestions, type SuggestionItem } from "./suggestions";
 
-const slashCommandPluginKey = new PluginKey("slashCommand");
+const slashCommandPluginKey = new PluginKey<{ active: boolean }>("slashCommand");
 type SlashSuggestionProps = SuggestionProps<SuggestionItem>;
 
 const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
   char: "/",
   pluginKey: slashCommandPluginKey,
   allowedPrefixes: null,
-  allow: ({ editor }) => !editor.isActive("table"),
+  allow: ({ editor }) => editor.isEditable && !editor.isActive("table"),
   decorationClass: "dn-editor__slash-command-match",
   decorationEmptyClass: "dn-editor__slash-command-match--empty",
   initialItems: getSuggestions({ query: "" }),
@@ -33,6 +33,13 @@ const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
         exitSuggestion(props.editor.view, slashCommandPluginKey);
       },
     });
+
+    /** 只有命令结束或所属编辑器销毁时才释放，热切换菜单插件不改变当前查询。 */
+    const destroyComponent = (): void => {
+      component?.editor.off("destroy", destroyComponent);
+      component?.destroy();
+      component = null;
+    };
 
     /**
      * 首次展示时创建建议浮层，查询变化时复用已有实例。
@@ -49,15 +56,7 @@ const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
         props: withPopoverProps(props),
         editor: props.editor,
       });
-    };
-
-    /**
-     * 建议结束后清理浮层实例，避免保留旧编辑器引用。
-     * @returns 无返回值。
-     */
-    const destroyComponent = () => {
-      component?.destroy();
-      component = null;
+      props.editor.on("destroy", destroyComponent);
     };
 
     return {
@@ -71,14 +70,17 @@ const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
 
       onKeyDown: (props: SuggestionKeyDownProps) => {
         if (props.event.key === "Escape") {
-          destroyComponent();
-          return false;
+          // 建议插件负责清理匹配范围，本次按键不应继续关闭宿主弹窗。
+          props.event.stopPropagation();
+          return true;
         }
 
         return component?.ref?.onKeyDown(props) ?? false;
       },
 
-      onExit: () => {
+      onExit: ({ editor }) => {
+        // 切换模式时 ProseMirror 重建插件视图，也会调用退出回调，此时建议状态仍有效。
+        if (!editor.isDestroyed && slashCommandPluginKey.getState(editor.state)?.active) return;
         destroyComponent();
       },
     };
@@ -88,6 +90,13 @@ const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
 /** 在可用的光标位置识别斜杠输入并驱动命令候选。 */
 export const SlashCommandExtension = Extension.create({
   name: "slashCommand",
+
+  /** 通过软键盘收起、焦点跳转等方式离开编辑器时同步退出建议。 */
+  onBlur({ editor }) {
+    if (!editor.isDestroyed && slashCommandPluginKey.getState(editor.state)?.active) {
+      exitSuggestion(editor.view, slashCommandPluginKey);
+    }
+  },
 
   /** 将命令候选规则绑定到当前编辑器实例。 */
   addProseMirrorPlugins() {

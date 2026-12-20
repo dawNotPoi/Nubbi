@@ -3,19 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/brand/nubbi-favicon-64.png?v=1" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#FFFFFF" />
     <script>
       // 主包下载期间先让浏览器使用对应的底色，完整偏好和后续变化由外观状态管理。
       try {
         const saved = JSON.parse(localStorage.getItem("nubbi.appearance.v1") || "null");
         if (saved && ["clarity", "soft", "paper"].includes(saved.preset)
-          && ["light", "dark", "system"].includes(saved.mode)
-          && !matchMedia("(max-width: 767px)").matches) {
+          && ["light", "dark", "system"].includes(saved.mode)) {
           const root = document.documentElement;
           root.dataset.preset = saved.preset;
           const dark = saved.mode === "dark" || (saved.mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-          const palette = saved.custom === true && saved.palettes?.[dark ? "dark" : "light"];
+          // 手机首屏沿用所选内置预设，不提前绘制桌面的自定义色组。
+          const palette = !matchMedia("(max-width: 767px)").matches
+            && saved.custom === true && saved.palettes?.[dark ? "dark" : "light"];
           if (palette && [palette.page, palette.sidebar, palette.accent].every(
             (value) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value)
           )) {

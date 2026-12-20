@@ -1,6 +1,7 @@
 import WorkspacePageHeader from "@/components/layout/workspace/WorkspacePageHeader";
 import WorkspacePageShell from "@/components/layout/workspace/WorkspacePageShell";
-import MobileSecondaryHeader from "@/components/layout/MobileSecondaryHeader";
+import MobileHeaderActionButton from "@/components/layout/mobile/MobileHeaderActionButton";
+import MobileSecondaryHeader from "@/components/layout/mobile/MobileSecondaryHeader";
 import CreateMeetingModal from "@/components/meeting/CreateMeetingModal";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -39,14 +40,12 @@ export default function MeetingManager(): ReactElement {
       <MobileSecondaryHeader
         title="会议"
         action={
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label="创建会议"
+          <MobileHeaderActionButton
+            label="创建会议"
+            icon={Plus}
+            tone="primary"
             onClick={() => setCreateOpen(true)}
-          >
-            <Plus />
-          </Button>
+          />
         }
       />
       <div className="meetings-content">{agenda}</div>

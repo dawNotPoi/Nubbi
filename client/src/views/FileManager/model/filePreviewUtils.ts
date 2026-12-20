@@ -114,10 +114,12 @@ export const getPreviewCategory = (
     return "audio";
   }
 
+  // Office 的标准媒体类型含 openxmlformats，只有 XML 本身与 +xml 后缀按文本读取。
   if (
     mimeType.startsWith("text/") ||
     mimeType.includes("json") ||
-    mimeType.includes("xml") ||
+    mimeType === "application/xml" ||
+    mimeType.endsWith("+xml") ||
     mimeType.includes("javascript") ||
     mimeType.includes("markdown") ||
     TEXT_EXTENSIONS.has(extension)

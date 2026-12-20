@@ -1,12 +1,12 @@
 import type { Extensions } from "@tiptap/core";
-import { uploadImage } from "@/api/fileAccess";
+import type { EditorServices } from "../types";
+import { BlockReorderHistory } from "../touchReorder/history";
 import { TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { MarkdownTable } from "./table/markdownTable";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
-import { toast } from "@/components/ui/toast";
 import { CodeBlock } from "./codeBlock";
 import EditorImage from "./image";
 import { ListIndentExtension } from "./listIndent";
@@ -19,13 +19,18 @@ import { LegacyBlockMath, LegacyInlineMath } from "./mathematics/legacyMath";
 
 /**
  * 为本次编辑器实例组装文档节点、格式和交互插件。
- * @returns 按注册顺序排列的扩展。
+ * @param initialServices 首次挂载时可用的宿主能力。
+ * @returns 固定的扩展集合与更新宿主回调的入口。
  */
-export function createExtensions(): Extensions {
-  return [
+export function createExtensions(initialServices: EditorServices): {
+  extensions: Extensions;
+  updateServices: (next: EditorServices) => void;
+} {
+  let services = initialServices;
+  const extensions = [
     StarterKit.configure({
       codeBlock: false,
-      dropcursor: { width: 2, color: "var(--brand)", class: "dn-editor__drop-cursor" },
+      dropcursor: { width: 2, color: "var(--brand, #1570ef)", class: "dn-editor__drop-cursor" },
     }),
     Markdown,
     LegacyBlockMath,
@@ -36,11 +41,7 @@ export function createExtensions(): Extensions {
         throwOnError: false,
       },
     }),
-    CodeBlock.configure({
-      onCopy: () => {
-        toast.success("复制成功");
-      },
-    }),
+    CodeBlock,
     MarkdownTable.configure({
       allowTableNodeSelection: true,
       HTMLAttributes: { class: "dn-editor__table" },
@@ -62,13 +63,19 @@ export function createExtensions(): Extensions {
         return EDITOR_PLACEHOLDER;
       },
     }),
-    EditorImage.configure({
-      uploadHandler: uploadImage,
-    }),
+    EditorImage.configure({ getServices: () => services }),
     SlashCommandExtension,
     ListIndentExtension,
     SmartSelectAllExtension,
     BlockMarqueeExtension,
+    BlockReorderHistory,
     PasteMarkdownExtension,
   ];
+  return {
+    extensions,
+    /** 仅在宿主提交新属性后替换引用，避免渲染期间污染已挂载的编辑器。 */
+    updateServices(next) {
+      services = next;
+    },
+  };
 }

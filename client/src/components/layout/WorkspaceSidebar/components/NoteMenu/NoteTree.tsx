@@ -10,13 +10,13 @@ import { createNoteExpandedAtom, updateNoteExpansionAtom } from "@/store/atom/no
 import { useDraggable } from "@dnd-kit/core";
 import clsx from "clsx";
 import { useAtomValue, useSetAtom } from "jotai";
-import { type ReactElement, useEffect, useMemo, useState } from "react";
+import { type ReactElement, useEffect, useMemo } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { type NoteDragData, noteDragId } from "../../model/noteDrag";
 import { useNoteDropTarget } from "./useNoteDropTarget";
 import { Button } from "@/components/ui/button";
-import CreateNoteDialog from "@/components/note/CreateNoteDialog";
+import { useCreateNoteDialog } from "@/components/note/createNoteDialogContext";
 
 type NoteTreeProps = {
   notes: Note[];
@@ -81,9 +81,10 @@ function NoteChildren({
 /** 管理单篇笔记展开、拖放与草稿，删除仍调用既有业务流程。 */
 function NoteTreeNode({ note, ownerId, depth, onMenuOpenChange }: NoteTreeNodeProps): ReactElement {
   const { Id: activeNoteId } = useParams();
-  const [draftOpen, setDraftOpen] = useState(false);
+  const { originId, openDraft } = useCreateNoteDialog();
+  const draftOpen = originId === note._id;
 
-  // 草稿打开期间保持悬浮侧栏，避免移出目录后卸载编辑弹窗。
+  // 从该节点创建时保持悬浮侧栏，跨断点返回后也能恢复原入口。
   useEffect(() => {
     if (!draftOpen) return;
     onMenuOpenChange(true);
@@ -113,24 +114,20 @@ function NoteTreeNode({ note, ownerId, depth, onMenuOpenChange }: NoteTreeNodePr
 
   const action = (
     <>
-      <CreateNoteDialog
-        parent={note}
-        onTrigger={expand}
-        onOpenChange={setDraftOpen}
-        renderTrigger={(openDraft) => (
-          <Button
-            pressable
-            variant="ghost"
-            size="icon-compact"
-            className="nubbi-sidebar-tool"
-            aria-label={`创建子笔记：${normalizeNoteTitle(note.title)}`}
-            title="创建子笔记"
-            onClick={openDraft}
-          >
-            <Plus aria-hidden="true" />
-          </Button>
-        )}
-      />
+      <Button
+        pressable
+        variant="ghost"
+        size="icon-compact"
+        className="nubbi-sidebar-tool"
+        aria-label={`创建子笔记：${normalizeNoteTitle(note.title)}`}
+        title="创建子笔记"
+        onClick={() => {
+          expand();
+          openDraft(note);
+        }}
+      >
+        <Plus aria-hidden="true" />
+      </Button>
       <Button
         pressable
         variant="ghost"

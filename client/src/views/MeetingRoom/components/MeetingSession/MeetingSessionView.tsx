@@ -20,7 +20,7 @@ type MeetingSessionViewProps = {
   stage: MeetingStage;
   panels: MeetingPanels;
   conversation: ComponentProps<typeof MeetingSidePanel>["conversation"];
-  controls: Omit<ComponentProps<typeof VideoControls>, "panels" | "participantCount">;
+  controls: Omit<ComponentProps<typeof VideoControls>, "panels" | "participantCount" | "isMobile">;
 };
 
 /**
@@ -101,7 +101,12 @@ export function MeetingSessionView({
       {panels.activePanel !== "chat" && (
         <CommentFeedback chat={conversation.chat} onOpenChat={() => panels.openPanel("chat")} />
       )}
-      <VideoControls {...controls} panels={panels} participantCount={participants.length} />
+      <VideoControls
+        {...controls}
+        isMobile={isMobile}
+        panels={panels}
+        participantCount={participants.length}
+      />
     </div>
   );
 }

@@ -2,24 +2,29 @@ import { requireSession } from "@/lib/auth/auth-navigation";
 import TiptapEditor from "@/components/editor/TiptapEditor";
 import HeadingToc from "./components/HeadingToc";
 import { Header } from "@/components/layout/Header";
+import MobileHeaderActionButton from "@/components/layout/mobile/MobileHeaderActionButton";
+import { useMobileReturnTo } from "@/components/layout/mobile/useMobileReturnTo";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useRecycleNotes } from "@/hooks/useRecycleNotes";
 import type { Editor } from "@tiptap/react";
 import { useNoteEditorDraft } from "./hooks/useNoteEditorDraft";
+import { useNotePublication } from "./hooks/useNotePublication";
 import { useNoteTagSelection } from "./hooks/useNoteTagSelection";
 import { useNoteDocument } from "./hooks/useNoteDocument";
 import SaveIndicator from "./components/SaveIndicator";
 import NoteSkeleton from "./components/NoteSkeleton";
 import { routes } from "@/utils/routes";
 import SaveConflictNotice from "./components/SaveConflictNotice";
-import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, MoreHorizontal } from "lucide-react";
-import { useCallback, useState, type ReactElement } from "react";
+import NotePublishControl from "./components/NotePublishControl";
+import { toast } from "@/components/ui/toast";
+import { ArrowLeft } from "lucide-react";
+import { useState, type ReactElement } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./style.css";
 import MobileNoteDetailSheet from "./components/MobileNoteDetailSheet";
 import NoteBreadcrumb from "./components/NoteBreadcrumb";
 import NoteDocument from "@/components/note/NoteDocument";
-import { DEFAULT_NOTE_COVER } from "@/components/note/noteDefaults";
+import { NOTE_EDITOR_ADAPTER } from "@/components/note/noteEditorAdapter";
 
 const DEFAULT_TITLE = "未命名文档";
 
@@ -31,7 +36,9 @@ export default function NoteEditor(): ReactElement {
   const ownerId = requireSession().user.id;
   const { pendingTags, saveTags } = useNoteTagSelection(ownerId, noteId);
   const navigate = useNavigate();
-  const { data, isLoading, ancestors } = useNoteDocument(ownerId, noteId ?? "");
+  const returnTo = useMobileReturnTo(routes.noteLib);
+  const recycle = useRecycleNotes(noteId ?? "");
+  const { data, isLoading, ancestors, publicationCheck } = useNoteDocument(ownerId, noteId ?? "");
   const {
     canApplyExternalContent,
     loadRemoteAfterBackup,
@@ -48,7 +55,12 @@ export default function NoteEditor(): ReactElement {
     defaultTitle: DEFAULT_TITLE,
     noteId,
   });
-  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const publication = useNotePublication(
+    data,
+    pendingTags === undefined ? saveStatus : "saving",
+    publicationCheck,
+  );
+  const [coverEditorOpen, setCoverEditorOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
   const isMobile = useIsMobile();
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -56,55 +68,65 @@ export default function NoteEditor(): ReactElement {
   const [actionsNoteId, setActionsNoteId] = useState(noteId);
   if (actionsNoteId !== noteId) {
     setActionsNoteId(noteId);
-    setMobileActionsOpen(false);
+    setCoverEditorOpen(false);
     setTagsOpen(false);
+    setEditor(null);
   }
 
-  const handleAddCover = useCallback(() => {
-    if (!data?.cover) updateProperties({ cover: DEFAULT_NOTE_COVER });
-  }, [data?.cover, updateProperties]);
-
   if (!noteId || isLoading || !data || !isContentReady) return <NoteSkeleton />;
+  const note = pendingTags ? { ...data, tags: pendingTags } : data;
+  const outline =
+    editor && !editor.isDestroyed ? <HeadingToc editor={editor} isMobile={isMobile} /> : null;
+
+  /**
+   * 确认框显示当前标题和级联范围。仅在原会话成功移入后替换失效的详情地址。
+   * @returns 无返回值。
+   */
+  function confirmRecycle(): void {
+    recycle({
+      roots: [note],
+      description: `「${headerTitle}」${note.hasChildren ? "及其所有子笔记" : ""}`,
+      onSuccess: () => {
+        toast.success("已移入回收站");
+        void navigate(returnTo, { replace: true });
+      },
+    });
+  }
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-hidden">
-      <Header className="border-b border-border-row bg-surface/98 md:bg-canvas/95">
+      <Header className="border-b border-border-row bg-surface md:bg-canvas/95">
         {isMobile ? (
-          <div className="grid h-full grid-cols-[68px_minmax(0,1fr)_68px] items-center gap-1">
-            <button
-              aria-label="返回笔记"
-              className="grid size-11 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              onClick={() => navigate(routes.noteLib)}
-              type="button"
-            >
-              <ArrowLeft className="size-5" />
-            </button>
-            <div className="truncate text-center text-[14px] font-medium text-text-primary">
+          <div className="flex h-full min-w-0 items-center gap-1">
+            <MobileHeaderActionButton
+              label="返回"
+              icon={ArrowLeft}
+              onClick={() => navigate(returnTo)}
+            />
+            <div className="min-w-0 flex-1 truncate text-[15px] font-medium text-text-primary">
               {headerTitle}
             </div>
-            <div className="flex items-center justify-end gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               <SaveIndicator compact status={saveStatus} />
-              <button
-                aria-label="笔记更多操作"
-                className="grid size-11 place-items-center rounded-control text-text-subtle transition-colors tool-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                onClick={() => setMobileActionsOpen(true)}
-                type="button"
-              >
-                <MoreHorizontal className="size-5" />
-              </button>
+              {outline}
+              <MobileNoteDetailSheet
+                key={noteId}
+                note={note}
+                publication={publication}
+                title={headerTitle}
+                saving={saveStatus === "saving" || pendingTags !== undefined}
+                onUpdate={updateProperties}
+                onEditCover={() => setCoverEditorOpen(true)}
+                onManageTags={() => setTagsOpen(true)}
+                onRecycle={confirmRecycle}
+              />
             </div>
           </div>
         ) : (
           <div className="flex min-w-0 items-center justify-between gap-4 px-2">
             <NoteBreadcrumb ancestors={ancestors} current={{ _id: noteId, title: headerTitle }} />
             <div className="flex shrink-0 items-center gap-3">
-              <label className="flex items-center gap-2 text-xs text-text-muted">
-                <span>公开发布</span>
-                <Switch
-                  checked={data.published}
-                  onCheckedChange={(published) => updateProperties({ published })}
-                />
-              </label>
+              <NotePublishControl key={noteId} publication={publication} />
               <SaveIndicator status={saveStatus} />
             </div>
           </div>
@@ -117,7 +139,8 @@ export default function NoteEditor(): ReactElement {
       <main className="min-h-0 flex-1 overflow-hidden max-md:bg-surface">
         <NoteDocument
           key={noteId}
-          data={pendingTags ? { ...data, tags: pendingTags } : data}
+          editor={editor}
+          data={note}
           title={title}
           onTitleChange={setTitle}
           onUpdate={(properties) => {
@@ -126,9 +149,12 @@ export default function NoteEditor(): ReactElement {
           }}
           tagsOpen={tagsOpen}
           onTagsOpenChange={setTagsOpen}
-          outline={editor ? <HeadingToc editor={editor} isMobile={isMobile} /> : null}
+          coverEditorOpen={coverEditorOpen}
+          onCoverEditorOpenChange={setCoverEditorOpen}
+          outline={isMobile ? null : outline}
         >
           <TiptapEditor
+            {...NOTE_EDITOR_ADAPTER}
             canApplyExternalContent={canApplyExternalContent}
             onChange={setContent}
             onEditorReady={setEditor}
@@ -136,20 +162,6 @@ export default function NoteEditor(): ReactElement {
           />
         </NoteDocument>
       </main>
-
-      {isMobile ? (
-        <MobileNoteDetailSheet
-          hasCover={Boolean(data.cover)}
-          hasTags={(pendingTags ?? data.tags).length > 0}
-          open={mobileActionsOpen}
-          published={data.published}
-          title={headerTitle}
-          onAddCover={handleAddCover}
-          onAddTag={() => setTagsOpen(true)}
-          onOpenChange={setMobileActionsOpen}
-          onPublishedChange={(published) => updateProperties({ published })}
-        />
-      ) : null}
     </div>
   );
 }

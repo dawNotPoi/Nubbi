@@ -22,7 +22,7 @@ import {
 type TrashOperation = "restore" | "purge";
 
 /** 两种回收站视图各自持有筛选和勾选，使用相同的恢复约束与删除确认。 */
-interface NoteTrashController {
+export interface NoteTrashController {
   rows: TrashNoteRow[];
   total: number;
   isError: boolean;

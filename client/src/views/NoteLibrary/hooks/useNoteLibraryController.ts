@@ -3,7 +3,7 @@ import { authClient } from "@/lib/auth/auth-client";
 import { getNoteAncestorIds, getNoteLibraryRows } from "@/lib/note/library";
 import { allNotesAtom, libraryExpandedNodesAtom, recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { useAtom, useAtomValue } from "jotai";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useMarkdownNoteImport } from "./useMarkdownNoteImport";
 import { useNoteLibraryActions, type NoteLibraryActions } from "./useNoteLibraryActions";
 import { useNoteLibraryFilters, type NoteLibraryFilterState } from "./useNoteLibraryFilters";
@@ -47,6 +47,7 @@ export function useNoteLibraryController(isMobile: boolean): NoteLibraryControll
   const [expandedIds, setExpandedIds] = useAtom(libraryExpandedNodesAtom);
   const filters = useNoteLibraryFilters(allNotes);
   const { values, clearFilters, hasFilters } = filters;
+  const locateId = useRef<string | null>(null);
 
   const { rows, viewMode } = useMemo(
     () => getNoteLibraryRows({ notes: allNotes, expandedIds, ...values }),
@@ -73,8 +74,18 @@ export function useNoteLibraryController(isMobile: boolean): NoteLibraryControll
     );
   };
 
-  /** 从搜索结果返回目录时，展开目标全部祖先并保留原有展开记录。 */
+  // 两端共用标题锚点。等待筛选清除和祖先展开，避免滚到旧的平铺结果。
+  useLayoutEffect(() => {
+    if (viewMode !== "tree" || !locateId.current) return;
+    const target = document.getElementById(`note-title-${locateId.current}`);
+    locateId.current = null;
+    target?.scrollIntoView({ block: "center" });
+    target?.focus({ preventScroll: true });
+  }, [rows, viewMode]);
+
+  /** 从搜索或发布筛选结果返回目录时，展开目标全部祖先并保留原有展开记录。 */
   const revealInTree = (noteId: string): void => {
+    locateId.current = noteId;
     const ancestors = getNoteAncestorIds(noteId, allNotes);
     setExpandedIds((current) => Array.from(new Set([...current, ...ancestors])));
     clearFilters();

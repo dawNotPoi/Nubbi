@@ -20,13 +20,13 @@ const MAX_FILE_BYTES = Number(import.meta.env.VITE_FILE_UPLOAD_MAX_BYTES) || 10 
 const THUMBNAIL_LIMIT = 8 * 1024 ** 2;
 const BITMAP = /^image\/(jpeg|png|gif|webp|avif|bmp)$/i;
 
-/** 文件选择器、拖放和重选共用一个入队入口。 */
+/** 文件选择器、拖放和重选共用入队入口，返回实际新增或恢复的任务数量。 */
 type AddFiles = (
   files: File[],
   folderId?: string,
   folderName?: string,
   restoreId?: string,
-) => Promise<void>;
+) => Promise<number>;
 
 /** 对不符合服务端约束的本地文件，在分配任务前给出反馈。 */
 const validateFile = (file: File): boolean => {
@@ -111,11 +111,19 @@ export const useGlobalUpload = (): { createUploadTasks: AddFiles } => {
     if (!uploadId) store.set(uploadTasksAtom, (ids) => [...ids, id]);
   };
 
-  /** 同名同大小仅是续传候选，指纹相同才能接管已有分片和原目录。 */
+  /**
+   * 同名同大小仅是续传候选，指纹相同才能接管已有分片和原目录。
+   * @param files 本次选择的文件。
+   * @param folderId 新任务的目标目录，省略时为根目录。
+   * @param folderName 任务面板中展示的目录名。
+   * @param restoreId 指定重选的原任务。
+   * @returns 当前会话实际加入队列的文件数，跳过未通过校验的文件。
+   */
   const createUploadTasks: AddFiles = async (files, folderId, folderName, restoreId) => {
     const session = requireSession();
     const ownerId = session.user.id;
     const sessionId = session.session.id;
+    let accepted = 0;
     /** 只匹配当前登录会话中未取消的待重选任务。 */
     const candidates = (file: File): UploadTask[] =>
       readTasks().filter(
@@ -135,19 +143,21 @@ export const useGlobalUpload = (): { createUploadTasks: AddFiles } => {
         try {
           hash = await calculateFileHash(file, authNavigationSignal, () => undefined);
         } catch {
-          if (isCurrentSession(session)) toast.error("无法校验原文件，请重新选择");
+          if (!isCurrentSession(session)) return 0;
+          toast.error("无法校验原文件，请重新选择");
           continue;
         }
-        if (!isCurrentSession(session)) return;
+        if (!isCurrentSession(session)) return 0;
         const restored = candidates(file).find((task) => task.hash === hash);
         if (restored) {
           enqueue(session, file, restored);
+          accepted += 1;
           continue;
         }
       }
       if (restoreId) {
         toast.warning("文件与原任务不一致，请重新选择原文件");
-        return;
+        return accepted;
       }
       enqueue(session, file, {
         ownerId,
@@ -163,7 +173,9 @@ export const useGlobalUpload = (): { createUploadTasks: AddFiles } => {
         status: UploadStatus.pending,
         instance: null,
       });
+      accepted += 1;
     }
+    return accepted;
   };
 
   return { createUploadTasks };

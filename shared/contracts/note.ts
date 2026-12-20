@@ -23,7 +23,6 @@ export interface NotePropertyChanges<TDate = string> {
   author?: string | null;
   source?: NoteSource;
   status?: NoteStatus;
-  published?: boolean;
   tags?: string[];
   parentId?: string | null;
   meta?: NoteMetaEntry[] | Record<string, unknown>;
@@ -34,7 +33,7 @@ export interface NotePropertyChanges<TDate = string> {
 }
 
 /** 创建可附带初始正文，状态和发布标记由服务端设置。 */
-export type CreateNoteBody<TDate = string> = Omit<NotePropertyChanges<TDate>, "status" | "published"> & {
+export type CreateNoteBody<TDate = string> = Omit<NotePropertyChanges<TDate>, "status"> & {
   _id?: string;
   content?: string;
 };

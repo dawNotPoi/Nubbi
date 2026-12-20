@@ -1,0 +1,129 @@
+.reader-contents {
+  position: sticky;
+  align-self: start;
+  grid-column: 2;
+  grid-row: 2;
+  top: var(--reader-offset);
+  background: var(--page);
+  min-width: 0;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.reader-contents .contents-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  color: var(--ink);
+}
+
+.contents-title { font-weight: 600; }
+.contents-toggle { display: none; }
+
+.contents-progress {
+  color: var(--secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.contents-track {
+  height: 2px;
+  background: var(--line);
+}
+
+.contents-track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.reader-contents nav {
+  margin-block: 12px;
+  max-height: min(60dvh, max(100px, 100dvh - var(--header-height) - 164px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.reader-contents a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  line-height: 1.55;
+  color: inherit;
+}
+
+.reader-contents nav a {
+  padding-block: 7px;
+  padding-right: 6px;
+  border-left: 2px solid var(--line);
+}
+
+.reader-contents nav a:focus-visible { outline-offset: -2px; }
+
+.reader-contents nav [aria-current] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+
+.reader-contents .contents-top {
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.reader-contents :is(button, a):is(:focus-visible, :hover) { color: var(--accent); }
+
+.reader-simple .reader-contents {
+  top: var(--header-height);
+  z-index: 2;
+}
+
+.reader-simple .contents-track { height: 1px; }
+
+@media (max-width: 1023px) {
+  .reader-contents {
+    z-index: 2;
+    top: var(--header-height);
+  }
+
+  .reader-contents .contents-top,
+  .contents-title { display: none; }
+
+  .reader-contents .contents-bar { min-height: 44px; }
+  .reader-contents .contents-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    color: inherit;
+    text-align: left;
+  }
+  .contents-toggle svg { flex-shrink: 0; }
+  .contents-toggle[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+
+  .contents-toggle span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .reader-contents nav {
+    position: absolute;
+    inset: 100% 0 auto;
+    margin: 0;
+    max-height: min(50dvh, calc(100dvh - var(--reader-offset) - env(safe-area-inset-bottom)));
+    background: var(--page);
+    padding: 8px 12px 12px;
+    border-radius: 0 0 12px 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .reader-contents[data-expanded="false"] nav { display: none; }
+}

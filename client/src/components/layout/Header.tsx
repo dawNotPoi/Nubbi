@@ -20,7 +20,8 @@ export const Header = ({
   return (
     <header
       className={cn(
-        "group sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 overflow-hidden border-b border-transparent bg-canvas/90 px-3 backdrop-blur-md md:h-[var(--desktop-header-height)] md:gap-4 md:px-2",
+        "group sticky top-0 z-[var(--z-header)] flex shrink-0 items-center gap-2 overflow-hidden border-b border-transparent bg-canvas/90 px-3 backdrop-blur-md",
+        "max-md:h-[var(--mobile-header-height)] max-md:pt-[env(safe-area-inset-top)] md:h-[var(--desktop-header-height)] md:gap-4 md:px-2",
         className,
       )}
     >

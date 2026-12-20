@@ -267,7 +267,7 @@ export default function AppearanceEditor({
     >
       <DialogPortal>
         <DialogPopup
-          className="nubbi-palette-editor fixed bottom-4 right-4 z-[1200] flex max-h-[calc(100dvh-32px)] w-[336px] flex-col overflow-hidden rounded-panel border border-border-default bg-surface text-text-primary shadow-soft outline-none"
+          className="nubbi-palette-editor fixed bottom-4 right-4 z-[var(--z-popover)] flex max-h-[calc(100dvh-32px)] w-[336px] flex-col overflow-hidden rounded-panel border border-border-default bg-surface text-text-primary shadow-soft outline-none"
           initialFocus={selectedField}
           finalFocus={returnFocus}
           onClick={(event) => event.stopPropagation()}

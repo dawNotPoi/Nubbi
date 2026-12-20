@@ -10,7 +10,6 @@ import {
   packImages,
   readImages,
 } from "./gallery";
-import { toast } from "@/components/ui/toast";
 import ImageNodeView from "./components/ImageNodeView";
 import type { EditorImageOptions, ImageNodeAttrs } from "./types";
 import {
@@ -42,6 +41,7 @@ const EditorImage = Image.extend<EditorImageOptions>({
     return {
       ...Image.options,
       maxFileSize: 5 * 1024 * 1024,
+      getServices: () => ({}),
     };
   },
 
@@ -175,11 +175,13 @@ const EditorImage = Image.extend<EditorImageOptions>({
       uploadImages:
         (files) =>
         ({ commands, dispatch }) => {
-          const { uploadHandler, maxFileSize } = this.options;
+          const { maxFileSize, getServices } = this.options;
+          const { onUploadImage: uploadHandler, imageUploadTypes } = getServices();
           if (
+            !this.editor.isEditable ||
             !uploadHandler ||
             !files.length ||
-            files.some((file) => getImageFileValidationError(file, maxFileSize))
+            files.some((file) => getImageFileValidationError(file, maxFileSize, imageUploadTypes))
           )
             return false;
           if (!dispatch) return true;
@@ -200,12 +202,18 @@ const EditorImage = Image.extend<EditorImageOptions>({
    */
   addProseMirrorPlugins() {
     /** 从粘贴或拖入的批次中保留可上传文件，逐项提示被跳过的原因。 */
-    const keepValidFiles = (files: File[]): File[] =>
-      files.filter((file) => {
-        const error = getImageFileValidationError(file, this.options.maxFileSize);
-        if (error) toast.warning(error);
+    const keepValidFiles = (files: File[]): File[] => {
+      const { onNotify, onUploadImage, imageUploadTypes } = this.options.getServices();
+      if (!onUploadImage) {
+        onNotify?.({ tone: "info", message: "请使用图片链接插入图片" });
+        return [];
+      }
+      return files.filter((file) => {
+        const error = getImageFileValidationError(file, this.options.maxFileSize, imageUploadTypes);
+        if (error) onNotify?.({ tone: "warning", message: error });
         return !error;
       });
+    };
 
     return [
       new Plugin({
@@ -260,13 +268,13 @@ const EditorImage = Image.extend<EditorImageOptions>({
 
           return null;
         },
-        view: () => ({
-          destroy: () => {
-            cleanupImageUploads(this.editor);
-          },
-        }),
       }),
     ];
+  },
+
+  /** 切换桌面菜单会重建插件视图，仅在所属编辑器真正销毁时取消全部上传。 */
+  onDestroy() {
+    cleanupImageUploads(this.editor);
   },
 });
 

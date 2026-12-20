@@ -2,11 +2,15 @@ import { NoteTag } from "@/components/note/NoteTag";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
-import { formatNoteEditedTime, type NoteLibraryRow as LibraryRow } from "@/lib/note/library";
-import { ChevronRight, Files, FileText, Globe2 } from "lucide-react";
+import {
+  formatNoteEditedTime,
+  STATUS_LABELS,
+  type NoteLibraryRow as LibraryRow,
+} from "@/lib/note/library";
+import { ChevronRight, Files, FileText } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
-import { STATUS_LABELS } from "../../../model/filterOptions";
 import { NoteSelectionIcon } from "../../NoteSelectionIcon";
+import NotePublicationMark from "../../NotePublicationMark";
 import { NoteRowActions } from "./NoteRowActions";
 import { RenameInput } from "./RenameInput";
 
@@ -147,11 +151,7 @@ export default function NoteLibraryRow({
             {row.childCount} 篇
           </span>
         )}
-        {note.published && (
-          <Tooltip content="已发布">
-            <Globe2 className="note-library__published" aria-label="已发布" role="img" />
-          </Tooltip>
-        )}
+        <NotePublicationMark note={note} />
         {!editing && <NoteRowTags tags={note.tags} />}
       </div>
       <div className="note-library__metadata">

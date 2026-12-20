@@ -4,6 +4,7 @@ import { useAudioLevel } from "../../hooks/useAudioLevel";
 import type { LocalMedia } from "../../hooks/useLocalMedia";
 import { DesktopMeetingLobby } from "./DesktopMeetingLobby";
 import { MobileMeetingLobby } from "./MobileMeetingLobby";
+import "./style.css";
 
 type MeetingLobbyProps = {
   title: string;

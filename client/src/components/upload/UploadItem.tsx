@@ -40,7 +40,7 @@ export default function UploadItem({
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-sm text-text-primary">{task.name}</p>
-          <p className="text-xs text-text-subtle">
+          <p className="truncate text-xs text-text-muted">
             {formatFileSize(task.size)}
             {task.folderName ? ` · 上传到 ${task.folderName}` : ""}
           </p>
@@ -50,7 +50,9 @@ export default function UploadItem({
         </span>
       </header>
       <Progress value={task.progress} error={task.status === UploadStatus.fail} />
-      {task.error && <p className="text-xs text-destructive-foreground">{task.error}</p>}
+      {task.error && (
+        <p className="break-words text-xs text-destructive-foreground">{task.error}</p>
+      )}
       {task.status === UploadStatus.needsFile && (
         <p className="text-xs text-text-muted">请点击上传并重新选择同一文件</p>
       )}
@@ -62,29 +64,37 @@ export default function UploadItem({
               }`
             : ""}
         </span>
-        <div className="flex shrink-0 gap-1">
+        <div className="flex shrink-0 gap-1 [&>button]:h-11 [&>button]:min-w-11">
           {canPause && (
-            <Button size="xs" variant="ghost" onClick={() => task.instance?.pause()}>
+            <Button variant="ghost" onClick={() => task.instance?.pause()}>
               暂停
             </Button>
           )}
           {canResume && (
-            <Button size="xs" variant="ghost" onClick={() => task.instance?.resume()}>
+            <Button variant="ghost" onClick={() => task.instance?.resume()}>
               继续
             </Button>
           )}
           {canRetry && (
-            <Button size="xs" variant="ghost" onClick={() => task.instance?.retry()}>
+            <Button variant="ghost" onClick={() => task.instance?.retry()}>
               重试
             </Button>
           )}
           {canCancel && (
-            <Button size="xs" variant="destructive" onClick={() => onCancel(id)}>
+            <Button
+              variant="destructive"
+              aria-label={`取消上传：${task.name}`}
+              onClick={() => onCancel(id)}
+            >
               取消
             </Button>
           )}
           {canRemove && (
-            <Button size="xs" variant="ghost" onClick={() => onRemove(id)}>
+            <Button
+              variant="ghost"
+              aria-label={`移除记录：${task.name}`}
+              onClick={() => onRemove(id)}
+            >
               移除
             </Button>
           )}

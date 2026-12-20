@@ -6,9 +6,8 @@ export interface PreviewImage {
   alt: string;
 }
 
-/** 在同一篇笔记中共享移动端断点和图片预览入口。 */
+/** 在同一编辑器中共享图片预览入口。 */
 export const imageViewContext = createContext<{
-  mobile: boolean;
   preview: (
     images: PreviewImage[],
     index: number,

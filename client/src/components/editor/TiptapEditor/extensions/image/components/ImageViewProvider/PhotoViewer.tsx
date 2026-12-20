@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
-import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { ChevronLeft, ChevronRight, LoaderCircle, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Button } from "@base-ui/react/button";
+import { useEditorMode } from "../../../../editorModeContext";
 import type { PreviewImage } from "../../imageViewContext";
 import { ImageStrip } from "../ImageStrip";
 
@@ -13,7 +13,7 @@ export interface Album {
 }
 
 const CONTROL =
-  "size-11 rounded-full bg-[var(--photo-viewer-control)] text-[var(--photo-viewer-ink)] hover:brightness-125 focus-visible:ring-2 focus-visible:ring-current disabled:opacity-30";
+  "dn-editor__photo-control inline-flex size-11 items-center justify-center rounded-full hover:brightness-125 focus-visible:ring-2 focus-visible:ring-current disabled:opacity-30";
 const HOLD_MS = 160;
 const TAP_SLOP = 10;
 
@@ -32,6 +32,7 @@ export function PhotoViewer({
   close: () => void;
 }): ReactElement {
   const { images } = album;
+  const { mode } = useEditorMode();
   const [index, setIndex] = useState(album.index);
   const [zoomWidth, setZoomWidth] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -138,13 +139,12 @@ export function PhotoViewer({
       <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 px-3 md:px-6">
         <span
           aria-live="polite"
-          className="pl-2 text-sm tabular-nums text-[var(--photo-viewer-muted)]"
+          className="pl-2 text-sm tabular-nums text-[var(--photo-viewer-muted,#bcbab5)]"
         >
           {index + 1} / {images.length}
         </span>
         <div className="flex gap-2">
           <Button
-            size="icon"
             className={CONTROL}
             disabled={!loaded}
             aria-label={zoomWidth ? "缩小至适应窗口" : "放大查看"}
@@ -153,13 +153,7 @@ export function PhotoViewer({
           >
             {zoomWidth ? <ZoomOut /> : <ZoomIn />}
           </Button>
-          <Button
-            ref={closeRef}
-            size="icon"
-            className={CONTROL}
-            aria-label="关闭预览"
-            onClick={close}
-          >
+          <Button ref={closeRef} className={CONTROL} aria-label="关闭预览" onClick={close}>
             <X />
           </Button>
         </div>
@@ -260,7 +254,7 @@ export function PhotoViewer({
               <div role="status" className="grid justify-items-center gap-3">
                 <span>图片加载失败</span>
                 <Button
-                  variant="secondary"
+                  className="dn-editor__photo-control min-h-11 rounded-control px-3"
                   onClick={() => {
                     setFailed(false);
                     setAttempt(attempt + 1);
@@ -288,16 +282,15 @@ export function PhotoViewer({
           </div>
         </div>
         {!loaded && !failed && (
-          <Spinner
+          <LoaderCircle
             aria-label="加载图片"
-            className="pointer-events-none absolute top-1/2 left-1/2 size-5"
+            className="pointer-events-none absolute inset-0 m-auto size-5 animate-spin motion-reduce:animate-none"
           />
         )}
-        {images.length > 1 && (
+        {images.length > 1 && mode === "desktop" && (
           <>
             <Button
-              size="icon"
-              className={`${CONTROL} absolute left-2 top-1/2 hidden -translate-y-1/2 md:inline-flex`}
+              className={`${CONTROL} absolute inset-y-0 left-2 my-auto`}
               aria-label="上一张"
               disabled={!index}
               onClick={() => navigate(index - 1)}
@@ -305,8 +298,7 @@ export function PhotoViewer({
               <ChevronLeft />
             </Button>
             <Button
-              size="icon"
-              className={`${CONTROL} absolute right-2 top-1/2 hidden -translate-y-1/2 md:inline-flex`}
+              className={`${CONTROL} absolute inset-y-0 right-2 my-auto`}
               aria-label="下一张"
               disabled={index === images.length - 1}
               onClick={() => navigate(index + 1)}

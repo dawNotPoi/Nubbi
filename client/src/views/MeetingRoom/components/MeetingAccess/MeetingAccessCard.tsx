@@ -35,10 +35,10 @@ export default function MeetingAccessCard({
   onReturnHome,
 }: MeetingAccessCardProps): ReactElement {
   return (
-    <div className="w-full max-w-md space-y-5 rounded-panel border border-border-default bg-surface p-5 shadow-sm sm:p-6">
+    <div className="w-full min-w-0 max-w-md space-y-5 rounded-panel border border-border-default bg-surface p-4 wrap-anywhere shadow-sm max-md:my-auto md:p-6">
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-control border border-border-default bg-surface-subtle text-text-primary">
-          <Video className="size-5" />
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-control border border-border-default bg-surface-subtle text-text-primary">
+          <Video className="size-5" aria-hidden="true" />
         </div>
         <div>
           <h2 className="text-xl font-semibold text-text-primary">进入会议室</h2>
@@ -51,25 +51,36 @@ export default function MeetingAccessCard({
       {loading ? (
         <div className="flex justify-center py-8">
           <LoaderCircle
-            className="size-5 animate-spin text-text-muted"
+            className="size-5 animate-spin text-text-muted motion-reduce:animate-none"
             role="status"
             aria-label="正在加载会议"
           />
         </div>
       ) : !isAuthenticated ? (
-        <Button variant="primary" onClick={onOpenLoginModal}>
+        <Button className="max-md:w-full" variant="primary" onClick={onOpenLoginModal}>
           登录后进入
         </Button>
       ) : !meeting ? (
-        <div className="rounded-control bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger-text)]">
-          未找到对应的会议房间。
-        </div>
+        <>
+          <div
+            role="alert"
+            className="rounded-control bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger-text)]"
+          >
+            未找到对应的会议房间。
+          </div>
+          <Button className="w-full md:hidden" variant="primary" onClick={onReturnHome}>
+            返回首页
+          </Button>
+        </>
       ) : isMeetingEnded(meeting) ? (
         <div className="space-y-4">
-          <div className="rounded-control border border-border-row bg-[var(--status-inbox-bg)] px-4 py-4 text-[var(--status-inbox-text)]">
+          <div
+            role="status"
+            className="rounded-control border border-border-row bg-[var(--status-inbox-bg)] p-4 text-[var(--status-inbox-text)]"
+          >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--status-inbox-bg)] text-[var(--status-inbox-text)]">
-                <Clock3 className="size-5" />
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--status-inbox-bg)] text-[var(--status-inbox-text)]">
+                <Clock3 className="size-5" aria-hidden="true" />
               </div>
               <div>
                 <div className="font-medium">会议已结束</div>
@@ -85,7 +96,7 @@ export default function MeetingAccessCard({
             <div className="mt-1 font-medium text-text-primary">{meeting.title}</div>
           </div>
 
-          <Button variant="primary" onClick={onReturnHome}>
+          <Button className="max-md:w-full" variant="primary" onClick={onReturnHome}>
             返回首页
           </Button>
         </div>
@@ -105,6 +116,8 @@ export default function MeetingAccessCard({
             </label>
             <PasswordInput
               id="meeting-access-password"
+              className="max-md:scroll-mb-20"
+              enterKeyHint="go"
               placeholder={
                 meetingRequiresPassword(meeting) ? "请输入会议密码" : "该会议无密码，可直接进入"
               }
@@ -125,7 +138,12 @@ export default function MeetingAccessCard({
           </div>
 
           <div className="flex flex-wrap gap-3 [&_button]:min-h-11">
-            <Button variant="primary" loading={submitting} onClick={() => void onSubmit()}>
+            <Button
+              className="max-md:w-full"
+              variant="primary"
+              loading={submitting}
+              onClick={() => void onSubmit()}
+            >
               {meetingRequiresPassword(meeting) ? "验证并进入" : "直接进入会议室"}
             </Button>
           </div>

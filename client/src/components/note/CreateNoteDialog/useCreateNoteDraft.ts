@@ -13,10 +13,6 @@ type SubmitDraftOptions = {
   onSubmitted?: () => void;
 };
 
-type UseCreateNoteDraftOptions = {
-  parent: Note | null;
-};
-
 type DocumentProperties = Pick<Note, "cover" | "tags">;
 
 const DEFAULT_DRAFT_TITLE = "未命名文档";
@@ -35,7 +31,7 @@ interface CreateNoteDraft {
   targetPickerOpen: boolean;
   setTargetPickerOpen: (open: boolean) => void;
   selectParent: (parent: Note) => void;
-  createDraftNote: () => NoteWithContent | null;
+  createDraftNote: (parent: Note | null) => NoteWithContent | null;
   resetDraft: () => void;
   submitDraft: (options?: SubmitDraftOptions) => Promise<void>;
   syncContent: (value: string) => void;
@@ -45,10 +41,9 @@ interface CreateNoteDraft {
 
 /**
  * 管理笔记弹窗的草稿、存放位置及延迟保存。
- * @param options 初始父笔记，空值表示账号根目录。
  * @returns 草稿状态与创建、编辑、关闭操作。
  */
-export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions): CreateNoteDraft => {
+export const useCreateNoteDraft = (): CreateNoteDraft => {
   const [targetNote, setTargetNote] = useState<Note | null>(null);
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
   const [draftNote, setDraftNote] = useState<NoteWithContent | null>(null);
@@ -60,10 +55,9 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions): Creat
     confirmed: DocumentProperties;
     pending: Promise<boolean>;
   } | null>(null);
-  const createNoteMutation = useAtomValue(createNoteAtom);
+  const { mutateAsync: createNote, isPending: creating } = useAtomValue(createNoteAtom);
   const propertiesMutation = useAtomValue(updateNotePropertiesAtom);
   const draft = useNoteDraft(draftNote ?? undefined, creation);
-  const resolvedTargetNote = targetNote ?? parent;
 
   /** 关闭视图后，由共享草稿完成尚未确认的写入。 */
   const resetDraft = useCallback(() => {
@@ -77,39 +71,47 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions): Creat
     setTargetNote(null);
   }, []);
 
-  /** 创建请求同时决定该草稿何时可以写入封面与标签。 */
-  const createDraftNote = () => {
-    if (draftNoteRef.current) {
-      return draftSessionRef.current && isCurrentSession(draftSessionRef.current)
-        ? draftNoteRef.current
-        : null;
-    }
+  /**
+   * 点击入口时立即确定初始目录，创建完成后才允许写入封面和标签。
+   * @param parent 本次触发的父笔记，首页传入空值。
+   * @returns 当前会话的草稿，会话已失效时返回空值。
+   */
+  const createDraftNote = useCallback(
+    (parent: Note | null) => {
+      if (draftNoteRef.current) {
+        return draftSessionRef.current && isCurrentSession(draftSessionRef.current)
+          ? draftNoteRef.current
+          : null;
+      }
 
-    const authSession = requireSession();
-    const note = newNote({
-      content: "",
-      parentId: resolvedTargetNote?._id ?? null,
-      title: DEFAULT_DRAFT_TITLE,
-    });
+      const authSession = requireSession();
+      const note = newNote({
+        content: "",
+        parentId: parent?._id ?? null,
+        title: DEFAULT_DRAFT_TITLE,
+      });
 
-    draftNoteRef.current = note;
-    draftSessionRef.current = authSession;
-    setDraftNote(note);
-    const created = createNoteMutation.mutateAsync({ note }).then(
-      () => isCurrentSession(authSession),
-      () => {
-        if (isCurrentSession(authSession)) toast.error("笔记创建失败");
-        return false;
-      },
-    );
-    setCreation(created);
-    documentSaveRef.current = {
-      confirmed: { cover: note.cover, tags: note.tags },
-      pending: created,
-    };
+      draftNoteRef.current = note;
+      draftSessionRef.current = authSession;
+      setTargetNote(parent);
+      setDraftNote(note);
+      const created = createNote({ note }).then(
+        () => isCurrentSession(authSession),
+        () => {
+          if (isCurrentSession(authSession)) toast.error("笔记创建失败");
+          return false;
+        },
+      );
+      setCreation(created);
+      documentSaveRef.current = {
+        confirmed: { cover: note.cover, tags: note.tags },
+        pending: created,
+      };
 
-    return note;
-  };
+      return note;
+    },
+    [createNote],
+  );
 
   /**
    * 先显示用户的编辑，再按本篇草稿的创建与修改顺序持久化。关闭弹窗后仍完成已提交的修改。
@@ -189,7 +191,7 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions): Creat
 
   /** 在完整页面接管前等待当前草稿的封面和标签写入。 */
   const submitDraft = async ({ onCreated, onSubmitted }: SubmitDraftOptions = {}) => {
-    const note = createDraftNote();
+    const note = draftNoteRef.current;
     const authSession = draftSessionRef.current;
     if (!note || !authSession || !isCurrentSession(authSession)) return;
 
@@ -214,7 +216,7 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions): Creat
 
   return {
     createDraftNote,
-    creating: createNoteMutation.isPending,
+    creating,
     content: draft?.content ?? "",
     ready: Boolean(draft),
     saveStatus: draft?.status,
@@ -226,7 +228,7 @@ export const useCreateNoteDraft = ({ parent }: UseCreateNoteDraftOptions): Creat
     syncContent: (value: string) => draft?.edit("content", value),
     syncTitle,
     updateDocumentProperties,
-    targetNote: resolvedTargetNote,
+    targetNote,
     targetPickerOpen,
     title,
   };

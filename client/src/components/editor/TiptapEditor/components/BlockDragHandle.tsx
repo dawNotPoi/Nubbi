@@ -125,7 +125,7 @@ export function BlockDragHandle({ editor }: { editor: Editor }): ReactElement {
     >
       <button
         type="button"
-        className="dn-editor__drag-handle"
+        className="dn-editor__drag-handle tool-feedback"
         aria-label="选中区块，拖动以移动"
         onClick={() => {
           const pos = target.current;

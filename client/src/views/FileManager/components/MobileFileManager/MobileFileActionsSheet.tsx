@@ -20,7 +20,7 @@ type MobileFileActionsSheetProps = {
   onDownload: (item: FileListItem) => void;
   onMove: (item: FileListItem) => void;
   onOpenChange: (open: boolean) => void;
-  onRename: (item: FileListItem, name: string) => Promise<boolean> | boolean | void;
+  onRename: (item: FileListItem, name: string) => Promise<boolean>;
   onSelect: (item: FileListItem) => void;
   onShare: (item: FileListItem) => void;
 };
@@ -55,6 +55,7 @@ function FileActionsForm({
 }: MobileFileActionsSheetProps): ReactElement {
   const [mode, setMode] = useState<"actions" | "rename">("actions");
   const [name, setName] = useState(item.name);
+  const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -65,21 +66,32 @@ function FileActionsForm({
     });
   }, [mode]);
 
-  /** 关闭操作面板后再打开目标动作。 */
-  const closeThen = (action: () => void) => {
+  /**
+   * @param action 收起操作面板后要执行的动作。
+   * @returns 无返回值。
+   */
+  const closeThen = (action: () => void): void => {
     onOpenChange(false);
     action();
   };
 
-  /** 仅在改名成功后退出编辑状态。 */
-  const saveRename = async () => {
+  /**
+   * 仅在改名成功后退出编辑状态，避免重复提交同一名称。
+   * @returns 重命名处理结束。
+   */
+  const saveRename = async (): Promise<void> => {
+    if (saving) return;
     const nextName = name.trim();
     if (!nextName || nextName === item.name) {
       onOpenChange(false);
       return;
     }
-    const result = await onRename(item, nextName);
-    if (result !== false) onOpenChange(false);
+    setSaving(true);
+    try {
+      if (await onRename(item, nextName)) onOpenChange(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -95,6 +107,7 @@ function FileActionsForm({
           <Input
             ref={inputRef}
             aria-label="名称"
+            readOnly={saving}
             className="h-11 rounded-control px-3 pl-3 text-[16px]"
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -110,6 +123,7 @@ function FileActionsForm({
             <Button
               className="h-11 flex-1 rounded-control"
               variant="ghost"
+              disabled={saving}
               onClick={() => setMode("actions")}
             >
               返回
@@ -117,6 +131,7 @@ function FileActionsForm({
             <Button
               className="h-11 flex-1 rounded-control"
               variant="primary"
+              loading={saving}
               onClick={() => void saveRename()}
             >
               保存
@@ -159,7 +174,7 @@ function FileActionsForm({
           </div>
           <SheetSeparator />
           <SheetRow
-            className="text-[var(--danger-text)] [&>svg]:text-[var(--danger-text)] active:bg-[var(--danger-bg)] hover:bg-[var(--danger-bg)]"
+            className="text-destructive-foreground hover:bg-destructive [&>svg]:text-destructive-foreground"
             onClick={() => closeThen(() => onDelete(item))}
           >
             <Trash2 />

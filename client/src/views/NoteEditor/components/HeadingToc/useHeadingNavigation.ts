@@ -16,7 +16,10 @@ const ACTIVE_HEADING_OFFSET = 96;
 const HEADING_ACTIVATION_TOLERANCE = 2;
 const SCROLL_END_TOLERANCE = 2;
 
-/** 找到编辑区的滚动容器，独立页面可以回退到窗口滚动。 */
+/**
+ * @param editor 当前笔记编辑器。
+ * @returns 文档滚动容器，找不到时由调用方使用窗口。
+ */
 function getScrollRoot(editor: Editor): HTMLElement | null {
   return (
     editor.view.dom.closest<HTMLElement>("[data-note-scroll-container]") ??
@@ -24,14 +27,17 @@ function getScrollRoot(editor: Editor): HTMLElement | null {
   );
 }
 
-/** 从当前文档提取标题文本、层级和可用于跳转的位置。 */
+/**
+ * @param doc 当前正文文档。
+ * @returns 按正文顺序排列的标题文本、层级和跳转位置。
+ */
 function extractHeadings(doc: Editor["state"]["doc"]): HeadingEntry[] {
   const headings: HeadingEntry[] = [];
   doc.descendants((node, pos) => {
     if (node.type.name === "heading") {
       headings.push({
         level: node.attrs.level as number,
-        text: node.textContent,
+        text: node.textContent.trim() || "未命名章节",
         pos,
       });
     }
@@ -46,9 +52,13 @@ function extractHeadings(doc: Editor["state"]["doc"]): HeadingEntry[] {
  * @returns 无返回值。
  */
 function scrollToHeading(editor: Editor, pos: number): void {
+  if (editor.isDestroyed) return;
   const dom = editor.view.nodeDOM(pos);
   if (!(dom instanceof HTMLElement)) return;
 
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "instant"
+    : "smooth";
   const scrollRoot = getScrollRoot(editor);
   if (scrollRoot) {
     const rootRect = scrollRoot.getBoundingClientRect();
@@ -57,18 +67,22 @@ function scrollToHeading(editor: Editor, pos: number): void {
 
     scrollRoot.scrollTo({
       top: Math.max(0, top),
-      behavior: "smooth",
+      behavior,
     });
     return;
   }
 
   window.scrollTo({
     top: Math.max(0, window.scrollY + dom.getBoundingClientRect().top - ACTIVE_HEADING_OFFSET),
-    behavior: "smooth",
+    behavior,
   });
 }
 
-/** 跳过还未挂载的标题节点，同时保留其原目录索引。 */
+/**
+ * @param editor 当前笔记编辑器。
+ * @param headings 从正文提取的全部标题。
+ * @returns 已挂载的标题元素和原始目录索引。
+ */
 function getHeadingElements(editor: Editor, headings: HeadingEntry[]): HeadingElement[] {
   return headings.flatMap(({ pos }, index) => {
     const dom = editor.view.nodeDOM(pos);
@@ -76,7 +90,8 @@ function getHeadingElements(editor: Editor, headings: HeadingEntry[]): HeadingEl
   });
 }
 
-interface HeadingNavigation {
+/** 桌面目录轨道与手机目录抽屉共用的标题导航状态。 */
+export interface HeadingNavigation {
   headings: HeadingEntry[];
   activeIndex: number | null;
   jumpToHeading: (index: number) => void;
@@ -97,7 +112,7 @@ export function useHeadingNavigation(editor: Editor): HeadingNavigation {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    if (headings.length < 2) return;
+    if (headings.length < 2 || editor.isDestroyed) return;
 
     const headingElements = getHeadingElements(editor, headings);
     if (headingElements.length === 0) return;
@@ -110,7 +125,7 @@ export function useHeadingNavigation(editor: Editor): HeadingNavigation {
      * 按阅读位置标记当前标题，滚动到底部时始终选中最后一节。
      * @returns 无返回值。
      */
-    const updateActiveHeading = () => {
+    const updateActiveHeading = (): void => {
       animationFrame = null;
       const rootTop = scrollRoot?.getBoundingClientRect().top ?? 0;
       const readingLine = rootTop + ACTIVE_HEADING_OFFSET;
@@ -124,6 +139,7 @@ export function useHeadingNavigation(editor: Editor): HeadingNavigation {
 
       if (
         scrollRoot &&
+        scrollRoot.scrollHeight > scrollRoot.clientHeight + SCROLL_END_TOLERANCE &&
         scrollRoot.scrollTop + scrollRoot.clientHeight >=
           scrollRoot.scrollHeight - SCROLL_END_TOLERANCE
       ) {
@@ -137,7 +153,7 @@ export function useHeadingNavigation(editor: Editor): HeadingNavigation {
      * 把一帧内的滚动和尺寸变更合并为一次位置测量。
      * @returns 无返回值。
      */
-    const scheduleUpdate = () => {
+    const scheduleUpdate = (): void => {
       if (animationFrame !== null) return;
       animationFrame = window.requestAnimationFrame(updateActiveHeading);
     };

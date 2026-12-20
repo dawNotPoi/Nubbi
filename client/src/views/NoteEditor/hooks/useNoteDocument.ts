@@ -6,9 +6,13 @@ import { useQuery } from "@tanstack/react-query";
 const NOTE_STALE_TIME_MS = 2 * 60 * 1000;
 const NOTE_GC_TIME_MS = 5 * 60 * 1000;
 
+/** 进入编辑页后核对发布状态，旧缓存不能代替本次读取结果。 */
+export type PublicationCheck = "checking" | "failed" | "ready";
+
 interface NoteDocumentQuery {
   data: NoteWithContent | null | undefined;
   isLoading: boolean;
+  publicationCheck: PublicationCheck;
   ancestors: NotePathItem[];
 }
 
@@ -19,10 +23,12 @@ interface NoteDocumentQuery {
  * @returns 独立缓存的正文、加载状态和根到父级路径。
  */
 export function useNoteDocument(ownerId: string, noteId: string): NoteDocumentQuery {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetching, isPaused, isRefetchError } = useQuery({
     queryKey: noteKeys.detail(ownerId, noteId),
     queryFn: () => getNoteDetail(noteId),
     enabled: Boolean(noteId),
+    // 首页为最近笔记预读过正文，进入编辑器时仍需核对其他设备的发布与撤回。
+    refetchOnMount: "always",
     staleTime: NOTE_STALE_TIME_MS,
     gcTime: NOTE_GC_TIME_MS,
   });
@@ -33,5 +39,7 @@ export function useNoteDocument(ownerId: string, noteId: string): NoteDocumentQu
     staleTime: NOTE_STALE_TIME_MS,
     gcTime: NOTE_GC_TIME_MS,
   });
-  return { data, isLoading, ancestors };
+  // 离线时查询暂停，不能将上次打开笔记时的缓存当作最新状态。
+  const publicationCheck = isFetching ? "checking" : isPaused || isRefetchError ? "failed" : "ready";
+  return { data, isLoading, ancestors, publicationCheck };
 }

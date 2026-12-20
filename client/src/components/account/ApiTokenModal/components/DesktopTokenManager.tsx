@@ -4,8 +4,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  Bot,
-  Globe2,
   KeyRound,
   PanelRightClose,
   Search,
@@ -20,21 +18,16 @@ import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import type { ApiKeySummary } from "@shared/contracts/apiKey";
-import { getTokenPermissionLabels, getTokenPurpose } from "../model";
+import { getTokenPermissionLabels, getTokenPurpose, PURPOSE_FILTERS, TOKEN_PURPOSES } from "../model";
 import type { ApiTokenManager } from "../hooks/useApiTokenManager";
 import { DesktopTokenCreation } from "./DesktopTokenCreation";
-import "../style.css";
+import { TokenRootId } from "./TokenRootId";
 
 const STATUS_FILTERS = [
   { value: "all", label: "全部" },
   { value: "soon", label: "7 天内到期" },
   { value: "expired", label: "已过期" },
 ] as const;
-const PURPOSE_FILTERS = [
-  { value: "all", label: "全部用途" },
-  { value: "mcp", label: "MCP Agent" },
-  { value: "general", label: "通用 API" },
-];
 type Status = (typeof STATUS_FILTERS)[number]["value"];
 type SortField = "lastRequest" | "expiresAt";
 
@@ -84,8 +77,7 @@ function TokenDetails({
   onClose: () => void;
   onDelete: (token: ApiKeySummary) => void;
 }): ReactElement {
-  const mcp = getTokenPurpose(token) === "mcp";
-  const Icon = mcp ? Bot : Globe2;
+  const { value, Icon, label, description } = TOKEN_PURPOSES[getTokenPurpose(token)];
   const permissions = getTokenPermissionLabels(token);
   return (
     <aside className="token-inspector" aria-label="密钥详情">
@@ -100,7 +92,7 @@ function TokenDetails({
           <Icon aria-hidden="true" />
           <div>
             <h3>{token.name || "未命名"}</h3>
-            <small>{mcp ? "MCP Agent" : "通用 API"}</small>
+            <small>{label}</small>
           </div>
         </div>
         <dl>
@@ -117,13 +109,8 @@ function TokenDetails({
           <ShieldCheck aria-hidden="true" />
           访问权限
         </h4>
-        <p>
-          {mcp
-            ? "可读取笔记，并管理 Agent 创建的笔记。"
-            : permissions.length
-              ? "授予的笔记权限"
-              : "拥有完整账号权限，可供外部程序调用 API。"}
-        </p>
+        <p>{value === "general" && permissions.length ? "授予的笔记权限" : description}</p>
+        {value === "published-notes" && <TokenRootId id={token.metadata.rootNoteId} />}
         {permissions.length > 0 && <p>{permissions.join("、")}</p>}
       </div>
       <footer>
@@ -336,9 +323,11 @@ export function DesktopTokenManager({ manager, onClose, onDelete }: ManagerProps
                 </thead>
                 <tbody>
                   {visible.map((token) => {
-                    const mcp = getTokenPurpose(token) === "mcp";
-                    const Icon = mcp ? Bot : Globe2;
-                    const badge = expiryInfo(token.expiresAt, now);
+                    const { value, Icon, label } = TOKEN_PURPOSES[getTokenPurpose(token)];
+                    const badge =
+                      value === "published-notes" && !token.metadata.rootNoteId
+                        ? { status: "expired", label: "已失效" }
+                        : expiryInfo(token.expiresAt, now);
                     const flag = badge.label && (
                       <small className={"token-flag " + badge.status}>{badge.label}</small>
                     );
@@ -367,7 +356,7 @@ export function DesktopTokenManager({ manager, onClose, onDelete }: ManagerProps
                             <td>
                               <span className="token-kind">
                                 <Icon aria-hidden="true" />
-                                {mcp ? "MCP Agent" : "通用 API"}
+                                {label}
                               </span>
                             </td>
                             <td>

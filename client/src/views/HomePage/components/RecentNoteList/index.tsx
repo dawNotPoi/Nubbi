@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import CreateNoteDialog from "@/components/note/CreateNoteDialog";
+import { useCreateNoteDialog } from "@/components/note/createNoteDialogContext";
 import { authClient } from "@/lib/auth/auth-client";
 import { recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { routes } from "@/utils/routes";
@@ -18,6 +18,7 @@ export default function RecentNoteList(): ReactElement {
   const { data = [], isPending, isError, isFetching, refetch } = useAtomValue(recentNoteAtom);
   const { data: session } = authClient.useSession();
   const user = session?.user;
+  const { openDraft, creating } = useCreateNoteDialog();
   const navigate = useNavigate();
   const { ref, previous, next, scroll } = useNoteCarousel(isPending ? 5 : Math.min(data.length, 5));
   return (
@@ -35,21 +36,17 @@ export default function RecentNoteList(): ReactElement {
           >
             查看全部
           </Button>
-          <CreateNoteDialog
-            renderTrigger={(openDraft, creating) => (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                icon={<SquarePen aria-hidden="true" />}
-                aria-label="新建笔记"
-                aria-haspopup="dialog"
-                title="新建笔记"
-                pressable
-                disabled={!user?.id}
-                loading={creating}
-                onClick={openDraft}
-              />
-            )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            icon={<SquarePen aria-hidden="true" />}
+            aria-label="新建笔记"
+            aria-haspopup="dialog"
+            title="新建笔记"
+            pressable
+            disabled={!user?.id}
+            loading={creating}
+            onClick={() => openDraft()}
           />
         </div>
       </div>

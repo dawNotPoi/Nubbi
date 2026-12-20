@@ -38,23 +38,29 @@ const SheetContent = React.forwardRef<
   React.ComponentRef<typeof Drawer.Popup>,
   React.ComponentPropsWithoutRef<typeof Drawer.Popup> & {
     showClose?: boolean;
+    /** 嵌套时同时调整遮罩和内容层，默认高于普通对话框。 */
+    zIndexBase?: number;
     /** 将嵌套面板保留在外层原生模态框内。 */
     portalContainer?: HTMLElement | null;
     /** 固定在滚动正文之外的标题区域。 */
     header?: React.ReactNode;
   }
 >(function SheetContent(
-  { className, children, header, showClose = false, portalContainer, ...props },
+  { className, children, header, showClose = false, portalContainer, zIndexBase, ...props },
   ref,
 ) {
+  const viewportZIndex = zIndexBase === undefined ? "calc(var(--z-sheet) + 1)" : zIndexBase + 1;
+
   return (
     <Drawer.Portal container={portalContainer ?? undefined}>
       <Drawer.Backdrop
-        className="nubbi-sheet-backdrop absolute inset-0 z-[70] bg-black/30"
+        className="nubbi-sheet-backdrop fixed inset-0 bg-black/30"
+        style={{ zIndex: zIndexBase ?? "var(--z-sheet)" }}
         onClick={(event) => event.stopPropagation()}
       />
       <Drawer.Viewport
-        className="fixed inset-0 z-[71] flex items-end justify-center"
+        className="fixed inset-0 flex items-end justify-center"
+        style={{ zIndex: viewportZIndex }}
         onClick={(event) => event.stopPropagation()}
       >
         <Drawer.Popup
@@ -72,15 +78,21 @@ const SheetContent = React.forwardRef<
           {showClose ? (
             <Drawer.Close
               aria-label="关闭"
-              className="absolute right-2 top-2 grid size-10 place-items-center rounded-control text-text-subtle transition-colors tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="absolute right-2 top-2 grid size-11 place-items-center rounded-control text-text-subtle transition-colors tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <X aria-hidden="true" className="size-5" />
             </Drawer.Close>
           ) : null}
           {header ? (
-            <div className={cn("shrink-0 px-4 pb-2 pt-3", showClose && "pr-14")}>{header}</div>
+            <div className={cn("shrink-0 px-4 pb-2 pt-3", showClose && "pr-16")}>{header}</div>
           ) : null}
-          <Drawer.Content className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-4 pb-[max(16px,calc(env(safe-area-inset-bottom)+var(--drawer-keyboard-inset,0px)))] pt-3">
+          <Drawer.Content
+            className={cn(
+              "min-h-0 flex-auto overflow-y-auto overscroll-contain px-4 pt-3",
+              "[--sheet-bottom-space:max(16px,calc(env(safe-area-inset-bottom)+var(--drawer-keyboard-inset,0px)))]",
+              "scroll-pb-[var(--sheet-bottom-space)] pb-[var(--sheet-bottom-space)]",
+            )}
+          >
             {children}
           </Drawer.Content>
         </Drawer.Popup>
@@ -100,7 +112,7 @@ const SheetHeader = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>): React.ReactElement => (
   <div
-    className={cn("mb-3 flex min-h-10 flex-col justify-center gap-1 pr-10", className)}
+    className={cn("mb-3 flex min-h-10 flex-col justify-center gap-1 pr-12", className)}
     {...props}
   />
 );

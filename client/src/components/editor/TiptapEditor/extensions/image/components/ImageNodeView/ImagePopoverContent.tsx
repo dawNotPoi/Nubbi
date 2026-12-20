@@ -1,8 +1,6 @@
-import { IMAGE_UPLOAD_TYPES } from "@shared/image-formats";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@base-ui/react/button";
+import { Tabs } from "@base-ui/react/tabs";
+import { useEditorMode } from "../../../../editorModeContext";
 import { useRef, useState, type ReactElement } from "react";
 import { formatImageFileSize, isValidImageUrl } from "../../upload";
 
@@ -27,38 +25,44 @@ export default function ImagePopoverContent({
   const fileInput = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [invalid, setInvalid] = useState(false);
-  const LinkInput = multiple ? Textarea : Input;
+  const { onUploadImage, imageUploadTypes } = useEditorMode();
+  const LinkInput = multiple ? "textarea" : "input";
 
   return (
-    <Tabs defaultValue="upload">
-      <TabsList aria-label="图片来源" className="grid grid-cols-2 gap-0">
-        <TabsTrigger value="upload">本地上传</TabsTrigger>
-        <TabsTrigger value="link">图片链接</TabsTrigger>
-      </TabsList>
-      <TabsContent value="upload" className="grid gap-2 px-3 pt-4">
-        <Button variant="primary" onClick={() => fileInput.current?.click()}>
-          选择图片文件
-        </Button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept={Array.from(IMAGE_UPLOAD_TYPES).join(",")}
-          multiple={multiple}
-          hidden
-          aria-label="本地图片文件"
-          onChange={(event) => {
-            const files = Array.from(event.target.files ?? []);
-            event.target.value = "";
-            if (files.length) onFiles(files);
-          }}
-        />
-        {maxFileSize && (
-          <p className="text-center text-xs text-text-muted">
-            单张图片最大 {formatImageFileSize(maxFileSize)}
-          </p>
-        )}
-      </TabsContent>
-      <TabsContent value="link" className="px-3 pt-4">
+    <Tabs.Root
+      key={onUploadImage ? "files" : "links"}
+      defaultValue={onUploadImage ? "upload" : "link"}
+    >
+      <Tabs.List aria-label="图片来源" className="grid grid-flow-col auto-cols-fr">
+        {onUploadImage && <Tabs.Tab value="upload">本地上传</Tabs.Tab>}
+        <Tabs.Tab value="link">图片链接</Tabs.Tab>
+      </Tabs.List>
+      {onUploadImage && (
+        <Tabs.Panel value="upload" className="grid gap-2 px-3 py-4">
+          <Button className="dn-editor__image-apply" onClick={() => fileInput.current?.click()}>
+            选择图片文件
+          </Button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={imageUploadTypes ? Array.from(imageUploadTypes).join(",") : "image/*"}
+            multiple={multiple}
+            hidden
+            aria-label="本地图片文件"
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              event.target.value = "";
+              if (files.length) onFiles(files);
+            }}
+          />
+          {maxFileSize && (
+            <p className="text-center text-xs text-text-muted">
+              单张图片最大 {formatImageFileSize(maxFileSize)}
+            </p>
+          )}
+        </Tabs.Panel>
+      )}
+      <Tabs.Panel value="link" className="px-3 py-4">
         <form
           className="grid gap-2"
           onSubmit={(event) => {
@@ -87,11 +91,11 @@ export default function ImagePopoverContent({
               请输入 http 或 https 图片地址
             </p>
           )}
-          <Button type="submit" variant="primary" disabled={!url.trim()}>
+          <Button type="submit" className="dn-editor__image-apply" disabled={!url.trim()}>
             使用此链接
           </Button>
         </form>
-      </TabsContent>
-    </Tabs>
+      </Tabs.Panel>
+    </Tabs.Root>
   );
 }

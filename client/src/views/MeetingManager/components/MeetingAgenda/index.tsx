@@ -16,6 +16,7 @@ import {
 import { MeetingCommentsModal } from "./MeetingCommentsModal";
 import { MeetingAgendaContent } from "./MeetingAgendaContent";
 import { MeetingSummary } from "./MeetingSummary";
+import MobileMeetingActions from "./MobileMeetingActions";
 
 type Surface = { type: "detail" | "invite"; meeting: Meeting };
 type Props = {
@@ -81,8 +82,8 @@ export default function MeetingAgenda(props: Props): ReactElement {
     }
   };
   const selected = surface?.meeting;
-  const host = selected && selected.hostId === manage.currentUserId;
-  const ended = selected && isMeetingEnded(selected, now);
+  const host = Boolean(selected && selected.hostId === manage.currentUserId);
+  const ended = Boolean(selected && isMeetingEnded(selected, now));
   return (
     <>
       <MeetingAgendaContent
@@ -103,7 +104,15 @@ export default function MeetingAgenda(props: Props): ReactElement {
           title="会议详情"
           className="home-workspace meeting-dialog"
           bodyClassName="meeting-dialog-body"
-          footer={
+          footer={mobile ? (
+            <MobileMeetingActions
+              meeting={selected}
+              isHost={host}
+              ended={ended}
+              onAction={act}
+              onClose={() => setSurface(null)}
+            />
+          ) : (
             <div className="meeting-dialog-actions">
               {!ended && (
                 <Button variant="ghost" onClick={() => act("invite", selected)}>
@@ -128,7 +137,7 @@ export default function MeetingAgenda(props: Props): ReactElement {
                 </Button>
               )}
             </div>
-          }
+          )}
         >
           <MeetingSummary meeting={selected} />
           <dl className="meeting-detail-facts">
@@ -147,12 +156,6 @@ export default function MeetingAgenda(props: Props): ReactElement {
               <dd>{selected.hasPassword ? "需要密码" : "无需密码"}</dd>
             </div>
           </dl>
-          {mobile && host && (
-            <Button variant="destructive" onClick={() => act("delete", selected)}>
-              <Trash2 aria-hidden="true" />
-              删除会议
-            </Button>
-          )}
         </Modal>
       )}
       {selected && surface.type === "invite" && (

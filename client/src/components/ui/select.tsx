@@ -69,7 +69,7 @@ export function Select({
         <BaseSelect.Positioner
           sideOffset={4}
           alignItemWithTrigger={false}
-          className="z-[1200] outline-none"
+          className="nubbi-menu-positioner outline-none"
         >
           <BaseSelect.Popup
             className="nubbi-menu-popup max-h-[min(320px,var(--available-height))] min-w-[var(--anchor-width)] overflow-y-auto"

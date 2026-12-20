@@ -4,6 +4,21 @@
   color-scheme: light;
   background: var(--canvas);
   --desktop-header-height: 2.5rem;
+  /* 手机栏高和滚动区的焦点留白共用同一份安全区尺寸。 */
+  --mobile-header-height: calc(3rem + env(safe-area-inset-top));
+  --mobile-nav-height: calc(68px + env(safe-area-inset-bottom));
+
+  /* 页面控件与全局浮层分层。模态遮罩使用基准值，内容层紧邻其上。 */
+  --z-header: 20;
+  --z-mobile-nav: 30;
+  --z-mobile-batch: 40;
+  --z-dialog: 1000;
+  --z-sheet: 1050;
+  --z-confirm: 1100;
+  --z-popover: 1200;
+  --z-tooltip: 1300;
+  --z-toast: 1400;
+
   /* 按组件角色统一圆角；品牌图形和用户文档内容不属于界面容器。 */
   --radius-compact: 6px;
   --radius-control: 8px;
@@ -449,6 +464,39 @@
   --border-hairline: #3C3731;
   --border-default: #4A443D;
   --clarity-ink-rgb: 255, 243, 223;
+}
+
+/* 桌面菜单与手机外观面板共享缩略图，独立展示对应主题的侧栏、选中行、画布与卡片。 */
+.nubbi-appearance-sample {
+  display: grid;
+  grid-template-columns: 15px 1fr;
+  align-items: start;
+  width: 48px;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-checkbox);
+  background: linear-gradient(to right, var(--sidebar) 15px, var(--border-hairline) 15px 16px, var(--canvas) 16px);
+}
+
+.nubbi-appearance-sample::before {
+  content: "";
+  margin: 5px 2px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--bg-selected);
+}
+
+.nubbi-appearance-sample::after {
+  content: "";
+  margin: 5px 4px;
+  height: 18px;
+  border: 1px solid var(--border-default);
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--text-subtle) 0 0) 3px 4px / 9px 2px no-repeat,
+    linear-gradient(var(--border-strong) 0 0) 3px 9px / 14px 2px no-repeat,
+    var(--surface);
 }
 
 /* 会议控件跟随界面配色，视频衬底及画面上的名牌保持稳定。 */

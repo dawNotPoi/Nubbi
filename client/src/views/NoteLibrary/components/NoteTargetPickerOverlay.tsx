@@ -34,8 +34,8 @@ export function NoteTargetPickerOverlay({
       }}
     >
       <DialogPortal>
-        <DialogBackdrop className="fixed inset-0 z-[1000] bg-black/10" />
-        <DialogPopup className="fixed left-1/2 top-24 z-[1001] w-[calc(100vw-32px)] max-w-[414px] -translate-x-1/2 overflow-hidden rounded-panel border border-border-button bg-surface shadow-soft outline-none">
+        <DialogBackdrop className="fixed inset-0 z-[var(--z-dialog)] bg-black/10" />
+        <DialogPopup className="fixed left-1/2 top-24 z-[calc(var(--z-dialog)+1)] w-[calc(100vw-32px)] max-w-[414px] -translate-x-1/2 overflow-hidden rounded-panel border border-border-button bg-surface shadow-soft outline-none">
           <DialogTitle className="sr-only">移动笔记</DialogTitle>
           <NoteTargetPicker
             {...panelProps}

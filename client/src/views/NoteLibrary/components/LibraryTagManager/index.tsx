@@ -1,3 +1,4 @@
+import MobileHeaderActionButton from "@/components/layout/mobile/MobileHeaderActionButton";
 import {
   useWorkspaceSecondaryVariant,
   type WorkspaceSecondaryVariant,
@@ -31,16 +32,20 @@ export default function LibraryTagManager({
       title="标签管理"
       fixedHeader
       trigger={
-        <Button
-          aria-label="标签管理"
-          disabled={disabled}
-          icon={<Tags />}
-          variant={compact ? "ghost" : secondaryVariant}
-          className={compact ? undefined : "h-9 rounded-control px-3.5 font-medium"}
-          size={compact ? "icon" : "lg"}
-        >
-          {!compact && "标签管理"}
-        </Button>
+        compact ? (
+          <MobileHeaderActionButton label="标签管理" disabled={disabled} icon={Tags} />
+        ) : (
+          <Button
+            aria-label="标签管理"
+            disabled={disabled}
+            icon={<Tags />}
+            variant={secondaryVariant}
+            className="h-9 rounded-control px-3.5 font-medium"
+            size="lg"
+          >
+            标签管理
+          </Button>
+        )
       }
     >
       <TagDirectory onDelete={onDelete} />

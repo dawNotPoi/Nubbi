@@ -1,8 +1,8 @@
-import type { ReactElement } from "react";
-import type { TrashNoteRow as TrashNoteRowModel } from "../model/trash";
-import { Button } from "@/components/ui/button";
+import MobileListState from "@/components/layout/mobile/MobileListState";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Clock3, FileText, RotateCcw, ShieldAlert } from "lucide-react";
+import type { ReactElement } from "react";
+import type { TrashNoteRow as TrashNoteRowModel } from "../model/trash";
 import { TrashNoteRow } from "./TrashNoteRow";
 
 type TrashNoteListProps = {
@@ -21,27 +21,6 @@ type TrashNoteListProps = {
   onToggle: (checked: boolean, noteId: string) => void;
   onToggleAll: (checked: boolean) => void;
 };
-
-/** 首屏加载时沿用正常笔记行的占位高度。 */
-function TrashSkeleton(): ReactElement {
-  return (
-    <div aria-label="正在加载回收站" className="animate-pulse">
-      {Array.from({ length: 7 }).map((_, index) => (
-        <div
-          className="grid min-h-[68px] grid-cols-[44px_minmax(0,1fr)_88px] items-center gap-2 border-b border-border-row md:h-14 md:min-h-0 md:grid-cols-[32px_minmax(0,1fr)_72px] md:px-2"
-          key={index}
-        >
-          <div className="mx-auto size-4 rounded-compact bg-skeleton" />
-          <div className="space-y-2">
-            <div className="h-4 w-2/5 rounded-compact bg-skeleton" />
-            <div className="h-3 w-1/3 rounded-compact bg-skeleton md:hidden" />
-          </div>
-          <div className="mx-auto h-9 w-16 rounded-control bg-skeleton md:h-7" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /**
  * @param props 可见行、请求状态及逐行操作。
@@ -64,7 +43,7 @@ export function TrashNoteList({
   showPath,
 }: TrashNoteListProps): ReactElement {
   return (
-    <section className="min-w-0 pb-20 md:pb-0">
+    <section className="min-w-0">
       <div className="hidden h-10 grid-cols-[40px_minmax(0,1fr)_112px_148px_176px] items-center border-b border-border-toolbar px-2 text-xs text-text-muted md:grid">
         <div className="flex items-center justify-center">
           <Checkbox
@@ -90,20 +69,11 @@ export function TrashNoteList({
       </div>
 
       {isLoading ? (
-        <TrashSkeleton />
+        <MobileListState status="loading" message="正在加载回收站" rows={7} />
       ) : isError ? (
-        <div className="flex flex-col items-center gap-3 py-16">
-          <FileText className="size-8 text-text-subtle" aria-hidden="true" />
-          <p className="text-sm text-text-muted">回收站加载失败</p>
-          <Button className="h-10 rounded-control" onClick={onRetry}>
-            重试
-          </Button>
-        </div>
+        <MobileListState status="error" message="回收站加载失败" onRetry={onRetry} />
       ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-16">
-          <FileText className="size-8 text-text-subtle" aria-hidden="true" />
-          <p className="text-sm text-text-muted">{emptyDescription}</p>
-        </div>
+        <MobileListState status="empty" message={emptyDescription} icon={FileText} />
       ) : (
         <ul className="m-0 list-none p-0">
           {rows.map((row) => (

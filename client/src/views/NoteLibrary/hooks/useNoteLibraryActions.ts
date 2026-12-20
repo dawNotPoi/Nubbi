@@ -1,17 +1,13 @@
 import { newNote, type Note } from "@/api/note";
 import { notifyNoteRecycled } from "@/components/note/notifyNoteRecycled";
 import { toast } from "@/components/ui/toast";
+import { useRecycleNotes } from "@/hooks/useRecycleNotes";
 import { isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
-import {
-  createNoteAtom,
-  deleteSingleNoteAtom,
-  updateNotePropertiesAtom,
-} from "@/store/atom/note/noteMutationAtom";
+import { createNoteAtom, updateNotePropertiesAtom } from "@/store/atom/note/noteMutationAtom";
 import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
 import { useNavigate } from "react-router-dom";
 import { getNoteActionScope } from "../model/noteActionScope";
-import { useConfirmation } from "@/hooks/useConfirmation";
 
 interface ActionOptions {
   notes: Note[];
@@ -29,7 +25,7 @@ export interface NoteLibraryActions {
   createAndOpen: () => Promise<void>;
   openNote: (note: Note) => void;
   renameNote: (note: Note, title: string) => Promise<void>;
-  confirmRecycle: (notes: Note[]) => void;
+  confirmRecycle: (notes: Note[], currentIds?: string[]) => void;
 }
 
 /**
@@ -46,14 +42,20 @@ export function useNoteLibraryActions({
   removeFromSelection,
 }: ActionOptions): NoteLibraryActions {
   const { mutateAsync: createNote, isPending: creating } = useAtomValue(createNoteAtom);
-  const { mutateAsync: deleteNote } = useAtomValue(deleteSingleNoteAtom);
   const { mutateAsync: updateNote } = useAtomValue(updateNotePropertiesAtom);
   const navigate = useNavigate();
-  const confirm = useConfirmation();
+  const recycle = useRecycleNotes(owner);
 
-  /** 在当前工作区打开完整编辑页。 */
+  /**
+   * 手机端打开和新建共用来源地址，不带入仅消费一次的搜索标记。
+   * @param note 已有或刚刚创建的笔记。
+   * @returns 无返回值。
+   */
   const openNote = (note: Note): void => {
-    void navigate(routes.note(note._id));
+    void navigate(
+      routes.note(note._id),
+      isMobile ? { state: { mobileReturnTo: routes.noteLib } } : undefined,
+    );
   };
 
   /** 页头与空目录共用入口，写入成功且账号未切换时才打开编辑器。 */
@@ -85,38 +87,19 @@ export function useNoteLibraryActions({
     }
   };
 
-  /** 单行与批量回收使用同一确认流程，折叠、筛选隐藏的笔记也计入范围。 */
-  const confirmRecycle = (targets: Note[]): void => {
+  /**
+   * @param targets 当前行或本次批量选择的笔记。
+   * @param currentIds 发起操作的实际可见范围，默认使用目录行。
+   * @returns 无返回值。
+   */
+  const confirmRecycle = (targets: Note[], currentIds = visibleIds): void => {
     if (!targets.length) return;
-    const session = requireSession();
-    const scope = getNoteActionScope(targets, notes, isMobile ? undefined : visibleIds);
-    // 确认框失败后允许原地重试，仅重发仍未完成的子树。
-    const remaining = new Set(scope.roots);
-    confirm({
-      title: "移入回收站？",
-      content: `${scope.description}将移入回收站，之后可从笔记库恢复。`,
-      cancelText: "取消",
-      okText: "移入回收站",
-      danger: true,
-      onOk: async () => {
-        if (!isCurrentSession(session)) return;
-        try {
-          for (const note of remaining) {
-            await deleteNote({ noteId: note._id, parentId: note.parentId });
-            if (!isCurrentSession(session)) return;
-            remaining.delete(note);
-          }
-        } catch (error) {
-          if (!isCurrentSession(session)) return;
-          if (remaining.size < scope.roots.length) {
-            toast.error(`部分笔记已移入回收站，还有 ${remaining.size} 个项目待重试`);
-            await refetch();
-          } else {
-            toast.error("移入回收站失败，请稍后重试");
-          }
-          throw error;
-        }
-
+    const scope = getNoteActionScope(targets, notes, currentIds);
+    recycle({
+      roots: scope.roots,
+      description: scope.description,
+      onPartialSuccess: refetch,
+      onSuccess: async (session) => {
         removeFromSelection(scope.affectedIds);
         if (isMobile) toast.success("已移入回收站");
         else notifyNoteRecycled(navigate, session, scope.affectedIds.size);

@@ -1,7 +1,7 @@
-import { IMAGE_UPLOAD_TYPES } from "@shared/image-formats";
+import type { EditorServices } from "../../types";
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
-import type { EditorImageOptions, ImageNodeAttrs, ImageUploadId } from "./types";
+import type { ImageNodeAttrs, ImageUploadId } from "./types";
 import { packImages, readImages } from "./gallery";
 
 interface ImageUploadTask {
@@ -63,10 +63,19 @@ export const formatImageFileSize = (size: number): string => {
  * 上传前检查允许的图片格式和大小。
  * @param file 待上传的图片文件。
  * @param maxFileSize 可选的大小上限，单位为字节。
+ * @param allowedTypes 宿主允许上传的图片格式。
  * @returns 可展示的错误原因，校验通过时为 null。
  */
-export const getImageFileValidationError = (file: File, maxFileSize?: number): string | null => {
-  if (!IMAGE_UPLOAD_TYPES.has(file.type)) return "支持 AVIF、GIF、JPEG、PNG 和 WebP 图片";
+export const getImageFileValidationError = (
+  file: File,
+  maxFileSize?: number,
+  allowedTypes?: ReadonlySet<string>,
+): string | null => {
+  if (!file.type.startsWith("image/")) return "请选择图片文件";
+  if (allowedTypes && !allowedTypes.has(file.type)) {
+    const types = Array.from(allowedTypes, (type) => type.slice(6).toUpperCase());
+    return `支持 ${types.join("、")} 图片`;
+  }
   if (maxFileSize && file.size > maxFileSize) {
     return `图片大小不能超过 ${formatImageFileSize(maxFileSize)}`;
   }
@@ -176,12 +185,14 @@ export function rememberUploadSize(uploadId: ImageUploadId, image: HTMLImageElem
 function startImageUpload(
   editor: Editor,
   file: File,
-  uploadHandler: NonNullable<EditorImageOptions["uploadHandler"]>,
+  uploadHandler: NonNullable<EditorServices["onUploadImage"]>,
 ): ImageNodeAttrs & { uploadId: ImageUploadId } {
   const uploadId: ImageUploadId = { id: Math.random().toString(36).slice(2) };
 
   /** 将已完成的结果交给当前文档，并供之后恢复的同一占位节点复用。 */
   function finish(attrs: ImageNodeAttrs): void {
+    // 先结束本地任务，避免回填事务把正常完成误认为删除占位并通知宿主取消。
+    releaseUploadTask(uploadId);
     restoreUpload.set(uploadId, () =>
       queueMicrotask(() => updateImageByUploadId(editor, uploadId, attrs)),
     );
@@ -247,7 +258,7 @@ function startImageUpload(
 export function uploadImageBatch(options: {
   editor: Editor;
   files: File[];
-  uploadHandler: NonNullable<EditorImageOptions["uploadHandler"]>;
+  uploadHandler: NonNullable<EditorServices["onUploadImage"]>;
   apply: (images: ImageNodeAttrs[]) => boolean;
 }): boolean {
   const images = options.files.map((file) =>

@@ -16,6 +16,8 @@ export interface NoteSelection extends NoteSelectionSnapshot {
   allVisibleSelected: boolean;
   partiallyVisibleSelected: boolean;
   toggleSelected: (checked: boolean, noteId: string) => void;
+  /** 最近笔记与目录共用选择，但各自只以当前显示的行作为全选起点。 */
+  toggleRange: (checked: boolean, ids: string[]) => void;
   toggleAllVisible: (checked: boolean) => void;
   removeFromSelection: (affectedIds: ReadonlySet<string>) => void;
   clearSelection: () => void;
@@ -59,6 +61,16 @@ export function useNoteSelection(
     setRequestedIds((current) => changeNoteSelection(current, affected, checked, parents));
   };
 
+  /**
+   * 一次展开整组目标，避免按行重复遍历完整目录。
+   * @param checked 是否选中。
+   * @param ids 当前视图内的目标行。
+   * @returns 无返回值。
+   */
+  const toggleRange = (checked: boolean, ids: string[]): void => {
+    toggle(checked, mode === "subtree" ? getNoteCascadeIds(ids, notes) : ids);
+  };
+
   /** 移动、回收或恢复成功后只移除本次完成的笔记。 */
   const removeFromSelection = (affectedIds: ReadonlySet<string>): void => {
     setRequestedIds((current) => new Set([...current].filter((id) => !affectedIds.has(id))));
@@ -71,8 +83,8 @@ export function useNoteSelection(
     allVisibleSelected: selectableIds.length > 0 && coveredCount === selectableIds.length,
     partiallyVisibleSelected: coveredCount > 0 && coveredCount < selectableIds.length,
     hiddenCount: selectedIds.size - visibleCount,
-    toggleSelected: (checked, id) =>
-      toggle(checked, mode === "subtree" ? getNoteCascadeIds([id], notes) : [id]),
+    toggleSelected: (checked, id) => toggleRange(checked, [id]),
+    toggleRange,
     toggleAllVisible: (checked) => toggle(checked, selectableIds),
     removeFromSelection,
     clearSelection,

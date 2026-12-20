@@ -1,11 +1,15 @@
 import { useEffect, useId, useRef, type ReactElement } from "react";
 import dayjs from "dayjs";
-import { Bot, Copy, Globe2, KeyRound, Plus } from "lucide-react";
+import { Copy, KeyRound, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { EXPIRY_OPTIONS, type ApiTokenManager } from "../hooks/useApiTokenManager";
+import { TOKEN_PURPOSES } from "../model";
+import { TokenPurposeOptions } from "./TokenPurposeOptions";
+import { TokenRootId } from "./TokenRootId";
+import { TokenRootPicker } from "./TokenRootPicker";
 
 const NAME_LIMIT = 32;
 const EXPIRIES = EXPIRY_OPTIONS.map(({ value, label }) => ({ value: String(value), label }));
@@ -84,7 +88,7 @@ export function DesktopTokenCreation({ manager, open, onOpenChange }: CreationPr
                 type="submit"
                 form={id}
                 loading={creating}
-                disabled={!tokenName.trim() || creating}
+                disabled={!manager.canCreate}
               >
                 创建密钥
               </Button>
@@ -99,12 +103,14 @@ export function DesktopTokenCreation({ manager, open, onOpenChange }: CreationPr
             已创建「{manager.createdName}」
           </h3>
           <p>完整密钥仅在这里显示一次，请复制保存。</p>
+          {purpose === "published-notes" && <p>{TOKEN_PURPOSES[purpose].description}</p>}
           <div>
             <code tabIndex={0}>{createdKey}</code>
             <Button icon={<Copy />} variant="outline" onClick={() => void manager.copyCreatedKey()}>
               复制密钥
             </Button>
           </div>
+          {purpose === "published-notes" && <TokenRootId id={manager.createdRootNoteId} />}
         </section>
       ) : (
         <form
@@ -119,7 +125,7 @@ export function DesktopTokenCreation({ manager, open, onOpenChange }: CreationPr
           }}
           onSubmit={(event) => {
             event.preventDefault();
-            if (!creating && tokenName.trim()) void manager.createToken();
+            if (manager.canCreate) void manager.createToken();
           }}
         >
           <div className="token-create-row">
@@ -135,7 +141,7 @@ export function DesktopTokenCreation({ manager, open, onOpenChange }: CreationPr
                 disabled={creating}
                 autoComplete="off"
                 required
-                placeholder={purpose === "mcp" ? "例如：本地 Claude" : "例如：博客发布工具"}
+                placeholder={TOKEN_PURPOSES[purpose].placeholder}
                 onChange={(e) => manager.setTokenName(e.target.value)}
               />
               <span id={id + "-limit"} hidden>
@@ -150,46 +156,16 @@ export function DesktopTokenCreation({ manager, open, onOpenChange }: CreationPr
           </div>
           <div className="token-create-row">
             <span id={id + "-purpose"}>用途</span>
-            <fieldset
-              aria-labelledby={id + "-purpose"}
+            <TokenPurposeOptions
+              labelledBy={id + "-purpose"}
               disabled={creating}
-              className="token-purpose-options"
-            >
-              {(
-                [
-                  {
-                    value: "mcp",
-                    Icon: Bot,
-                    label: "MCP Agent",
-                    description: "读取笔记，并管理 Agent 创建的笔记。",
-                  },
-                  {
-                    value: "general",
-                    Icon: Globe2,
-                    label: "通用 API",
-                    description: "用于外部程序集成，拥有完整账号权限。",
-                  },
-                ] as const
-              ).map(({ value, Icon, label, description }) => (
-                <label key={value}>
-                  <span>
-                    <Icon aria-hidden="true" />
-                    <strong id={id + value}>{label}</strong>
-                    <small id={id + value + "-scope"}>{description}</small>
-                  </span>
-                  <input
-                    type="radio"
-                    name={id + "-kind"}
-                    value={value}
-                    checked={purpose === value}
-                    aria-labelledby={id + value}
-                    aria-describedby={id + value + "-scope"}
-                    onChange={() => manager.setPurpose(value)}
-                  />
-                </label>
-              ))}
-            </fieldset>
+              purpose={purpose}
+              onChange={manager.setPurpose}
+            />
           </div>
+          {purpose === "published-notes" && (
+            <TokenRootPicker root={manager.root} disabled={creating} />
+          )}
           <div className="token-create-row">
             <label id={id + "-duration-label"} htmlFor={id + "-duration"}>
               有效期

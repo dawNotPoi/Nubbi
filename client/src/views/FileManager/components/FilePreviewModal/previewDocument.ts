@@ -107,14 +107,20 @@ const parseDocx = async (buffer: ArrayBuffer) => {
   };
 };
 
-/** 每张工作表独立渲染，避免切换时重复解析。 */
-const parseSheet = async (buffer: ArrayBuffer) => {
+/**
+ * 每张工作表只生成表格片段，避免页面标题被净化器还原成正文。
+ * @param buffer 当前工作簿的二进制内容。
+ * @returns 供页签切换的工作表名称和静态表格。
+ */
+const parseSheet = (buffer: ArrayBuffer): Extract<PreviewState, { mode: "sheet" }>["sheets"] => {
   const workbook = XLSX.read(buffer, { type: "array" });
 
   return workbook.SheetNames.map((sheetName, index) => ({
     key: `${index}-${sheetName}`,
     label: sheetName,
-    html: staticMarkup(XLSX.utils.sheet_to_html(workbook.Sheets[sheetName])),
+    html: staticMarkup(
+      XLSX.utils.sheet_to_html(workbook.Sheets[sheetName], { header: "", footer: "" }),
+    ),
   }));
 };
 
@@ -169,7 +175,7 @@ async function officePreview(blob: Blob, extension: string): Promise<PreviewStat
     if (extension === "docx")
       return { mode: "html", ...(await parseDocx(await blob.arrayBuffer())) };
     if (extension === "xlsx" || extension === "xls") {
-      const sheets = await parseSheet(await blob.arrayBuffer());
+      const sheets = parseSheet(await blob.arrayBuffer());
       return sheets.length ? { mode: "sheet", sheets } : { mode: "text", text: "工作簿内容为空" };
     }
     if (extension === "pptx") {

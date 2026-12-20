@@ -1,39 +1,56 @@
-@reference "../../../index.css";
+/* 正文和挂在弹窗、页面根部的浮层分别解析宿主令牌，独立嵌入也有默认值。 */
+:where(.dn-editor, .dn-editor__suggestion-anchor, .dn-editor__slash-command-popover, .dn-editor__bubble-menu,
+       .dn-editor__toolbar-anchor,
+       .dn-editor__image-panel, .dn-editor__image-dialog, .dn-editor__touch-toolbar) {
+  --editor-bg: transparent;
+  --editor-surface: var(--surface, #fff);
+  --editor-surface-hover: var(--bg-row-hover, #f5f6f8);
+  --editor-border: var(--border-row, #efeff1);
+  --editor-border-strong: var(--border-button, #e4e6ea);
+  --editor-border-focus: var(--focus-border, #1570ef);
+  --editor-shadow: var(--shadow-editor-image, 0 1px 3px rgb(18 22 33 / 6%));
+  --editor-shadow-focus: var(--shadow-popover, 0 4px 16px -2px rgb(18 22 33 / 12%));
+  --editor-text: var(--text-primary, #18191b);
+  --editor-text-muted: var(--text-muted, #575b63);
+  --editor-heading: var(--text-primary, #18191b);
+  --editor-placeholder: var(--text-placeholder, #b8bcc4);
+  --editor-divider: var(--border-row, #efeff1);
+  --editor-blockquote-border: var(--border-button-hover, #cfd3dc);
+  --editor-inline-code-bg: var(--bg-panel, #eceef2);
+  --editor-inline-code-border: var(--border-row, #efeff1);
+  --editor-inline-code-text: var(--tag-orange-text, #805d46);
+  --editor-code-block-bg: var(--code-bg, #eceef2);
+  --editor-code-toolbar-bg: var(--surface, #fff);
+  --editor-accent: var(--brand, #1570ef);
+  --editor-selection: color-mix(in srgb, var(--editor-accent) 22%, transparent);
+  --editor-block-selection: color-mix(in srgb, var(--editor-accent) 9%, transparent);
+  --editor-accent-strong: var(--primary-hover, #0e5fd8);
+  --editor-accent-soft: var(--brand-soft, #eff6ff);
+  --editor-accent-glow: var(--focus-ring, rgb(21 112 239 / 24%));
+  --editor-danger: var(--danger-text, #e5484d);
+  --editor-font: var(--font-ui, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif);
+  --editor-z-toolbar: calc(var(--z-mobile-batch, 40) + 1);
+  --editor-z-drag: calc(var(--editor-z-toolbar) + 1);
+  --editor-z-popover: var(--z-popover, 1200);
+}
 
 .dn-editor {
-  @apply relative size-full rounded-panel transition-shadow duration-200;
-  --editor-bg: transparent;
-  --editor-surface: var(--surface);
-  --editor-surface-hover: var(--bg-row-hover);
-  --editor-border: var(--border-row);
-  --editor-border-strong: var(--border-button);
-  --editor-border-focus: var(--focus-border);
-  --editor-shadow: var(--shadow-editor-image);
-  --editor-shadow-focus: var(--shadow-popover);
-  --editor-text: var(--text-primary);
-  --editor-text-muted: var(--text-muted);
-  --editor-heading: var(--text-primary);
-  --editor-placeholder: var(--text-placeholder);
-  --editor-divider: var(--border-row);
-  --editor-blockquote-border: var(--border-button-hover);
-  --editor-inline-code-bg: var(--bg-panel);
-  --editor-inline-code-border: var(--border-row);
-  --editor-inline-code-text: var(--tag-orange-text);
-  --editor-code-block-bg: var(--code-bg);
-  --editor-code-toolbar-bg: var(--surface);
-  --editor-selection: color-mix(in srgb, var(--brand) 22%, transparent);
-  --editor-block-selection: color-mix(in srgb, var(--brand) 9%, transparent);
-  --editor-accent: var(--brand);
-  --editor-accent-strong: var(--primary-hover);
-  --editor-accent-soft: var(--brand-soft);
-  --editor-accent-glow: var(--focus-ring);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border-radius: var(--radius-panel, 10px);
   background: var(--editor-bg);
+  transition: box-shadow 200ms;
 }
 
 .dn-editor .dn-editor__content {
-  @apply min-h-[320px] w-full pb-16 outline-none;
+  min-height: 320px;
+  width: 100%;
+  padding-bottom: 64px;
+  outline: none;
   color: var(--editor-text);
-  font-family: var(--font-ui);
+  font-family: var(--editor-font);
   font-size: 16px;
   line-height: 1.75;
   overflow-wrap: anywhere;
@@ -43,19 +60,9 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-@media (max-width: 767px) {
-  .dn-editor {
-    border-radius: var(--radius-panel);
-  }
-
-  .dn-editor .dn-editor__content {
-    min-height: 280px;
-    padding-bottom: 48px;
-  }
-
-  .dn-editor .dn-editor__drag-handle {
-    display: none !important;
-  }
+.dn-editor[data-editor-mode="touch"] .dn-editor__content {
+  min-height: 280px;
+  padding-bottom: 48px;
 }
 
 /* 空白处也能点入编辑，长正文自然撑开，滚动由弹窗的编辑区承接。 */
@@ -66,11 +73,16 @@
   height: auto;
 }
 
-.dn-editor--draft .dn-editor__content {
+.dn-editor.dn-editor--draft .dn-editor__content {
   flex: 1;
   min-height: 0;
   height: auto;
   padding: 0;
+}
+
+/* 实际遮挡由当前工具栏测量，避免弹窗已经避让键盘时重复留白。 */
+.dn-editor[data-editor-mode="touch"][data-toolbar-visible] .dn-editor__content {
+  padding-bottom: calc(var(--editor-bottom-inset, 0px) + 24px);
 }
 
 .dn-editor .dn-editor__content::selection,
@@ -160,12 +172,12 @@
 }
 
 .dn-editor .tiptap-mathematics-render--editable:hover {
-  background: var(--bg-row-hover);
+  background: var(--editor-surface-hover);
 }
 
 .dn-editor .block-math-error,
 .dn-editor .inline-math-error {
-  color: var(--danger-text);
+  color: var(--editor-danger);
   font-family:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
     "Courier New", monospace;
@@ -178,7 +190,7 @@
 .dn-editor .dn-editor__content :is(h5, h6) { font-size: 16px; }
 
 .dn-editor .dn-editor__content a {
-  color: var(--primary);
+  color: var(--editor-accent);
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -244,7 +256,7 @@
 
 .dn-editor .dn-editor__block-selection {
   position: relative;
-  border-radius: var(--radius-compact);
+  border-radius: var(--radius-compact, 6px);
   outline: none;
 }
 
@@ -300,13 +312,17 @@
 .dn-editor .dn-editor__content > :first-child { margin-top: 0; }
 
 .dn-editor .dn-editor__drag-handle {
-  @apply grid size-8 place-items-center rounded-compact tool-feedback;
-  color: var(--text-muted);
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: var(--radius-compact, 6px);
+  color: var(--editor-text-muted);
   cursor: grab;
 }
 
 .dn-editor .dn-editor__drag-handle:focus-visible {
-  outline: 2px solid var(--focus-border);
+  outline: 2px solid var(--editor-border-focus);
   outline-offset: -2px;
 }
 
@@ -315,7 +331,7 @@
 }
 
 .dn-editor__drop-cursor {
-  border-radius: var(--radius-compact);
+  border-radius: var(--radius-compact, 6px);
 }
 
 /* 预览层独立于可编辑 DOM，正文滚动时跟随内容，鼠标仍可命中原控件。 */
@@ -329,11 +345,11 @@
 
 .dn-editor__marquee-layer > div { position: absolute; inset: 0 auto auto 0; }
 .dn-editor__marquee {
-  border: 1px solid var(--brand);
-  background: color-mix(in srgb, var(--brand) 7%, transparent);
+  border: 1px solid var(--editor-accent);
+  background: color-mix(in srgb, var(--editor-accent) 7%, transparent);
 }
 .dn-editor__marquee-fill {
-  border-radius: var(--radius-compact);
+  border-radius: var(--radius-compact, 6px);
   background: var(--editor-block-selection);
 }
 .dn-editor--reselecting .dn-editor__content {
@@ -341,28 +357,40 @@
   --editor-selection: transparent;
 }
 
-@media (hover: none) {
-  .dn-editor .dn-editor__drag-handle { display: none; }
-}
+
 
 .dn-editor .ProseMirror-focused {
   outline: none;
 }
 
-.dn-editor__slash-command-popover {
+.dn-editor__suggestion-anchor {
   position: fixed;
-  z-index: 9999;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  z-index: var(--editor-z-popover);
+}
+
+.dn-editor__slash-command-popover {
+  position: absolute;
+  width: max-content;
+  visibility: hidden;
+  box-sizing: border-box;
+  overflow: hidden;
+  font-family: var(--editor-font);
+  color: var(--editor-text);
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border-row);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  box-shadow: var(--shadow-popover);
+  border: 1px solid var(--editor-border);
+  border-radius: var(--radius-panel, 10px);
+  background: var(--editor-surface);
+  box-shadow: var(--editor-shadow-focus);
   padding: 0.25rem;
 }
 
 .dn-editor__slash-command-menu {
   width: min(340px, calc(100vw - 32px));
+  max-width: 100%;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -373,13 +401,17 @@
   display: none;
 }
 
+.dn-editor__slash-command-popover[data-editor-mode="touch"] [role="option"] {
+  min-height: 44px;
+}
+
 .dn-editor__bubble-menu {
   display: inline-flex;
   align-items: center;
   gap: 0.125rem;
   padding: 0.35rem;
-  border: 1px solid var(--border-row);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  box-shadow: var(--shadow-popover);
+  border: 1px solid var(--editor-border);
+  border-radius: var(--radius-panel, 10px);
+  background: var(--editor-surface);
+  box-shadow: var(--editor-shadow-focus);
 }

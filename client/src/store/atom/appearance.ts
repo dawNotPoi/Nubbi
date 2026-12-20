@@ -128,14 +128,8 @@ function mediaAtom(query: string) {
 const mobileAtom = mediaAtom(MOBILE_QUERY);
 const systemDarkAtom = mediaAtom("(prefers-color-scheme: dark)");
 
-/** 窄窗口仍接收其他标签页的偏好，恢复桌面布局时直接使用最新选择。 */
-const displayPreferenceAtom = atom((get) => {
-  const preference = get(appearanceAtom);
-  return get(mobileAtom) ? DEFAULT_APPEARANCE : preference;
-});
-
-/** 当前布局使用的内置配色基准。 */
-export const activePresetAtom = atom((get) => get(displayPreferenceAtom).preset);
+/** 两端共用同一内置预设，窗口变窄时仅暂停叠加桌面自定义色组。 */
+export const activePresetAtom = atom((get) => get(appearanceAtom).preset);
 /** 保存位置由偏好决定。窗口临时变窄时，仍按原模式判断未提交的草稿是否有效。 */
 export const appearanceSchemeAtom = atom((get): Scheme => {
   const { mode } = get(appearanceAtom);
@@ -143,9 +137,9 @@ export const appearanceSchemeAtom = atom((get): Scheme => {
   return get(systemDarkAtom) ? "dark" : "light";
 });
 
-/** 当前模式实际使用的自定义配色，没有保存过的模式继续用内置预设。 */
+/** 桌面当前模式启用的自定义色组，未保存该模式的色组时继续使用内置预设。 */
 export const activePaletteAtom = atom((get) => {
-  const { custom, palettes } = get(displayPreferenceAtom);
+  const { custom, palettes } = get(appearanceAtom);
   return custom ? palettes?.[get(appearanceSchemeAtom)] : undefined;
 });
 
@@ -216,7 +210,7 @@ export const editPaletteAtom = atom(
   },
 );
 
-/** 没有调色时保持现有页面原样，打开面板不会改变内置主题。 */
+/** 手机始终使用内置预设，不覆盖已保存的桌面配色和当前试色草稿。 */
 export const displayPaletteAtom = atom((get) => {
   if (get(mobileAtom)) return undefined;
   const draft = get(paletteDraftAtom);
@@ -233,9 +227,8 @@ export const displayPaletteAtom = atom((get) => {
   return get(activePaletteAtom);
 });
 
-/** 用户可在任意模式取深色或浅色背景，卡片和代码高亮应跟随实际阅读亮度。 */
+/** 仅桌面自定义配色按实际阅读亮度判定明暗，内置预设始终跟随所选模式。 */
 export const darkModeAtom = atom((get) => {
-  if (get(mobileAtom)) return false;
   const colors = get(displayPaletteAtom);
   return colors ? prefersLightInk(colors.page) : get(appearanceSchemeAtom) === "dark";
 });

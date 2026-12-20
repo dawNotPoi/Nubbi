@@ -1,11 +1,14 @@
 import { RouteContent } from "@/components/routing/RouteContent";
+import CreateNoteDialog from "@/components/note/CreateNoteDialog";
 import { RouteErrorBoundary } from "@/components/routing/RouteErrorBoundary";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { getMobilePrimaryRoute } from "@/lib/routing/mobile-routes";
 import { cn } from "@/lib/utils";
+import { mobileBottomNavHiddenAtom } from "@/store/atom/common";
+import { useAtomValue } from "jotai";
 import type { ReactElement } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import MobileNavigation from "./MobileNavigation";
+import MobileNavigation from "./mobile/MobileNavigation";
 import WorkspaceSidebar from "./WorkspaceSidebar";
 
 /**
@@ -15,30 +18,35 @@ import WorkspaceSidebar from "./WorkspaceSidebar";
 export default function UserLayout(): ReactElement {
   const isMobile = useIsMobile();
   const location = useLocation();
-  const showBottomNavigation = isMobile && getMobilePrimaryRoute(location.pathname) !== null;
+  const bottomNavHidden = useAtomValue(mobileBottomNavHiddenAtom);
+  const activeRoute =
+    isMobile && !bottomNavHidden ? getMobilePrimaryRoute(location.pathname) : null;
 
   return (
-    <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-canvas text-text-primary">
-      <div className="relative flex h-full min-w-0 flex-1 overflow-hidden">
-        {isMobile ? null : <WorkspaceSidebar />}
-        <main
-          data-button-surface={isMobile ? undefined : "content"}
-          className={cn(
-            "h-full min-w-0 flex-1 overflow-y-auto",
-            !isMobile && "pb-10",
-            showBottomNavigation && "pb-[calc(68px+env(safe-area-inset-bottom))]",
-          )}
-        >
-          <RouteContent>
-            <Outlet />
-          </RouteContent>
-        </main>
+    <CreateNoteDialog>
+      <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-canvas text-text-primary">
+        <div className="relative flex h-full min-w-0 flex-1 overflow-hidden">
+          {isMobile ? null : <WorkspaceSidebar />}
+          <main
+            data-button-surface={isMobile ? undefined : "content"}
+            className={cn(
+              "h-full min-w-0 flex-1 overflow-y-auto",
+              !isMobile && "pb-10",
+              activeRoute &&
+                "scroll-pt-[var(--mobile-header-height)] scroll-pb-[var(--mobile-nav-height)] pb-[var(--mobile-nav-height)]",
+            )}
+          >
+            <RouteContent>
+              <Outlet />
+            </RouteContent>
+          </main>
+        </div>
+        {activeRoute ? (
+          <RouteErrorBoundary scope="navigation" resetKey={location.key}>
+            <MobileNavigation activeRoute={activeRoute} />
+          </RouteErrorBoundary>
+        ) : null}
       </div>
-      {showBottomNavigation ? (
-        <RouteErrorBoundary scope="navigation" resetKey={location.key}>
-          <MobileNavigation />
-        </RouteErrorBoundary>
-      ) : null}
-    </div>
+    </CreateNoteDialog>
   );
 }

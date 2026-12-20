@@ -10,27 +10,10 @@ import {
   Users,
 } from "lucide-react";
 import type { ReactElement } from "react";
-import type { MeetingPanels } from "../hooks/useMeetingPanels";
-import type { MediaSnapshot } from "../../../media/mediaState";
-import type { DeviceStatus, MediaDeviceKind, MediaDevices, MediaToggleKind } from "../../../types";
 import { ControlActionButton } from "./ControlActionButton";
 import { MediaDeviceControl } from "./MediaDeviceControl";
-
-type VideoControlsProps = {
-  devices: MediaDevices;
-  videoStatus: DeviceStatus;
-  audioStatus: DeviceStatus;
-  busy: MediaSnapshot["busy"];
-  isScreenSharing: boolean;
-  panels: MeetingPanels;
-  participantCount: number;
-  endActionLabel: string;
-  ending: boolean;
-  onToggleDevice: (kind: MediaToggleKind, enabled: boolean) => void;
-  onSwitchDevice: (kind: MediaDeviceKind, deviceId: string) => void;
-  onToggleScreenShare: () => void;
-  onEndMeeting: () => void;
-};
+import MobileMeetingTools from "./MobileMeetingTools";
+import type { VideoControlsProps } from "./types";
 
 /**
  * 聚合并导出底部三段式控制栏组件：组合设备控制区、协作控制区与离会按钮。
@@ -38,6 +21,7 @@ type VideoControlsProps = {
  * @returns 桌面全宽三段底栏与适配安全区的手机控制栏。
  */
 export default function VideoControls({
+  isMobile,
   devices,
   videoStatus,
   audioStatus,
@@ -59,6 +43,7 @@ export default function VideoControls({
     <footer className="meeting-room__controls" aria-label="会议控制">
       <div className="meeting-room__control-section meeting-room__control-section--devices">
         <MediaDeviceControl
+          isMobile={isMobile}
           deviceName="麦克风"
           label={audioStatus.open ? "静音" : "解除静音"}
           icon={
@@ -75,6 +60,7 @@ export default function VideoControls({
           onSelect={(id) => onSwitchDevice("audioinput", id)}
         />
         <MediaDeviceControl
+          isMobile={isMobile}
           deviceName="摄像头"
           label={videoStatus.open ? "关闭视频" : "开启视频"}
           icon={
@@ -92,14 +78,27 @@ export default function VideoControls({
         />
       </div>
       <div className="meeting-room__control-section meeting-room__control-section--collaboration">
-        <ControlActionButton
-          label={shareLabel}
-          icon={<Monitor aria-hidden="true" />}
-          active={isScreenSharing}
-          appearance={isScreenSharing ? "sharing" : undefined}
-          busy={busy.screen}
-          onClick={onToggleScreenShare}
-        />
+        {isMobile ? (
+          <MobileMeetingTools
+            devices={devices}
+            audioStatus={audioStatus}
+            videoStatus={videoStatus}
+            busy={busy}
+            isScreenSharing={isScreenSharing}
+            shareLabel={shareLabel}
+            onSwitchDevice={onSwitchDevice}
+            onToggleScreenShare={onToggleScreenShare}
+          />
+        ) : (
+          <ControlActionButton
+            label={shareLabel}
+            icon={<Monitor aria-hidden="true" />}
+            active={isScreenSharing}
+            appearance={isScreenSharing ? "sharing" : undefined}
+            busy={busy.screen}
+            onClick={onToggleScreenShare}
+          />
+        )}
         <ControlActionButton
           label="成员"
           icon={<Users aria-hidden="true" />}
@@ -135,7 +134,9 @@ export default function VideoControls({
           onClick={onEndMeeting}
         >
           {!ending && <PhoneOff size={14} className="meeting-room__exit-icon" aria-hidden="true" />}
-          <span className="meeting-room__control-label">{ending ? "处理中…" : endActionLabel}</span>
+          <span className="meeting-room__control-label">
+            {isMobile ? (ending ? "处理中" : "离开") : ending ? "处理中…" : endActionLabel}
+          </span>
         </Button>
       </div>
     </footer>

@@ -1,8 +1,43 @@
-# 编码约定
+# 架构与编码规范
 
-## 服务端
+> 生效路径：`server/**`、`client/**`、`shared/**`。全局红线（≤1500 行、无 `any`、中文注释、禁测试文件等）见 `AGENTS.md`。
 
-**路由** — 普通 JSON API 使用类型化路由注册器，只声明权限、Schema、成功消息和 Controller 调用
+## 一、通用命名与注释
+
+### 命名规则
+
+| 对象 | 规则 | 示例 |
+| --- | --- | --- |
+| 模块级纯值常量（数字/字符串/正则/常量 Set） | `UPPER_SNAKE_CASE` | `MAX_MODEL_TURNS = 8` |
+| Schema、可变状态（Map/缓存）、实例、路径拼接、箭头函数 | `camelCase` | `messageSchema`、`clientCache` |
+| 类、React 组件、复合组件包目录 | `PascalCase` | `MeetingSession/`、`LoginForm.tsx` |
+| 独立 Hook | `useXxx.ts` | `useMeetingPing.ts` |
+| 模型、纯函数工具、领域引擎目录 | `camelCase` | `connectionStatus.ts`、`rtc/` |
+
+### 注释与 JSDoc
+
+- 注释必须用中文，说明业务意图、约束或非显而易见原因，不复述代码。
+- 公开/导出函数必须写 JSDoc 并注明 `@param` / `@returns`；导出类型/接口/常量/atom 简述用途；内部函数涉及状态变更、边界处理或副作用时同样补全。
+
+```ts
+/**
+ * 把长文本切分后逐段推送，提升前端流式渲染体验。
+ * @param text 待推送的完整文本。
+ * @param emit 逐段发送事件的回调。
+ * @returns 无返回值。
+ */
+```
+
+---
+
+## 二、服务端（`server/`）
+
+- **分层边界**：严格走 `Route → Controller → Service/Model`，禁止跳层。`common/` 仅放无业务依赖的复用能力；请求 Schema、DTO 放对应路由或模块附近。
+- **类型化路由注册器**：普通 JSON API 统一使用类型化注册器，固定执行「权限校验 → 认证用户 → Zod 解析 → Handler → 统一响应」。
+  - `body` / `query` / `params` 类型必须由 Zod Schema 自动推导，禁止类型断言绕过校验。
+  - 每个请求部分只解析一次，禁止重复 `parse()`。
+  - 文件下载、流式响应、Webhook 可用原生 Express，须注释说明原因。
+
 ```ts
 noteRoutes.post('/create', {
   action: 'create',
@@ -12,23 +47,9 @@ noteRoutes.post('/create', {
 });
 ```
 
-- 注册器固定执行“权限校验 → 获取认证用户 → Zod 解析 → Handler → 统一响应”。
-- `body`、`query`、`params` 的类型必须由对应 Zod Schema 自动推导，禁止在业务路由中使用类型断言绕过校验。
-- 每个请求部分只解析一次，禁止组合验证中间件后再次调用同一个 Schema 的 `parse()`。
-- 文件下载、流式响应、Webhook 等非普通 JSON 接口可以使用原生 Express，但应说明原因。
+- **校验与响应**：业务统一走 `zod/v3` API；JSON 统一返回 `{ code: 1, data, message: '' }`（成功）或 `{ code: 0, message: '描述' }`（失败，配对应 HTTP 状态码）。
+- **DB 与环境变量**：只从内部模块导入，禁止直接使用 `process.env`。
 
-**校验** — 请求契约使用 Zod，Schema 放在对应路由或模块目录附近
-```ts
-const schema = z.object({ title: z.string().min(1), content: z.string() });
-```
-
-**响应格式**
-```ts
-res.json({ code: 1, data, message: '' });           // 成功
-res.status(400).json({ code: 0, message: '描述' }); // 失败
-```
-
-**DB / Env** — 只从内部模块导入，不直接用 `process.env`
 ```ts
 import mongoose from '@/lib/db';
 import { env } from '@/lib/env';
@@ -36,44 +57,38 @@ import { env } from '@/lib/env';
 
 ---
 
-## 客户端
+## 三、客户端（`client/`）
 
-**目录职责** — 页面专属内容放在 `views/<page>/` 内，按需设 `components/`、`hooks/`、`model/` 等子目录；组件的私有 Hook 和工具留在组件内部。跨页面共享组件放 `components/<domain>/`，共享 React Hook 放 `hooks/`，共享非 UI 业务能力放 `lib/<domain>/`；请求和全局状态分别归属 `api/`、`store/`。不再创建顶层 `component/`、`features/` 或旧路径转导出壳，禁止共享层反向引用页面内部文件。详细边界见 `docs/infrastructure/client-directory-plan.md`。
+### 目录与组件封装
 
-**登录模块命名（用户已确认）** — `client/src/views/login/**` 内，组件文件使用 PascalCase（如 `LoginForm.tsx`），独立 Hook、工具和样式文件使用 camelCase（如 `useAuthTask.ts`、`formValidation.ts`、`authShell.css`），入口保留 `index.tsx`。仅供一个组件使用的 Hook 与类型放在对应组件文件中且不导出；`hooks/` 只保留跨表单复用能力，页面直接导航，不通过 Hook 或布局共享邮箱。本次约定不扩展为全仓库重命名，也不改变 CSS 类名或 URL。
+- **归属边界**：页面专属放 `views/<ViewName>/`；跨页业务组件放 `components/<domain>/`；基础无业务控件放 `components/ui/`；共享 Hook 放 `hooks/`；共享非 UI 逻辑放 `lib/<domain>/`；请求与全局状态分别放 `api/`、`store/`。详细边界见 `docs/infrastructure/client-directory-plan.md`。
+- **强约束**：禁止新建顶层 `component/`、`features/` 或旧路径转导出壳；共享层禁止反向导入 `views/`。
+- **组件树封装**：新增或重构页面及复合组件严格遵守 `.agent/skills/client-component-architecture/SKILL.md`（`PascalCase/` 目录 + `index.tsx` 单主组件默认导出、私有子组件/Hook/模型/`style.css` 就近下沉、纯 TS 领域引擎与 `hooks/` 分离、禁多导出桶与跨兄弟包穿透、`Route.tsx` 仅引入 `views/<ViewName>`）。
+- **存量豁免**：`client/src/views/login/**` 沿用已确认目录与命名约定（详见 `docs/auth/PRD.md`「登录页目录与职责」），不在无关任务中批量改名。
+- **职责分离**：业务逻辑提取到自定义 Hook 或纯 TS 模型，组件只负责渲染；私有子组件在模块顶层声明，禁止定义在父组件函数体内导致重挂载。
 
-**登录组件归属（用户已确认）** — index.tsx 导出共享 AuthLayout，组合 PublicOnlyRoute、AuthShell 和 Outlet；Route.tsx 直接选择 pages/ 下的 LoginPage、RegisterPage、ResetPasswordPage，不使用 kind 分发或 location.key 强制重建。各 Page 组合 AuthCard 与业务表单并持有自己的流程状态。品牌放在 AuthShell 私有组件中，标题放在 AuthCard 私有组件中；第三方按钮和图标仍为 LoginForm 私有实现。共用字段集中于 AuthFields.tsx，不用总控 Hook 返回所有步骤与动作。私有组件在模块顶层声明，避免定义在父组件函数内造成重挂载。
+### 状态与请求
 
-**组件分组（用户已确认）** — 有明确职责分组时使用二级文件夹，避免把组件全部平铺。登录模块 components 按 layout、login、register、resetPassword、verification、shared 组织；三个公开页面放 pages/，表单及私有 Hook 留在对应业务分组；内部验证 Content 与 Form 放在一起。会议室模块（`client/src/views/MeetingRoom/**`）及后续新增或重构的页面与复合组件统一采用**「同名组件包 + `index.tsx` 单组件聚合导出」**：目录名用 `PascalCase`，`index.tsx` 聚合成唯一一个同名主组件默认导出，禁止多组件转导出桶文件，禁止跨兄弟包穿透引用；仅单包使用的 Hook、模型、样式就近放进该包，纯 TS 领域引擎（`media/`、`rtc/`）与 `hooks/` 分离。完整规范、命名速查与自检清单见 `.agent/skills/client-component-architecture/SKILL.md`，`Route.tsx` 只引用 `views/<ViewName>` 入口。
+- **服务端状态**：统一使用 **TanStack Query**（按账号/资源维度定义 `queryKey`）。
+- **UI 状态**：单视图/输入态留在组件或私有 Hook；跨组件共享 UI 状态使用 **Jotai**（放 `src/store/atom/<module>Atom.ts`），只写用 `useSetAtom`，列表项按需订阅派生值。
+- **API 封装**：在 `src/api/<domain>.ts` 调用 `request`、`getJson` 或 `requestRaw`。统一响应由 `api/request.ts` 校验，调用方直接拿业务对象，错误走异常分支并保留业务冲突/拒绝/部分成功语义；Better Auth 原生 SDK、二进制与流式响应沿用各自协议。
 
-**服务端状态** → TanStack Query
-```ts
-const { data } = useQuery({
-  queryKey: noteKeys.detail(ownerId, noteId),
-  queryFn: () => getNoteDetail(noteId),
-});
-const mutation = useMutation({ mutationFn: updateNoteContent });
-```
+---
 
-**UI 状态** → 输入与单个视图的交互状态放在组件或私有 Hook。跨组件共享的 UI 状态使用 Jotai，文件放 `src/store/atom/<module>Atom.ts`。只写使用 `useSetAtom`，列表行按需订阅单项派生值。
-```ts
-export const openAtom = atom(false);
-```
+## 四、跨端契约（`shared/`）
 
-**API 调用** — 在 `src/api/<domain>.ts` 调用 `request`、`getJson` 或 `requestRaw`。统一响应由 `api/request.ts` 检查，调用方直接接收业务对象。失败走异常分支，保留版本冲突、入会拒绝、批量部分成功等业务结果。Better Auth 原生 SDK、专用认证错误、二进制和流式响应沿用各自协议。
-
-跨端共用类型放在 `shared/contracts/<domain>.ts`，使用 `import type`。路由仍由 Zod 解析，`satisfies` 用于静态核对校验结果。模型、数据库查询条件和页面状态留在使用端。
+- 前后端共享 DTO/契约放 `shared/contracts/<domain>.ts`，客户端用 `import type` 引入。
+- 路由仍由 Zod 运行时解析，`satisfies` 用于静态核对校验输出；数据库模型、查询条件与页面私有状态留在使用端。
 
 ```ts
-import type { FileListData, FileListParams } from "@shared/contracts/file";
-import { getJson } from "./request";
+import type { FileListData, FileListParams } from '@shared/contracts/file';
+import { getJson } from './request';
 
 /**
- * @param params 可省略的目录查询条件。
- * @returns 当前目录的一页记录和面包屑。
+ * 获取指定目录的一页文件记录。
+ * @param params 可选目录查询条件。
+ * @returns 当前目录分页列表与面包屑。
  */
 export const listFiles = (params: FileListParams = {}): Promise<FileListData> =>
-  getJson("/file/list", params);
+  getJson('/file/list', params);
 ```
-
-**业务逻辑** — 提取到自定义 hook，组件只做渲染

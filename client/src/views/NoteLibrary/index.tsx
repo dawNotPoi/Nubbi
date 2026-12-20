@@ -8,7 +8,7 @@ import { type ReactElement } from "react";
 import { Navigate } from "react-router-dom";
 import LibraryTagManager from "./components/LibraryTagManager";
 import { MarkdownImportButton } from "./components/MarkdownImportButton";
-import { MobileNoteLibrary } from "./components/MobileNoteLibrary";
+import MobileNoteLibrary from "./components/MobileNoteLibrary";
 import NoteLibraryList from "./components/NoteLibraryList";
 import NoteLibraryToolbar from "./components/NoteLibraryToolbar";
 import { NoteTargetPickerOverlay } from "./components/NoteTargetPickerOverlay";

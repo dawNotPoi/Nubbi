@@ -122,7 +122,7 @@ export default function MainVideoStage({
                     isSpeaking={speakingIds.has(participant.id)}
                     variant="filmstrip"
                     onActivate={() => stage.activateListQueueTile(participant.id)}
-                    activateLabel={`将 ${participant.name} 切换到左侧主画面`}
+                    activateLabel={`将 ${participant.name} 切换到主画面`}
                   />
                 ))}
             </ul>

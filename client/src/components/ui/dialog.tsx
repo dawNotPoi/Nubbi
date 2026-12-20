@@ -50,6 +50,8 @@ export interface ModalProps {
   showClose?: boolean;
   /** 固定标题与关闭入口，仅正文滚动。 */
   fixedHeader?: boolean;
+  /** 本次打开期间保持同一弹层，避免跨断点时卸载内部编辑器。 */
+  keepPresentationWhileOpen?: boolean;
   maskClosable?: boolean;
   onCancel?: () => void;
   onOk?: () => void | Promise<void>;
@@ -58,6 +60,7 @@ export interface ModalProps {
   confirmLoading?: boolean;
   okButtonProps?: Pick<ButtonProps, "disabled" | "variant">;
   width?: number | string;
+  /** 自定义嵌套顺序，未设置时由桌面对话框或手机面板选择各自的层级。 */
   zIndexBase?: number;
 }
 
@@ -81,6 +84,7 @@ export function Modal({
   nestedBackdrop,
   showClose = true,
   fixedHeader = false,
+  keepPresentationWhileOpen = false,
   maskClosable = true,
   onCancel,
   onOk,
@@ -89,13 +93,17 @@ export function Modal({
   confirmLoading = false,
   okButtonProps,
   width,
-  zIndexBase = 1000,
+  zIndexBase,
 }: ModalProps): ReactElement {
   const isMobile = useIsMobile();
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
   const visible = open ?? internalOpen;
+  const [mobileAtOpen, setMobileAtOpen] = useState<boolean | null>(null);
+  const preserve = visible && keepPresentationWhileOpen;
+  if (preserve && mobileAtOpen === null) setMobileAtOpen(isMobile);
+  if (!preserve && mobileAtOpen !== null) setMobileAtOpen(null);
   const busy = pending || confirmLoading;
   /**
    * 改变可见状态；沿用旧 Modal 契约，关闭（含 onOk 成功后的自动关闭）都会通知一次 onCancel，
@@ -149,7 +157,7 @@ export function Modal({
         )}
       </div>
     ) : null;
-  if (isMobile)
+  if (mobileAtOpen ?? isMobile)
     return (
       <Sheet
         open={visible}
@@ -170,11 +178,12 @@ export function Modal({
             ) : undefined
           }
           showClose={showClose && !busy}
+          zIndexBase={zIndexBase}
           className={className}
           onClick={(event) => event.stopPropagation()}
         >
           {!fixedHeader && (
-            <SheetTitle className={cn("mb-4 pr-10", !title && "sr-only")}>
+            <SheetTitle className={cn("mb-4 pr-12", !title && "sr-only")}>
               {title || "对话框"}
             </SheetTitle>
           )}
@@ -183,6 +192,7 @@ export function Modal({
         </SheetContent>
       </Sheet>
     );
+  const viewportZIndex = zIndexBase === undefined ? "calc(var(--z-dialog) + 1)" : zIndexBase + 1;
   return (
     <BaseDialog.Root
       open={visible}
@@ -200,12 +210,12 @@ export function Modal({
         <BaseDialog.Backdrop
           forceRender={nestedBackdrop}
           className={cn("fixed inset-0 bg-black/35", overlayClassName)}
-          style={{ zIndex: zIndexBase }}
+          style={{ zIndex: zIndexBase ?? "var(--z-dialog)" }}
           onClick={(event) => event.stopPropagation()}
         />
         <BaseDialog.Viewport
           className="fixed inset-0 flex items-center justify-center overflow-y-auto p-3 md:p-6"
-          style={{ zIndex: zIndexBase + 1 }}
+          style={{ zIndex: viewportZIndex }}
           onClick={(event) => event.stopPropagation()}
         >
           <BaseDialog.Popup

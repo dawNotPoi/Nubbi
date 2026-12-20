@@ -2,7 +2,6 @@ packages:
   - client
   - server
   - mcp
-  - nubbi-blog
 
 overrides:
   mongodb: 6.21.0

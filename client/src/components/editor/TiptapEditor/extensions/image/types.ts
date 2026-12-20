@@ -1,4 +1,5 @@
 import type { ImageOptions } from "@tiptap/extension-image";
+import type { EditorServices } from "../../types";
 
 /** 图片区分未选文件、上传中、完成和失败四个阶段。 */
 export type ImageStatus = "placeholder" | "uploading" | "done" | "error";
@@ -23,5 +24,6 @@ export interface ImageNodeAttrs {
 /** 图片扩展允许调用方设置大小限制与可取消的上传操作。 */
 export interface EditorImageOptions extends ImageOptions {
   maxFileSize?: number;
-  uploadHandler?: (file: File, signal?: AbortSignal) => Promise<string>;
+  /** 读取当前宿主能力，避免切换模式时重新注册插件。 */
+  getServices: () => EditorServices;
 }

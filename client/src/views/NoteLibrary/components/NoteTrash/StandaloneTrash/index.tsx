@@ -1,23 +1,28 @@
-import MobileSecondaryHeader from "@/components/layout/MobileSecondaryHeader";
+import MobileSecondaryHeader from "@/components/layout/mobile/MobileSecondaryHeader";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import type { ReactElement } from "react";
+import { useNoteTrashController } from "../hooks/useNoteTrashController";
+import MobileTrash from "./MobileTrash";
 import { TrashBatchBar } from "./TrashBatchBar";
 import { TrashNoteList } from "./TrashNoteList";
 import { TrashToolbar } from "./TrashToolbar";
-import { useNoteTrashController } from "../hooks/useNoteTrashController";
-import type { ReactElement } from "react";
 
 /**
- * @returns 原独立回收站路由的列表与批量操作。
+ * @returns 共享同一查询和操作控制器的手机回收站或原有宽屏列表。
  */
 export default function StandaloneTrash(): ReactElement {
   const trash = useNoteTrashController("individual");
+  const isMobile = useIsMobile();
+  if (isMobile) return <MobileTrash trash={trash} />;
+
   const { selection } = trash;
   const hasFilters = Boolean(trash.filterText.trim()) || trash.sourceFilter !== "all";
 
   return (
-    <div className="min-h-full min-w-0 text-text-primary max-md:bg-background">
+    <div className="flex min-h-full min-w-0 flex-col text-text-primary">
       <MobileSecondaryHeader title="回收站" />
 
-      <main className="mx-auto w-full max-w-6xl px-3 pb-[max(28px,env(safe-area-inset-bottom))] pt-4 sm:px-8 md:px-8 md:pb-16 md:pt-5 lg:px-12">
+      <div className="mx-auto w-full max-w-6xl px-3 pb-[max(28px,env(safe-area-inset-bottom))] pt-4 sm:px-8">
         <p className="mb-3 px-1 text-[12px] leading-5 text-text-muted">
           恢复会保留原有层级；永久删除不可撤销。
         </p>
@@ -31,16 +36,6 @@ export default function StandaloneTrash(): ReactElement {
           refreshing={trash.isFetching && !trash.isLoading}
           sourceFilter={trash.sourceFilter}
           total={trash.total}
-        />
-
-        <TrashBatchBar
-          busy={trash.busy}
-          onClear={selection.clearSelection}
-          onPurge={() => trash.confirmPurge(selection.selectedNotes)}
-          onRestore={() => void trash.restoreNotes(selection.selectedNotes)}
-          restoreBlocked={trash.restoreBlocked}
-          selectedCount={selection.selectedNotes.length}
-          topLevelCount={trash.topLevelCount}
         />
 
         <TrashNoteList
@@ -59,7 +54,17 @@ export default function StandaloneTrash(): ReactElement {
           selectedIds={selection.selectedIds}
           showPath={hasFilters}
         />
-      </main>
+      </div>
+
+      <TrashBatchBar
+        busy={trash.busy}
+        onClear={selection.clearSelection}
+        onPurge={() => trash.confirmPurge(selection.selectedNotes)}
+        onRestore={() => void trash.restoreNotes(selection.selectedNotes)}
+        restoreBlocked={trash.restoreBlocked}
+        selectedCount={selection.selectedNotes.length}
+        topLevelCount={trash.topLevelCount}
+      />
     </div>
   );
 }

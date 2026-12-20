@@ -3,6 +3,9 @@ import { Modal } from "@/components/ui/dialog";
 import Popover from "@/components/ui/popover";
 import NoteTargetPicker from "@/components/note/NoteTargetPicker";
 import NoteDocument from "@/components/note/NoteDocument";
+import { CreateNoteDialogContext } from "@/components/note/createNoteDialogContext";
+import { NOTE_EDITOR_ADAPTER } from "@/components/note/noteEditorAdapter";
+import type { Editor } from "@tiptap/core";
 import { useCreateNoteDraft } from "./useCreateNoteDraft";
 import { getRecentTargetNotes } from "@/lib/note/library";
 import { allNotesAtom, recentNoteAtom } from "@/store/atom/note/noteAtom";
@@ -14,13 +17,6 @@ import { useNavigate } from "react-router-dom";
 
 const DEFAULT_TITLE = "未命名文档";
 const TiptapEditor = lazy(() => import("@/components/editor/TiptapEditor"));
-
-type CreateNoteDialogProps = {
-  parent?: Note;
-  onTrigger?: () => void;
-  renderTrigger: (openDraft: () => void, creating: boolean) => ReactNode;
-  onOpenChange?: (open: boolean) => void;
-};
 
 type LazyTargetPickerProps = {
   blockedIds: Set<string>;
@@ -65,29 +61,36 @@ function LazyTargetPicker({
 }
 
 /**
- * 新建笔记弹窗。
- * 点击触发元素后在弹窗内编辑标题和内容，支持选择存放位置。
- * @param props 默认父级笔记、触发器渲染与弹窗状态回调。
- * @returns 保留草稿与存放位置的新建笔记入口和弹窗。
+ * 将新建弹窗挂在工作区中，跨断点时允许侧栏或首页入口独立卸载。
+ * @param props 包含所有新建入口的工作区内容。
+ * @returns 共享创建操作的工作区与保留当前草稿的弹窗。
  */
-const CreateNoteDialog = ({
-  parent,
-  onTrigger,
-  renderTrigger,
-  onOpenChange,
-}: CreateNoteDialogProps): ReactElement => {
-  const [open, setOpen] = useState(false);
+export default function CreateNoteDialog({ children }: { children: ReactNode }): ReactElement {
+  const [originId, setOriginId] = useState<string | null>(null);
+  const [editor, setEditor] = useState<Editor | null>(null);
   const navigate = useNavigate();
-  const draft = useCreateNoteDraft({ parent: parent ?? null });
+  const draft = useCreateNoteDraft();
+  const { createDraftNote, creating } = draft;
+  const open = Boolean(draft.draftNote);
+  const actions = useMemo(
+    () => ({
+      creating,
+      originId,
+      /** 只记录首次打开时的目录，选择其他存放位置不改变侧栏展开状态。 */
+      openDraft(parent?: Note) {
+        if (!open && createDraftNote(parent ?? null)) setOriginId(parent?._id ?? null);
+      },
+    }),
+    [createDraftNote, creating, open, originId],
+  );
   const blockedTargetIds = useMemo(() => {
     return new Set(draft.draftNote ? [draft.draftNote._id] : []);
   }, [draft.draftNote]);
 
-  /** 取消时沿用原有草稿清理行为。 */
-  const closeModal = () => {
-    draft.resetDraft();
-    setOpen(false);
-    onOpenChange?.(false);
+  /** 关闭或转入完整页后，释放本次入口和编辑器引用。 */
+  const releaseEditor = () => {
+    setEditor(null);
+    setOriginId(null);
   };
 
   /** 提交仍由原草稿控制器负责校验和保存。 */
@@ -96,28 +99,21 @@ const CreateNoteDialog = ({
       onCreated: (note) => {
         navigate(`/note/${note._id}`);
       },
-      onSubmitted: () => {
-        setOpen(false);
-        onOpenChange?.(false);
-      },
+      onSubmitted: releaseEditor,
     });
   };
 
-  /** 菜单关闭后仍由本组件持有草稿和弹窗，避免编辑内容随菜单卸载。 */
-  const openDraft = (): void => {
-    onTrigger?.();
-    draft.createDraftNote();
-    setOpen(true);
-    onOpenChange?.(true);
-  };
-
   return (
-    <>
-      {renderTrigger(openDraft, draft.creating)}
+    <CreateNoteDialogContext value={actions}>
+      {children}
       <Modal
         className="h-[min(80dvh,48rem)] md:aspect-[4/3] md:h-[min(86dvh,48rem)] md:w-auto md:max-w-full md:px-0 md:py-4"
         fixedHeader
-        onCancel={closeModal}
+        keepPresentationWhileOpen
+        onCancel={() => {
+          releaseEditor();
+          draft.resetDraft();
+        }}
         open={open}
         showClose={false}
         title={
@@ -125,7 +121,7 @@ const CreateNoteDialog = ({
             <button
               aria-label="在完整页面中打开"
               className={clsx(
-                "grid size-8 shrink-0 place-items-center rounded-control text-text-muted transition-colors",
+                "grid size-8 shrink-0 place-items-center rounded-control text-text-muted transition-colors max-md:size-11 pointer-coarse:size-11",
                 "tool-feedback hover:text-text-primary",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               )}
@@ -144,7 +140,7 @@ const CreateNoteDialog = ({
               trigger={
                 <button
                   className={clsx(
-                    "flex h-8 min-w-0 items-center gap-2 rounded-control px-2 text-text-muted transition-colors",
+                    "flex h-8 min-w-0 items-center gap-2 rounded-control px-2 text-text-muted transition-colors max-md:h-11 pointer-coarse:h-11",
                     "tool-feedback hover:text-text-primary",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   )}
@@ -173,9 +169,10 @@ const CreateNoteDialog = ({
           </div>
         }
       >
-        {open && draft.ready && draft.draftNote ? (
+        {draft.ready && draft.draftNote ? (
           <NoteDocument
             key={draft.draftNote._id}
+            editor={editor}
             draft
             data={draft.draftNote}
             title={draft.title}
@@ -200,6 +197,8 @@ const CreateNoteDialog = ({
               }
             >
               <TiptapEditor
+                {...NOTE_EDITOR_ADAPTER}
+                onEditorReady={setEditor}
                 variant="draft"
                 defaultValue={draft.content}
                 onChange={draft.syncContent}
@@ -208,8 +207,6 @@ const CreateNoteDialog = ({
           </NoteDocument>
         ) : null}
       </Modal>
-    </>
+    </CreateNoteDialogContext>
   );
-};
-
-export default CreateNoteDialog;
+}

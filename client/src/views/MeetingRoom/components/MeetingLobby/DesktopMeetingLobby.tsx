@@ -3,7 +3,6 @@ import { ArrowRight, Headphones, LoaderCircle, LockKeyhole, VideoOff } from "luc
 import type { ReactElement } from "react";
 import type { LocalMedia } from "../../hooks/useLocalMedia";
 import { LobbyDeviceCard } from "./LobbyDeviceCard";
-import "./style.css";
 
 type DesktopMeetingLobbyProps = {
   title: string;

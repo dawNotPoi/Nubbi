@@ -2,10 +2,11 @@ import type { Meeting } from "@/api/meeting";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
+import { SheetRow } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { CalendarDays, Check, ListFilter } from "lucide-react";
+import { CalendarDays, Check, ListFilter, X } from "lucide-react";
 import dayjs from "dayjs";
 import { useId, useMemo, useState, type ReactElement } from "react";
 import {
@@ -69,7 +70,7 @@ export function MeetingAgendaContent({
             我主持的
           </TabsTrigger>
         </TabsList>
-        <div className="meeting-filters">
+        <div className="meeting-filters" data-has-date={Boolean(date) || undefined}>
           {!mobile && (
             <fieldset className="meeting-status-options">
               <legend className="sr-only">会议状态</legend>
@@ -97,30 +98,47 @@ export function MeetingAgendaContent({
           />
           {mobile && (
             <>
-              <button
-                type="button"
+              {date && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="清除日期"
+                  onClick={() => onDate(null)}
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              )}
+              <Button
+                variant="ghost"
                 className="meeting-status"
                 aria-label={"筛选会议状态，" + STATUS_LABELS[status]}
+                aria-expanded={filterOpen}
+                aria-haspopup="dialog"
                 onClick={() => setFilterOpen(true)}
               >
-                <ListFilter size={15} aria-hidden="true" />
+                <ListFilter aria-hidden="true" />
                 {STATUS_LABELS[status]}
-              </button>
-              <Modal open={filterOpen} title="会议状态" onCancel={() => setFilterOpen(false)}>
+              </Button>
+              <Modal
+                open={filterOpen}
+                fixedHeader
+                title="会议状态"
+                className="meeting-dialog"
+                onCancel={() => setFilterOpen(false)}
+              >
                 {STATUS_OPTIONS.map(([key, label]) => (
-                  <button
-                    className="meeting-sheet-action"
-                    type="button"
+                  <SheetRow
                     key={key}
                     aria-pressed={key === status}
+                    className="justify-between aria-pressed:bg-bg-selected aria-pressed:font-medium"
                     onClick={() => {
                       onStatus(key);
                       setFilterOpen(false);
                     }}
                   >
                     {label}
-                    {key === status && <Check size={16} />}
-                  </button>
+                    {key === status && <Check aria-hidden="true" />}
+                  </SheetRow>
                 ))}
               </Modal>
             </>

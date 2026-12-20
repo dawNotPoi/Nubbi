@@ -92,11 +92,11 @@ function ConfirmationDialog({ entry }: { entry: Confirmation }): ReactElement {
     >
       <AlertDialog.Portal>
         <AlertDialog.Backdrop
-          className="fixed inset-0 z-[1100] bg-black/35"
+          className="fixed inset-0 z-[var(--z-confirm)] bg-black/35"
           onClick={(event) => event.stopPropagation()}
         />
         <AlertDialog.Viewport
-          className="fixed inset-0 z-[1101] flex items-center justify-center overflow-y-auto p-4"
+          className="fixed inset-0 z-[calc(var(--z-confirm)+1)] flex items-center justify-center overflow-y-auto p-4"
           onClick={(event) => event.stopPropagation()}
         >
           <AlertDialog.Popup

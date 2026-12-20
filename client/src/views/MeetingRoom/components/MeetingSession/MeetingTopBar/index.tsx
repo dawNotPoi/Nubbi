@@ -19,9 +19,9 @@ type MeetingTopBarProps = {
 };
 
 /**
- * 聚合并导出会中 46px 单行顶栏组件，展示会议标题、独立订阅的网络状态徽章、布局下拉选择器与邀请入口。
+ * 展示会议标题、独立订阅的网络状态、布局选择器与邀请入口。
  * @param props 会议邀请信息、低频连接阶段控制及舞台布局状态。
- * @returns 46px 单行会中顶栏。
+ * @returns 桌面单行顶栏或避开手机顶部安全区的紧凑顶栏。
  */
 export default function MeetingTopBar({
   invitation,

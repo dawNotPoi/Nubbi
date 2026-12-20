@@ -2,7 +2,7 @@ import {
   confirmAccountDeletion,
   sendAccountDeletionCode,
 } from "@/controller/auth/account-deletion";
-import { createMcpApiKey, listAccountApiKeys } from "@/controller/auth/api-key";
+import { createMcpApiKey, createPublishedNotesKey, listAccountApiKeys } from "@/controller/auth/api-key";
 import {
   resendEmailVerificationCode,
   verifyEmailByCode,
@@ -33,9 +33,10 @@ import {
   accountDeletionBodySchema,
   avatarBodySchema,
   emailBodySchema,
-  mcpApiKeyBodySchema,
   passwordResetBodySchema,
+  publishedNotesKeyBodySchema,
   registerEmailBodySchema,
+  scopedApiKeyBodySchema,
   verificationCodeBodySchema,
 } from "./schemas";
 import { limitAuthCodeRequests } from "./code-rate-limit";
@@ -152,9 +153,16 @@ trustedRoutes.post("/directory", {
 
 trustedRoutes.post("/mcp", {
   action: "api-key",
-  body: mcpApiKeyBodySchema,
+  body: scopedApiKeyBodySchema,
   message: "MCP Agent API key created",
   handler: ({ actor, body }) => createMcpApiKey(actor.id, body),
+});
+
+trustedRoutes.post("/published-notes", {
+  action: "api-key",
+  body: publishedNotesKeyBodySchema,
+  message: "公开笔记只读密钥已创建",
+  handler: ({ actor, body }) => createPublishedNotesKey(actor.id, body),
 });
 
 router.use("/api-key", requireTrustedOrigin, trustedRouter);

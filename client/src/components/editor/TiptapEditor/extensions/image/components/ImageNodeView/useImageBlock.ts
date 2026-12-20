@@ -1,6 +1,6 @@
 import type { NodeViewProps } from "@tiptap/react";
 import { useContext, useState } from "react";
-import { toast } from "@/components/ui/toast";
+import { useEditorMode } from "../../../../editorModeContext";
 import { imageViewContext } from "../../imageViewContext";
 import { packImages, readImages } from "../../gallery";
 import type { EditorImageOptions, ImageNodeAttrs } from "../../types";
@@ -65,7 +65,9 @@ export function useImageBlock({
   const gallery = images.length > 1;
   const src = images[0].src;
   const view = useContext(imageViewContext);
+  const { mode, onUploadImage, onNotify, imageUploadTypes, editable } = useEditorMode();
   const [panel, setPanel] = useState<ImagePanel | null>(null);
+  if (!editable && panel !== null) setPanel(null);
   const [position, setItemIndex] = useState(0);
   const itemIndex = Math.min(position, images.length - 1);
   const item = images[itemIndex];
@@ -74,7 +76,7 @@ export function useImageBlock({
     ...image,
     src: getImageUploadPreviewUrl(image.uploadId) || image.src,
   }));
-  const { maxFileSize, uploadHandler } = extension.options as EditorImageOptions;
+  const { maxFileSize } = extension.options as EditorImageOptions;
   const localPreview = status === "uploading" ? getImageUploadPreviewUrl(uploadId) : "";
   const uploading = Boolean(localPreview);
   const imageSrc = localPreview || item.src;
@@ -91,7 +93,7 @@ export function useImageBlock({
    * @returns 是否有图片写入当前块。
    */
   function applySources(entries: ImageNodeAttrs[]): boolean {
-    if (!entries.length) return false;
+    if (!entries.length || !editor.isEditable) return false;
     const next = images.slice();
     if (panel === "replace" && item) {
       const first = entries[0];
@@ -116,16 +118,18 @@ export function useImageBlock({
    * @returns 无返回值。
    */
   function uploadFiles(files: File[]): void {
-    if (!uploadHandler) {
-      toast.error("未配置图片上传方法");
+    if (!onUploadImage || !editor.isEditable) {
+      onNotify?.({ tone: "info", message: "请使用图片链接插入图片" });
       return;
     }
-    const error = files.map((file) => getImageFileValidationError(file, maxFileSize)).find(Boolean);
+    const error = files
+      .map((file) => getImageFileValidationError(file, maxFileSize, imageUploadTypes))
+      .find(Boolean);
     if (error) {
-      toast.warning(error);
+      onNotify?.({ tone: "warning", message: error });
       return;
     }
-    uploadImageBatch({ editor, files, uploadHandler, apply: applySources });
+    uploadImageBatch({ editor, files, uploadHandler: onUploadImage, apply: applySources });
   }
 
   /**
@@ -158,9 +162,9 @@ export function useImageBlock({
     if (!item?.src) return;
     try {
       await navigator.clipboard.writeText(item.src);
-      toast.success("图片链接已复制");
+      onNotify?.({ tone: "success", message: "图片链接已复制" });
     } catch {
-      toast.error("复制失败");
+      onNotify?.({ tone: "error", message: "复制失败" });
     }
   }
 
@@ -218,9 +222,9 @@ export function useImageBlock({
   return {
     selection: { photos, item, itemIndex, gallery, imageSrc, uploading, error, setItemIndex },
     controls: {
-      mobile: Boolean(view?.mobile),
+      mobile: mode === "touch",
       maxFileSize,
-      panel,
+      panel: editable ? panel : null,
       setPanel,
       openEditor,
       uploadFiles,

@@ -1,9 +1,9 @@
 import { NoteTag } from "@/components/note/NoteTag";
-import { getNoteAncestors, getNoteDetail, type Note } from "@/api/note";
+import { getNoteAncestors, type Note } from "@/api/note";
 import { useQuery } from "@tanstack/react-query";
 import { noteKeys } from "@/lib/note/keys";
 import { authClient } from "@/lib/auth/auth-client";
-import { noteExcerpt } from "./noteExcerpt";
+import { useNoteExcerpt } from "../../hooks/useNoteExcerpt";
 import Image from "@/components/ui/image";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
 import { formatNoteEditedTime } from "@/lib/note/library";
@@ -34,13 +34,7 @@ export function RecentNoteCard({
   const navigate = useNavigate();
   const { data: session } = authClient.useSession();
   const user = session?.user;
-  const { data, isPending, isError } = useQuery({
-    queryKey: noteKeys.detail(user?.id || "", note._id),
-    queryFn: () => getNoteDetail(note._id),
-    enabled: Boolean(user?.id),
-    staleTime: 2 * 60 * 1000,
-    gcTime: 5 * 60 * 1000,
-  });
+  const excerpt = useNoteExcerpt(user?.id || "", note);
   const { data: ancestors, isError: pathError } = useQuery({
     queryKey: noteKeys.ancestors(user?.id || "", note._id),
     queryFn: () => getNoteAncestors(note._id),
@@ -61,7 +55,6 @@ export function RecentNoteCard({
     directories.slice(0, -1),
     directories[directories.length - 1],
   );
-  const excerpt = noteExcerpt(data?.content || "", note.title);
 
   return (
     <li className="w-[304px] shrink-0 snap-start">
@@ -107,11 +100,7 @@ export function RecentNoteCard({
             {normalizeNoteTitle(note.title)}
           </span>
           <span className="mt-1 min-h-12 line-clamp-2 text-sm leading-6 text-text-muted [overflow-wrap:anywhere]">
-            {isPending
-              ? "正在读取内容…"
-              : isError
-                ? "打开笔记查看内容"
-                : excerpt || "还没有正文，继续写下你的想法"}
+            {excerpt}
           </span>
           <span className="mt-2 flex h-[var(--tag-height)] min-w-0 gap-1.5 overflow-hidden">
             {(note.tags || []).slice(0, 2).map((tag, index) => (

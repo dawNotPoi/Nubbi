@@ -1,9 +1,8 @@
 # Nubbi UI 重构计划
 
-> 状态：已确认方向，待分阶段实施
-> 当前实施分支：`refactor/ui-unification-local`
-> 当前阶段只设计、开发和验收桌面端。移动端适配暂缓，等其他功能全部完成、用户明确启动移动端阶段后再统一处理。下文各阶段的移动端任务和验收矩阵的 Mobile 列均留到该阶段，现有移动端功能保留。
-> 原则：先冻结品牌与设计系统，再改基础组件，最后逐页重构；每个阶段单独 review、commit、CI、Preview 验收。
+> 状态：桌面端主体已落地；2026-12-19 正式启动手机端适配（`< 768px`）与可复用多设备编辑器打磨，平板端延后
+> 当前实施分支：`dev/out`
+> 原则：先冻结底座与共享移动壳，再打通主题与逐模块落地，最后统一审查与验证；桌面端保持零回归。
 
 ## 1. 目标
 
@@ -56,7 +55,7 @@
 | 柔白 | `#F1F3F5` / `#FAFAFA` / `#FFFFFF` | 中性灰，减小文字与底色的反差 |
 | 暖纸 | `#F3EFE8` / `#FCFAF6` / `#FFFFFF` | 暖灰画布与暖色中性文字 |
 
-预设共同保留品牌、强调蓝、对象色语义与布局。全局 Token 同步覆盖侧栏、正文、菜单与弹窗、表单、代码高亮、状态、标签及会议控件。照片、视频、屏幕共享、用户内容的显式颜色和品牌原图保持原样。保存范围和系统联动见[客户端基础设施](../infrastructure/PRD.md#桌面外观偏好)。手机沿用现有浅色基准与导航。
+预设共同保留品牌、强调蓝、对象色语义与布局。全局 Token 同步覆盖侧栏、正文、菜单与弹窗、表单、代码高亮、状态、标签及会议控件。照片、视频、屏幕共享、用户内容的显式颜色和品牌原图保持原样。保存范围和系统联动见[客户端基础设施](../infrastructure/PRD.md#外观偏好)。2026-12-19 更新：手机端同步启用所选显示模式（浅色 / 深色 / 跟随系统）与三套内置预设（澄明 / 柔白 / 暖纸），并在「更多」Sheet 提供精简外观切换入口；自定义配色面板与自定义色组暂保留在桌面端。
 
 **自定义配色**
 
@@ -579,10 +578,50 @@ Phase 0 Brand
 
 | # | 遗留 | 现状与影响 | 处理建议 | 归属文档 |
 |---|---|---|---|---|
-| 1 | 浮层层级坐标不连续 | Sheet 用 `z-[70]/[71]`，桌面 Dialog 1000/1001、confirm 1100、Select/Popover 1200、Tooltip 1300、Toast 1400。当前组合覆盖正确；若将来在桌面 Dialog 之上再开 Sheet 会被压住 | 把 Sheet 抬到同一坐标段，或抽出集中定义的层级常量 | 本节 + `antd-removal-plan.md` 共享接口 |
-| 2 | 移动端触控目标不满 44px | `sheet.tsx` 关闭键 40px；Toast 本轮补齐为 44px，其余 Button/Input/Select/Tabs/SheetRow 已是 `max-md:min-h-11` | 补齐 Sheet 到 `size-11`，不改视觉尺寸时用 hit box 扩展 | 本节 §6 Static Review |
+| 1 | 浮层层级坐标不连续 | 2026-12-19 M0 阶段统一收敛到 `theme.css` 语义化 `--z-*` 层级阶梯，Sheet 与 Dialog/Confirm/Popover/Tooltip/Toast 处于同一连续坐标体系 | 已纳入第 11 节 M0 实施 | 本节 + `theme.css` |
+| 2 | 移动端触控目标不满 44px | 2026-12-19 M0 阶段将 Sheet 关闭键及移动端主要交互按钮统一补齐为 `size-11`（44px） | 已纳入第 11 节 M0 实施 | 本节 §6 Static Review |
 | 3 | `toast as message` 过渡命名 | 10 个文件仍以 `message` 别名调用 toast，其中 4 处使用 `message.add({...})` 形状 | 迁移收尾时统一改名为 `toast` | `antd-removal-plan.md` 共享接口 |
 | 4 | Popover `onClickOutside` 语义过宽 | Escape、触发按钮收起、点击外部都会触发 `onClickOutside`，调用端无法区分 | 确有需要时再拆分关闭原因 | `antd-removal-plan.md` 共享接口 |
 | 5 | OAuth 弹窗超时强关窗口 | 3 分钟超时会 `close()` 弹窗，用户正在 GitHub 输入凭据时会被打断（有 toast 说明） | 评估改为只提示超时、不关窗 | `docs/auth/PRD.md` |
 | 6 | Tabs 函数式 className 被丢弃 | `tabs.tsx` 仅在 `className` 为字符串时透传，函数形式静默失效 | 需要时支持函数形式 | `antd-removal-plan.md` 共享接口 |
 | 7 | Divider / Image 已收拢（2026-10-19） | Image 原样迁至 `components/ui/image.tsx`；无调用的 Divider、重复 Card 及旧 UI 转导出已清理 | 调用端直接引用 `components/ui`，不保留旧路径壳；目录边界见基础设施目录整理方案 | `.agent/skills/style.md`、`docs/infrastructure/client-directory-plan.md` |
+
+## 11. 手机端适配与可复用多设备编辑器方案（2026-12-19）
+
+本轮聚焦手机端（`< 768px`）全链路体验打磨，平板端（`768px–1023px`）延后处理。所有改动遵循「Shared Controller + Desktop/Mobile Presenter」分层与 `.agent/skills/client-component-architecture/SKILL.md` 组件包封装规范，保持桌面端零回归。
+
+### 11.1 分阶段落地口径
+
+- **Phase M0 — 底座与共享移动壳**
+  - 在 `client/src/theme.css` 的 `:root` 统一层级，从低到高依次为 `--z-header` 20、`--z-mobile-nav` 30、`--z-mobile-batch` 40、`--z-dialog` 1000、`--z-sheet` 1050、`--z-confirm` 1100、`--z-popover` 1200、`--z-tooltip` 1300、`--z-toast` 1400。遮罩使用基准值，内容层在其上加 1。菜单和下拉选择共用 Popover 层级。
+  - `Modal` 和 `SheetContent` 可通过 `zIndexBase?: number` 同时调整遮罩和内容层。未指定时各自使用对应的层级，保证普通对话框内打开的 Sheet 可见，确认框仍在 Sheet 上方。Sheet 关闭按钮保留 44px 热区、20px 图标和独立标题留白。
+  - 启用 `viewport-fit=cover`，手机端 `Header` 在原高度上增加顶部安全区。只有一级底栏实际可见时，`UserLayout` 才为内容预留 68px 和底部安全区。搜索结果自行避让底部安全区，批量栏贴底并为自身内容及安全区保留滚动空间。手机端共享 `Input` 和 `Textarea` 字号至少 16px，防止 iOS Safari 聚焦自动放大。
+  - `client/src/components/layout/mobile/` 集中维护 `MobileNavigation`、`MobileMoreSheet`、`MobileSecondaryHeader` 和列表组件。页头按钮统一使用 `MobileHeaderActionButton`，搜索与选择分别使用 `MobileSearchHeader` 和 `MobileSelectionHeader`，全选操作由页面按需提供。`MobileBatchActionBar` 承载实际业务动作，`MobileListState` 统一骨架、重试与空态。
+  - 笔记库与文件库使用 `useMobileListMode` 管理互斥的浏览、搜索与选择模式。长按触发选择后，抬手不再点击重排后的列表行。选空后直接显示进入选择前的列表，保留搜索上下文。模式同步 `mobileBottomNavHiddenAtom`，卸载时恢复底栏，不在渲染期间写入状态。回收站本阶段只复用现有页面能接入的共享组件。
+- **Phase M1 — 移动端外观一致与导航 Clarity 化**
+  - 解除 `store/atom/appearance.ts` 对移动端强锁浅色的限制：手机端同步生效用户选择的明暗模式（浅色 / 深色 / 跟随系统）与三套内置预设（澄明 / 柔白 / 暖纸）；自定义配色色组与取色面板仍仅限桌面端生效。
+  - 在 `MobileMoreSheet` 增加精简「外观」切换区（模式三选 + 预设三选），即时应用且复用共享外观偏好。
+  - 底部导航对齐 Clarity 白·灰·蓝色彩体系：使用实色表面与清晰分割线（去除重玻璃模糊）、统一中性选中态与激活清晰度，避免跨 Tab 视觉割裂。
+- **Phase M2 — Auth 与 Home 工作台**
+  - Auth 手机端精修小屏（含 375×667）与软键盘弹起时的表单滚动及主按钮可达性，保留 Mascot + NUBBI 品牌呈现。
+  - `MobileHome` 顶栏接入固定品牌资产 `NubbiBrand`（便签精灵 + `NUBBI`），增加快捷搜索入口（跳转笔记搜索）与「新建」Sheet；「新建」Sheet 补齐真实存在的 3 个快捷动作：**新建笔记 / 上传文件 / 创建会议**（上传复用真实文件上传能力或直达文件上传流程）。
+  - 最近笔记列表移除每行重复的当前用户头像，改以紧凑状态/对象图标与更宽标题/摘要信息呈现；存在“进行中”会议时在首页顶部/会议区提供显著状态标识与一键入会入口。
+- **Phase M3 — 笔记库 / 回收站 / 文件库 / 预览与笔记详情页**
+  - 将 `MobileNoteLibrary` 收敛为 `views/NoteLibrary/components/MobileNoteLibrary/` 标准组件包，与 `MobileFileManager` 共同复用共享移动列表壳；选择模式顶栏补齐「全选 / 取消全选」；`MobileNoteFilterSheet` 改为真正的「暂存草稿 → 点击应用生效」（与文件筛选一致，避免点选期间列表反复抖动重排）。
+  - 回收站（`StandaloneTrash`）在手机端提供专属 Mobile Presenter：遵循统一 Mobile 语汇（搜索模式、筛选 Sheet、行操作 Sheet、长按选择模式与批量恢复/永久删除，危险操作保留独立确认），消除桌面表格硬挤与旧 `max-md:bg-background` 残留。
+  - `UploadListWrapper` 移动端改由共享 `Sheet` 承载（带遮罩、拖拽关闭、44px 关闭热区、统一层级）。
+  - `FilePreviewModal` 移动端升级为全屏沉浸式预览视图（顶栏返回+文件名+页码+下载，最大化内容可视面积，翻页触控热区 ≥ 44px 且不遮挡画面中心）。
+  - `NoteEditor` 移动端：返回键优先回跳来源路径（如从首页或搜索进入，保留 `mobileReturnTo`，无来源再回退 `routes.noteLib`）；`HeadingToc` 移动端收进顶栏按钮 + Bottom Sheet 呈现，不再浮在正文右上角遮挡标题/文字；`MobileNoteDetailSheet` 补齐查看/更换/移除封面、管理标签、切换状态、移入回收站（带确认）等完整笔记属性操作。
+- **Phase M4 — 主力富文本编辑器多设备打磨与原地解耦**
+  - 在 `client/src/components/editor/TiptapEditor/` 原地彻底解耦，使其成为可独立复用的主力编辑器组件：
+    - 上传、通知和模式通过 `onUploadImage`、`onNotify`、`interactionMode` 注入，`editable` 默认开启。两处宿主复用同一适配，未注入上传时仅使用链接。编辑器有独立的 `--editor-*` 默认值，保留主题、明暗和配色预设继承。
+    - 内置 `interactionMode?: "auto" | "desktop" | "touch"` 与 `EditorModeContext`：自动模式综合 `(pointer: coarse)`、`(hover: none)` 与视口宽度动态响应，支持桌面与触控实时切换而不销毁编辑器实例、不丢失光标与撤销历史。已打开的新建草稿由工作区持有，跨断点时保留弹窗外壳，避免入口随布局卸载时中断编辑。
+    - 手机端默认直接可编辑（滑动浏览不误弹键盘，点击正文进入输入）；标题输入框按软键盘 Enter/换行时自动聚焦正文起始位置。
+    - `touch` 模式卸载桌面 `BlockDragHandle`、`bindBlockMarquee` 与 `FormatBubbleMenu`。聚焦时 `TouchFormatToolbar` 依据 `visualViewport` 吸附在软键盘上方，位于正文上方和弹层下方。首屏从撤销、重做和 `/` 开始，横滑可选标题、行内格式、常用块、拖动与上下移动，右侧固定收起键盘。表格内可切换行列工具。按钮热区 44px，按下时保护编辑焦点。详见[多设备正文编辑](../note/PRD.md#多设备正文编辑phase-m4)。
+    - **触摸块拖动排序（Touch Block Reorder）** 通过长按正文块或工具栏预选后按住拖动。等待 320ms 期间超过 8px 即让位给原生滚动，激活后才锁定滑动。保留原位、跟手预览、蓝线落点与上下 64px 边缘变速滚动。取消时还原，释放后用一次 ProseMirror 事务重排，单步撤销。
+    - 斜杠命令 `SuggestionPopover` 改用 `window.visualViewport` 计算键盘上方可用空间，避免被软键盘遮挡，外部关闭统一使用 `pointerdown`。
+    - `CodeBlockComponent` 移动端工具栏操作热区补齐至 44px 并优化横向代码滚动体验。
+- **Phase M5 — 会议管理与会议室移动端收口**
+  - 恢复手机端 `MeetingCard` 的「进行中」状态标识，优化 `MeetingManager` 手机端议程卡片间距、日期筛选栏与操作 Sheet 触控热区。
+  - 将 `MobileMeetingLobby` 视觉对齐 Clarity 色彩、圆角与层级规范。
+  - 核查 `MeetingSession` 手机端顶部信息栏、底部控制栏安全区（`env(safe-area-inset-bottom)`）、44px 热区、以及成员/聊天 Bottom Sheet 避让，确保音视频控制与侧面板交互顺畅。

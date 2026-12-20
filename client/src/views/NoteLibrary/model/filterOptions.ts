@@ -1,12 +1,4 @@
-import type { NoteStatus } from "@shared/contracts/note";
-import type { NoteLibrarySortMode } from "@/lib/note/library";
-
-/** 目录与筛选共用同一套状态名称。 */
-export const STATUS_LABELS: Record<NoteStatus, string> = {
-  inbox: "收件箱",
-  active: "进行中",
-  archived: "已归档",
-};
+import { STATUS_LABELS, type NoteLibrarySortMode } from "@/lib/note/library";
 
 /** 同级笔记支持的排序口径。 */
 export const SORT_OPTIONS = [

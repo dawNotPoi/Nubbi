@@ -6,6 +6,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { ChevronDown, Grid2X2, PanelRight } from "lucide-react";
 import type { ReactElement } from "react";
 import type { MeetingLayout } from "../hooks/useMeetingStage";
@@ -30,6 +31,7 @@ type LayoutModeSelectProps = {
  * @returns 带当前图标、文案与单选勾选菜单的布局下拉按钮。
  */
 export function LayoutModeSelect({ layout, onChange }: LayoutModeSelectProps): ReactElement {
+  const mobile = useIsMobile();
   const currentOption =
     LAYOUT_OPTIONS.find((option) => option.value === layout) ?? LAYOUT_OPTIONS[0];
   const CurrentIcon = currentOption.icon;
@@ -68,6 +70,7 @@ export function LayoutModeSelect({ layout, onChange }: LayoutModeSelectProps): R
             <DropdownMenuRadioItem
               key={value}
               value={value}
+              closeOnClick={mobile || undefined}
               className="meeting-room__layout-menu-item"
             >
               <Icon size={14} aria-hidden="true" />

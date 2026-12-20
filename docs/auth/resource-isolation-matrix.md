@@ -1,6 +1,6 @@
 # 资源归属隔离矩阵
 
-审计日期：2026-09-21。范围为主服务已挂载的 note、tag、summary、file、image、meeting、MCP，以及公开 Blog 和文件签名链接。依据当前工作区 route → controller/service → query 的静态证据；本表本身不代表双账号 HTTP、真实数据库或生产验收已通过。
+首次审计于 2026-09-21，公开笔记接口更新于 2026-12-19。范围为主服务已挂载的 note、tag、summary、file、image、meeting、MCP，以及目录授权的公开笔记和文件签名链接。依据当前工作区 route → controller/service → query 的静态证据；本表本身不代表双账号 HTTP、真实数据库或生产验收已通过。
 
 ## 共同边界
 
@@ -42,12 +42,12 @@
 | `GET /mcp-api/context, /tags, /notes, /notes/search, /notes/:noteId, /trash`；`POST /mcp-api/notes/batch` | 仅符合 kind/version/scope 的 MCP API Key；owner 来自验证后的 Key | `routes/mcp/read.ts` → `controller/mcp/noteRead.ts`：所有列表/计数/详情/批量查询均带 `userId`；路径和回收站恢复判断沿本人树查询；tags 复用本人 tag 查询 | 外来详情 404；批量外来 ID 在 missingIds；本人 user/agent 来源均可读；普通 Session 不可使用 MCP 入口 | batch 虽只读但 POST 会进入账号写锁 |
 | `POST /mcp-api/notes` | 同上 | `noteCreate.ts` 检查父节点 owner；服务端固定 `userId`、`source:'agent'`、初始 inbox；创建父节点可为本人普通笔记 | 外来父节点 404；不接收发布、owner 或 purge 能力 | 账号写锁 |
 | `PATCH /mcp-api/notes/:noteId/content, /properties`；`POST .../move, /archive, /trash, /restore` | 同上；每路由核对对应 note action | `access.assertAgentNote/assertPureAgentSubtree` 先核对 owner，再核对来源；`noteContent.ts, noteProperties.ts, noteLifecycle.ts` 最终更新带 `userId` 与 `source:'agent'`；父节点、后代、冲突回读仍限 owner | 外来对象 404；本人 user 来源写入 403；含 user 后代的整树操作 409；revision/时间戳冲突 409；无发布/purge 路由 | 账号写锁 + 内容 revision/属性时间戳条件更新；当前未见独立 Note 结构租约入口 |
-| `GET /blog/posts, /posts/:id, /tags` | 无需凭证；无私有 actor | `routes/blog/index.ts` → `controller/blog/queries.publicFilter` 固定 `published:true,deletedAt:null,password in [null,'']`，可选 BLOG_AUTHOR_ID；列表/详情/标签共用边界，presentation 白名单输出 | 不可公开详情 404；草稿/密码笔记/回收站不会出现在列表或标签中 | 明确公开发布例外；no-store；不需要登录用户 owner |
+| `GET /open/notes, /index, /:id` | 仅绑定目录的 `published-notes` 密钥，账号和根均来自鉴权结果 | `routes/open-notes` 与 `services/note/publication-scope` 逐次验证本人目录，先限制归属、层级、未删除、无密码、`published:true` 和可选标签，再分页并投影 | 单篇越界统一 404，目录失效拒绝。草稿、被保护的分支和其他用户的内容不参与任何输出 | `no-store`，登录态、通用和旧密钥无法读取 |
 | `GET/HEAD /file/stream/:fileId`；`GET /file/public-download/:fileId` | 无需 Session；签名 URL 是访问凭证 | `services/fileAccess/signatures.ts` 用 HMAC 绑定 fileId、uid、expires；分享签名包含独立用途前缀；`fileDelivery.ts` 验签后用签名 uid 取 owned active file | 无签名、篡改任一绑定值、过期或混用预览/下载签名均 403；记录/文件不存在 404；持有效 URL 的其他用户/匿名请求被允许 | 明确分享例外。预览签名有效 1 小时，分享下载 7 天；应用入口复核文件后重定向；已经签发的对象 URL 在其短有效期内可独立使用 |
 
 ## 结论与验收边界
 
-本次静态审计未确认可由账号 B 通过上述私有接口读写账号 A 资源的具体路径，因此不为隔离审计改写已有正确查询，不增设角色或重复 owner 字段。摘要与评论通过父资源授权、批量操作返回 missing/failed、公开会议发现、公开博客和签名分享均属于现有契约。
+本次静态审计未确认可由账号 B 通过上述私有接口读写账号 A 资源的具体路径，因此不为隔离审计改写已有正确查询，不增设角色或重复 owner 字段。摘要与评论通过父资源授权、批量操作返回 missing/failed、公开会议发现、目录授权和签名分享均属于现有契约。
 
 写锁列按源码记录实际机制。历史文档中“Note 结构变更共享 Mongo 租约锁”的描述与当前入口不一致；这不等同于已证明的跨账号越权，本任务不扩大为并发结构设计整改。签名预览缓存的撤销时效也单列为已知行为，不把持有有效分享能力本身认定为越权。
 

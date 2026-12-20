@@ -1,8 +1,8 @@
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Modal } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import Popover from "@/components/ui/popover";
-import { ArrowLeft, ArrowRight, Ellipsis, ImagePlus, SlidersHorizontal } from "lucide-react";
+import { Button } from "@base-ui/react/button";
+import { Dialog } from "@base-ui/react/dialog";
+import { Input } from "@base-ui/react/input";
+import { useEditorMode } from "../../../../editorModeContext";
+import { ArrowLeft, ArrowRight, Ellipsis, ImagePlus, SlidersHorizontal, X } from "lucide-react";
 import type { ReactElement } from "react";
 import { ImageStrip } from "../ImageStrip";
 import ImagePopoverContent from "./ImagePopoverContent";
@@ -27,6 +27,8 @@ interface ImageManagementProps {
  * @returns 按当前布局承载的图片管理面板。
  */
 export function ImageManagement({ selection, controls }: ImageManagementProps): ReactElement {
+  const { components, mode } = useEditorMode();
+  const ImagePanel = components?.ImagePanel;
   const { gallery, imageSrc, error, item, photos, itemIndex, setItemIndex } = selection;
   const {
     panel,
@@ -49,7 +51,7 @@ export function ImageManagement({ selection, controls }: ImageManagementProps): 
         type="button"
         aria-label={gallery ? "管理图片集" : "更多图片操作"}
         title={gallery ? "管理图片集" : "更多图片操作"}
-        className={buttonVariants({ size: "icon", variant: "ghost" })}
+        className="dn-editor__image-icon"
       >
         {gallery ? <SlidersHorizontal /> : <Ellipsis />}
       </button>
@@ -69,24 +71,15 @@ export function ImageManagement({ selection, controls }: ImageManagementProps): 
       <div role="group" aria-label="图片操作" className="grid gap-0.5">
         {!gallery && (
           <>
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
-              onClick={() => setPanel("replace")}
-            >
+            <Button className="w-full justify-start" onClick={() => setPanel("replace")}>
               替换图片
             </Button>
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
-              onClick={() => setPanel("details")}
-            >
+            <Button className="w-full justify-start" onClick={() => setPanel("details")}>
               编辑替代文本
             </Button>
           </>
         )}
         <Button
-          variant="ghost"
           className="w-full justify-start"
           onClick={() => {
             void copyImageUrl();
@@ -95,11 +88,7 @@ export function ImageManagement({ selection, controls }: ImageManagementProps): 
         >
           复制当前图片链接
         </Button>
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-danger-text"
-          onClick={deleteNode}
-        >
+        <Button className="w-full justify-start text-danger-text" onClick={deleteNode}>
           {gallery ? "删除图片集" : "删除图片"}
         </Button>
       </div>
@@ -122,8 +111,7 @@ export function ImageManagement({ selection, controls }: ImageManagementProps): 
             {itemIndex + 1} / {photos.length}
           </span>
           <Button
-            variant="ghost"
-            size="icon"
+            className="dn-editor__image-icon"
             aria-label="更多图片集操作"
             title="更多图片集操作"
             onClick={() => setPanel("actions")}
@@ -138,8 +126,7 @@ export function ImageManagement({ selection, controls }: ImageManagementProps): 
         </label>
         <div className="flex items-center gap-1 border-t border-border-row pt-2">
           <Button
-            variant="ghost"
-            size="icon"
+            className="dn-editor__image-icon"
             aria-label="前移当前图片"
             title="前移"
             disabled={!itemIndex}
@@ -148,8 +135,7 @@ export function ImageManagement({ selection, controls }: ImageManagementProps): 
             <ArrowLeft />
           </Button>
           <Button
-            variant="ghost"
-            size="icon"
+            className="dn-editor__image-icon"
             aria-label="后移当前图片"
             title="后移"
             disabled={itemIndex === photos.length - 1}
@@ -157,10 +143,13 @@ export function ImageManagement({ selection, controls }: ImageManagementProps): 
           >
             <ArrowRight />
           </Button>
-          <Button variant="outline" className="ml-auto" onClick={() => setPanel("replace")}>
+          <Button
+            className="ml-auto border border-border-button"
+            onClick={() => setPanel("replace")}
+          >
             替换图片
           </Button>
-          <Button variant="ghost" className="text-danger-text" onClick={removeItem}>
+          <Button className="text-danger-text" onClick={removeItem}>
             移除
           </Button>
         </div>
@@ -179,25 +168,46 @@ export function ImageManagement({ selection, controls }: ImageManagementProps): 
           替代文本
           <Input name="alt" defaultValue={item.alt ?? ""} placeholder="描述画面内容" />
         </label>
-        <Button type="submit" className="justify-self-end" variant="primary">
+        <Button type="submit" className="dn-editor__image-apply justify-self-end">
           保存
         </Button>
       </form>
     );
   }
-  return mobile ? (
-    <Modal open={panel !== null} onOpenChange={openEditor} trigger={trigger} title={panelTitle}>
+  const body = (
+    <div className="dn-editor__image-panel" data-editor-mode={mode}>
       {content}
-    </Modal>
-  ) : (
-    <Popover
-      open={panel !== null}
-      onOpen={() => openEditor(true)}
-      onClose={() => setPanel(null)}
-      trigger={trigger}
-      className={panel === "actions" ? "w-44" : "w-[min(20rem,calc(100vw-24px))]"}
-    >
-      {content}
-    </Popover>
+    </div>
+  );
+  if (ImagePanel) {
+    return (
+      <ImagePanel
+        open={panel !== null}
+        touch={mobile}
+        title={panelTitle}
+        compact={panel === "actions"}
+        onOpenChange={openEditor}
+        trigger={trigger}
+      >
+        {body}
+      </ImagePanel>
+    );
+  }
+  return (
+    <Dialog.Root open={panel !== null} onOpenChange={openEditor}>
+      <Dialog.Trigger render={trigger} />
+      <Dialog.Portal>
+        <Dialog.Backdrop className="dn-editor__image-backdrop" />
+        <Dialog.Popup className="dn-editor__image-dialog" data-editor-mode={mode}>
+          <div className="flex items-center justify-between">
+            <Dialog.Title className="font-medium">{panelTitle}</Dialog.Title>
+            <Dialog.Close className="dn-editor__image-icon" aria-label="关闭图片操作">
+              <X />
+            </Dialog.Close>
+          </div>
+          {body}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

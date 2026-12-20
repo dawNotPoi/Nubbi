@@ -1,6 +1,7 @@
 import type { ApiKeySummary } from "@shared/contracts/apiKey";
 import type { Db, ObjectId } from "mongodb";
 import { resolveApiKeyOwnerId } from "./api-key-ownership";
+import { isPublicationKey, publicationRoot, readPolicyRecord } from "./api-key-policy";
 
 interface StoredKey {
   _id: ObjectId | string;
@@ -16,13 +17,21 @@ interface StoredKey {
   permissions?: unknown;
 }
 
-/** 兼容插件历史版本存下的对象、JSON 字符串和二次序列化记录。 */
-function readObject(value: unknown): Record<string, unknown> | null {
-  let parsed = value;
-  for (let depth = 0; typeof parsed === "string" && depth < 2; depth++) {
-    try { parsed = JSON.parse(parsed); } catch { return null; }
+/**
+ * 旧记录的元数据可能缺失，目录可用固定权限补全用途，不能据此放宽请求授权。
+ * @param metadata 记录声明的元数据。
+ * @param permissions 解析后的资源权限。
+ * @returns 管理界面使用的用途与目录绑定，旧密钥缺失根时标为受限失效项。
+ */
+function directoryMetadata(
+  metadata: Record<string, unknown> | null,
+  permissions: Record<string, unknown> | null,
+): ApiKeySummary["metadata"] {
+  if (isPublicationKey(metadata, permissions)) {
+    const rootNoteId = publicationRoot(metadata, permissions);
+    return rootNoteId ? { kind: "published-notes", rootNoteId } : { kind: "published-notes" };
   }
-  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
+  return { kind: metadata?.kind === "mcp" ? "mcp" : "general" };
 }
 
 /**
@@ -37,12 +46,13 @@ export async function readApiKeyDirectory(database: Db, userId: string): Promise
   }).toArray();
   return records.flatMap(record => {
     if (resolveApiKeyOwnerId(record) !== userId) return [];
-    const metadata = readObject(record.metadata);
+    const metadata = readPolicyRecord(record.metadata);
+    const permissions = readPolicyRecord(record.permissions);
     return [{
       id: String(record._id), name: record.name ?? null, start: record.start ?? null,
       createdAt: record.createdAt ?? null, lastRequest: record.lastRequest ?? null, expiresAt: record.expiresAt ?? null,
-      metadata: { kind: metadata?.kind === "mcp" ? "mcp" : "general" },
-      permissions: readObject(record.permissions) ?? readObject(metadata?.permissions),
+      metadata: directoryMetadata(metadata, permissions),
+      permissions: permissions ?? readPolicyRecord(metadata?.permissions),
     }];
   });
 }

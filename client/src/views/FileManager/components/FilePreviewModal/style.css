@@ -1,0 +1,19 @@
+/* 转换后的文档沿用正文排版，手机阅读区的前景色和分隔线跟随当前预设。 */
+@media (width < 48rem) {
+  .file-preview-document {
+    --tw-prose-body: var(--text-primary);
+    --tw-prose-headings: var(--text-primary);
+    --tw-prose-bold: var(--text-primary);
+    --tw-prose-quotes: var(--text-primary);
+    --tw-prose-code: var(--text-primary);
+    --tw-prose-pre-code: var(--text-primary);
+    --tw-prose-pre-bg: var(--bg-panel);
+    --tw-prose-counters: var(--text-muted);
+    --tw-prose-bullets: var(--text-muted);
+    --tw-prose-captions: var(--text-muted);
+    --tw-prose-quote-borders: var(--border-button);
+    --tw-prose-th-borders: var(--border-button);
+    --tw-prose-td-borders: var(--border-row);
+    --tw-prose-hr: var(--border-row);
+  }
+}

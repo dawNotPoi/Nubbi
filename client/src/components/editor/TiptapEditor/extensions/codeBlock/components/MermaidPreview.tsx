@@ -1,11 +1,31 @@
-import { useAtomValue } from "jotai";
-import { type ReactElement, useEffect, useState } from "react";
-import { darkModeAtom } from "@/store/atom/appearance";
+import { type ReactElement, useEffect, useState, useSyncExternalStore } from "react";
 
 let initializedTheme: "default" | "dark" | undefined;
 const MERMAID_RENDER_DELAY_MS = 200;
-const MERMAID_FONT_FAMILY =
-  '"Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+const MERMAID_FONT_FAMILY = 'system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+
+/**
+ * 仅有图表的页面需要在宿主切换外观时重新渲染 SVG。
+ * @param notify 根节点配色更新后的刷新回调。
+ * @returns 解除主题监听的函数。
+ */
+function observeTheme(notify: () => void): () => void {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributes: true });
+  const system = window.matchMedia?.("(prefers-color-scheme: dark)");
+  system?.addEventListener("change", notify);
+  return () => {
+    observer.disconnect();
+    system?.removeEventListener("change", notify);
+  };
+}
+
+/** 优先采用宿主实际生效的配色，跟随系统时读取媒体偏好。 */
+function isDarkTheme(): boolean {
+  const scheme = getComputedStyle(document.documentElement).colorScheme;
+  if (scheme === "light" || scheme === "dark") return scheme === "dark";
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+}
 
 /**
  * @param theme 当前界面明暗对应的图表主题。
@@ -42,7 +62,7 @@ type MermaidRenderStatus = "empty" | "loading" | "ready" | "error";
  * @returns 不改动笔记源码的图表预览。
  */
 const MermaidPreview = ({ onRenderError, source }: MermaidPreviewProps): ReactElement | null => {
-  const dark = useAtomValue(darkModeAtom);
+  const dark = useSyncExternalStore(observeTheme, isDarkTheme, () => false);
   const [svg, setSvg] = useState("");
   const [status, setStatus] = useState<MermaidRenderStatus>("empty");
 

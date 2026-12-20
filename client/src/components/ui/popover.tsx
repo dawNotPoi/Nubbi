@@ -88,7 +88,7 @@ export function Popover({
           sideOffset={offset}
           collisionPadding={12}
           collisionAvoidance={anchorGroup ? { side: "none", align: "shift" } : undefined}
-          className="z-[1200] data-[anchor-hidden]:invisible"
+          className="z-[var(--z-popover)] data-[anchor-hidden]:invisible"
           style={{ "--popover-available-height": "var(--available-height)" } as CSSProperties}
         >
           <BasePopover.Popup

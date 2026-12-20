@@ -29,7 +29,6 @@ export default function NoteLibraryList({
   onMove,
 }: NoteLibraryListProps): ReactElement {
   const list = useRef<HTMLUListElement>(null);
-  const locateId = useRef<string | null>(null);
   const { rows, viewMode, isLoading, isError } = directory;
   const { selectedIds, partialIds, selectedNotes, toggleSelected } = selection;
   const selecting = selectedIds.size > 0;
@@ -41,21 +40,6 @@ export default function NoteLibraryList({
     if (!selecting) return;
     list.current?.querySelector("li[data-selected]")?.scrollIntoView({ block: "nearest" });
   }, [selecting]);
-
-  // 清除过滤条件并展开祖先后，目标行才会挂载。
-  useLayoutEffect(() => {
-    if (searching || !locateId.current) return;
-    const target = document.getElementById(`note-title-${locateId.current}`);
-    locateId.current = null;
-    target?.scrollIntoView({ block: "center" });
-    target?.focus({ preventScroll: true });
-  }, [rows, searching]);
-
-  /** 记住要归还焦点的搜索结果。 */
-  const locate = (id: string): void => {
-    locateId.current = id;
-    directory.revealInTree(id);
-  };
 
   return (
     <section
@@ -76,7 +60,7 @@ export default function NoteLibraryList({
                 partial={partialIds.has(id)}
                 onToggle={(checked) => toggleSelected(checked, id)}
                 onExpand={() => directory.toggleExpanded(id)}
-                onLocate={searching ? () => locate(id) : undefined}
+                onLocate={searching ? () => directory.revealInTree(id) : undefined}
                 onOpen={() => actions.openNote(note)}
                 onRename={(title) => void actions.renameNote(note, title)}
                 onMove={() => onMove([note])}

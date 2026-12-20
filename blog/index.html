@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="icon" type="image/jpeg" href="/dawn-avatar.jpg">
+    <!--site-head-->
+    <script>
+      let preference;
+      try { preference = localStorage.getItem("dawn-color-theme"); } catch {}
+      document.documentElement.dataset.theme = ["light", "dark"].includes(preference)
+        ? preference : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    </script>
+  </head>
+  <body>
+    <div id="app"><!--site-app--></div>
+    <script type="application/json" id="site-data"><!--site-data--></script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

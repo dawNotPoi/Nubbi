@@ -205,7 +205,6 @@
 
 .note-library__path,
 .note-library__children,
-.note-library__published,
 .note-library__tags {
   color: var(--note-quiet);
   font-size: 12px;
@@ -215,12 +214,6 @@
 .note-library__children {
   margin-left: 9px;
   white-space: nowrap;
-}
-.note-library__published {
-  width: 14px;
-  height: 14px;
-  margin-left: 8px;
-  flex: none;
 }
 
 .note-library__rename {

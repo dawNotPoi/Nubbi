@@ -1,7 +1,7 @@
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@base-ui/react/button";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { ChevronLeft, ChevronRight, ImagePlus } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus, LoaderCircle } from "lucide-react";
+import { useEditorMode } from "../../../../editorModeContext";
 import type { ReactElement } from "react";
 import { rememberUploadSize } from "../../upload";
 import { ImageStrip } from "../ImageStrip";
@@ -15,7 +15,8 @@ import { usePhotoSwipe } from "./usePhotoSwipe";
  * @returns 正文图片或可重试的上传占位块。
  */
 export default function ImageNodeView(props: NodeViewProps): ReactElement {
-  const { editor, selected } = props;
+  const { selected } = props;
+  const { mode, editable } = useEditorMode();
   const { selection, controls, activateImage, previewImage } = useImageBlock(props);
   const { gallery, item, photos, uploading, itemIndex, setItemIndex, imageSrc, error } = selection;
   const { alt, uploadId, width, height } = item;
@@ -23,8 +24,8 @@ export default function ImageNodeView(props: NodeViewProps): ReactElement {
   const swipe = usePhotoSwipe((step) =>
     setItemIndex(Math.max(0, Math.min(itemIndex + step, photos.length - 1))),
   );
-  const showTools = editor.isEditable && (gallery || !uploading);
-  const management = editor.isEditable ? (
+  const showTools = editable && (gallery || !uploading);
+  const management = editable ? (
     <ImageManagement selection={selection} controls={controls} />
   ) : null;
 
@@ -45,7 +46,7 @@ export default function ImageNodeView(props: NodeViewProps): ReactElement {
                 : "relative grid min-h-12 grid-cols-[minmax(0,1fr)] place-items-center"
             }
             onClick={(event) => {
-              if (editor.isEditable && event.target === event.currentTarget) activateImage();
+              if (editable && event.target === event.currentTarget) activateImage();
             }}
           >
             {imageSrc && (
@@ -53,7 +54,8 @@ export default function ImageNodeView(props: NodeViewProps): ReactElement {
                 type="button"
                 disabled={uploading}
                 aria-label="预览当前图片"
-                className="grid w-fit min-w-0 max-w-full cursor-zoom-in place-items-center rounded-[4px] shadow-(--shadow-editor-image) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+                data-editor-image-preview
+                className="grid w-fit min-w-0 max-w-full cursor-zoom-in place-items-center rounded-[4px] shadow-(--editor-shadow) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
                 onClick={(event) => previewImage(event.currentTarget)}
               >
                 <img
@@ -78,7 +80,10 @@ export default function ImageNodeView(props: NodeViewProps): ReactElement {
                 role="status"
                 className="absolute bottom-2 right-2 rounded-control bg-surface p-1.5"
               >
-                <Spinner className="size-4" />
+                <LoaderCircle
+                  aria-hidden
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
                 <span className="sr-only">上传中</span>
               </span>
             )}
@@ -101,8 +106,7 @@ export default function ImageNodeView(props: NodeViewProps): ReactElement {
               />
               <div className="flex shrink-0 items-center text-text-muted">
                 <Button
-                  variant="ghost"
-                  size="icon"
+                  className="dn-editor__image-icon"
                   disabled={!itemIndex}
                   aria-label="前一张图片"
                   onClick={() => setItemIndex(itemIndex - 1)}
@@ -113,8 +117,7 @@ export default function ImageNodeView(props: NodeViewProps): ReactElement {
                   {itemIndex + 1} / {photos.length}
                 </span>
                 <Button
-                  variant="ghost"
-                  size="icon"
+                  className="dn-editor__image-icon"
                   disabled={itemIndex === photos.length - 1}
                   aria-label="后一张图片"
                   onClick={() => setItemIndex(itemIndex + 1)}
@@ -128,11 +131,10 @@ export default function ImageNodeView(props: NodeViewProps): ReactElement {
             <div
               role="group"
               aria-label="图片工具"
-              className={`absolute right-1 top-1 z-4 flex items-center rounded-control border border-border-row bg-surface p-0.5 shadow-sm ${selected || panel ? "" : "md:pointer-events-none md:opacity-0 md:group-hover/image:pointer-events-auto md:group-hover/image:opacity-100 md:group-focus-within/image:pointer-events-auto md:group-focus-within/image:opacity-100"}`}
+              className={`dn-editor__image-tools absolute right-1 top-1 z-4 flex items-center rounded-control border border-border-row bg-surface p-0.5 shadow-sm ${mode === "touch" || selected || panel ? "" : "pointer-events-none opacity-0 group-hover/image:pointer-events-auto group-hover/image:opacity-100 group-focus-within/image:pointer-events-auto group-focus-within/image:opacity-100"}`}
             >
               <Button
-                size="icon"
-                variant="ghost"
+                className="dn-editor__image-icon"
                 aria-label="追加图片"
                 title="添加图片"
                 onClick={() => {

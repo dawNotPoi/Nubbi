@@ -1,5 +1,5 @@
 import type { EditorView } from "@tiptap/pm/view";
-import { ownRowBounds, rangeEdges, visibleBlocks } from "./geometry";
+import { ownRowBounds, rangeEdges, visibleBlocks } from "../../model/blockGeometry";
 import { BlockRangeSelection, cursorNear } from "./selection";
 
 type VerticalRange = { top: number; bottom: number };
@@ -71,11 +71,10 @@ function place(box: HTMLElement, x: number, y: number, width: number, height: nu
 export function bindBlockMarquee(view: EditorView): () => void {
   const content = view.dom;
   const host = content.closest<HTMLElement>(".dn-editor");
-  const scrollRoot = host?.closest<HTMLElement>("[data-note-scroll-container]");
-  const article = host?.closest("article");
-  const heading = article?.querySelector<HTMLElement>(".note-document__title");
-  if (!host || !scrollRoot || !article || !heading) return () => {};
-  const container = scrollRoot;
+  if (!host) return () => {};
+  const container = host.closest<HTMLElement>("[data-editor-scroll-container]") ?? host;
+  const article = host.closest<HTMLElement>("[data-editor-document]") ?? host;
+  const heading = article.querySelector<HTMLElement>("[data-editor-title]") ?? host;
   let cancel: (() => void) | undefined;
 
   /** 标题支持跨区拖出；正文按实际文字命中区区分原生划词与框选。 */
@@ -86,8 +85,7 @@ export function bindBlockMarquee(view: EditorView): () => void {
       event.shiftKey ||
       event.ctrlKey ||
       event.metaKey ||
-      !view.editable ||
-      window.innerWidth < 768
+      !view.editable
     )
       return;
     const target = event.target;

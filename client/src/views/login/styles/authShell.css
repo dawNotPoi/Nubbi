@@ -447,6 +447,47 @@ body:has(.auth-shell) {
   .auth-state-content { padding-block: 12px; }
 }
 
+@media (max-width: 767px) {
+  /* 键盘可能只压缩可视视口。内容超高时让整页自然滚动，保留表单的焦点和错误。 */
+  .auth-shell-layout {
+    min-height: min(100dvh, var(--auth-visible-height, 100dvh));
+    --auth-space-y: clamp(8px, calc(var(--auth-visible-height, 100dvh) - 560px), 16px);
+  }
+
+  .auth-shell-card,
+  .auth-card-header,
+  .auth-card-body {
+    min-height: 0;
+  }
+
+  .auth-card-wordmark {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-primary);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .auth-card-header {
+    row-gap: 4px;
+  }
+
+  .auth-card-body > form,
+  .auth-login-fields {
+    gap: 12px;
+  }
+
+  .auth-form input {
+    /* 预留校验反馈与主按钮，聚焦最后一个字段时可直接提交。 */
+    scroll-margin-block: 12px 6rem;
+  }
+
+  .auth-form input::placeholder {
+    color: var(--auth-text-secondary);
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-form button,
   .auth-form input {

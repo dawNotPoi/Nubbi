@@ -1,0 +1,88 @@
+.reader-prose code,
+.reader-prose pre {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+}
+
+.reader-prose :not(pre) > code {
+  padding: .15em .38em;
+  font-size: .86em;
+  color: var(--code-function);
+  background: var(--code-bg);
+  border-radius: 5px;
+}
+
+.reader-prose .code-block {
+  margin-block: 1.8em;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--code-bg);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.reader-prose .code-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding-inline: 18px 6px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+.reader-prose .code-toolbar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: auto;
+  font-family: var(--mono);
+}
+
+.reader-prose .code-toolbar button {
+  flex-shrink: 0;
+  padding-inline: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  color: inherit;
+}
+
+.reader-prose .code-toolbar [data-copy] { min-width: 68px; }
+.reader-prose .code-toolbar button:is(:hover, :focus-visible) { color: var(--accent); }
+.reader-prose .code-block :focus-visible { outline-offset: -2px; }
+
+.reader-prose pre {
+  tab-size: 2;
+  white-space: pre;
+  overflow-x: auto;
+  padding: 18px;
+}
+
+.reader-prose :is(.hljs-keyword, .hljs-selector-tag, .hljs-meta) { color: var(--code-keyword); }
+.reader-prose :is(.hljs-string, .hljs-attr, .hljs-regexp, .hljs-addition) { color: var(--reader-tip); }
+.reader-prose :is(.hljs-title, .hljs-built_in, .hljs-type) { color: var(--code-function); }
+.reader-prose :is(.hljs-literal, .hljs-number, .hljs-deletion) { color: var(--code-literal); }
+.reader-prose :is(.hljs-comment, .hljs-quote) { color: var(--secondary); }
+
+.reader-prose [data-diagram]:not(:empty) {
+  overflow-x: auto;
+  padding: 16px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+/* 只为以中性主题绘制的图表换色，避免切换主题时重新绘制和移动阅读位置。 */
+.reader-prose [data-diagram]:has(img) { background: var(--diagram-bg); }
+:root[data-theme="dark"] .reader-prose [data-diagram] img {
+  filter: invert(.85) hue-rotate(180deg);
+}
+.reader-prose [data-diagram] img {
+  max-width: max(100%, var(--diagram-min-width));
+  margin-inline: auto;
+}
+
+@media print {
+  .reader-prose .code-toolbar button { display: none; }
+  .reader-prose pre { white-space: pre-wrap; }
+}

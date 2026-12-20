@@ -14,7 +14,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, ComponentPropsWithoutRef
         ref={ref}
         {...props}
         className={cn(
-          "nubbi-input min-h-24 w-full rounded-control border px-3 py-2 text-sm disabled:opacity-50",
+          "nubbi-input min-h-24 w-full rounded-control border px-3 py-2 text-sm disabled:opacity-50 max-md:text-[16px]",
           className,
         )}
       />

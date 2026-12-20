@@ -4,6 +4,9 @@ import { authClient } from "@/lib/auth/auth-client";
 import { toast as messageApi } from "@/components/ui/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiKeyPurpose, ApiKeySummary } from "@shared/contracts/apiKey";
+import { useTokenRoot, type TokenRootSelection } from "./useTokenRoot";
+
+type TokenReceipt = { key: string; name: string; rootNoteId?: string };
 
 /** 令牌创建表单允许的有效期选项。 */
 export const EXPIRY_OPTIONS = [
@@ -15,9 +18,10 @@ export const EXPIRY_OPTIONS = [
 
 /**
  * 管理 Token 列表和创建后只展示一次的完整密钥。
+ * @param ownerId 持有本次弹窗和笔记缓存的账号。
  * @returns 创建、删除、复制动作及表单状态。
  */
-export function useApiTokenManager(): ApiTokenManager {
+export function useApiTokenManager(ownerId: string): ApiTokenManager {
   const [tokens, setTokens] = useState<ApiKeySummary[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -25,8 +29,12 @@ export function useApiTokenManager(): ApiTokenManager {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [tokenName, setTokenName] = useState("");
   const [expiresIn, setExpiresIn] = useState(0);
-  const [purpose, setPurpose] = useState<ApiKeyPurpose>("mcp");
-  const [receipt, setReceipt] = useState<{ key: string; name: string } | null>(null);
+  const [purpose, setPurposeValue] = useState<ApiKeyPurpose>("mcp");
+  const [receipt, setReceipt] = useState<TokenReceipt | null>(null);
+  const requiresRoot = purpose === "published-notes";
+  const root = useTokenRoot(ownerId, requiresRoot && !receipt);
+  const rootNoteId = root.selected?.id;
+  const canCreate = !creating && !receipt && !!tokenName.trim() && (!requiresRoot || !!rootNoteId);
   const createdKey = receipt?.key ?? null;
   const latestListRequest = useRef<symbol | null>(null);
   const createPending = useRef(false);
@@ -59,6 +67,12 @@ export function useApiTokenManager(): ApiTokenManager {
     return fetchTokens();
   }, [fetchTokens]);
 
+  /** 变更用途后必须重新选择目录，避免沿用用户看不到的旧授权。 */
+  function setPurpose(next: ApiKeyPurpose): void {
+    setPurposeValue(next);
+    root.select(undefined);
+  }
+
   /** 取消或完成创建时清理草稿和一次性明文。 */
   function resetCreation(): void {
     setTokenName("");
@@ -76,7 +90,7 @@ export function useApiTokenManager(): ApiTokenManager {
 
   /** 使用所选用途创建 Token，保留完整密钥直至关闭弹窗。 */
   const createToken = async (): Promise<void> => {
-    if (createPending.current) return;
+    if (createPending.current || receipt) return;
     const authSession = authClient.$store.atoms.session.get().data;
     if (!authSession) return;
     const name = tokenName.trim();
@@ -84,11 +98,15 @@ export function useApiTokenManager(): ApiTokenManager {
       messageApi.error(!name ? "请输入 Token 名称" : "Token 名称最长 32 个字符");
       return;
     }
+    if (requiresRoot && !rootNoteId) {
+      messageApi.error("请选择授权目录");
+      return;
+    }
 
     createPending.current = true;
     setCreating(true);
     try {
-      const body = { name, ...(expiresIn > 0 ? { expiresIn } : {}) };
+      const body = { name, ...(expiresIn > 0 ? { expiresIn } : {}), rootNoteId };
       const key = await createApiKey(purpose, body);
       if (!isCurrentSession(authSession)) return;
       if (!key) {
@@ -96,7 +114,7 @@ export function useApiTokenManager(): ApiTokenManager {
         void loadTokens();
         return;
       }
-      setReceipt({ key, name });
+      setReceipt({ key, name, rootNoteId });
       setTokenName("");
       messageApi.success("Token 创建成功");
       void loadTokens();
@@ -140,10 +158,12 @@ export function useApiTokenManager(): ApiTokenManager {
   };
 
   return {
+    canCreate,
     copyCreatedKey,
     createToken,
     createdKey,
     createdName: receipt?.name,
+    createdRootNoteId: receipt?.rootNoteId,
     creating,
     resetCreation,
     deleteToken,
@@ -153,6 +173,7 @@ export function useApiTokenManager(): ApiTokenManager {
     listError,
     loadTokens,
     purpose,
+    root,
     setExpiresIn,
     setPurpose,
     setTokenName,
@@ -170,15 +191,18 @@ export interface ApiTokenManager {
   deletingId: string | null;
   deleteToken: (token: ApiKeySummary) => Promise<void>;
   purpose: ApiKeyPurpose;
+  root: TokenRootSelection;
   setPurpose: (purpose: ApiKeyPurpose) => void;
   tokenName: string;
   setTokenName: (name: string) => void;
   expiresIn: number;
   setExpiresIn: (seconds: number) => void;
   creating: boolean;
+  canCreate: boolean;
   createToken: () => Promise<void>;
   createdKey: string | null;
   createdName?: string;
+  createdRootNoteId?: string;
   copyCreatedKey: () => Promise<void>;
   resetCreation: () => void;
 }

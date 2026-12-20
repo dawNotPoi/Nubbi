@@ -1,10 +1,11 @@
 import WorkspacePageToolbar from "@/components/layout/workspace/WorkspacePageToolbar";
 import WorkspaceSearchInput from "@/components/layout/workspace/WorkspaceSearchInput";
 import { Button } from "@/components/ui/button";
+import { STATUS_LABELS } from "@/lib/note/library";
 import { ArrowDownUp, ChevronDown, X } from "lucide-react";
 import { useEffect, useRef, type ReactElement } from "react";
 import type { NoteLibraryFilterState } from "../../hooks/useNoteLibraryFilters";
-import { SORT_OPTIONS, STATUS_LABELS } from "../../model/filterOptions";
+import { SORT_OPTIONS } from "../../model/filterOptions";
 import { NoteLibraryOptionMenu } from "../NoteLibraryOptionMenu";
 import NoteTrash from "../NoteTrash";
 import { NoteFilterPanel } from "./NoteFilterPanel";
