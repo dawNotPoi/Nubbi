@@ -76,7 +76,6 @@ export function MeetingCard({
         {!ended && (
           <Button
             variant="primary-outline"
-            size="lg"
             icon={!mobile && <Video aria-hidden="true" />}
             onClick={() => onAction("join", meeting)}
           >
@@ -111,7 +110,6 @@ export function MeetingCard({
             {!ended && (
               <Button
                 variant="ghost"
-                size="sm"
                 aria-label={"邀请参会：" + title}
                 onClick={() => onAction("invite", meeting)}
               >

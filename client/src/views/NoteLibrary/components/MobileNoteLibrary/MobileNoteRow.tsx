@@ -2,7 +2,7 @@ import { NoteTag } from "@/components/note/NoteTag";
 import type { Note } from "@/api/note";
 import { useLongPress } from "@/hooks/useLongPress";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
-import { formatNoteEditedTime, STATUS_LABELS } from "@/lib/note/library";
+import { formatNoteEditedTime, getNoteListStatusLabel } from "@/lib/note/library";
 import { Check, ChevronRight, FileText, MoreHorizontal } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import clsx from "clsx";
@@ -25,12 +25,6 @@ type MobileNoteRowProps = {
   onReveal?: (note: Note) => void;
   onToggleExpand?: (noteId: string) => void;
   onToggleSelection: (note: Note, selected: boolean) => void;
-};
-
-const STATUS_CLASS: Record<Note["status"], string> = {
-  inbox: "bg-[var(--status-inbox-bg)] text-[var(--status-inbox-text)]",
-  active: "bg-[var(--status-active-bg)] text-[var(--status-active-text)]",
-  archived: "bg-[var(--status-archived-bg)] text-[var(--status-archived-text)]",
 };
 
 /**
@@ -56,6 +50,7 @@ export function MobileNoteRow({
 }: MobileNoteRowProps): ReactElement {
   const [actionsOpen, setActionsOpen] = useState(false);
   const title = normalizeNoteTitle(note.title);
+  const statusLabel = getNoteListStatusLabel(note.status);
   const { consumeTriggered, longPressProps } = useLongPress<HTMLButtonElement>(
     () => onEnterSelection(note),
     { disabled: selecting },
@@ -139,15 +134,21 @@ export function MobileNoteRow({
           </div>
           <div className="mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-[12px] leading-4 text-text-muted">
             <span className="shrink-0">{formatNoteEditedTime(note)}</span>
-            <span aria-hidden="true">·</span>
-            <span
-              className={clsx(
-                "shrink-0 rounded-compact px-1.5 py-0.5 text-[11px] font-medium",
-                STATUS_CLASS[note.status],
-              )}
-            >
-              {STATUS_LABELS[note.status] ?? note.status}
-            </span>
+            {statusLabel && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span
+                  className={clsx(
+                    "shrink-0 rounded-compact px-1.5 py-0.5 text-[11px] font-medium",
+                    note.status === "inbox"
+                      ? "bg-[var(--status-inbox-bg)] text-[var(--status-inbox-text)]"
+                      : "bg-[var(--status-archived-bg)] text-[var(--status-archived-text)]",
+                  )}
+                >
+                  {statusLabel}
+                </span>
+              </>
+            )}
             {pathLabel ? (
               <>
                 <span aria-hidden="true">·</span>

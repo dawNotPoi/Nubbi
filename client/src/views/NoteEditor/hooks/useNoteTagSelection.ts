@@ -8,6 +8,7 @@ import { useMutation, useMutationState, useQueryClient } from "@tanstack/react-q
 
 interface NoteTagSelection {
   pendingTags: string[] | undefined;
+  failedTags: string[] | undefined;
   saveTags: (tags: string[]) => void;
 }
 
@@ -25,7 +26,7 @@ export function useNoteTagSelection(ownerId: string, noteId: string | undefined)
     select: (mutation) => mutation.state.variables as string[],
   });
   const auth = requireSession();
-  const { mutate } = useMutation({
+  const { mutate, isError, variables } = useMutation({
     mutationKey: key,
     scope: { id: JSON.stringify(key) },
     mutationFn: async (tags: string[]) => {
@@ -36,7 +37,7 @@ export function useNoteTagSelection(ownerId: string, noteId: string | undefined)
     onSuccess: (note, tags) => {
       if (!noteId || !isCurrentSession(auth)) return;
       const detailKey = noteKeys.detail(ownerId, noteId);
-      void client.cancelQueries({ queryKey: detailKey, exact: true }, { revert: false });
+      void client.cancelQueries({ queryKey: detailKey, exact: true });
       const parentId = client.getQueryData<Note>(detailKey)?.parentId ?? note.parentId;
       patchNoteAcrossCaches(client, ownerId, parentId, noteId, {
         tags,
@@ -50,5 +51,9 @@ export function useNoteTagSelection(ownerId: string, noteId: string | undefined)
       if (isCurrentSession(auth)) toast.error("标签保存失败，请重试");
     },
   });
-  return { pendingTags: pending[pending.length - 1], saveTags: mutate };
+  return {
+    pendingTags: pending[pending.length - 1],
+    failedTags: isError ? variables : undefined,
+    saveTags: mutate,
+  };
 }

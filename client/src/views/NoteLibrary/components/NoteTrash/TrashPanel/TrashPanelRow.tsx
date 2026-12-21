@@ -1,8 +1,14 @@
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
+import { getNoteListStatusLabel } from "@/lib/note/library";
 import { CornerDownRight, FileText } from "lucide-react";
 import type { CSSProperties, ReactElement } from "react";
 import { NoteSelectionIcon } from "../../NoteSelectionIcon";
-import { formatDeletedTime, formatTrashDate, type TrashNoteRow } from "../model/trash";
+import {
+  formatDeletedTime,
+  formatTrashDate,
+  formatTrashSource,
+  type TrashNoteRow,
+} from "../model/trash";
 import { TrashActions } from "./TrashActions";
 
 interface RowProps {
@@ -80,8 +86,9 @@ export function TrashPanelRow({
  */
 function getTrashRowInfo(row: TrashNoteRow, filtered: boolean): string {
   if (row.parentInTrash) {
-    return filtered && row.pathLabel ? `随「${row.pathLabel}」恢复` : "随父笔记一并恢复";
+    const hint = filtered && row.pathLabel ? `随「${row.pathLabel}」恢复` : "随父笔记一并恢复";
+    const statusLabel = getNoteListStatusLabel(row.note.status);
+    return statusLabel ? `${hint} · ${statusLabel}` : hint;
   }
-  const source = row.note.source === "agent" ? "Agent" : "我的笔记";
-  return `${formatTrashDate(row.note.deletedAt)} · ${source}`;
+  return `${formatTrashDate(row.note.deletedAt)} · ${formatTrashSource(row.note)}`;
 }

@@ -1,43 +1,57 @@
+import { Button } from "@/components/ui/button";
 import type { NoteSaveStatus } from "@/lib/note/types";
-import { AlertCircle, CheckCircle2, LoaderCircle } from "lucide-react";
+import { AlertCircle, LoaderCircle, RefreshCw } from "lucide-react";
 import type { ReactElement } from "react";
 
 /**
- * @param props 草稿保存状态和是否只显示图标。
- * @returns 编辑状态反馈，空闲或紧凑模式下已保存时省略。
+ * 桌面预留固定宽度，保存成功时安静退场，异常一直保留到用户处理。
+ * @param props 本篇草稿、上传状态与重试操作。
+ * @returns 两端共用的状态反馈。
  */
 export default function SaveIndicator({
-  compact = false,
+  compact,
   status,
+  uploading,
+  onRetry,
 }: {
   compact?: boolean;
   status: NoteSaveStatus;
-}): ReactElement | null {
-  if (status === "idle") return null;
-
-  const isSaving = status === "saving";
-  const isError = status === "error";
-  const isConflict = status === "conflict";
-  if (compact && !isSaving && !isError && !isConflict) return null;
-
-  const label = isSaving
-    ? "正在保存"
-    : isConflict
-      ? "远端版本已更新"
-      : isError
-        ? "保存失败"
-        : "已保存";
-
+  uploading: boolean;
+  onRetry: () => void;
+}): ReactElement {
+  const conflict = status === "conflict";
+  const label = conflict
+    ? "远端版本已更新"
+    : uploading
+      ? "上传中"
+      : status === "saving"
+        ? "保存中"
+        : "";
   return (
-    <div role="status" className="flex items-center gap-1.5 text-xs text-text-muted" title={label}>
-      {isSaving ? (
-        <LoaderCircle className="size-4 animate-spin text-text-muted" />
-      ) : isError || isConflict ? (
-        <AlertCircle className="size-4 text-[var(--status-inbox-text)]" />
+    <div role="status" className={compact ? "flex items-center" : "flex w-32 justify-end"}>
+      {status === "error" ? (
+        <Button
+          size={compact ? "icon" : "toolbar"}
+          variant="ghost"
+          onClick={onRetry}
+          className="rounded-full text-xs text-[var(--danger-text)]"
+          aria-label="保存失败 · 重试"
+        >
+          <RefreshCw aria-hidden="true" />
+          {!compact && "保存失败 · 重试"}
+        </Button>
       ) : (
-        <CheckCircle2 className="size-4 text-[var(--status-active-text)]" />
+        label && (
+          <span className="flex items-center gap-1.5 rounded-full bg-surface-subtle px-2 py-1 text-xs text-text-muted">
+            {conflict ? (
+              <AlertCircle className="size-4" />
+            ) : (
+              <LoaderCircle className="size-3.5 motion-safe:animate-spin" />
+            )}
+            <span className={compact ? "sr-only" : undefined}>{label}</span>
+          </span>
+        )
       )}
-      <span className={compact ? "sr-only" : "hidden sm:inline"}>{label}</span>
     </div>
   );
 }

@@ -13,7 +13,7 @@ type SidebarTreeStateProps = {
 };
 
 /**
- * 呈现首篇笔记创建入口或父笔记下的空分支。
+ * 呈现根目录的新建入口或父笔记下的空分支。
  * @param props 根目录的创建动作与提交状态，或空分支的深度。
  * @returns 可点击的创建行或静态分支说明。
  */
@@ -29,7 +29,7 @@ export function SidebarEmptyNotes(
         loading={props.creating}
         onClick={props.onCreate}
       >
-        创建第一篇笔记
+        新建笔记
       </Button>
     );
   }
@@ -40,7 +40,7 @@ export function SidebarEmptyNotes(
         className="w-[var(--icon-size-list)] shrink-0"
         style={{ marginInlineStart: depthIndent(props.depth) }}
       />
-      <span className="nubbi-sidebar-label">还没有子笔记哦</span>
+      <span className="nubbi-sidebar-label">暂无子笔记</span>
     </div>
   );
 }

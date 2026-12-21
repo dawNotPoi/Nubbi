@@ -1,4 +1,5 @@
-import { useDraftValue } from "@/hooks/useDraftValue";
+import { uploadImage } from "@/api/fileAccess";
+import { toast } from "@/components/ui/toast";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { NoteWithContent } from "@/api/note";
 import NoteCoverUpload from "./NoteCoverUpload";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { type ReactElement, useCallback, useState, type FormEvent } from "react";
+import { type ReactElement, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { NOTE_COVER_OPTIONS } from "../noteDefaults";
 
 type NoteCoverData = Pick<NoteWithContent, "cover">;
@@ -18,6 +19,7 @@ type NoteCoverUpdate = {
 type NoteCoverProps = {
   data: NoteCoverData;
   editorOpen: boolean;
+  onUploading?: (uploading: boolean) => void;
   onEditorOpenChange: (open: boolean) => void;
   onUpdate: (newData: NoteCoverUpdate) => void;
 };
@@ -30,11 +32,29 @@ type NoteCoverProps = {
 export default function NoteCover({
   data,
   editorOpen,
+  onUploading,
   onEditorOpenChange,
   onUpdate,
 }: NoteCoverProps): ReactElement {
   const mobile = useIsMobile();
-  const [cover, setCover] = useDraftValue(data.cover);
+  const [preview, setPreview] = useState("");
+  const [failed, setFailed] = useState<File>();
+  const request = useRef(0);
+  const active = useRef<AbortController | null>(null);
+  const cover = preview || data.cover;
+  useEffect(
+    () => () => {
+      request.current++;
+      active.current?.abort();
+    },
+    [],
+  );
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
   const [coverLink, setCoverLink] = useState("");
 
   /**
@@ -45,17 +65,42 @@ export default function NoteCover({
     onEditorOpenChange(false);
   };
 
-  /**
-   * @param nextCover 已选封面地址，空串表示移除。
-   * @returns 无返回值。
-   */
-  const updateCover = useCallback(
-    (nextCover: NoteCoverData["cover"]): void => {
-      setCover(nextCover);
-      onUpdate({ cover: nextCover });
-    },
-    [onUpdate, setCover],
-  );
+  /** 选择默认图、外链或移除时，旧文件即使上传成功也不得覆盖新选择。 */
+  function updateCover(nextCover: string): void {
+    request.current++;
+    active.current?.abort();
+    active.current = null;
+    setPreview("");
+    setFailed(undefined);
+    onUploading?.(false);
+    onUpdate({ cover: nextCover });
+  }
+
+  /** 本地地址只用于预览，失败直接回到宿主确认的封面。 */
+  async function upload(file: File): Promise<void> {
+    const id = ++request.current;
+    active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    setFailed(undefined);
+    setPreview(URL.createObjectURL(file));
+    onUploading?.(true);
+    try {
+      const url = await uploadImage(file, controller.signal);
+      if (!url) throw new Error("未收到封面地址");
+      if (request.current === id) onUpdate({ cover: url });
+    } catch (error) {
+      if (request.current !== id) return;
+      setFailed(file);
+      toast.error(error instanceof Error ? error.message : "封面上传失败");
+    } finally {
+      if (request.current === id) {
+        active.current = null;
+        setPreview("");
+        onUploading?.(false);
+      }
+    }
+  }
 
   /**
    * @returns 无返回值，打开当前文档的封面编辑器。
@@ -148,14 +193,12 @@ export default function NoteCover({
           </form>
         </TabsContent>
         <TabsContent value="upload">
-          <NoteCoverUpload
-            onFinish={(url: string) => {
-              updateCover(url);
-            }}
-            onPreRender={(preUrl: string) => {
-              setCover(preUrl);
-            }}
-          />
+          <NoteCoverUpload onUpload={upload} />
+          {failed && (
+            <Button variant="ghost" onClick={() => void upload(failed)}>
+              上传失败 · 重试
+            </Button>
+          )}
         </TabsContent>
       </Tabs>
     </Modal>
@@ -176,6 +219,16 @@ export default function NoteCover({
           <img className="h-full w-full object-cover" src={cover || ""} alt="" />
         </div>
       ) : null}
+      {failed && !editorOpen && (
+        <div role="alert" className="flex justify-center">
+          <Button variant="ghost" size="sm" onClick={() => void upload(failed)}>
+            封面上传失败 · 重试
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setFailed(undefined)}>
+            取消
+          </Button>
+        </div>
+      )}
       {coverModal}
     </>
   );

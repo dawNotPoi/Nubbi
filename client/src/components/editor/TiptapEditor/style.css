@@ -1,6 +1,6 @@
 /* 正文和挂在弹窗、页面根部的浮层分别解析宿主令牌，独立嵌入也有默认值。 */
 :where(.dn-editor, .dn-editor__suggestion-anchor, .dn-editor__slash-command-popover, .dn-editor__bubble-menu,
-       .dn-editor__toolbar-anchor,
+       .dn-editor__toolbar-anchor, .dn-editor__link-anchor,
        .dn-editor__image-panel, .dn-editor__image-dialog, .dn-editor__touch-toolbar) {
   --editor-bg: transparent;
   --editor-surface: var(--surface, #fff);
@@ -13,14 +13,10 @@
   --editor-text: var(--text-primary, #18191b);
   --editor-text-muted: var(--text-muted, #575b63);
   --editor-heading: var(--text-primary, #18191b);
-  --editor-placeholder: var(--text-placeholder, #b8bcc4);
+  --editor-placeholder: var(--text-subtle, #8a8f99);
   --editor-divider: var(--border-row, #efeff1);
-  --editor-blockquote-border: var(--border-button-hover, #cfd3dc);
-  --editor-inline-code-bg: var(--bg-panel, #eceef2);
-  --editor-inline-code-border: var(--border-row, #efeff1);
-  --editor-inline-code-text: var(--tag-orange-text, #805d46);
-  --editor-code-block-bg: var(--code-bg, #eceef2);
-  --editor-code-toolbar-bg: var(--surface, #fff);
+  --editor-code-block-bg: var(--editor-surface);
+  --editor-code-toolbar-bg: var(--surface-subtle, #f9f9fa);
   --editor-accent: var(--brand, #1570ef);
   --editor-selection: color-mix(in srgb, var(--editor-accent) 22%, transparent);
   --editor-block-selection: color-mix(in srgb, var(--editor-accent) 9%, transparent);
@@ -183,22 +179,19 @@
     "Courier New", monospace;
 }
 
-.dn-editor .dn-editor__content h1 { font-size: clamp(24px, 3vw, 28px); }
-.dn-editor .dn-editor__content h2 { font-size: clamp(21px, 2.5vw, 24px); }
-.dn-editor .dn-editor__content h3 { font-size: 20px; }
-.dn-editor .dn-editor__content h4 { font-size: 18px; }
-.dn-editor .dn-editor__content :is(h5, h6) { font-size: 16px; }
-
-.dn-editor .dn-editor__content a {
-  color: var(--editor-accent);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
+.dn-editor .dn-editor__content h1 { font-size: 26px; }
+.dn-editor .dn-editor__content h2 { font-size: 21px; }
+.dn-editor .dn-editor__content h3 { font-size: 17px; }
+.dn-editor .dn-editor__content h4 { font-size: 16px; }
+.dn-editor .dn-editor__content h5 { font-size: 15px; }
+.dn-editor .dn-editor__content h6 { font-size: 14px; }
+.dn-editor .dn-editor__content :is(h3, h4) { color: var(--editor-heading-mid, var(--editor-heading)); }
+.dn-editor .dn-editor__content :is(h5, h6) { color: var(--editor-text-muted); }
 
 .dn-editor .dn-editor__content code {
   border: none;
-  border-radius: 0.4rem;
-  background: var(--editor-inline-code-bg);
+  border-radius: 4px;
+  background: var(--editor-inline-code-bg, var(--editor-accent-soft));
   padding: 0.16em 0;
   font-size: 0.875em;
   font-family:
@@ -206,11 +199,12 @@
     Consolas, "Liberation Mono", "Courier New", monospace;
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: var(--editor-inline-code-text);
+  color: var(--editor-blue-ink, var(--editor-text));
 }
 
 .dn-editor .dn-editor__content :not(pre) > code {
-  --editor-code-inline-padding: 0.42em;
+  --editor-code-inline-padding: 0.32em;
+  border: 1px solid var(--editor-inline-code-border, var(--editor-border));
   position: relative;
   padding-inline: var(--editor-code-inline-padding);
   line-height: 1lh;
@@ -246,10 +240,11 @@
 
 .dn-editor .dn-editor__content blockquote {
   --editor-quote-rule-width: 2px;
-  padding: 2px 0 2px 14px;
+  padding: 4px 12px 4px 18px;
   margin: 0;
-  border-inline-start: var(--editor-quote-rule-width) solid var(--editor-blockquote-border);
-  color: var(--editor-text);
+  border-inline-start: var(--editor-quote-rule-width) solid var(--editor-blue-line, var(--editor-accent));
+  background: var(--editor-tint, var(--editor-surface-hover));
+  color: var(--clarity-gray-10, var(--editor-text));
 }
 
 .dn-editor .dn-editor__content blockquote > :not(:first-child) { margin-top: 8px; }
@@ -288,7 +283,7 @@
 }
 
 .dn-editor .dn-editor__content hr {
-  height: 12px;
+  height: 18px;
   padding: 0;
   margin: 0;
   border: none;
@@ -307,7 +302,11 @@
 /* 区块之间的距离由相邻节点决定，首块直接对齐文档正文起点。 */
 .dn-editor .dn-editor__content > :not(:first-child) { margin-top: var(--block-space, 12px); }
 .dn-editor .dn-editor__content > p + p { --block-space: 8px; }
-.dn-editor .dn-editor__content > * + :is(h1, h2, h3, h4, h5, h6) { --block-space: 28px; }
+.dn-editor .dn-editor__content > :is(blockquote, hr) + *,
+.dn-editor .dn-editor__content > * + :is(blockquote, hr) { --block-space: 20px; }
+.dn-editor .dn-editor__content > * + h1 { --block-space: 36px; }
+.dn-editor .dn-editor__content > * + h2 { --block-space: 28px; }
+.dn-editor .dn-editor__content > * + :is(h3, h4, h5, h6) { --block-space: 22px; }
 .dn-editor .dn-editor__content > :is(h1, h2, h3, h4, h5, h6) + p { --block-space: 6px; }
 .dn-editor .dn-editor__content > :first-child { margin-top: 0; }
 
@@ -363,7 +362,8 @@
   outline: none;
 }
 
-.dn-editor__suggestion-anchor {
+.dn-editor__suggestion-anchor,
+.dn-editor__link-anchor {
   position: fixed;
   inset: 0 auto auto 0;
   width: 0;

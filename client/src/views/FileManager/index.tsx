@@ -3,6 +3,7 @@ import WorkspacePageHeader from "@/components/layout/workspace/WorkspacePageHead
 import WorkspacePageShell from "@/components/layout/workspace/WorkspacePageShell";
 import { FileUploadButton } from "@/components/upload/FileUploadButton";
 import UploadListWrapper from "@/components/upload/UploadListWrapper";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { FolderClosed, FolderPlus } from "lucide-react";
 import { lazy, Suspense, useRef, type ReactElement } from "react";
@@ -20,6 +21,7 @@ const FilePreviewModal = lazy(() => import("./components/FilePreviewModal"));
  * @returns 桌面文件工作区或移动端文件视图，共用预览、移动和上传逻辑。
  */
 export default function FileManager(): ReactElement {
+  useDocumentTitle("文件");
   const manager = useFileManagerController();
   const {
     navigation,

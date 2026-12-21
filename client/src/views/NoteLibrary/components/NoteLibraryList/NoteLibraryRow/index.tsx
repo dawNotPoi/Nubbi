@@ -4,7 +4,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
 import {
   formatNoteEditedTime,
-  STATUS_LABELS,
+  getNoteListStatusLabel,
   type NoteLibraryRow as LibraryRow,
 } from "@/lib/note/library";
 import { ChevronRight, Files, FileText } from "lucide-react";
@@ -56,6 +56,7 @@ export default function NoteLibraryRow({
   const titleRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const updated = note.updatedAt || note.createdAt;
+  const statusLabel = getNoteListStatusLabel(note.status);
   const DocumentIcon = expandable ? Files : FileText;
 
   useLayoutEffect(() => {
@@ -155,9 +156,11 @@ export default function NoteLibraryRow({
         {!editing && <NoteRowTags tags={note.tags} />}
       </div>
       <div className="note-library__metadata">
-        <span className="note-library__state" data-status={note.status}>
-          {STATUS_LABELS[note.status]}
-        </span>
+        {statusLabel && (
+          <span className="note-library__state" data-status={note.status}>
+            {statusLabel}
+          </span>
+        )}
         <time
           className="note-library__time"
           dateTime={updated}

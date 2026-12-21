@@ -5,18 +5,20 @@ import { Label } from "@/components/ui/label";
 
 /**
  * 在字段附近呈现校验错误，输入通过固定错误标识关联辅助说明。
- * @param props 字段标识、标签、错误和共享输入控件。
+ * @param props 字段标识、标签、错误、常驻提示和共享输入控件。
  * @returns 统一布局的认证字段。
  */
 export function AuthField({
   id,
   label,
   error,
+  hint,
   children,
 }: {
   id: string;
   label: string;
   error?: string;
+  hint?: string;
   children: ReactNode;
 }): ReactElement {
   return (
@@ -28,6 +30,8 @@ export function AuthField({
           <p id={`${id}-error`} className="auth-field-error" role="alert">
             {error}
           </p>
+        ) : hint ? (
+          <p id={`${id}-hint`} className="auth-field-hint">{hint}</p>
         ) : null}
       </div>
     </div>
@@ -35,7 +39,7 @@ export function AuthField({
 }
 
 /**
- * 复用六位数字过滤、自动填充和服务端冷却按钮。
+ * 先清除粘贴内容中的分隔符再截取六位数字，避免原生长度限制提前截断验证码。
  * @param props 验证码字段与发码状态。
  * @returns 验证码输入及可选发码入口。
  */
@@ -59,8 +63,7 @@ export function VerificationCodeInput({
       <Input
         id={id}
         name="code"
-        className="h-12 min-w-0 flex-1"
-        maxLength={6}
+        className="h-11 min-w-0 flex-1"
         inputMode="numeric"
         autoComplete="one-time-code"
         value={value}
@@ -72,7 +75,7 @@ export function VerificationCodeInput({
       />
       {send ? (
         <Button
-          className="h-12 w-[120px] shrink-0 px-2 text-xs"
+          className="h-11 w-[120px] shrink-0 px-2 text-xs"
           variant="outline"
           type="button"
           disabled={disabled || send.remaining > 0}
@@ -138,7 +141,7 @@ export function EmailVerificationFields({
             autoComplete="email"
             autoCapitalize="none"
             spellCheck={false}
-            className="h-12"
+            className="h-11"
             placeholder="请输入邮箱地址"
             value={email}
             disabled={disabled || sending}

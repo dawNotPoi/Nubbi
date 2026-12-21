@@ -102,8 +102,8 @@ const decodeHtml = (value: string): string => {
 const parseDocx = async (buffer: ArrayBuffer) => {
   const result = await mammoth.convertToHtml({ arrayBuffer: buffer });
   return {
-    html: staticMarkup(result.value) || "<p>文档内容为空</p>",
-    note: result.messages.length > 0 ? "部分样式或内容可能在预览中被简化。" : undefined,
+    html: staticMarkup(result.value) || "<p>暂无内容</p>",
+    note: result.messages.length > 0 ? "预览可能省略部分样式或内容。" : undefined,
   };
 };
 
@@ -144,7 +144,7 @@ const parsePptxSlides = async (buffer: ArrayBuffer): Promise<string[]> => {
         .join("\n")
         .trim();
 
-      return text || "该页未提取到可显示文本";
+      return text || "本页未提取到文字";
     }),
   );
 
@@ -161,12 +161,12 @@ async function textPreview(blob: Blob, note?: string): Promise<PreviewState> {
       (char) => char.charCodeAt(0) < 32 && !"\t\n\r".includes(char),
     );
     if (!sample.includes("\0") && controls.length <= sample.length * 0.2) {
-      return { mode: "text", text: text.trim() || "文件内容为空", note };
+      return { mode: "text", text: text.trim() || "暂无内容", note };
     }
   } catch {
     // 无法解码的文件继续提供下载入口。
   }
-  return { mode: "unsupported", message: "当前文件无法解析为可读文本，请下载后查看。" };
+  return { mode: "unsupported", message: "无法读取文本，请下载查看。" };
 }
 
 /** 保留不支持的 Office 格式和结构化解析失败后的文本降级。 */
@@ -176,20 +176,20 @@ async function officePreview(blob: Blob, extension: string): Promise<PreviewStat
       return { mode: "html", ...(await parseDocx(await blob.arrayBuffer())) };
     if (extension === "xlsx" || extension === "xls") {
       const sheets = parseSheet(await blob.arrayBuffer());
-      return sheets.length ? { mode: "sheet", sheets } : { mode: "text", text: "工作簿内容为空" };
+      return sheets.length ? { mode: "sheet", sheets } : { mode: "text", text: "工作簿为空" };
     }
     if (extension === "pptx") {
       const slides = await parsePptxSlides(await blob.arrayBuffer());
       return {
         mode: "slide",
         slides,
-        note: "已提取 PPTX 中的文本内容进行预览，版式和动画不会保留。",
+        note: "仅预览文字，不含版式和动画。",
       };
     }
   } catch {
-    return textPreview(blob, "文档解析失败，已切换到文本预览。");
+    return textPreview(blob, "解析失败，已切换为文本预览。");
   }
-  return textPreview(blob, "当前格式仅提供文本预览。");
+  return textPreview(blob, "此格式仅支持文本预览。");
 }
 
 /** 音视频和 PDF 由浏览器按需读取，避免将整个文件放入内存。 */
@@ -209,7 +209,7 @@ export async function loadPreview(file: FileEntryItem, signal: AbortSignal): Pro
   if (["word", "sheet", "slide"].includes(initial) && file.size > OFFICE_PREVIEW_SIZE_LIMIT) {
     return {
       mode: "unsupported",
-      message: "文件较大，暂不支持在线预览，请下载后在本地应用中查看。",
+      message: "文件过大，请下载查看。",
     };
   }
   const { blob, contentType } = await fetchFilePreviewBlob(file._id, signal);
@@ -223,7 +223,7 @@ export async function loadPreview(file: FileEntryItem, signal: AbortSignal): Pro
     const image = type && type !== blob.type ? blob.slice(0, blob.size, type) : blob;
     return { mode: "image", objectUrl: URL.createObjectURL(image) };
   }
-  if (kind === "archive") return { mode: "unsupported", message: "压缩包暂不支持在线解压预览。" };
+  if (kind === "archive") return { mode: "unsupported", message: "压缩包不支持在线预览。" };
   if (kind === "word" || kind === "sheet" || kind === "slide")
     return officePreview(blob, extension);
   return textPreview(blob);

@@ -100,9 +100,7 @@ function FileActionsForm({
         <>
           <SheetHeader>
             <SheetTitle>重命名</SheetTitle>
-            <SheetDescription>
-              {item.kind === "folder" ? "修改文件夹名称" : "修改文件名称"}
-            </SheetDescription>
+            <SheetDescription className="sr-only">{item.name}</SheetDescription>
           </SheetHeader>
           <Input
             ref={inputRef}
@@ -142,7 +140,7 @@ function FileActionsForm({
         <>
           <SheetHeader>
             <SheetTitle className="truncate">{item.name}</SheetTitle>
-            <SheetDescription>
+            <SheetDescription className="sr-only">
               {item.kind === "folder" ? "文件夹操作" : "文件操作"}
             </SheetDescription>
           </SheetHeader>

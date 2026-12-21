@@ -1,8 +1,4 @@
 /* 目录在工作区中独立滚动。页头和批量操作栏都留在文档流内。 */
-main[data-button-surface="content"]:has(> .note-library) {
-  padding-bottom: 0;
-}
-
 .note-library,
 .note-library__content {
   display: flex;
@@ -14,28 +10,21 @@ main[data-button-surface="content"]:has(> .note-library) {
   min-height: 390px;
 }
 
-.note-library__content {
+.note-library .note-library__content {
   container: note-library / inline-size;
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
+}
+
+/* 仅可滚动的笔记列表延伸到底部，空目录和无匹配结果沿用工作区留白。 */
+.note-library__content:has(.note-library__rows) {
   padding-bottom: 0;
 }
 
 .note-library .workspace-page__header,
 .note-library .workspace-page__toolbar {
   flex-shrink: 0;
-}
-
-.note-library .workspace-page__actions {
-  gap: 2px;
-}
-
-.note-library .workspace-page__actions .nubbi-button-ghost {
-  gap: 7px;
-  padding-inline: 11px;
-  font-size: 13px;
-  font-weight: 400;
 }
 
 .note-library__divider {
@@ -47,7 +36,7 @@ main[data-button-surface="content"]:has(> .note-library) {
 
 .workspace-page__actions > .note-library__divider {
   height: 18px;
-  margin-inline: 6px 16px;
+  margin-inline: 0;
 }
 
 :where(.note-library__tools, .note-trash__tools) .nubbi-button {
@@ -144,33 +133,9 @@ main[data-button-surface="content"]:has(> .note-library) {
   background: color-mix(in srgb, var(--brand-soft) 70%, var(--bg-selected-hover));
 }
 
-.note-library__empty {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 24px 8px;
-  color: var(--text-muted);
-  font-size: 13px;
-  overflow: auto;
-}
-
-.note-library__empty strong {
-  color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.note-library__empty > svg {
-  color: var(--text-subtle);
-}
-
 @container note-library (max-width: 565px) {
-  .note-library .workspace-page__header {
-    gap: 10px;
+  .note-library .workspace-page__actions {
+    gap: 2px;
   }
   .note-library .workspace-page__actions .nubbi-button-ghost {
     gap: 5px;

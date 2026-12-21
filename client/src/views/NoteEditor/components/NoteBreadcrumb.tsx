@@ -3,6 +3,14 @@ import { getNoteBreadcrumbItems, type NoteBreadcrumbCurrent } from "@/lib/note/b
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
 import { routes } from "@/utils/routes";
 import clsx from "clsx";
+import { Ellipsis } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { type ReactElement, Fragment, ReactNode, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -72,14 +80,34 @@ export default function NoteBreadcrumb({
         <Fragment key={displayItem.type === "note" ? displayItem.item._id : displayItem.key}>
           {index > 0 ? <BreadcrumbSeparator /> : null}
           {displayItem.type === "ellipsis" ? (
-            <span
-              className="shrink-0 rounded-control px-1.5 py-1 text-text-subtle"
-              title={displayItem.hiddenItems
-                .map((item) => normalizeNoteTitle(item.title))
-                .join(" / ")}
-            >
-              {renderCollapsed?.(displayItem.hiddenItems) ?? "..."}
-            </span>
+            (renderCollapsed?.(displayItem.hiddenItems) ?? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="查看上级笔记"
+                      title="查看上级笔记"
+                    >
+                      <Ellipsis />
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent
+                  align="start"
+                  className="max-h-[50vh] max-w-72 overflow-y-auto"
+                >
+                  {displayItem.hiddenItems.map((item) => (
+                    <DropdownMenuItem key={item._id} onClick={() => selectItem(item)}>
+                      <span className="truncate" title={normalizeNoteTitle(item.title)}>
+                        {normalizeNoteTitle(item.title)}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ))
           ) : displayItem.current ? (
             <span
               aria-current="page"

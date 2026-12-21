@@ -73,10 +73,10 @@ export default function FileList({
         {directory.isLoading ? (
           <FileListSkeleton />
         ) : directory.error ? (
-          <div className="emptyDirectory" role="alert">
+          <div className="workspace-page__empty" role="alert">
             <p>{directory.error}</p>
             <Button variant="outline" onClick={directory.refetch}>
-              重新加载
+              重试
             </Button>
           </div>
         ) : items.length ? (
@@ -113,15 +113,15 @@ export default function FileList({
             })}
           </ul>
         ) : (
-          <div className="emptyDirectory">
-            {filtered ? <FileSearch /> : <FolderOpen />}
-            <p>{filtered ? "没有匹配的文件" : "当前文件夹为空"}</p>
+          <div className="workspace-page__empty" role="status">
+            {filtered ? <FileSearch aria-hidden="true" /> : <FolderOpen aria-hidden="true" />}
+            <p>{filtered ? "未找到匹配结果" : "暂无文件"}</p>
             {filtered ? (
               <Button variant="outline" onClick={filters.clearFilters}>
                 清除筛选
               </Button>
             ) : (
-              <div>
+              <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="outline" loading={creating} onClick={() => void onCreateFolder()}>
                   新建文件夹
                 </Button>

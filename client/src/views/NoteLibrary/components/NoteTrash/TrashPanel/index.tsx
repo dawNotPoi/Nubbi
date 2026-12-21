@@ -26,6 +26,7 @@ export default function TrashPanel(): ReactElement {
   const filtered = Boolean(trash.filterText.trim()) || trash.sourceFilter !== "all";
   const refreshing = trash.isFetching && !trash.isLoading;
   const showRows = !trash.isLoading && !trash.isError && trash.rows.length > 0;
+  const showSelection = showRows || count > 0;
   const resultCount = filtered ? `匹配 ${trash.rows.length} 篇` : `共 ${trash.total} 篇`;
 
   /** 清空本面板的搜索与来源，保留其他查询中的勾选。 */
@@ -79,41 +80,43 @@ export default function TrashPanel(): ReactElement {
           }
         />
       </div>
-      <div className="note-trash__selection" role="group" aria-label="整理回收站">
-        <Checkbox
-          aria-label="选择回收站当前结果和子笔记"
-          disabled={trash.busy || !trash.rows.length}
-          checked={selection.allVisibleSelected}
-          indeterminate={selection.partiallyVisibleSelected}
-          onCheckedChange={selection.toggleAllVisible}
-        />
-        {count ? (
-          <>
-            <span className="mr-auto" role="status">
-              已选 {count} 篇{selection.hiddenCount > 0 && ` · ${selection.hiddenCount} 篇未显示`}
-            </span>
-            <TrashActions
-              busy={trash.busy}
-              label={`选中的 ${count} 篇笔记`}
-              blocked={trash.restoreBlocked}
-              onRestore={() => void trash.restoreNotes(selection.selectedNotes)}
-              onPurge={() => trash.confirmPurge(selection.selectedNotes)}
-            />
-            <span className="note-library__divider" aria-hidden="true" />
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label="清除回收站选择"
-              onClick={selection.clearSelection}
-              disabled={trash.busy}
-            >
-              <X aria-hidden="true" />
-            </Button>
-          </>
-        ) : (
-          <span role="status">{trash.isLoading ? "正在读取…" : resultCount}</span>
-        )}
-      </div>
+      {showSelection && (
+        <div className="note-trash__selection" role="group" aria-label="整理回收站">
+          <Checkbox
+            aria-label="选择回收站当前结果和子笔记"
+            disabled={trash.busy || !trash.rows.length}
+            checked={selection.allVisibleSelected}
+            indeterminate={selection.partiallyVisibleSelected}
+            onCheckedChange={selection.toggleAllVisible}
+          />
+          {count ? (
+            <>
+              <span className="mr-auto" role="status">
+                已选 {count} 篇{selection.hiddenCount > 0 && ` · ${selection.hiddenCount} 篇未显示`}
+              </span>
+              <TrashActions
+                busy={trash.busy}
+                label={`选中的 ${count} 篇笔记`}
+                blocked={trash.restoreBlocked}
+                onRestore={() => void trash.restoreNotes(selection.selectedNotes)}
+                onPurge={() => trash.confirmPurge(selection.selectedNotes)}
+              />
+              <span className="note-library__divider" aria-hidden="true" />
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label="清除回收站选择"
+                onClick={selection.clearSelection}
+                disabled={trash.busy}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </>
+          ) : (
+            <span role="status">{resultCount}</span>
+          )}
+        </div>
+      )}
       <div className="note-trash__list" aria-busy={trash.isFetching}>
         {showRows ? (
           <ul>
@@ -140,9 +143,9 @@ export default function TrashPanel(): ReactElement {
           />
         )}
       </div>
-      <DialogDescription className="note-trash__foot">
+      <DialogDescription className={showSelection ? "note-trash__foot" : "sr-only"}>
         <Undo2 aria-hidden="true" size={16} />
-        {trash.restoreBlocked ? "请先恢复仍在回收站中的父笔记。" : "恢复后，笔记将回到原来的目录。"}
+        {trash.restoreBlocked ? "请先恢复父笔记" : "笔记将恢复到原目录"}
       </DialogDescription>
     </>
   );
@@ -159,9 +162,9 @@ interface TrashListEmptyProps {
 function TrashListEmpty({ failed, loading, onRetry, onClear }: TrashListEmptyProps): ReactElement {
   if (failed) {
     return (
-      <div className="note-library__empty" role="alert">
+      <div className="workspace-page__empty" role="alert">
         回收站加载失败
-        <Button size="sm" variant="outline" onClick={onRetry}>
+        <Button variant="outline" onClick={onRetry}>
           重试
         </Button>
       </div>
@@ -169,19 +172,20 @@ function TrashListEmpty({ failed, loading, onRetry, onClear }: TrashListEmptyPro
   }
   if (loading)
     return (
-      <div className="note-library__empty" role="status">
-        正在读取回收站…
+      <div className="workspace-page__empty" role="status">
+        <span className="sr-only">加载中…</span>
+        <span aria-hidden="true" className="size-6 rounded-control bg-skeleton motion-safe:animate-pulse" />
       </div>
     );
 
   const Icon = onClear ? Search : Trash2;
   return (
-    <div className="note-library__empty" role="status">
+    <div className="workspace-page__empty" role="status">
       <Icon aria-hidden="true" />
-      <strong>{onClear ? "没有匹配的笔记" : "回收站是空的"}</strong>
+      <p>{onClear ? "未找到匹配结果" : "回收站为空"}</p>
       {onClear && (
-        <Button variant="outline" size="sm" onClick={onClear}>
-          清除条件
+        <Button variant="outline" onClick={onClear}>
+          清除筛选
         </Button>
       )}
     </div>

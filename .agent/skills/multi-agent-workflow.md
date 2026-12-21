@@ -69,7 +69,7 @@
 ## 2. 视觉与双端交互
 - Clarity 色彩与层级：<画布/侧栏/选中态/主蓝/语义色>
 - Desktop 交互 / Mobile (< 768px) 交互：<各自路径，Mobile 无 hover 依赖>
-- 品牌检查：<是否涉及 NUBBI / 便签精灵>
+- 品牌检查：<是否涉及 NUBBI / 澄光极光章>
 
 ## 3. 状态矩阵
 - Loading / Empty / Error / Disabled / 长文本溢出 / 危险操作确认

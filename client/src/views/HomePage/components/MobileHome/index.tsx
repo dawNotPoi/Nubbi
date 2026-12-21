@@ -33,6 +33,7 @@ export default function MobileHome({
   const navigate = useNavigate();
   const { data: session } = authClient.useSession();
   const owner = session?.user.id ?? "";
+  const name = session?.user.name?.trim();
   const notes = useAtomValue(recentNoteAtom);
   const meetings = useAtomValue(recentMeetingsAtom);
   const { greeting, agenda } = useHomeAgenda(meetings.data);
@@ -93,7 +94,7 @@ export default function MobileHome({
       <div className="space-y-4 px-4 pt-5 pb-6">
         <h1 className="truncate text-xl font-semibold leading-7">
           {greeting}
-          {session?.user.name && `，${session.user.name}`}
+          {name && `，${name}`}
         </h1>
         <HomeSection
           title="最近笔记"
@@ -108,7 +109,7 @@ export default function MobileHome({
               onClick={createNote}
             >
               <Plus aria-hidden="true" />
-              创建第一篇笔记
+              新建笔记
             </Button>
           }
         >

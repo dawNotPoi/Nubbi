@@ -1,6 +1,7 @@
 import type { Meeting } from "@/api/meeting";
 import { isMeetingEnded } from "@/components/meeting/access";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useHomeClock } from "../../../hooks/useHomeClock";
 
 interface AgendaItem {
   meeting: Meeting;
@@ -17,7 +18,7 @@ export function useHomeAgenda(meetings: Meeting[] | undefined): {
   greeting: string;
   agenda: AgendaItem[];
 } {
-  const [now, setNow] = useState(Date.now);
+  const now = useHomeClock(meetings);
   const hour = new Date(now).getHours();
   const greeting = hour < 12 ? "早上好" : hour < 18 ? "下午好" : "晚上好";
   const agenda = useMemo(() => {
@@ -34,25 +35,6 @@ export function useHomeAgenda(meetings: Meeting[] | undefined): {
       .sort((a, b) => Number(b.ongoing) - Number(a.ongoing) || a.start - b.start)
       .slice(0, 4);
   }, [meetings, now]);
-
-  useEffect(() => {
-    // 最晚在下一分钟刷新相对编辑时间，会议开始与结束不必等到整分。
-    let next = now + (60_000 - (now % 60_000));
-    for (const { meeting, start, ongoing } of agenda) {
-      next = Math.min(next, ongoing ? start + meeting.duration * 60_000 : start);
-    }
-    /**
-     * 按实际时间校准，避免浏览器后台暂停定时器后仍显示过期会议。
-     * @returns 无返回值。
-     */
-    const refresh = (): void => setNow(Date.now());
-    const timer = window.setTimeout(refresh, Math.max(0, next - Date.now()));
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [agenda, now]);
 
   return { greeting, agenda };
 }

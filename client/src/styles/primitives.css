@@ -199,7 +199,33 @@
   :is(.nubbi-button-outline, .nubbi-button-secondary, .nubbi-button-ghost, .nubbi-button-filter) { @apply tool-feedback; }
   .nubbi-button-destructive { background: var(--danger-bg); color: var(--danger-text); }
   .nubbi-button-destructive:hover:not([data-disabled]):not(:disabled) { background: var(--danger-hover); }
-  .nubbi-button-link { background: transparent; color: var(--brand); }
+  .nubbi-button-link {
+    background-color: transparent;
+    background-image: linear-gradient(
+      var(--link-underline-color, currentColor),
+      var(--link-underline-color, currentColor)
+    );
+    background-origin: content-box;
+    background-position: 0 var(--link-underline-y, calc(50% + 0.72em));
+    background-repeat: no-repeat;
+    background-size: 0% 1.5px;
+    color: var(--brand);
+    text-decoration: none;
+    transition: color 150ms ease, background-size 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) {
+    .nubbi-button-link:hover:not([data-disabled]):not(:disabled) {
+      background-size: 100% 1.5px;
+    }
+  }
+  .nubbi-button-link:focus-visible {
+    background-size: 100% 1.5px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nubbi-button-link {
+      transition: color 150ms ease;
+    }
+  }
 
   .nubbi-input {
     border-color: var(--border-button);
@@ -402,8 +428,14 @@
     flex: none;
     color: var(--accent-text);
     text-decoration: none;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-origin: content-box;
+    background-position: 0 calc(50% + 0.72em);
+    background-repeat: no-repeat;
+    background-size: 0% 1.5px;
+    transition: color 150ms ease, background-size 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .nubbi-toast-action.nubbi-toast-action-inline:hover { text-decoration: underline; }
+  .nubbi-toast-action.nubbi-toast-action-inline:hover { background-size: 100% 1.5px; }
   .nubbi-toast-action:disabled { cursor: not-allowed; opacity: 0.5; }
   .nubbi-toast:focus-visible,
   .nubbi-toast-close:focus-visible,

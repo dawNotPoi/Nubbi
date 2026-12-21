@@ -4,6 +4,10 @@ import { isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
 import type { NoteSaveStatus } from "@/lib/note/types";
 import { publishNoteAtom } from "@/store/atom/note/noteMutationAtom";
 import { useAtomValue } from "jotai";
+import { useQueryClient } from "@tanstack/react-query";
+import { noteKeys } from "@/lib/note/keys";
+import { patchNoteDetailCache } from "@/lib/note/cache";
+import { useRef } from "react";
 import type { PublicationCheck } from "./useNoteDocument";
 
 /** 发布开关显示服务端已确认的状态，密码保护与保存状态只影响当前可用操作。 */
@@ -40,6 +44,8 @@ export function useNotePublication(
   status: NoteSaveStatus,
   check: PublicationCheck,
 ): NotePublication {
+  const client = useQueryClient();
+  const submitting = useRef(false);
   const { isPending, variables, mutateAsync } = useAtomValue(publishNoteAtom);
   const writing = isPending && variables?.noteId === note?._id;
   const pending = writing || check === "checking";
@@ -48,7 +54,8 @@ export function useNotePublication(
   const blocker = published ? "" : publicationBlocker(status);
   const cannotPublish = protectedByPassword || check === "failed" || Boolean(blocker);
   const disabled = !note || pending || (!published && cannotPublish);
-  let description = blocker || "仅公开本篇。获授权的应用可对外展示已保存的内容，搜索引擎可能收录。关闭即可撤回。";
+  let description =
+    blocker || "仅公开本篇。获授权的应用可对外展示已保存的内容，搜索引擎可能收录。关闭即可撤回。";
   if (protectedByPassword) {
     description = published
       ? "密码保护期间不会公开。关闭开关可避免移除密码后自动公开。"
@@ -68,12 +75,23 @@ export function useNotePublication(
    * @returns 请求完成后结束。
    */
   async function change(next: boolean): Promise<void> {
-    if (!note || disabled || next === published) return;
+    if (!note || disabled || submitting.current || next === published) return;
+    submitting.current = true;
     const session = requireSession();
     try {
-      await mutateAsync({ noteId: note._id, published: next });
+      const saved = await mutateAsync({ noteId: note._id, published: next });
+      if (!isCurrentSession(session)) return;
+      // 发布期间其他属性失败可能触发详情重读，旧快照不能覆盖已经确认的开关。
+      const key = noteKeys.detail(session.user.id, note._id);
+      if (!client.isFetching({ queryKey: key, exact: true })) return;
+      await client.cancelQueries({ queryKey: key, exact: true });
+      if (isCurrentSession(session)) {
+        patchNoteDetailCache(client, session.user.id, note._id, { published: saved.published });
+      }
     } catch {
       if (isCurrentSession(session)) toast.error(next ? "发布失败，请重试" : "撤回失败，请重试");
+    } finally {
+      submitting.current = false;
     }
   }
 

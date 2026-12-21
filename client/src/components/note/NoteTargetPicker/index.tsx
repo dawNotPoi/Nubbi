@@ -1,6 +1,6 @@
 import { searchNotes, type Note, type SearchNote } from "@/api/note";
 import clsx from "clsx";
-import { LoaderCircle, Search } from "lucide-react";
+import { Folder, LoaderCircle, Search } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import {
   buildTargetChildrenByParentId,
@@ -24,6 +24,7 @@ type NoteTargetPickerProps = {
   maxTargets?: number;
   onCancel?: () => void;
   onSelect: (note: Note) => void;
+  onSelectRoot?: () => void;
   placeholder?: string;
   recentLabel?: string;
   searchLabel?: string;
@@ -41,11 +42,12 @@ export default function NoteTargetPicker({
   blockedIds = new Set<string>(),
   className,
   disabled = false,
-  emptyMessage = "暂无可选择的位置",
+  emptyMessage = "暂无可选位置",
   maxTargets = DEFAULT_LIMIT,
   onCancel,
   onSelect,
-  placeholder = "将页面移至...",
+  onSelectRoot,
+  placeholder = "搜索笔记",
   recentLabel = "最近",
   searchLabel = "搜索结果",
   selectedId,
@@ -53,7 +55,8 @@ export default function NoteTargetPicker({
 }: NoteTargetPickerProps): ReactElement {
   const [searchValue, setSearchValue] = useState("");
   const [searchResults, setSearchResults] = useState<SearchNote[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
+  const [searchStatus, setSearchStatus] = useState<"idle" | "loading" | "error">("idle");
+  const isSearching = searchStatus === "loading";
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const query = searchValue.trim();
 
@@ -68,7 +71,7 @@ export default function NoteTargetPicker({
   );
 
   const sectionLabel = query ? searchLabel : recentLabel;
-  const visibleEmptyMessage = query ? "没有匹配的页面" : emptyMessage;
+  const visibleEmptyMessage = query ? "未找到匹配结果" : emptyMessage;
   const visibleTargets: NoteTarget[] = query ? resultTargets : recentTargets;
   const hierarchyNotes = allNotes.length > 0 ? allNotes : targets;
   const childrenByParentId = useMemo(
@@ -88,16 +91,12 @@ export default function NoteTargetPicker({
         .then((matches) => {
           if (!cancelled) {
             setSearchResults(matches);
+            setSearchStatus("idle");
           }
         })
         .catch(() => {
           if (!cancelled) {
-            setSearchResults([]);
-          }
-        })
-        .finally(() => {
-          if (!cancelled) {
-            setIsSearching(false);
+            setSearchStatus("error");
           }
         });
     }, SEARCH_DELAY);
@@ -131,22 +130,22 @@ export default function NoteTargetPicker({
   return (
     <div className={clsx("flex flex-col overflow-hidden bg-surface text-text-primary", className)}>
       <div className="px-3 pb-2 pt-3">
-        <div
+        <label
           className={clsx(
-            "flex h-9 items-center gap-2 rounded-control border border-border-button bg-surface px-2.5",
+            "flex h-9 items-center gap-2 rounded-control border border-border-button bg-surface px-2.5 max-md:h-auto",
             "focus-within:border-accent-border focus-within:shadow-focus-input",
           )}
         >
-          <Search className="size-4 shrink-0 text-text-subtle" />
+          <Search aria-hidden="true" className="size-4 shrink-0 text-text-subtle" />
           <input
             autoFocus={autoFocus}
-            className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-text-primary outline-none placeholder:text-text-placeholder"
+            className="h-full min-w-0 flex-1 bg-transparent max-md:h-11 text-[15px] text-text-primary outline-none placeholder:text-text-placeholder"
             onChange={(event) => {
               const nextValue = event.target.value;
               setSearchValue(nextValue);
               if (query !== nextValue.trim()) {
                 setSearchResults([]);
-                setIsSearching(Boolean(nextValue.trim()));
+                setSearchStatus(nextValue.trim() ? "loading" : "idle");
               }
             }}
             onKeyDown={(event) => {
@@ -167,11 +166,27 @@ export default function NoteTargetPicker({
           {isSearching || disabled ? (
             <LoaderCircle className="size-4 shrink-0 animate-spin text-text-subtle" />
           ) : null}
-        </div>
+        </label>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        <div className="px-1 pb-1.5 pt-3 text-xs text-text-muted">{sectionLabel}</div>
+        {onSelectRoot && !query && (
+          <button
+            type="button"
+            aria-pressed={!selectedId}
+            className={clsx(
+              "row-feedback flex min-h-9 w-full items-center gap-2 rounded-control px-2 text-left text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring max-md:min-h-11 pointer-coarse:min-h-11",
+              !selectedId && "bg-control-focus",
+            )}
+            onClick={onSelectRoot}
+          >
+            <Folder aria-hidden="true" className="size-4 text-text-subtle" />
+            我的笔记
+          </button>
+        )}
+        {visibleTargets.length > 0 && (
+          <div className="px-1 pb-1.5 pt-3 text-xs text-text-muted">{sectionLabel}</div>
+        )}
         {isSearching ? (
           <NoteTargetPickerLoadingRows />
         ) : visibleTargets.length > 0 ? (
@@ -185,8 +200,8 @@ export default function NoteTargetPicker({
             onToggle={toggleExpanded}
           />
         ) : (
-          <div className="flex h-32 items-center justify-center text-sm text-text-subtle">
-            {visibleEmptyMessage}
+          <div className="flex h-32 items-center justify-center text-sm text-text-subtle" role="status">
+            {searchStatus === "error" ? "搜索失败" : visibleEmptyMessage}
           </div>
         )}
       </div>

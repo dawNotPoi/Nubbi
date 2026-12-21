@@ -1,3 +1,4 @@
+import { Header } from "@/components/layout/Header";
 import type { ReactElement } from "react";
 
 /**
@@ -5,7 +6,14 @@ import type { ReactElement } from "react";
  */
 export default function NoteSkeleton(): ReactElement {
   return (
-    <div className="min-w-0 animate-pulse">
+    <div
+      className="flex h-full min-w-0 flex-col overflow-hidden motion-safe:animate-pulse"
+      role="status"
+      aria-label="正在加载笔记"
+    >
+      <Header>
+        <div className="h-4 w-32 rounded-compact bg-bg-hover" />
+      </Header>
       <main className="note-document">
         <div className="note-document__column">
           <div className="h-9 w-2/3 rounded-panel bg-bg-hover md:h-11" />

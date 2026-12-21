@@ -54,7 +54,7 @@ export function EmailVerificationForm({
         </AuthField>
         <Button
           variant="primary"
-          className="h-12 w-full"
+          className="h-11 w-full"
           size="lg"
           type="submit"
           loading={form.isSubmitting}

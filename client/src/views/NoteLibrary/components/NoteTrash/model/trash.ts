@@ -1,7 +1,7 @@
 import type { Note } from "@/api/note";
 import type { NoteSource } from "@shared/contracts/note";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
-import { getNotePathLabel } from "@/lib/note/library";
+import { getNoteListStatusLabel, getNotePathLabel } from "@/lib/note/library";
 import dayjs from "dayjs";
 
 /** 可按笔记创建来源过滤回收站。 */
@@ -100,6 +100,17 @@ export const canRestoreTrashNotes = (notes: Note[], allTrashNotes: Note[]): bool
   const trashIds = new Set(allTrashNotes.map((note) => note._id));
   return notes.every((note) => !note.parentId || !trashIds.has(note.parentId));
 };
+
+/**
+ * 回收站用同一段文字展示来源和可选的笔记状态。
+ * @param note 已删除的笔记。
+ * @returns 常规笔记只显示来源，其他笔记追加状态名称。
+ */
+export function formatTrashSource(note: Note): string {
+  const source = note.source === "agent" ? "Agent" : "我的笔记";
+  const statusLabel = getNoteListStatusLabel(note.status);
+  return statusLabel ? `${source} · ${statusLabel}` : source;
+}
 
 /**
  * 为时间提示保留完整日期与分钟。

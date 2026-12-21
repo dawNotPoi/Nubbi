@@ -22,7 +22,7 @@ const buttonVariants = cva(
         filter: "nubbi-button-filter [&_svg[data-indicator]]:size-3",
         secondary: "nubbi-button-secondary",
         ghost: "nubbi-button-ghost",
-        link: "nubbi-button-link underline-offset-4 hover:underline",
+        link: "nubbi-button-link",
       },
       size: {
         default: "h-8 px-3 [&_svg]:size-4",

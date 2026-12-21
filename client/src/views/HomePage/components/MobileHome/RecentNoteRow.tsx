@@ -1,6 +1,7 @@
 import type { Note } from "@/api/note";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
-import { formatNoteEditedTime, STATUS_LABELS } from "@/lib/note/library";
+import { formatNoteEditedTime, getNoteListStatusLabel } from "@/lib/note/library";
+import clsx from "clsx";
 import { FileText } from "lucide-react";
 import type { ReactElement } from "react";
 import { useNoteExcerpt } from "../../hooks/useNoteExcerpt";
@@ -12,12 +13,13 @@ interface RecentNoteRowProps {
 }
 
 /**
- * 标题与正文分别截断，给编辑时间和笔记状态预留位置。
+ * 标题与正文分别截断，常规笔记的摘录可占满整行。
  * @param props 当前笔记、所属账号和打开笔记的回调。
  * @returns 可整行打开的最近笔记。
  */
 export default function RecentNoteRow({ note, owner, onOpen }: RecentNoteRowProps): ReactElement {
   const excerpt = useNoteExcerpt(owner, note);
+  const statusLabel = getNoteListStatusLabel(note.status);
   return (
     <button
       type="button"
@@ -35,8 +37,15 @@ export default function RecentNoteRow({ note, owner, onOpen }: RecentNoteRowProp
           <span className="shrink-0 text-xs text-text-muted">{formatNoteEditedTime(note)}</span>
         </span>
         <span className="mt-1 flex items-center gap-2 text-[13px] leading-5 text-text-muted">
-          <span className="min-w-0 flex-1 truncate">{excerpt}</span>
-          <span className="shrink-0 text-xs">{STATUS_LABELS[note.status]}</span>
+          <span
+            className={clsx(
+              "min-w-0 flex-1 truncate font-normal",
+              excerpt.kind !== "content" && "text-text-subtle",
+            )}
+          >
+            {excerpt.text}
+          </span>
+          {statusLabel && <span className="shrink-0 text-xs">{statusLabel}</span>}
         </span>
       </span>
     </button>

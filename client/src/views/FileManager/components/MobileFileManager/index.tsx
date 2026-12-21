@@ -103,7 +103,7 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
 
   /**
    * 浏览、搜索和选择共用目录的真实查询状态与文件行。
-   * @returns 可见文件或对应反馈，空搜索没有结果时保留输入提示。
+   * @returns 可见文件或对应反馈，区分空目录与搜索或筛选无结果。
    */
   function renderFiles(): ReactElement | null {
     if (directory.isLoading) {
@@ -120,12 +120,25 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
     }
     if (!directory.items.length) {
       if (list.source === "search") {
-        return filters.search ? <MobileListState status="empty" message="没有匹配的文件" /> : null;
+        return filters.search.trim() ? <MobileListState status="empty" message="未找到匹配结果" /> : null;
+      }
+      if (filters.category !== "all") {
+        return (
+          <MobileListState
+            status="empty"
+            message="未找到匹配结果"
+            action={
+              <Button variant="outline" onClick={filters.clearFilters}>
+                清除筛选
+              </Button>
+            }
+          />
+        );
       }
       return (
         <MobileListState
           status="empty"
-          message="当前目录暂无文件"
+          message="暂无文件"
           icon={FolderPlus}
           iconClassName="bg-[var(--entity-folder-soft)] text-[var(--entity-folder)]"
           action={
@@ -198,6 +211,11 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
   }
 
   if (list.mode === "search") {
+    const hasResults =
+      filters.search.trim().length > 0 &&
+      !directory.error &&
+      !directory.isLoading &&
+      directory.items.length > 0;
     return (
       <div className="min-h-full bg-surface pb-[env(safe-area-inset-bottom)]">
         <MobileSearchHeader
@@ -211,9 +229,11 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
           }}
         />
         <div className="px-3 py-2">
-          <div className="px-2 py-2 text-[12px] font-medium text-text-muted">
-            {filters.search ? `搜索结果 · ${directory.items.length}` : "输入关键词搜索当前目录"}
-          </div>
+          {hasResults && (
+            <p className="px-2 py-2 text-xs font-medium text-text-muted">
+              搜索结果 · {directory.items.length}
+            </p>
+          )}
           {renderFiles()}
         </div>
       </div>
@@ -289,7 +309,7 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
         <SheetContent showClose>
           <SheetHeader>
             <SheetTitle>新建</SheetTitle>
-            <SheetDescription>在当前目录创建内容。</SheetDescription>
+            <SheetDescription className="sr-only">{directory.currentFolderName}</SheetDescription>
           </SheetHeader>
           <div className="space-y-0.5">
             <SheetRow
@@ -301,10 +321,7 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
               <span className="grid size-8 shrink-0 place-items-center rounded-control bg-[var(--entity-file-soft)] text-[var(--entity-file)]">
                 <Upload className="size-[18px]" />
               </span>
-              <span>
-                <span className="block">上传文件</span>
-                <span className="block text-[12px] text-text-muted">选择一个或多个本地文件</span>
-              </span>
+              上传文件
             </SheetRow>
             <SheetRow
               onClick={() => {
@@ -315,10 +332,7 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
               <span className="grid size-8 shrink-0 place-items-center rounded-control bg-[var(--entity-folder-soft)] text-[var(--entity-folder)]">
                 <FolderPlus className="size-[18px]" />
               </span>
-              <span>
-                <span className="block">新建文件夹</span>
-                <span className="block text-[12px] text-text-muted">创建后直接重命名</span>
-              </span>
+              新建文件夹
             </SheetRow>
           </div>
         </SheetContent>

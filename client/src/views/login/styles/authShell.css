@@ -1,4 +1,4 @@
-/* 内容超出视口时只允许页面滚动，卡片内部不建立第二个滚动区域。 */
+/* 页面承载长错误、放大字体和软键盘下的滚动，表单本身不设滚动区。 */
 html:has(.auth-shell),
 body:has(.auth-shell) {
   height: auto;
@@ -9,145 +9,106 @@ body:has(.auth-shell) {
 }
 
 .auth-shell {
-  --text-muted: var(--auth-text-secondary);
-  --auth-space-y: 16px;
-  min-height: 100dvh;
-}
-
-.auth-shell-layout {
-  min-height: 100dvh;
-  grid-template-rows: auto;
-  padding-top: max(var(--auth-space-y), env(safe-area-inset-top));
-  padding-bottom: max(var(--auth-space-y), env(safe-area-inset-bottom));
-  padding-left: max(var(--auth-gutter, 12px), env(safe-area-inset-left));
-  padding-right: max(var(--auth-gutter, 12px), env(safe-area-inset-right));
-}
-
-.auth-shell-main {
-  min-height: 0;
-  align-items: center;
-}
-
-.auth-shell-card {
+  --surface: var(--auth-surface);
+  --danger-text: var(--auth-error-text);
+  --input-focus-ring: var(--auth-input-focus-ring);
+  --auth-gutter: clamp(20px, 6vw, 32px);
   position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: min(600px, calc(100dvh - max(var(--auth-space-y), env(safe-area-inset-top)) - max(var(--auth-space-y), env(safe-area-inset-bottom))));
-  padding: 32px 28px 28px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  box-shadow: var(--shadow-popover);
-  /* 保留常规高度，长错误与放大字体可自然撑开，不能裁切真实操作。 */
-  overflow-wrap: anywhere;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 100dvh;
+  padding-top: max(32px, env(safe-area-inset-top));
+  padding-bottom: max(clamp(56px, 9dvh, 108px), env(safe-area-inset-bottom));
+  padding-left: max(var(--auth-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--auth-gutter), env(safe-area-inset-right));
+  background: var(--auth-surface);
+  color: var(--text-primary);
+}
+
+/* 柔光只在顶部扩散，统一控制整层透明度，避免多层叠加压暗画布。 */
+.auth-shell::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  width: min(100%, 1440px);
+  height: min(44dvh, 480px);
+  margin-inline: auto;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg in oklch,
+    var(--clarity-blue-700) 24%,
+    var(--clarity-blue-500) 36%,
+    var(--clarity-success-fg) 76%
+  );
+  mask-image: radial-gradient(ellipse 50% 100% at 50% 0, currentColor, transparent);
+  opacity: 0.07;
+}
+
+:root[data-scheme="dark"] .auth-shell {
+  --input-focus-ring: var(--auth-input-focus-ring);
+}
+
+:root[data-scheme="dark"] .auth-shell::before {
+  opacity: 0.12;
 }
 
 .auth-shell-content {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  /* 给共享控件的外侧焦点环留出空间。 */
-  padding: 4px;
+  gap: 18px;
+  width: min(100%, 384px);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.auth-shell-content > .auth-form {
-  flex: 0 0 auto;
-  /* 标题起点不随表单、错误或状态文案高度重新居中。 */
-  margin: 0;
+.auth-brand {
+  align-self: center;
+  filter: drop-shadow(0 8px 20px rgba(21, 112, 239, 0.2));
 }
 
-.auth-brand-story {
-  width: 100%;
-  max-width: 460px;
-  padding-bottom: 5vh;
-}
-
-.auth-brand-title {
-  margin: 0;
-  font-size: clamp(34px, 3.1vw, 44px);
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: -0.025em;
-  color: var(--text-primary);
-}
-
-.auth-shell-content,
 .auth-form {
   min-width: 0;
+  animation: auth-step-in 150ms ease-out;
+}
+
+@keyframes auth-step-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .auth-card-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 16px;
-  row-gap: 8px;
-  min-height: 80px;
-  align-content: start;
-  margin-bottom: 16px;
-}
-
-.auth-card-heading {
-  min-width: 0;
-}
-
-.auth-card-wordmark {
-  display: none;
-  margin-bottom: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--text-muted);
+  margin-bottom: 26px;
+  text-align: center;
 }
 
 .auth-card-title {
   margin: 0;
-  font-size: 28px;
+  font-size: 25px;
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.02em;
-  color: var(--text-primary);
 }
 
 .auth-card-description {
-  grid-column: 1;
-  margin: 0;
-  font-size: 14px;
+  margin: 8px 0 0;
+  font-size: 15px;
   line-height: 1.6;
-  overflow-wrap: anywhere;
-  color: var(--text-muted);
+  color: var(--auth-text-secondary);
 }
 
-.auth-card-mascot {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-
-/* 登录没有副标题，标题与便签精灵共用一行，避免保留空网格行。 */
-.auth-card-header[data-has-description="false"] .auth-card-mascot {
-  grid-row: 1;
-}
-
-.auth-card-mascot .auth-card-mark {
-  width: 56px;
-  height: 56px;
-}
-
-.auth-card-body {
+.auth-card-body,
+.auth-single-form,
+.auth-field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-height: 432px;
 }
 
-.auth-card-body > form {
-  gap: 16px;
-}
-
+.auth-card-body,
 .auth-single-form {
-  display: flex;
-  flex-direction: column;
+  gap: 18px;
 }
 
 .auth-email-group {
@@ -158,60 +119,80 @@ body:has(.auth-shell) {
 }
 
 .auth-email-group legend {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   padding: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 20px;
+  line-height: 22px;
   color: var(--text-primary);
 }
 
 .auth-email-fields {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+}
+
+/* 自定义主题会直接设置按钮字色，认证页在按钮上成对应用深墨底色与反色文字。 */
+:root .auth-shell .auth-form .nubbi-button-primary {
+  --button-primary-bg: var(--auth-action-bg);
+  --button-primary-hover: var(--auth-action-hover);
+  --button-primary-text: var(--auth-action-text);
+  font-size: 15px;
+}
+
+.auth-social-buttons {
+  --surface: var(--surface-subtle);
+}
+
+.auth-social-buttons .nubbi-button {
+  font-size: 15px;
 }
 
 .auth-login-divider {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 12px 0;
+  margin: 20px 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 20px;
 }
 
-.auth-login-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.auth-field-feedback:not(:empty) {
+  padding-top: 6px;
 }
 
-.auth-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+/* 将登录反馈放在字段间距内，空的实时播报区仍在文档中，多行错误自然撑高。 */
+.auth-login-fields .auth-field-feedback {
+  min-height: 20px;
 }
 
-.auth-field-feedback {
-  min-height: 18px;
+.auth-login-fields .auth-field-feedback:not(:empty) {
+  padding-bottom: 8px;
+}
+
+/* 重置入口的热区向上延伸，邮箱错误换行时也不能与它交叠。 */
+#login-email-error {
+  padding-inline-end: 5rem;
+}
+
+.auth-field-hint,
+.auth-delivery-status {
+  margin: 0;
+  color: var(--auth-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .auth-delivery-status {
-  min-height: 18px;
-  margin-top: 4px;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 18px;
+  margin-top: 6px;
 }
 
 .auth-state-content {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-block: auto;
-  padding-block: 24px;
 }
 
 .auth-state-title { margin: 0; font-size: 18px; font-weight: 500; line-height: 1.5; }
@@ -221,8 +202,9 @@ body:has(.auth-shell) {
 .auth-state-title:focus { outline: none; }
 
 .auth-field-error {
+  animation: auth-step-in 120ms ease-out;
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   margin: 0;
 }
@@ -240,30 +222,59 @@ body:has(.auth-shell) {
 .auth-feedback[data-tone="success"] .auth-feedback-icon { color: var(--status-active-text); }
 .auth-feedback[data-tone="warning"] .auth-feedback-icon { color: var(--status-inbox-text); }
 
-.auth-field label:not(.sr-only),
-.auth-password-label {
-  min-height: 20px;
-  line-height: 20px;
-}
-
-.auth-form label {
-  font-size: 13px;
+.auth-field label:not(.sr-only) {
+  min-height: 22px;
+  margin-bottom: 6px;
+  line-height: 22px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
 }
 
-.auth-password-label {
+.auth-password-field {
   position: relative;
 }
 
+.auth-password-field button[aria-pressed] {
+  color: var(--text-subtle);
+  transition: color 120ms ease;
+}
+
+@media (hover: hover) {
+  .auth-password-field button[aria-pressed]:hover:not(:disabled) {
+    color: var(--text-primary);
+  }
+}
+
 .auth-form input::placeholder {
-  color: var(--text-placeholder);
+  color: var(--auth-input-placeholder);
+  opacity: 1;
 }
 
 .auth-form .nubbi-input {
   --input-focus-border: var(--auth-input-focus-border);
-  --input-focus-ring: var(--auth-input-focus-ring);
-  --input-focus-width: 2px;
+  --input-focus-width: 3px;
+  font-size: 15px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* 接管浏览器自动填充底色，避免账号密码回填时出现突兀的浅蓝或淡黄底块。 */
+.auth-form .nubbi-input:-webkit-autofill,
+.auth-form .nubbi-input:-webkit-autofill:hover {
+  -webkit-text-fill-color: var(--text-primary);
+  box-shadow: 0 0 0 1000px var(--surface) inset, 0 1px 2px rgba(15, 23, 42, 0.04);
+  caret-color: var(--text-primary);
+  transition: background-color 99999s ease-in-out 0s;
+}
+
+.auth-form .nubbi-input:-webkit-autofill:focus,
+.auth-form .nubbi-input:-webkit-autofill:focus-visible {
+  -webkit-text-fill-color: var(--text-primary);
+  box-shadow:
+    0 0 0 1000px var(--surface) inset,
+    0 0 0 var(--input-focus-width, 3px) var(--input-focus-ring);
+  caret-color: var(--text-primary);
+  transition: background-color 99999s ease-in-out 0s;
 }
 
 .auth-form .nubbi-input::selection {
@@ -276,226 +287,102 @@ body:has(.auth-shell) {
   --input-focus-ring: var(--auth-input-error-ring);
 }
 
+.auth-form .nubbi-button-link {
+  --link-underline-color: color-mix(in srgb, currentColor 55%, transparent);
+  color: color-mix(in srgb, var(--auth-text-secondary) 75%, var(--text-primary));
+}
+
+@media (hover: hover) {
+  .auth-form .nubbi-button-link:hover:not(:disabled, [data-disabled]) {
+    color: var(--text-primary);
+  }
+}
+
 .auth-form .auth-forgot-link {
-  /* 热区向标签上方扩展，下沿止于标签行，避免覆盖紧邻的输入框。 */
+  /* 焦点排在提交之后，视觉上与密码标签同排，热区止于输入框上沿。 */
   position: absolute;
   right: 0;
-  bottom: 0;
-  min-height: 20px;
-  height: 20px;
-  padding: 0 0 0 8px;
-  font-size: 12px;
+  top: -17px;
+  height: 44px;
+  padding: 12px 0 0 8px;
+  font-size: 14px;
   font-weight: 400;
-  color: var(--text-muted);
-}
-
-.auth-form .auth-forgot-link::before {
-  content: "";
-  position: absolute;
-  inset: -24px 0 0;
-}
-
-.auth-form .auth-forgot-link:hover {
-  color: var(--brand);
-}
-
-.auth-form .auth-login-submit {
-  margin-top: 4px;
-  font-weight: 500;
 }
 
 .auth-card-footer {
-  margin-top: auto;
-  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--text-subtle);
+  font-size: 14px;
 }
 
-.auth-card-footer button {
-  font-size: inherit;
+.auth-card-footer .nubbi-button-link {
   min-height: 44px;
-}
-
-@media (min-width: 640px) {
-  .auth-shell-layout { --auth-gutter: 20px; }
-}
-
-@media (min-width: 768px) {
-  .auth-shell-layout { --auth-gutter: 28px; }
-}
-
-@media (min-width: 1024px) {
-  .auth-shell { --auth-space-y: 24px; }
-  .auth-shell-layout {
-    --auth-gutter: 48px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .auth-shell-layout { --auth-gutter: 64px; }
-}
-
-@media (max-width: 1023px) {
-  .auth-card-wordmark {
-    display: block;
-  }
-
-  .auth-card-description {
-    grid-column: 1 / -1;
-  }
-
-  .auth-card-mascot {
-    grid-row: 1;
-  }
-}
-
-@media (max-width: 480px) {
-  .auth-shell-card {
-    padding: 24px 24px 18px;
-  }
-
-  .auth-card-title {
-    font-size: 26px;
-  }
-
-  .auth-card-header {
-    column-gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .auth-form input:not([type="checkbox"]) {
-    /* 避免手机聚焦输入框时因小字号触发浏览器自动放大。 */
-    font-size: 16px;
-  }
-}
-
-@media (max-width: 359px) {
-  .auth-shell-card {
-    padding-inline: 20px;
-  }
-
-  .auth-card-title {
-    font-size: 26px;
-  }
-
-  .auth-card-mascot .auth-card-mark {
-    width: 56px;
-    height: 56px;
-  }
-}
-
-@media (max-height: 800px) {
-  .auth-shell-card {
-    padding-block: 20px 16px;
-  }
-
-  .auth-card-header {
-    margin-bottom: 16px;
-  }
-
-  .auth-login-divider {
-    margin-block: 12px;
-  }
-
-  .auth-login-fields {
-    gap: 12px;
-  }
-
-  .auth-card-body {
-    gap: 8px;
-  }
-}
-
-@media (max-height: 560px) {
-  .auth-shell { --auth-space-y: 8px; }
-
-  .auth-shell-card {
-    min-height: 0;
-    padding-block: 12px;
-  }
-
-  .auth-card-body,
-  .auth-card-header {
-    min-height: 0;
-  }
-
-  .auth-card-wordmark,
-  .auth-login-divider {
-    display: none;
-  }
-
-  .auth-form:not([data-auth-step="verify"]) .auth-card-description {
-    display: none;
-  }
-
-  .auth-card-header {
-    row-gap: 0;
-    margin-bottom: 12px;
-  }
-
-  .auth-card-title {
-    font-size: 26px;
-  }
-
-  .auth-card-mascot .auth-card-mark {
-    width: 40px;
-    height: 40px;
-  }
-
-  .auth-login-form > [role="group"] {
-    margin-bottom: 12px;
-  }
-
-  .auth-state-content { padding-block: 12px; }
+  padding-inline: 4px;
+  color: var(--text-primary);
+  font-size: inherit;
+  font-weight: 500;
 }
 
 @media (max-width: 767px) {
-  /* 键盘可能只压缩可视视口。内容超高时让整页自然滚动，保留表单的焦点和错误。 */
-  .auth-shell-layout {
-    min-height: min(100dvh, var(--auth-visible-height, 100dvh));
-    --auth-space-y: clamp(8px, calc(var(--auth-visible-height, 100dvh) - 560px), 16px);
-  }
-
-  .auth-shell-card,
-  .auth-card-header,
-  .auth-card-body {
-    min-height: 0;
-  }
-
-  .auth-card-wordmark {
-    display: block;
-    margin-bottom: 4px;
-    color: var(--text-primary);
-    font-size: 12px;
-    line-height: 16px;
+  .auth-shell {
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
 
   .auth-card-header {
-    row-gap: 4px;
+    margin-bottom: 22px;
   }
 
-  .auth-card-body > form,
-  .auth-login-fields {
-    gap: 12px;
+  .auth-card-title {
+    font-size: 23px;
   }
 
   .auth-form input {
-    /* 预留校验反馈与主按钮，聚焦最后一个字段时可直接提交。 */
+    font-size: 16px;
     scroll-margin-block: 12px 6rem;
   }
+}
 
-  .auth-form input::placeholder {
-    color: var(--auth-text-secondary);
-    opacity: 1;
+@media (max-height: 670px) {
+  .auth-shell {
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  .auth-shell-content {
+    gap: 20px;
+  }
+
+  .auth-card-header {
+    margin-bottom: 18px;
+  }
+
+  .auth-login-divider {
+    margin-block: 14px;
+  }
+
+  .auth-card-body {
+    gap: 12px;
+  }
+
+  .auth-single-form {
+    gap: 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-form button,
-  .auth-form input {
-    transition: none;
-  }
-
+  .auth-form,
+  .auth-field-error,
   .auth-form .animate-spin {
     animation: none;
   }
 
+  .auth-form button,
+  .auth-form input {
+    transition: none;
+  }
 }

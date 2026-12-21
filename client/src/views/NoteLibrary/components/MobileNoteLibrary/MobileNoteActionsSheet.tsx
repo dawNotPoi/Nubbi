@@ -106,7 +106,7 @@ function NoteActionsForm({
         <>
           <SheetHeader>
             <SheetTitle>重命名</SheetTitle>
-            <SheetDescription>修改当前笔记标题。</SheetDescription>
+            <SheetDescription className="sr-only">{normalizeNoteTitle(note.title)}</SheetDescription>
           </SheetHeader>
           <Input
             ref={inputRef}
@@ -139,7 +139,7 @@ function NoteActionsForm({
         <>
           <SheetHeader>
             <SheetTitle className="truncate">{normalizeNoteTitle(note.title)}</SheetTitle>
-            <SheetDescription>笔记操作</SheetDescription>
+            <SheetDescription className="sr-only">笔记操作</SheetDescription>
           </SheetHeader>
           <div className="space-y-0.5">
             <SheetRow onClick={() => setMode("rename")}>

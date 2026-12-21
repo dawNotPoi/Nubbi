@@ -1,5 +1,4 @@
 import { IMAGE_UPLOAD_TYPES } from "@shared/image-formats";
-import { uploadImage } from "@/api/fileAccess";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import type { DragEventHandler, ReactElement } from "react";
@@ -7,8 +6,7 @@ import type { DragEventHandler, ReactElement } from "react";
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 type NoteCoverUploadProps = {
-  onFinish?: (url: string) => void;
-  onPreRender?: (previewUrl: string) => void;
+  onUpload: (file: File) => void;
 };
 
 /** 上传前校验封面的文件类型和大小。 */
@@ -19,55 +17,16 @@ const getValidationError = (file: File): string | null => {
 };
 
 /**
- * 选择图片时先提供本地预览，上传完成后再交付正式地址。
- * @param props 预览和完成时的回调。
+ * 选择或拖入文件后交由文档持有上传任务，切换页签不会打断上传。
+ * @param props 已通过校验的文件处理回调。
  * @returns 封面图片上传入口。
  */
-const NoteCoverUpload = ({ onFinish, onPreRender }: NoteCoverUploadProps): ReactElement => {
-  /**
-   * 在上传完成前读取本地文件作为临时封面。
-   * @param file 用户选择的图片。
-   * @returns 用于预览的本地图片地址。
-   */
-  const readPreview = (file: File): Promise<string> => {
-    return new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-
-      reader.onload = (event) => {
-        const fileContent = event.target?.result;
-        if (typeof fileContent !== "string") {
-          reject(new Error("文件读取失败"));
-          return;
-        }
-
-        onPreRender?.(fileContent);
-        resolve(fileContent);
-      };
-
-      reader.onerror = () => reject(reader.error ?? new Error("文件读取失败"));
-      reader.readAsDataURL(file);
-    });
-  };
-
-  /**
-   * 校验图片并先显示本地预览，成功后交付正式封面地址。
-   * @param file 本次上传的封面文件。
-   * @returns 上传处理结束后完成。
-   */
-  const handleUpload = async (file: File): Promise<void> => {
-    const validationError = getValidationError(file);
-    if (validationError) {
-      toast.warning(validationError);
-      return;
-    }
-
-    try {
-      await readPreview(file);
-      const url = await uploadImage(file);
-      onFinish?.(url);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "图片上传失败");
-    }
+const NoteCoverUpload = ({ onUpload }: NoteCoverUploadProps): ReactElement => {
+  /** 只在校验通过后替换上一次封面选择。 */
+  const handleUpload = (file: File): void => {
+    const error = getValidationError(file);
+    if (error) toast.warning(error);
+    else onUpload(file);
   };
 
   /**
@@ -79,7 +38,7 @@ const NoteCoverUpload = ({ onFinish, onPreRender }: NoteCoverUploadProps): React
     event.preventDefault();
     const file = event.dataTransfer.files[0];
     if (file) {
-      void handleUpload(file);
+      handleUpload(file);
     }
   };
 
@@ -87,7 +46,7 @@ const NoteCoverUpload = ({ onFinish, onPreRender }: NoteCoverUploadProps): React
    * 打开仅允许选择支持格式的本地文件选择器。
    * @returns 无返回值。
    */
-  const getFile = () => {
+  const getFile = (): void => {
     const fileInput = document.createElement("input");
     fileInput.type = "file";
     fileInput.accept = Array.from(IMAGE_UPLOAD_TYPES).join(",");
@@ -95,7 +54,7 @@ const NoteCoverUpload = ({ onFinish, onPreRender }: NoteCoverUploadProps): React
       const target = event.target as HTMLInputElement;
       const file = target.files?.[0];
       if (file) {
-        void handleUpload(file);
+        handleUpload(file);
       }
     };
     fileInput.click();

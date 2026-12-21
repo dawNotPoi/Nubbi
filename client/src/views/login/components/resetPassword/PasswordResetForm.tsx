@@ -38,22 +38,22 @@ export function PasswordResetForm({ onDone, onBack }: PasswordResetFormProps): R
           onCodeChange={(value) => form.change("code", value)}
           onSend={() => void form.send()}
         />
-        <AuthField id="reset-password" label="新密码" error={form.errors.password}>
+        <AuthField id="reset-password" label="新密码" error={form.errors.password} hint="密码至少 8 位">
           <PasswordInput
             id="reset-password"
-            className="h-12"
+            className="h-11"
             name="new-password"
             autoComplete="new-password"
-            placeholder="至少 8 位"
+            placeholder="请输入新密码"
             value={form.fields.password}
             disabled={form.isSubmitting}
             aria-invalid={!!form.errors.password}
-            aria-describedby={form.errors.password ? "reset-password-error" : undefined}
+            aria-describedby={form.errors.password ? "reset-password-error" : "reset-password-hint"}
             onChange={(event) => form.change("password", event.target.value)}
           />
         </AuthField>
         <Button
-          className="h-12 w-full"
+          className="h-11 w-full"
           variant="primary"
           size="lg"
           type="submit"
@@ -63,7 +63,7 @@ export function PasswordResetForm({ onDone, onBack }: PasswordResetFormProps): R
           {form.isSubmitting ? "重置中…" : "重置密码"}
         </Button>
       </form>
-      <div className="auth-card-footer flex justify-center">
+      <div className="auth-card-footer">
         <Button variant="link" disabled={form.isSubmitting} onClick={onBack}>
           返回登录
         </Button>
@@ -132,7 +132,11 @@ function usePasswordResetForm(onDone: () => void): PasswordResetFormModel {
   const send = async (): Promise<void> => {
     const emailError = validateAuthEmail(fields.email);
     setErrors((previous) => ({ ...previous, email: emailError }));
-    if (!emailError && !task.busy) await code.request();
+    if (emailError) {
+      document.getElementById("reset-email")?.focus();
+      return;
+    }
+    if (!task.busy) await code.request();
   };
 
   /**

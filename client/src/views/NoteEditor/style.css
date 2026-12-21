@@ -63,9 +63,25 @@
     outline-offset: -2px;
   }
   .note-outline__marker span {
-    height: 3px;
+    height: 2px;
     border-radius: 2px;
     background: var(--border-button);
   }
-  .note-outline__marker[aria-current] span { background: var(--text-muted); }
+  .note-outline__marker[aria-current] span { background: var(--brand); }
+
+  /* 仅在当前路由收起侧栏及其相邻占位，不写入用户原有的展开偏好。 */
+  .nubbi-sidebar-preview:has(+ main[data-button-surface="content"] .note-editor--focused),
+  div[aria-hidden="true"]:has(+ .nubbi-sidebar-preview + main[data-button-surface="content"] .note-editor--focused),
+  .note-editor--focused > header > button:first-child {
+    display: none;
+  }
+
+  .note-editor--focused .note-outline__marker span { height: 1px; }
+  .note-editor--focused .note-outline__marker[aria-current] span { height: 2px; }
+  .note-editor--focused > header:not(:hover, :focus-within) .note-editor__secondary {
+    opacity: 0.28;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .note-editor__secondary { transition: opacity 160ms; }
+  }
 }

@@ -5,11 +5,11 @@
 
 ## 一、视觉方向与色彩 Token
 
-- **视觉体系**：固定 **Clarity 白·灰·蓝叠层体系 + Soft Semantic Accents + Mascot Identity**（完整色阶与状态见 `.agent/skills/clarity-ui-color-system/SKILL.md`）。界面层级、动效与边界参考按 `docs/infrastructure/agent-tools.md#任务分流` 按需查阅。
+- **视觉体系**沿用 **Clarity 白·灰·蓝叠层体系 + Soft Semantic Accents** 与固定的「澄光极光章」品牌标识（完整色阶与状态见 `.agent/skills/clarity-ui-color-system/SKILL.md`）。界面层级、动效与边界参考按 `docs/infrastructure/agent-tools.md#任务分流` 按需查阅。
 - **Token 唯一来源**：`client/src/theme.css`（由 `tailwind.config.js` 映射工具类，`styles/primitives.css` 管 Base UI 状态与浮层动效）。业务代码禁止写死另一套 hex/rgb 或用 Tailwind 默认色板模拟主题色。
 - **核心叠层原则**：
-  - 纯白主画布 `#FFFFFF` + 极微冷灰侧栏 `#F9F9FA` + 呼吸感细边框 + 轻盈选中/内嵌灰槽 `#ECEEF2`。
-  - 文字与图标四级同阶（`#18191B` / `#575B63` / `#8A8F99` / `#B8BCC4`），图标继承 `currentColor` 随文字同步升阶。
+  - 纯白主画布 `#FFFFFF` + 清冷微灰侧栏 `#F8F9FB` + 呼吸感细边框 + 轻盈选中/内嵌灰槽 `#EAECEF`。
+  - 文字与图标四级同阶（`#111827` / `#525866` / `#878E9B` / `#B4BCC8`），图标继承 `currentColor` 随文字同步升阶。
   - 主操作、Focus Ring 与点睛入口用强调蓝 `#1570EF`；对象语义色（Note 蓝 / File 绿 / Meeting 紫 / Folder 琥珀）只进入内容区 icon tile、标签与状态，**Sidebar 普通导航保持中性**，不把页面做成彩色 Dashboard。
   - **禁止**：大面积渐变、强发光、玻璃拟态、高饱和卡片墙、霓虹边框、满屏动漫装饰。
   - **桌面按压反馈**：`:active` 不再切换更深底色（防闪现），改由分层微缩动效承担（小图标 `0.96` / 常规按钮 `0.98` / 侧栏与菜单项与卡片 `0.99`，`100ms`；超宽表格行不缩放，遵循 `prefers-reduced-motion`）。
@@ -31,9 +31,10 @@
 ## 二、品牌资产与排版
 
 - **主品牌**：`NUBBI`（中文名非必需 UI 元素）；字标深墨灰克制无衬线，禁彩虹/立体/泡泡字。
-- **唯一 Logo（高光眼睛便签精灵）**：Sidebar、Auth、favicon 必须同源。只允许调整尺寸、位置、留白与 lockup；**严禁重绘“相似角色”或将普通业务图标画成 mascot 风格**。
-- **角色分层**：`Mascot + NUBBI`（产品） / `Avatar + Username`（账号） / `Lucide`（导航）三者分离，不混用。
-- **排版**：`--font-ui` System UI 字体栈，常用字重 `400 / 500 / 600`（无明确需求不增 `700+`，不引入装饰字体）。Desktop 常规 14px，Mobile 导航/列表/Sheet 常用 15px；紧凑列表复用 `--line-height-list`（字号 + 6px）与 `--icon-size-list`（行高 - 2px）；正文编辑器保持阅读行高；不全局负 letter-spacing。
+- **唯一 Logo 为 04 · 澄光极光章**。Sidebar、Auth、手机首页和 favicon 共用蓝 → 天青 → 翡翠绿满幅圆角底座与交叠 N 丝带。固定品牌色仅用于这套 SVG，禁止随主题改色或叠加白底、外框和圆角裁剪层。
+- 页面复用 `NubbiBrand`。边长 ≤ 20px 或用作 favicon 时使用加粗竖柱、纯白斜带、无内描边的光学增强版。其他尺寸使用磨砂渐变斜带和细内描边的标准版。详见[品牌规范](../../docs/ui/rebuild-plan.md#21-品牌)。
+- 产品使用「澄光极光章」和 `NUBBI` 字标，账号使用头像和用户名，导航使用 Lucide 图标，三者分离。
+- **排版**：`--font-ui` 采用自托管 **`Inter Variable` + `MiSans VF`（按 `unicode-range` 分片）** 可变字体栈并回落系统字体，常用字重 `400 / 500 / 600`（无明确需求不增 `700+`，不引入装饰字体）。Desktop 常规 14px，Mobile 导航/列表/Sheet 常用 15px；紧凑列表复用 `--line-height-list`（字号 + 6px）与 `--icon-size-list`（行高 - 2px）；正文编辑器保持阅读行高；不全局负 letter-spacing。
 
 ---
 
@@ -71,7 +72,7 @@
 
 - **Icon Contract**：业务图标统一 `lucide-react`，第三方品牌标识用 `react-icons`（禁手绘 SVG）。热区、layout box、SVG size 分离，**禁止用 `translate-y` 或负 margin 修基线**，业务端不同时覆盖 Button 内部 SVG 尺寸。
 - **Sheet 红线**：复用 `components/ui/sheet.tsx`（Base UI Drawer），禁止手拼 `fixed div + overlay`；`Drawer.VirtualKeyboardProvider` **必须在 `Drawer.Root` 内部**；Filter Sheet 默认临时选中后一次 Apply；处理 safe area、软件键盘 inset、`100dvh` 与 `prefers-reduced-motion`。
-- **可访问性与输入法**：图标按钮必有 `aria-label`；复选框保三态；中文输入组合态 Enter 不提交，重命名防 Enter 后 blur 二次提交；Portal/Sheet/Dropdown 点击不冒泡至行点击；装饰性 Mascot 加 `aria-hidden` 或合适 `alt`。
+- **可访问性与输入法**：图标按钮必有 `aria-label`；复选框保三态；中文输入组合态 Enter 不提交，重命名防 Enter 后 blur 二次提交；Portal/Sheet/Dropdown 点击不冒泡至行点击。品牌组合只朗读一次 `NUBBI`，隐藏字标时仍保留可访问名称。
 
 ---
 

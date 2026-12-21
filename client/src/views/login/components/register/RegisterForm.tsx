@@ -33,15 +33,13 @@ export function RegisterForm({ onBack, onRegistered, onVerify }: RegisterFormPro
     return (
       <div className="auth-state-content">
         <h2 className="auth-state-title" tabIndex={-1} ref={resultHeading}>
-          先确认账号是否已创建
+          暂时无法确认注册结果
         </h2>
-        <AuthFeedback tone="warning">
-          注册结果暂时无法确认。请先尝试登录，避免重复创建账号。
-        </AuthFeedback>
+        <AuthFeedback tone="warning">请先尝试登录，避免重复注册。</AuthFeedback>
         <p className="auth-state-description">
-          请在登录页输入邮箱 <strong>{form.fields.email.trim()}</strong>。
+          登录邮箱 <strong>{form.fields.email.trim()}</strong>
         </p>
-        <Button variant="primary" className="h-12 w-full" onClick={onBack}>
+        <Button variant="primary" className="h-11 w-full" onClick={onBack}>
           前往登录
         </Button>
       </div>
@@ -64,22 +62,22 @@ export function RegisterForm({ onBack, onRegistered, onVerify }: RegisterFormPro
           onCodeChange={(value) => form.change("code", value)}
           onSend={() => void form.send()}
         />
-        <AuthField id="reg-password" label="密码" error={form.errors.password}>
+        <AuthField id="reg-password" label="密码" error={form.errors.password} hint="密码至少 8 位">
           <PasswordInput
             id="reg-password"
-            className="h-12"
+            className="h-11"
             name="new-password"
             autoComplete="new-password"
-            placeholder="至少 8 位"
+            placeholder="请设置密码"
             value={form.fields.password}
             disabled={form.fieldsDisabled}
             aria-invalid={!!form.errors.password}
-            aria-describedby={form.errors.password ? "reg-password-error" : undefined}
+            aria-describedby={form.errors.password ? "reg-password-error" : "reg-password-hint"}
             onChange={(event) => form.change("password", event.target.value)}
           />
         </AuthField>
         <Button
-          className="h-12 w-full"
+          className="h-11 w-full"
           variant="primary"
           size="lg"
           type="submit"
@@ -89,14 +87,9 @@ export function RegisterForm({ onBack, onRegistered, onVerify }: RegisterFormPro
           {form.isSubmitting ? "注册并登录中…" : "创建账号"}
         </Button>
       </form>
-      <div className="auth-card-footer flex items-center justify-center gap-1 text-sm text-text-muted">
+      <div className="auth-card-footer">
         已有账号？
-        <Button
-          variant="link"
-          className="px-1 font-medium"
-          disabled={form.isSubmitting}
-          onClick={onBack}
-        >
+        <Button variant="link" disabled={form.isSubmitting} onClick={onBack}>
           返回登录
         </Button>
       </div>
@@ -177,7 +170,10 @@ function useRegisterForm(
     if (busy || uncertain) return;
     const emailError = validateAuthEmail(fields.email);
     setErrors((previous) => ({ ...previous, email: emailError }));
-    if (emailError) return;
+    if (emailError) {
+      document.getElementById("reg-email")?.focus();
+      return;
+    }
     await task.run(async (isMounted) => {
       setSending(true);
       try {
@@ -223,7 +219,7 @@ function useRegisterForm(
       if (!isMounted()) return;
 
       if (result.status === "authenticated") {
-        toast.success("注册成功，正在进入。");
+        toast.success("注册成功。");
       } else if (result.status === "registered") {
         onRegistered();
       } else if (result.status === "uncertain") {

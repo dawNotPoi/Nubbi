@@ -134,7 +134,7 @@ export default function MobileNoteLibrary({
 
   /**
    * 按进入选择模式前的列表取行，避免在搜索结果里长按后跳回最近笔记。
-   * @returns 当前列表内容或对应状态，空搜索时仅保留顶栏和输入提示。
+   * @returns 当前列表内容或对应状态，未输入关键词时只显示搜索框。
    */
   function renderNotes(): ReactElement | null {
     if (directory.isLoading || !library.owner) {
@@ -152,7 +152,7 @@ export default function MobileNoteLibrary({
     if (list.source === "search" && !filterText.trim()) return null;
     if (!showingRecent && directory.viewMode === "search") {
       if (!directory.rows.length) {
-        return <MobileListState status="empty" message="没有匹配的笔记" />;
+        return <MobileListState status="empty" message="未找到匹配结果" />;
       }
       return (
         <ul>
@@ -180,13 +180,12 @@ export default function MobileNoteLibrary({
       );
     }
 
-    const subject = tab === "recent" ? "最近笔记" : "笔记";
     return (
       <MobileListState
         status="empty"
         icon={FileText}
         iconClassName="bg-[var(--entity-note-soft)] text-[var(--entity-note)]"
-        message={filters.hasFilters ? `没有符合筛选条件的${subject}` : `暂无${subject}`}
+        message={filters.hasFilters ? "未找到匹配结果" : "暂无笔记"}
       />
     );
   }
@@ -231,10 +230,16 @@ export default function MobileNoteLibrary({
   }
 
   if (list.mode === "search") {
+    const hasResults =
+      filterText.trim().length > 0 &&
+      !directory.isError &&
+      !directory.isLoading &&
+      directory.rows.length > 0;
     return (
       <div className="min-h-full bg-surface pb-[env(safe-area-inset-bottom)]">
         <MobileSearchHeader
           label="搜索笔记"
+          placeholder="搜索全部笔记"
           value={filterText}
           onChange={(value) => filters.update({ filterText: value })}
           onBack={() => {
@@ -243,9 +248,11 @@ export default function MobileNoteLibrary({
           }}
         />
         <div className="px-3 py-2">
-          <div className="px-2 py-2 text-[12px] font-medium text-text-muted">
-            {filterText.trim() ? `搜索结果 · ${directory.rows.length}` : "输入关键词搜索全部笔记"}
-          </div>
+          {hasResults && (
+            <p className="px-2 py-2 text-xs font-medium text-text-muted">
+              搜索结果 · {directory.rows.length}
+            </p>
+          )}
           {renderNotes()}
         </div>
       </div>

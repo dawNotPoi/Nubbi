@@ -67,7 +67,7 @@ export default function MobileTrash({ trash }: { trash: NoteTrashController }): 
       return (
         <MobileSearchHeader
           label="搜索回收站"
-          placeholder="搜索回收站标题"
+          placeholder="搜索已删除的笔记"
           value={filterText}
           onChange={trash.setFilterText}
           onBack={() => {
@@ -106,7 +106,7 @@ export default function MobileTrash({ trash }: { trash: NoteTrashController }): 
       return (
         <MobileListState
           status="empty"
-          message={hasFilters ? "没有匹配的回收站笔记" : "回收站为空"}
+          message={hasFilters ? "未找到匹配结果" : "回收站为空"}
           icon={Trash2}
           iconClassName="bg-bg-panel text-text-muted"
         />
@@ -177,7 +177,7 @@ export default function MobileTrash({ trash }: { trash: NoteTrashController }): 
           <div className="space-y-2">
             {trash.restoreBlocked ? (
               <p role="status" className="px-1 text-xs leading-5 text-text-muted">
-                父笔记仍在回收站，请先恢复父笔记或一并选择。
+                请先恢复或同时选中父笔记。
               </p>
             ) : trash.topLevelCount < selectedNotes.length ? (
               <p className="px-1 text-xs text-text-muted">

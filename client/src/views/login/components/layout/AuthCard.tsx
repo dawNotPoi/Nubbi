@@ -5,12 +5,11 @@ import {
   type PropsWithChildren,
   type ReactElement,
 } from "react";
-import { NubbiBrand } from "@/components/brand/NubbiBrand";
-import { authText } from "../../model/authText";
+import type { authText } from "../../model/authText";
 
 interface AuthCardProps {
   step: keyof typeof authText.pages;
-  text: { title: string; description: string | null; documentTitle: string };
+  text: { title: string; description?: string; documentTitle: string };
   focusHeading?: boolean;
 }
 
@@ -61,35 +60,13 @@ export function AuthCard({
 
   return (
     <div className="auth-form" data-auth-step={step} ref={formRef} onKeyDown={handleKeyDown}>
-      <AuthCardHeader title={text.title} description={text.description} />
+      <header className="auth-card-header">
+        <h1 className="auth-card-title" tabIndex={-1}>
+          {text.title}
+        </h1>
+        {text.description && <p className="auth-card-description">{text.description}</p>}
+      </header>
       <div className="auth-card-body">{children}</div>
     </div>
-  );
-}
-
-interface AuthCardHeaderProps {
-  title: string;
-  description: string | null;
-}
-
-/**
- * 让认证流程共用欢迎便签标题，复用固定角色而不重复桌面品牌组合。
- * @param props 当前认证步骤的标题与必要说明。
- * @returns 含移动端字标、步骤标题和固定便签精灵的欢迎区。
- */
-function AuthCardHeader({ title, description }: AuthCardHeaderProps): ReactElement {
-  return (
-    <header className="auth-card-header" data-has-description={!!description}>
-      <div className="auth-card-heading">
-        <span className="auth-card-wordmark">{authText.brand.name}</span>
-        <h1 className="auth-card-title" tabIndex={-1}>
-          {title}
-        </h1>
-      </div>
-      {description && <p className="auth-card-description">{description}</p>}
-      <div aria-hidden="true" className="auth-card-mascot">
-        <NubbiBrand showWordmark={false} size="lg" markClassName="auth-card-mark" />
-      </div>
-    </header>
   );
 }

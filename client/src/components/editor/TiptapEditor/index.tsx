@@ -8,6 +8,7 @@ import { createExtensions } from "./extensions";
 import ImageViewProvider from "./extensions/image/components/ImageViewProvider";
 import { bindBlockMarquee } from "./extensions/blockMarquee/gesture";
 import FormatBubbleMenu from "./components/FormatBubbleMenu";
+import EditorLink from "./components/EditorLink";
 import TouchBlockReorder from "./components/TouchBlockReorder";
 import { useContentSync } from "./hooks/useContentSync";
 import { useEditorInteractionMode } from "./hooks/useEditorInteractionMode";
@@ -60,6 +61,7 @@ export default function TiptapEditor({
 }: TiptapEditorProps): ReactElement {
   const externalValue = serverValue ?? defaultValue ?? "";
   const mode = useEditorInteractionMode(interactionMode);
+  const [linkOpen, setLinkOpen] = useState(false);
   const context = useMemo(
     () => ({ mode, editable, onNotify, onUploadImage, imageUploadTypes, components }),
     [mode, editable, onNotify, onUploadImage, imageUploadTypes, components],
@@ -134,7 +136,12 @@ export default function TiptapEditor({
             editor={editor}
           />
         </ImageViewProvider>
-        {editor && editable && mode === "desktop" && <FormatBubbleMenu editor={editor} />}
+        {editor && (
+          <EditorLink key={`${mode}-${editable}`} editor={editor} onOpenChange={setLinkOpen} />
+        )}
+        {editor && editable && mode === "desktop" && (
+          <FormatBubbleMenu editor={editor} linkOpen={linkOpen} />
+        )}
         {editor && editable && mode === "touch" && <TouchBlockReorder editor={editor} />}
       </div>
     </EditorModeContext.Provider>

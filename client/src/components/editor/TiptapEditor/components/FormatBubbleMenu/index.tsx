@@ -1,15 +1,16 @@
-import { useLayoutEffect, useRef, type ReactElement } from "react";
+import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
 import { findTable } from "@tiptap/pm/tables";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { editorOverlayHost } from "../../model/viewport";
+import { editorOverlayHost, findEditorScroller } from "../../model/viewport";
 import TableMenu from "./TableMenu";
 import TextFormatMenu from "./TextFormatMenu";
 
 type FormatBubbleMenuProps = {
   editor: Editor | null | undefined;
+  linkOpen: boolean;
 };
 
 /**
@@ -17,16 +18,20 @@ type FormatBubbleMenuProps = {
  * @param props 当前编辑器实例。
  * @returns 选区浮层，暂不可用时为空。
  */
-const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps): ReactElement | null => {
+const FormatBubbleMenu = ({ editor, linkOpen }: FormatBubbleMenuProps): ReactElement | null => {
   // 选区更新带延迟。切换模式后，到期的旧回调不能把空菜单重新挂到正文或弹窗。
   const mounted = useRef(false);
+  const [scrollTarget, setScrollTarget] = useState<HTMLElement | Window>();
   const textMenu = useRef<HTMLDivElement>(null);
   const tableMenu = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     mounted.current = true;
     // 严格模式会先清理再注册同一浮层。旧注册延迟一帧移除元素，保留选区时需接回仍可见的菜单。
     const frame = requestAnimationFrame(() => {
-      if (!editor || editor.isDestroyed || !editor.isEditable || !editor.view.hasFocus()) return;
+      if (!editor || editor.isDestroyed || !editor.isEditable) return;
+      const scroller = findEditorScroller(editor.view.dom);
+      setScrollTarget(scroller === document.documentElement ? window : scroller);
+      if (!editor.view.hasFocus()) return;
       for (const menu of [textMenu.current, tableMenu.current]) {
         if (
           menu &&
@@ -46,6 +51,10 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps): ReactElement | nul
   const state = useEditorState({
     editor: editor ?? null,
     selector: ({ editor: currentEditor }) => ({
+      selectionKey: currentEditor
+        ? [currentEditor.state.selection.from, currentEditor.state.selection.to].join("-")
+        : "",
+      isLink: currentEditor?.isActive("link") ?? false,
       isBold: currentEditor?.isActive("bold") ?? false,
       isItalic: currentEditor?.isActive("italic") ?? false,
       isStrike: currentEditor?.isActive("strike") ?? false,
@@ -70,7 +79,7 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps): ReactElement | nul
     }),
   });
 
-  if (!editor) {
+  if (!editor || !scrollTarget) {
     return null;
   }
 
@@ -84,9 +93,11 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps): ReactElement | nul
     <>
       <BubbleMenu
         ref={textMenu}
+        hidden={linkOpen || undefined}
         editor={editor}
         data-format-menu-owner={editor.instanceId}
         appendTo={menuContainer}
+        resizeDelay={0}
         shouldShow={({ state: currentState }) => {
           const { empty, $from } = currentState.selection;
           return (
@@ -99,6 +110,7 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps): ReactElement | nul
           );
         }}
         options={{
+          scrollTarget,
           placement: "top",
           offset: 10,
           flip: true,
@@ -106,14 +118,16 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps): ReactElement | nul
         }}
         className="dn-editor__bubble-menu"
       >
-        <TextFormatMenu editor={editor} state={state} />
+        <TextFormatMenu key={state?.selectionKey} editor={editor} state={state} />
       </BubbleMenu>
 
       <BubbleMenu
         ref={tableMenu}
+        hidden={linkOpen || undefined}
         editor={editor}
         data-format-menu-owner={editor.instanceId}
         appendTo={menuContainer}
+        resizeDelay={0}
         shouldShow={({ editor: currentEditor, state: { selection } }) =>
           mounted.current &&
           !currentEditor.isDestroyed &&
@@ -129,6 +143,7 @@ const FormatBubbleMenu = ({ editor }: FormatBubbleMenuProps): ReactElement | nul
             : null;
         }}
         options={{
+          scrollTarget,
           placement: "bottom-start",
           offset: 6,
           flip: true,

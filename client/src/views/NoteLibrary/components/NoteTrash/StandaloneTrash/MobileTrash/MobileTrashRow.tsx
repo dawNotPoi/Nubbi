@@ -1,11 +1,10 @@
 import MobileHeaderActionButton from "@/components/layout/mobile/MobileHeaderActionButton";
 import { useLongPress } from "@/hooks/useLongPress";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
-import { STATUS_LABELS } from "@/lib/note/library";
 import { cn } from "@/lib/utils";
 import { Bot, Check, CornerDownRight, FileText, MoreHorizontal } from "lucide-react";
 import type { ReactElement } from "react";
-import { formatTrashDate, type TrashNoteRow } from "../../model/trash";
+import { formatTrashDate, formatTrashSource, type TrashNoteRow } from "../../model/trash";
 
 interface MobileTrashRowProps {
   row: TrashNoteRow;
@@ -88,8 +87,7 @@ export default function MobileTrashRow({
         >
           <span className="block truncate text-[15px] font-medium leading-5">{title}</span>
           <span className="mt-1 block truncate text-xs text-text-muted">
-            {note.source === "agent" ? "Agent" : "我的笔记"} · {STATUS_LABELS[note.status]} ·{" "}
-            {formatTrashDate(note.deletedAt)}
+            {formatTrashSource(note)} · {formatTrashDate(note.deletedAt)}
           </span>
           {parentInTrash && (
             <span className="mt-1 block truncate text-xs text-text-muted">

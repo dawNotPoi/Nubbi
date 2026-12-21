@@ -26,7 +26,7 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
         if (controller.signal.aborted) return;
         setPreviewState({
           mode: "unsupported",
-          message: error instanceof Error ? error.message : "文件预览失败，请稍后重试。",
+          message: error instanceof Error ? error.message : "预览失败，请稍后重试。",
         });
       });
     return () => {
@@ -149,8 +149,8 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
               </section>
             ))
           ) : (
-            <div className="rounded-panel border border-dashed border-border-button bg-bg-panel px-6 py-10 text-center text-text-muted">
-              未提取到可预览的幻灯片文本内容
+            <div className="rounded-panel border border-border-button bg-bg-panel px-6 py-10 text-center text-text-muted">
+              未提取到幻灯片文字
             </div>
           )}
         </div>
@@ -173,9 +173,9 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
     case "unsupported":
       return (
         <div className="space-y-4 max-md:h-full">
-          <div className="flex flex-col items-center justify-center bg-bg-panel px-6 text-center max-md:min-h-full md:min-h-[220px] md:rounded-panel md:border md:border-dashed md:border-border-button">
+          <div className="flex flex-col items-center justify-center bg-bg-panel px-6 text-center max-md:min-h-full md:min-h-[220px] md:rounded-panel md:border md:border-border-button">
             <FileWarning className="mb-4 size-10 text-text-subtle" />
-            <div className="text-base font-medium text-text-primary">当前文件无法解析预览</div>
+            <div className="text-base font-medium text-text-primary">无法预览</div>
             <div className="mt-2 w-full max-w-[520px] break-words text-sm leading-6 text-text-muted">
               {previewState.message}
             </div>

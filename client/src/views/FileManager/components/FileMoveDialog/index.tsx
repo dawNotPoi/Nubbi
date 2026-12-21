@@ -104,7 +104,7 @@ export default function FileMoveDialog({
         <div className="grid min-h-48 place-items-center text-sm text-text-muted">
           <p>加载文件夹失败</p>
           <Button variant="outline" onClick={() => void tree.refetch()}>
-            重新加载
+            重试
           </Button>
         </div>
       ) : (

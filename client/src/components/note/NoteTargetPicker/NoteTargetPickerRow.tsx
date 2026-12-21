@@ -41,7 +41,7 @@ export function NoteTargetPickerRow({
         active && "bg-control-focus",
         disabled && "cursor-wait opacity-70",
       )}
-      style={{ paddingLeft: 8 + depth * 16 }}
+      style={{ paddingLeft: `min(${8 + depth * 16}px, 40%)` }}
     >
       {canExpand ? (
         <button
@@ -49,7 +49,7 @@ export function NoteTargetPickerRow({
           aria-label={
             (expanded ? "收起" : "展开") + "「" + normalizeNoteTitle(note.title) + "」的子笔记"
           }
-          className="flex size-5 shrink-0 items-center justify-center rounded-compact text-text-subtle tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="flex size-5 shrink-0 items-center max-md:size-11 justify-center rounded-compact text-text-subtle tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           disabled={disabled}
           onClick={(event) => {
             event.stopPropagation();
@@ -62,10 +62,10 @@ export function NoteTargetPickerRow({
           />
         </button>
       ) : (
-        <span className="size-5 shrink-0" />
+        <span className="size-5 shrink-0 max-md:size-11" />
       )}
       <button
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-compact py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-compact py-1 max-md:min-h-11 max-md:min-w-11 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         disabled={disabled}
         onClick={() => onSelect(note)}
         type="button"

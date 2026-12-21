@@ -4,13 +4,18 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { noteExcerpt } from "../model/noteExcerpt";
 
+interface NoteExcerpt {
+  kind: "content" | "empty" | "loading" | "error";
+  text: string;
+}
+
 /**
  * 仅由可见的最近笔记行或卡片读取正文，复用编辑器按账号隔离的详情缓存。
  * @param owner 当前账号标识，未确认账号时暂停请求。
  * @param note 首页展示的笔记摘要。
  * @returns 可直接展示的纯文本摘录或加载、失败与空正文说明。
  */
-export function useNoteExcerpt(owner: string, note: Note): string {
+export function useNoteExcerpt(owner: string, note: Note): NoteExcerpt {
   const { data, isPending, isError } = useQuery({
     queryKey: noteKeys.detail(owner, note._id),
     queryFn: () => getNoteDetail(note._id),
@@ -22,7 +27,9 @@ export function useNoteExcerpt(owner: string, note: Note): string {
     () => noteExcerpt(data?.content ?? "", note.title),
     [data?.content, note.title],
   );
-  if (isPending) return "正在读取内容…";
-  if (isError) return "打开笔记查看内容";
-  return excerpt || "还没有正文，继续写下你的想法";
+  if (isPending) return { kind: "loading", text: "加载中…" };
+  if (isError && !data) return { kind: "error", text: "内容加载失败" };
+  return excerpt
+    ? { kind: "content", text: excerpt }
+    : { kind: "empty", text: "暂无内容" };
 }

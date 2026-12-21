@@ -4,9 +4,9 @@ import { authClient } from "@/lib/auth/auth-client";
 import { recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
-import { ChevronLeft, ChevronRight, RefreshCw, SquarePen } from "lucide-react";
+import { ChevronLeft, ChevronRight, NotebookPen, RefreshCw, SquarePen } from "lucide-react";
 import type { ReactElement } from "react";
-import { useNavigate } from "react-router-dom";
+import HomeSectionHeader from "../HomeSectionHeader";
 import { RecentNoteCard, RecentNoteCardSkeleton } from "./RecentNoteCard";
 import { useNoteCarousel } from "./useNoteCarousel";
 
@@ -19,44 +19,35 @@ export default function RecentNoteList(): ReactElement {
   const { data: session } = authClient.useSession();
   const user = session?.user;
   const { openDraft, creating } = useCreateNoteDialog();
-  const navigate = useNavigate();
-  const { ref, previous, next, scroll } = useNoteCarousel(isPending ? 5 : Math.min(data.length, 5));
+  const { ref, previous, next, overflow, scroll } = useNoteCarousel(isPending ? 5 : Math.min(data.length, 5));
   return (
-    <section className="@container" aria-labelledby="recent-notes-title">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="recent-notes-title" className="text-sm font-semibold">
-          最近笔记
-        </h2>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-text-muted"
-            onClick={() => navigate(routes.noteLib)}
-          >
-            查看全部
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            icon={<SquarePen aria-hidden="true" />}
-            aria-label="新建笔记"
-            aria-haspopup="dialog"
-            title="新建笔记"
-            pressable
-            disabled={!user?.id}
-            loading={creating}
-            onClick={() => openDraft()}
-          />
-        </div>
-      </div>
+    <section className="@container [--empty-min-height:200px]" aria-labelledby="recent-notes-title">
+      <HomeSectionHeader id="recent-notes-title" title="最近笔记" href={routes.noteLib}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-9"
+          icon={<SquarePen aria-hidden="true" />}
+          aria-label="新建笔记"
+          aria-haspopup="dialog"
+          title="新建笔记"
+          pressable
+          disabled={!user?.id}
+          loading={creating}
+          onClick={() => openDraft()}
+        />
+      </HomeSectionHeader>
       {isError ? (
         <div
           role="status"
-          className="mb-4 flex items-center justify-between gap-3 rounded-panel border border-border-row px-4 py-3 text-sm text-text-muted"
+          className={
+            data.length
+              ? "mb-4 flex items-center justify-between gap-3 rounded-panel border border-border-row px-4 py-3 text-sm text-text-muted"
+              : "workspace-page__empty min-h-[200px] rounded-panel border border-border-button bg-surface"
+          }
         >
           <span>
-            {data.length ? "最近内容更新失败，仍显示上次内容。" : "暂时无法加载最近笔记。"}
+            {data.length ? "刷新失败，仍显示上次内容" : "最近笔记加载失败"}
           </span>
           <Button
             variant="ghost"
@@ -74,7 +65,7 @@ export default function RecentNoteList(): ReactElement {
             ref={ref}
             id="home-note-carousel"
             aria-label="最近笔记"
-            className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain py-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
+            className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain scrollbar-none aria-busy:min-h-[200px] aria-busy:items-center [&::-webkit-scrollbar]:hidden"
             aria-busy={isPending}
           >
             {isPending
@@ -93,38 +84,42 @@ export default function RecentNoteList(): ReactElement {
           {next ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-1 right-0 h-[236px] w-14 bg-[linear-gradient(to_right,transparent,var(--canvas))]"
+              className="pointer-events-none absolute top-0 right-0 h-[196px] w-5 bg-[linear-gradient(to_right,transparent,var(--canvas))]"
             />
           ) : null}
-          <div className="mt-2 flex justify-end gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              pressable
-              aria-label="上一页笔记"
-              aria-controls="home-note-carousel"
-              disabled={!previous}
-              onClick={() => scroll(-1)}
-            >
-              <ChevronLeft />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              pressable
-              aria-label="下一页笔记"
-              aria-controls="home-note-carousel"
-              disabled={!next}
-              onClick={() => scroll(1)}
-            >
-              <ChevronRight />
-            </Button>
-          </div>
+          {overflow && (
+            <div className="mt-2 flex justify-end gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                pressable
+                aria-label="上一页笔记"
+                aria-controls="home-note-carousel"
+                disabled={!previous}
+                onClick={() => scroll(-1)}
+              >
+                <ChevronLeft />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                pressable
+                aria-label="下一页笔记"
+                aria-controls="home-note-carousel"
+                disabled={!next}
+                onClick={() => scroll(1)}
+              >
+                <ChevronRight />
+              </Button>
+            </div>
+          )}
         </div>
       ) : !isError ? (
-        <div className="rounded-panel border border-dashed border-border-button bg-bg-panel px-6 py-10">
-          <p className="text-sm font-medium">从一个想法开始</p>
-          <p className="mt-2 text-sm text-text-muted">点击右上角的铅笔图标，写下你的第一篇内容。</p>
+        <div className="overflow-hidden rounded-panel border border-border-button bg-surface">
+          <div className="workspace-page__empty min-h-[200px]" role="status">
+            <NotebookPen aria-hidden="true" />
+            <p>暂无笔记</p>
+          </div>
         </div>
       ) : null}
     </section>

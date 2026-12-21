@@ -46,7 +46,7 @@ export default function MobileListState(props: MobileListStateProps): ReactEleme
     <div
       className={cn(
         "flex flex-col items-center justify-center gap-3 px-3 text-center text-sm text-text-muted",
-        props.status === "empty" && !Icon ? "py-20" : "min-h-[260px]",
+        props.status === "empty" && !Icon ? "min-h-[240px] py-12" : "min-h-[260px]",
       )}
     >
       {props.status === "empty" && Icon ? (

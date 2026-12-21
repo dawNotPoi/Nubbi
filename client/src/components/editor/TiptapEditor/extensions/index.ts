@@ -30,6 +30,16 @@ export function createExtensions(initialServices: EditorServices): {
   const extensions = [
     StarterKit.configure({
       codeBlock: false,
+      link: {
+        openOnClick: false,
+        autolink: true,
+        linkOnPaste: true,
+          HTMLAttributes: {
+            class: "dn-editor__link",
+            rel: "noopener noreferrer nofollow",
+            target: "_blank",
+          },
+      },
       dropcursor: { width: 2, color: "var(--brand, #1570ef)", class: "dn-editor__drop-cursor" },
     }),
     Markdown,

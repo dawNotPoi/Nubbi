@@ -61,7 +61,7 @@ export default function HomeSection({
           loading ? (
             <MobileListState status="loading" rows={2} message={`正在加载${title}…`} />
           ) : (
-            <div className="flex min-h-16 items-center justify-center">{emptyAction}</div>
+            <div className="flex min-h-28 items-center justify-center">{emptyAction}</div>
           )
         )}
       </div>

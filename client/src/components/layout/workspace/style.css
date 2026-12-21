@@ -1,4 +1,9 @@
 /* 桌面工作区一级路由共享容器与工具栏样式；仅统一几何基线与线条语言，不覆盖各页业务画布。 */
+/* 各页内容容器已预留底部空间，外层滚动区不重复加高。 */
+main[data-button-surface="content"]:has(> .workspace-page) {
+  padding-bottom: 0;
+}
+
 .workspace-page {
   min-height: 100%;
   min-width: 0;
@@ -27,6 +32,8 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
+  min-height: 38px;
+  max-width: 100%;
 }
 
 .workspace-page__icon {
@@ -48,6 +55,9 @@
 
 .workspace-page__title {
   margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 28px;
   line-height: 1.2;
   font-weight: 600;
@@ -67,8 +77,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  min-height: 44px;
-  padding-bottom: 12px;
+  /* 单行控件与会议页签共用 44px 内容高度，底部分隔线单独占 1px。 */
+  min-height: 45px;
   border-bottom: 1px solid var(--border-row);
 }
 
@@ -87,6 +97,30 @@
 
 .workspace-page__toolbar-right {
   justify-content: flex-end;
+}
+
+/* 整页空态撑满列表剩余空间，首页等局部分区可单独调整最小高度。 */
+.workspace-page__empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--empty-min-height, 300px);
+  padding: 48px 16px;
+  gap: 14px;
+  overflow: auto;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.workspace-page__empty > svg {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  color: var(--text-subtle);
+  stroke-width: 1.5;
 }
 
 /* 极浅 outline 搜索框，与页头 outline 次按钮保持同一呼吸感线条语言。 */

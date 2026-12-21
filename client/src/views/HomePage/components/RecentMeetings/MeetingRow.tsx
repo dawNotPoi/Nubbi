@@ -27,7 +27,7 @@ export function MeetingRow({ meeting }: { meeting: Meeting }): ReactElement {
   const start = dayjs(meeting.startTime);
   const end = start.add(meeting.duration, "minute");
   return (
-    <article className="flex min-w-0 flex-wrap items-center gap-5 px-5 py-4 transition-colors hover:bg-row-hover motion-reduce:transition-none">
+    <article className="flex min-w-0 flex-wrap items-center gap-5 px-5 py-4 transition-colors hover:bg-row-hover focus-within:bg-row-hover motion-reduce:transition-none">
       <div className="flex w-14 shrink-0 flex-col items-center rounded-control bg-bg-panel py-2 text-text-muted">
         <span className="text-xs">{start.format("M月")}</span>
         <span className="text-2xl font-semibold leading-8 text-text-primary">
@@ -51,7 +51,6 @@ export function MeetingRow({ meeting }: { meeting: Meeting }): ReactElement {
         />
         <Button
           variant="primary-outline"
-          size="lg"
           icon={<Video aria-hidden="true" />}
           onClick={() => navigate(routes.meeting(meeting._id))}
         >

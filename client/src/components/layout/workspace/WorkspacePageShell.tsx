@@ -5,8 +5,8 @@ import "./style.css";
 
 /** 桌面工作区一级路由壳层属性。 */
 interface WorkspacePageShellProps {
-  /** 顶栏面包屑当前路由中文名称，如「笔记」「文件」「会议」。 */
-  breadcrumbLabel: string;
+  /** 模块页显示当前路由名称，首页只保留侧栏展开入口。 */
+  breadcrumbLabel?: string;
   /** 外层容器附加类名。 */
   className?: string;
   /** 内容主区附加类名。 */
@@ -18,7 +18,7 @@ interface WorkspacePageShellProps {
 }
 
 /**
- * 为笔记、文件、会议等桌面一级路由提供统一的顶栏面包屑与居中内容容器。
+ * 桌面一级路由复用顶栏和内容边距，主区域语义由外层工作区提供。
  * @param props 路由面包屑文案、附加类名与主体内容。
  * @returns 对齐基线的桌面工作区壳层。
  */
@@ -33,18 +33,20 @@ export default function WorkspacePageShell({
     <div className={cn("workspace-page", className)}>
       {topSlot}
       <Header>
-        <nav
-          aria-label="面包屑"
-          className="flex items-center gap-2 px-2 text-[13px] text-text-muted"
-        >
-          <span>工作区</span>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page" className="text-text-primary">
-            {breadcrumbLabel}
-          </span>
-        </nav>
+        {breadcrumbLabel && (
+          <nav
+            aria-label="面包屑"
+            className="flex items-center gap-2 px-2 text-[13px] text-text-muted"
+          >
+            <span>工作区</span>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" className="text-text-primary">
+              {breadcrumbLabel}
+            </span>
+          </nav>
+        )}
       </Header>
-      <main className={cn("workspace-page__content", contentClassName)}>{children}</main>
+      <div className={cn("workspace-page__content", contentClassName)}>{children}</div>
     </div>
   );
 }

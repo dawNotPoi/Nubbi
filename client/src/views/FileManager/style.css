@@ -12,8 +12,7 @@
   width: 100%;
   flex: 1;
   min-height: 0;
-  padding-bottom: 16px;
+  padding-bottom: 24px;
 }
-.filePage .workspace-page__actions .nubbi-button { font-size: 14px; }
 .filePage :focus-visible { outline: 2px solid var(--focus-border); outline-offset: 1px; }
 .filePage .workspace-search__input:focus-visible, .filePage .renameField:focus-visible { outline: none; }

@@ -8,12 +8,21 @@ import { compareNoteTitle, getNoteTime, normalizeNoteTitle } from "./hierarchy";
 dayjs.extend(relativeTime);
 dayjs.locale("zh-cn");
 
-/** 首页、目录与筛选共用同一套笔记状态名称。 */
+/** 笔记筛选、属性和列表共用的状态名称。 */
 export const STATUS_LABELS: Record<NoteStatus, string> = {
   inbox: "收件箱",
-  active: "进行中",
+  active: "正常",
   archived: "已归档",
 };
+
+/**
+ * 列表只标记收件箱和已归档的笔记，常规笔记无需重复提示。
+ * @param status 笔记的原始状态。
+ * @returns 行内状态名称，返回空值时一并省略色点和分隔符。
+ */
+export function getNoteListStatusLabel(status: NoteStatus): string | null {
+  return status === "inbox" || status === "archived" ? STATUS_LABELS[status] : null;
+}
 
 /** 目录使用的同级排序方式。 */
 export type NoteLibrarySortMode = "name-asc" | "name-desc" | "updated-desc" | "updated-asc";

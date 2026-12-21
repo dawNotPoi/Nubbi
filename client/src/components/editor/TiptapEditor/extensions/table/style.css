@@ -3,7 +3,7 @@
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  border: 1px solid var(--editor-border);
+  border: 1px solid var(--editor-table-border, var(--editor-border));
   border-radius: var(--radius-control, 8px);
   background: var(--editor-surface);
 }
@@ -28,15 +28,24 @@
   overflow-wrap: anywhere;
 }
 
-.dn-editor .dn-editor__content tr + tr > :is(th, td) { border-block-start: 1px solid var(--editor-border); }
+.dn-editor .dn-editor__content tr + tr > :is(th, td) {
+  border-block-start: 1px solid var(--editor-table-border, var(--editor-border));
+}
 .dn-editor .dn-editor__content :is(th, td) + :is(th, td) {
-  border-inline-start: 1px solid color-mix(in srgb, var(--editor-border) 70%, transparent);
+  border-inline-start: 1px solid var(--editor-table-border, var(--editor-border));
 }
 
 .dn-editor .dn-editor__content th {
-  background: var(--bg-panel, #eceef2);
+  background: var(--editor-table-header, var(--editor-surface-hover));
+  color: var(--editor-table-ink, var(--editor-text));
   font-weight: 600;
   text-align: start;
+}
+
+@media (hover: hover) {
+  .dn-editor .dn-editor__content tr:hover > td:not(.selectedCell) {
+    background: var(--editor-tint, var(--editor-surface-hover));
+  }
 }
 
 .dn-editor .dn-editor__content :is(th, td) > p + p { margin-top: 4px; }
@@ -46,7 +55,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: var(--editor-block-selection);
+  background: var(--editor-cell-selection, var(--editor-block-selection));
   content: "";
   pointer-events: none;
 }

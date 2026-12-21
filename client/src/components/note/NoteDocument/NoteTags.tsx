@@ -9,6 +9,8 @@ import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 type NoteTagsProps = {
   data: Note;
+  /** 草稿中的标签面板仅保留候选与状态反馈。 */
+  draft: boolean;
   onUpdate: (properties: UpdateNotePropertiesInput) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -30,6 +32,7 @@ function tagOption(name: string) {
  */
 export default function NoteTags({
   data,
+  draft,
   onUpdate,
   open,
   onOpenChange,
@@ -86,19 +89,19 @@ export default function NoteTags({
       )}
       groupLabels={{ selected: "本篇已选", available: "可添加", matches: "匹配标签" }}
       createOption={catalog.isSuccess ? tagOption : undefined}
-      emptyMessage={catalog.isPending ? "正在加载标签…" : "输入名称创建标签"}
+      emptyMessage={catalog.isPending ? "正在加载标签…" : draft ? "暂无标签" : "输入名称创建标签"}
       feedback={
         catalog.isError && (
           <button
             type="button"
-            className="p-2 text-left text-sm text-text-muted row-feedback"
+            className="p-2 text-left text-sm text-text-muted row-feedback max-md:min-h-11"
             onClick={() => void catalog.refetch()}
           >
             标签加载失败，点击重试
           </button>
         )
       }
-      footer="选择或创建一个标签"
+      footer={draft ? undefined : "选择或创建一个标签"}
     />
   );
 }

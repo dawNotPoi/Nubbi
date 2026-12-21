@@ -6,6 +6,7 @@ import { isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
 import { createNoteAtom, updateNotePropertiesAtom } from "@/store/atom/note/noteMutationAtom";
 import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
+import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { getNoteActionScope } from "../model/noteActionScope";
 
@@ -44,6 +45,7 @@ export function useNoteLibraryActions({
   const { mutateAsync: createNote, isPending: creating } = useAtomValue(createNoteAtom);
   const { mutateAsync: updateNote } = useAtomValue(updateNotePropertiesAtom);
   const navigate = useNavigate();
+  const creatingRef = useRef(false);
   const recycle = useRecycleNotes(owner);
 
   /**
@@ -60,15 +62,22 @@ export function useNoteLibraryActions({
 
   /** 页头与空目录共用入口，写入成功且账号未切换时才打开编辑器。 */
   const createAndOpen = async (): Promise<void> => {
-    if (!owner || creating) return;
+    if (!owner || creating || creatingRef.current) return;
     const session = requireSession();
     const createdAt = new Date().toISOString();
     const draft = newNote({ createdAt, parentId: null, updatedAt: createdAt });
+    creatingRef.current = true;
     try {
       const createdNote = await createNote({ note: draft });
-      if (isCurrentSession(session)) openNote(createdNote);
+      if (isCurrentSession(session)) {
+        await navigate(routes.note(createdNote._id), {
+          state: { focusNewNoteTitle: true, mobileReturnTo: routes.noteLib },
+        });
+      }
     } catch {
       if (isCurrentSession(session)) toast.error("新建笔记失败，请稍后重试");
+    } finally {
+      creatingRef.current = false;
     }
   };
 

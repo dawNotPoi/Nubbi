@@ -1,10 +1,13 @@
 // 首页热更新时重建局部状态，避免动作 Hook 结构调整后继续复用旧状态槽。
 // @refresh reset
-import { Header } from "@/components/layout/Header";
+import WorkspacePageHeader from "@/components/layout/workspace/WorkspacePageHeader";
+import WorkspacePageShell from "@/components/layout/workspace/WorkspacePageShell";
 import CreateMeetingModal from "@/components/meeting/CreateMeetingModal";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { authClient } from "@/lib/auth/auth-client";
 import { useState, type ReactElement } from "react";
+import { useHomeClock } from "./hooks/useHomeClock";
 import MobileHome from "./components/MobileHome";
 import RecentMeetings from "./components/RecentMeetings";
 import RecentNoteList from "./components/RecentNoteList";
@@ -16,24 +19,18 @@ import RecentNoteList from "./components/RecentNoteList";
  */
 function DesktopHome({ onCreateMeeting }: { onCreateMeeting: () => void }): ReactElement {
   const { data: session } = authClient.useSession();
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "上午好" : hour < 18 ? "下午好" : "晚上好";
+  const now = useHomeClock();
+  const hour = new Date(now).getHours();
+  const greeting = hour < 12 ? "早上好" : hour < 18 ? "下午好" : "晚上好";
+  const name = session?.user.name?.trim();
   return (
-    <div className="home-workspace min-h-full text-text-primary">
-      <Header className="bg-canvas/95" />
-      <main className="mx-auto max-w-[1120px] space-y-10 px-7 pb-14 pt-5 lg:px-10 lg:pt-10">
-        <div className="pb-1">
-          <div className="min-w-0 max-w-full">
-            <h1 className="break-words text-[26px] font-semibold leading-tight">
-              {greeting}，{session?.user.name || "欢迎回来"}
-            </h1>
-            <p className="mt-2 text-sm text-text-muted">从一个想法开始。</p>
-          </div>
-        </div>
+    <WorkspacePageShell className="home-workspace">
+      <WorkspacePageHeader title={name ? `${greeting}，${name}` : greeting} />
+      <div className="space-y-8">
         <RecentNoteList />
-        <RecentMeetings onCreateMeeting={onCreateMeeting} />
-      </main>
-    </div>
+        <RecentMeetings timestamp={now} onCreateMeeting={onCreateMeeting} />
+      </div>
+    </WorkspacePageShell>
   );
 }
 
@@ -42,6 +39,7 @@ function DesktopHome({ onCreateMeeting }: { onCreateMeeting: () => void }): Reac
  * @returns 首页。
  */
 export default function HomePage(): ReactElement {
+  useDocumentTitle("首页");
   const HomeContent = useIsMobile() ? MobileHome : DesktopHome;
   const [meetingOpen, setMeetingOpen] = useState(false);
   return (

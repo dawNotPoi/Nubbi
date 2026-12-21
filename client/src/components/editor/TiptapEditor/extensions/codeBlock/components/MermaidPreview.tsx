@@ -1,6 +1,6 @@
 import { type ReactElement, useEffect, useState, useSyncExternalStore } from "react";
 
-let initializedTheme: "default" | "dark" | undefined;
+let initializedDarkMode: boolean | undefined;
 const MERMAID_RENDER_DELAY_MS = 200;
 const MERMAID_FONT_FAMILY = 'system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
 
@@ -27,24 +27,85 @@ function isDarkTheme(): boolean {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 }
 
+/** Mermaid 在生成 SVG 前计算配色，需要从宿主取得实际色值。 */
+function clarityColors(): Record<string, string> {
+  const styles = getComputedStyle(document.documentElement);
+  const color = (token: string): string => styles.getPropertyValue(token).trim();
+  const paper = color("--clarity-gray-0");
+  const node = color("--editor-node-bg");
+  const border = color("--editor-blue-line");
+  const softBorder = color("--editor-node-border-soft");
+  const ink = color("--editor-node-ink");
+  const line = color("--editor-connector");
+  const tint = color("--clarity-blue-50");
+  return {
+    background: paper,
+    primaryColor: node,
+    mainBkg: node,
+    primaryBorderColor: border,
+    nodeBorder: border,
+    nodeTextColor: ink,
+    primaryTextColor: ink,
+    secondaryColor: tint,
+    secondaryBorderColor: softBorder,
+    secondaryTextColor: ink,
+    tertiaryColor: paper,
+    tertiaryBorderColor: softBorder,
+    tertiaryTextColor: ink,
+    clusterBkg: paper,
+    clusterBorder: softBorder,
+    lineColor: line,
+    defaultLinkColor: line,
+    edgeLabelBackground: tint,
+    textColor: ink,
+    actorBkg: node,
+    actorBorder: border,
+    actorTextColor: ink,
+    signalColor: line,
+    signalTextColor: ink,
+    activationBkgColor: tint,
+    activationBorderColor: softBorder,
+  };
+}
+
 /**
- * @param theme 当前界面明暗对应的图表主题。
+ * @param dark 当前界面是否使用深色主题。
  * @returns 复用同一渲染器，明暗切换时更新生成 SVG 的颜色。
  */
-const loadMermaid = async (theme: "default" | "dark") => {
+const loadMermaid = async (dark: boolean): Promise<typeof import("mermaid").default> => {
   const { default: mermaid } = await import("mermaid");
 
-  if (initializedTheme !== theme) {
+  if (initializedDarkMode !== dark) {
     mermaid.initialize({
       startOnLoad: false,
       suppressErrorRendering: true,
       securityLevel: "strict",
-      theme,
+      theme: "base",
+      // 必须在 Mermaid 测量 foreignObject 前加内边距，否则单字分支会被原来的字框裁掉。
+      themeCSS: `
+        .node[data-look="neo"] rect, .node[data-look="neo"] polygon,
+        .node[data-look="neo"] circle, .node[data-look="neo"] .outer-path {
+          filter: drop-shadow(var(--shadow-editor-image));
+        }
+        .node foreignObject, .node foreignObject div, .nodeLabel, .nodeLabel p {
+          background: transparent;
+        }
+        .edgeLabel, .edgeLabel p { background: transparent; }
+        .edgeLabel .labelBkg {
+          background: var(--clarity-blue-50);
+          padding: 2px 8px;
+          border-radius: 6px;
+        }
+        .edgeLabel span, .edgeLabel p { color: var(--editor-blue-ink); }
+        .edgeLabel text, .edgeLabel tspan { fill: var(--editor-blue-ink); }
+      `,
       themeVariables: {
         fontFamily: MERMAID_FONT_FAMILY,
+        darkMode: dark,
+        ...clarityColors(),
       },
     });
-    initializedTheme = theme;
+    initializedDarkMode = dark;
   }
 
   return mermaid;
@@ -80,7 +141,7 @@ const MermaidPreview = ({ onRenderError, source }: MermaidPreviewProps): ReactEl
       setStatus("loading");
 
       try {
-        const mermaid = await loadMermaid(dark ? "dark" : "default");
+        const mermaid = await loadMermaid(dark);
         if (cancelled) return;
 
         const id = `mermaid-preview-${Math.random().toString(36).slice(2)}`;
@@ -126,7 +187,7 @@ const MermaidPreview = ({ onRenderError, source }: MermaidPreviewProps): ReactEl
     return (
       <div
         aria-label="Mermaid 图形正在渲染"
-        className="mermaidPreviewStatus h-24 animate-pulse rounded-panel border border-border-default bg-surface-subtle"
+        className="mermaidPreviewStatus h-24 motion-safe:animate-pulse bg-surface-subtle"
         role="status"
       />
     );
@@ -135,7 +196,8 @@ const MermaidPreview = ({ onRenderError, source }: MermaidPreviewProps): ReactEl
   return (
     <div
       aria-busy={status === "loading"}
-      className="mermaidPreview rounded-panel border border-border-default bg-surface-subtle p-4"
+      className="mermaidPreview p-4"
+      contentEditable={false}
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );

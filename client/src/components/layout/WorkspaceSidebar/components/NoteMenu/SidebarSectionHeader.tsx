@@ -24,7 +24,7 @@ export function SidebarSectionHeader({
     <div className="nubbi-sidebar-directory group/directory relative">
       <button
         aria-expanded={open}
-        className="nubbi-sidebar-nav nubbi-sidebar-section-toggle w-full text-left font-normal text-text-muted hover:text-text-primary"
+        className="nubbi-sidebar-nav nubbi-sidebar-section-toggle w-full text-left font-medium text-text-subtle hover:text-text-primary"
         onClick={onToggle}
         type="button"
       >
@@ -34,14 +34,14 @@ export function SidebarSectionHeader({
           <ChevronRight
             aria-hidden="true"
             className={clsx(
-              "invisible size-[var(--icon-size-list)] shrink-0 text-text-subtle transition-transform group-hover/directory:visible motion-reduce:transition-none",
+              "invisible size-[var(--icon-size-list)] shrink-0 text-text-subtle transition-transform group-hover/directory:visible group-focus-within/directory:visible motion-reduce:transition-none",
               open && "rotate-90",
             )}
           />
         </span>
       </button>
       {action && (
-        <div className="invisible absolute inset-y-1 right-2 flex items-center group-hover/directory:visible pointer-coarse:visible">
+        <div className="invisible absolute inset-y-1 right-2 flex items-center group-hover/directory:visible group-focus-within/directory:visible pointer-coarse:visible">
           {action}
         </div>
       )}

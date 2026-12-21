@@ -5,10 +5,11 @@ import dayjs from "dayjs";
 import { useAtomValue } from "jotai";
 import { CalendarOff, Video } from "lucide-react";
 import { useMemo, type ReactElement } from "react";
-import { useNavigate } from "react-router-dom";
+import HomeSectionHeader from "../HomeSectionHeader";
 import { MeetingRow } from "./MeetingRow";
 
 type RecentMeetingsProps = {
+  timestamp: number;
   onCreateMeeting: () => void;
 };
 
@@ -17,7 +18,10 @@ type RecentMeetingsProps = {
  * @param props 首页提供的创建会议入口。
  * @returns 近期会议卡片及其加载、失败或空状态。
  */
-export default function RecentMeetings({ onCreateMeeting }: RecentMeetingsProps): ReactElement {
+export default function RecentMeetings({
+  timestamp,
+  onCreateMeeting,
+}: RecentMeetingsProps): ReactElement {
   const {
     data: meetings,
     isPending,
@@ -25,9 +29,8 @@ export default function RecentMeetings({ onCreateMeeting }: RecentMeetingsProps)
     isFetching,
     refetch,
   } = useAtomValue(recentMeetingsAtom);
-  const navigate = useNavigate();
   const upcomingWeekMeetings = useMemo(() => {
-    const now = dayjs();
+    const now = dayjs(timestamp);
     const windowStart = now.startOf("day");
     const windowEnd = windowStart.add(7, "day").endOf("day");
 
@@ -44,75 +47,68 @@ export default function RecentMeetings({ onCreateMeeting }: RecentMeetingsProps)
         );
       })
       .sort((left, right) => dayjs(left.startTime).valueOf() - dayjs(right.startTime).valueOf());
-  }, [meetings]);
+  }, [meetings, timestamp]);
 
   return (
     <section
       aria-labelledby="recent-meetings-title"
-      className="@container min-w-0 overflow-hidden rounded-panel border border-border-button bg-surface"
+      className="@container min-w-0 [--empty-min-height:200px]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-2">
-        <h2 id="recent-meetings-title" className="text-sm font-semibold">
-          近期会议
-        </h2>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-text-muted"
-            onClick={() => navigate(routes.meetings)}
+      <HomeSectionHeader id="recent-meetings-title" title="近期会议" href={routes.meetings}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-9"
+          icon={<Video aria-hidden="true" />}
+          aria-label="创建会议"
+          aria-haspopup="dialog"
+          title="创建会议"
+          pressable
+          onClick={onCreateMeeting}
+        />
+      </HomeSectionHeader>
+      <div className="overflow-hidden rounded-panel border border-border-button bg-surface">
+        {isError && (
+          <div
+            role="status"
+            className={
+              upcomingWeekMeetings.length
+                ? "flex items-center justify-between gap-3 border-b border-border-row px-5 py-2 text-sm text-text-muted"
+                : "workspace-page__empty min-h-[200px]"
+            }
           >
-            查看全部
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-text-muted"
-            icon={<Video />}
-            onClick={onCreateMeeting}
-          >
-            创建会议
-          </Button>
-        </div>
-      </div>
-      {isPending ? (
-        <div
-          role="status"
-          className="flex min-h-[180px] items-center justify-center gap-3 p-5 text-sm text-text-muted"
-        >
-          <span
-            aria-hidden="true"
-            className="size-10 animate-pulse rounded-control bg-bg-selected motion-reduce:animate-none"
-          />
-          正在加载近期会议…
-        </div>
-      ) : isError ? (
-        <div
-          role="status"
-          className="flex min-h-[180px] flex-col items-center justify-center gap-3 p-5 text-sm text-text-muted"
-        >
-          <span>暂时无法加载近期会议</span>
-          <Button variant="outline" loading={isFetching} onClick={() => void refetch()}>
-            重新加载
-          </Button>
-        </div>
-      ) : upcomingWeekMeetings.length > 0 ? (
-        <div className="divide-y divide-border-row">
-          {upcomingWeekMeetings.map((meeting) => (
-            <MeetingRow key={meeting._id} meeting={meeting} />
-          ))}
-        </div>
-      ) : (
-        <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 px-6 py-7 text-center">
-          <span className="grid size-9 shrink-0 place-items-center rounded-control bg-bg-hover text-text-muted">
-            <CalendarOff className="size-5" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-sm font-medium">未来一周暂无会议</p>
-            <p className="mt-1.5 text-xs text-text-muted">创建一场会议，开始新的讨论。</p>
+            <span>
+              {upcomingWeekMeetings.length ? "刷新失败，仍显示上次内容" : "近期会议加载失败"}
+            </span>
+            <Button variant="ghost" loading={isFetching} onClick={() => void refetch()}>
+              重试
+            </Button>
           </div>
-        </div>
-      )}
+        )}
+        {isPending ? (
+          <div
+            role="status"
+            className="flex min-h-[200px] items-center justify-center gap-3 p-5 text-sm text-text-muted"
+          >
+            <span
+              aria-hidden="true"
+              className="size-10 animate-pulse rounded-control bg-bg-selected motion-reduce:animate-none"
+            />
+            加载中…
+          </div>
+        ) : upcomingWeekMeetings.length > 0 ? (
+          <div className="divide-y divide-border-row">
+            {upcomingWeekMeetings.map((meeting) => (
+              <MeetingRow key={meeting._id} meeting={meeting} />
+            ))}
+          </div>
+        ) : !isError ? (
+          <div className="workspace-page__empty min-h-[200px]" role="status">
+            <CalendarOff aria-hidden="true" />
+            <p>近期暂无会议</p>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

@@ -1,10 +1,13 @@
 .dn-editor .blockCodeWrapper {
+  overflow: hidden;
+  border: 1px solid var(--editor-border-strong);
   background: var(--editor-code-block-bg);
   margin: 0;
 }
 
 .dn-editor .blockCodeWrapper .codeToolbar {
   background: var(--editor-code-toolbar-bg);
+  border-bottom: 1px solid var(--editor-border);
   color: var(--editor-text-muted);
 }
 
@@ -27,7 +30,7 @@
 
 .dn-editor .blockCodeWrapper .blockCodeContent {
   margin: 0;
-  padding: 0 1.1rem 0.9rem;
+  padding: 8px 14px;
 }
 
 .dn-editor .blockCodeWrapper .blockCodeSummary {
@@ -45,7 +48,16 @@
 
 .dn-editor .mermaidPreview {
   min-width: 0;
+  border-top: 1px solid var(--editor-border);
+  background: var(--editor-surface);
   overflow-x: auto;
+  user-select: none;
+}
+
+/* 跨块选区可能经过 SVG 内嵌文字。只高亮正文和源码，保留图中各自的字色。 */
+.dn-editor .dn-editor__content .mermaidPreview *::selection {
+  color: inherit;
+  background: transparent;
 }
 
 .dn-editor .mermaidPreview svg {
@@ -144,15 +156,9 @@
   font-weight: bold;
 }
 
-.dn-editor .blockCodeWrapper[data-code-mode="touch"] .toolbar {
-  padding-block: 4px;
+.dn-editor .blockCodeWrapper[data-code-mode="touch"] .codeToolbar {
   flex-wrap: wrap;
   row-gap: 4px;
-}
-
-.dn-editor .blockCodeWrapper[data-code-mode="touch"] .codeToolbar {
-  height: auto;
-  margin-inline-start: auto;
 }
 
 .dn-editor [data-code-mode="touch"] :is(.codeToolbarButton, .codeToolbarSelect) {

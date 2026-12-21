@@ -45,6 +45,18 @@ export default function DesktopHeadingRail({
     [],
   );
 
+  useEffect(() => {
+    if (!open) return;
+    /** 鼠标悬停展开时焦点仍在正文，先收起目录，再把后续 Esc 交还编辑器。 */
+    const dismiss = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      setOpen(false);
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [open]);
+
   // 打开目录或阅读位置变化时，将当前标题滚入面板可视区。
   useEffect(() => {
     const activeElement = activeRef.current;

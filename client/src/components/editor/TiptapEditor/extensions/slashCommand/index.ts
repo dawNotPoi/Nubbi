@@ -17,8 +17,23 @@ type SlashSuggestionProps = SuggestionProps<SuggestionItem>;
 const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
   char: "/",
   pluginKey: slashCommandPluginKey,
-  allowedPrefixes: null,
-  allow: ({ editor }) => editor.isEditable && !editor.isActive("table"),
+  allowedPrefixes: ["\\s"],
+  allow: ({ editor, state, range }) => {
+    const start = state.doc.resolve(range.from);
+    if (!editor.isEditable || start.parent.type.spec.code) return false;
+    for (let depth = start.depth; depth > 0; depth--) {
+      if (start.node(depth).type.name === "table") return false;
+    }
+    // 跨格式边界也检查斜杠前的真实字符，防止拆成多个文本节点的路径误触发。
+    const before = start.nodeBefore;
+    if (before && before.type.name !== "hardBreak" && !/\s$/u.test(before.text ?? "")) return false;
+    const marks = start.nodeAfter?.marks ?? [];
+    if (marks.some((mark) => mark.type.spec.code || mark.type.name === "link")) return false;
+    const suffix = state.doc.resolve(range.to).nodeAfter?.text ?? "";
+    if (/^[^\s]*[\\/:.?#]/u.test(suffix)) return false;
+    const query = state.doc.textBetween(range.from + 1, range.to);
+    return !/[\\/:.?#]/u.test(query) && getSuggestions({ query }).length > 0;
+  },
   decorationClass: "dn-editor__slash-command-match",
   decorationEmptyClass: "dn-editor__slash-command-match--empty",
   initialItems: getSuggestions({ query: "" }),
@@ -69,6 +84,8 @@ const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
       },
 
       onKeyDown: (props: SuggestionKeyDownProps) => {
+        if (props.event.isComposing || props.view.composing || props.event.keyCode === 229)
+          return false;
         if (props.event.key === "Escape") {
           // 建议插件负责清理匹配范围，本次按键不应继续关闭宿主弹窗。
           props.event.stopPropagation();

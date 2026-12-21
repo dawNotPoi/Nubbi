@@ -3,7 +3,7 @@ import { activeUploadCountAtom } from "@/store/atom/uploadTaskAtom";
 import { routes } from "@/utils/routes";
 import clsx from "clsx";
 import { useAtomValue } from "jotai";
-import { Ellipsis, FileText, FolderTree, House } from "lucide-react";
+import { Ellipsis, FileText, Folder, House } from "lucide-react";
 import { useState, type ReactElement, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import MobileMoreSheet from "./MobileMoreSheet";
@@ -60,6 +60,18 @@ export default function MobileNavigation({
   const activeUploads = useAtomValue(activeUploadCountAtom);
   const [moreOpen, setMoreOpen] = useState(false);
 
+  /** 保留当前目录、筛选和历史记录，只滚动工作区主视图。 */
+  const selectRoute = (route: MobilePrimaryRoute, path: string): void => {
+    if (activeRoute !== route) {
+      navigate(path);
+      return;
+    }
+    document.querySelector("main")?.scrollTo({
+      top: 0,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  };
+
   return (
     <>
       <nav
@@ -70,19 +82,19 @@ export default function MobileNavigation({
           active={!moreOpen && activeRoute === "home"}
           icon={<House aria-hidden="true" />}
           label="首页"
-          onClick={() => navigate(routes.home)}
+          onClick={() => selectRoute("home", routes.home)}
         />
         <NavItem
           active={!moreOpen && activeRoute === "notes"}
           icon={<FileText aria-hidden="true" />}
           label="笔记"
-          onClick={() => navigate(routes.noteLib)}
+          onClick={() => selectRoute("notes", routes.noteLib)}
         />
         <NavItem
           active={!moreOpen && activeRoute === "files"}
           icon={
             <span className="relative grid size-[21px] place-items-center">
-              <FolderTree aria-hidden="true" />
+              <Folder aria-hidden="true" />
               {activeUploads > 0 ? (
                 <>
                   <span className="sr-only">{activeUploads} 个上传任务未完成</span>
@@ -97,7 +109,7 @@ export default function MobileNavigation({
             </span>
           }
           label="文件"
-          onClick={() => navigate(routes.file)}
+          onClick={() => selectRoute("files", routes.file)}
         />
         <NavItem
           active={moreOpen}

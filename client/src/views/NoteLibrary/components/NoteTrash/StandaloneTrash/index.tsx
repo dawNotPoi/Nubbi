@@ -23,9 +23,11 @@ export default function StandaloneTrash(): ReactElement {
       <MobileSecondaryHeader title="回收站" />
 
       <div className="mx-auto w-full max-w-6xl px-3 pb-[max(28px,env(safe-area-inset-bottom))] pt-4 sm:px-8">
-        <p className="mb-3 px-1 text-[12px] leading-5 text-text-muted">
-          恢复会保留原有层级；永久删除不可撤销。
-        </p>
+        {trash.total > 0 && (
+          <p className="mb-3 px-1 text-xs leading-5 text-text-muted">
+            恢复时保留原层级，永久删除后无法恢复。
+          </p>
+        )}
 
         <TrashToolbar
           disabled={trash.busy}
@@ -41,7 +43,7 @@ export default function StandaloneTrash(): ReactElement {
         <TrashNoteList
           allVisibleSelected={selection.allVisibleSelected}
           busy={trash.busy}
-          emptyDescription={hasFilters ? "没有匹配的回收站笔记" : "回收站为空"}
+          emptyDescription={hasFilters ? "未找到匹配结果" : "回收站为空"}
           isError={trash.isError}
           isLoading={trash.isLoading}
           onPurge={(row) => trash.confirmPurge([row.note])}

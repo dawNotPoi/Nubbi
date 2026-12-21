@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { NoteTag } from "@/components/note/NoteTag";
 import { getNoteAncestors, type Note } from "@/api/note";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +13,9 @@ import { Fragment, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { getNoteBreadcrumbItems } from "@/lib/note/breadcrumb";
 
-const rootDirectory = { _id: "root", title: "我的笔记" };
+const CARD_WIDTH =
+  "w-full min-w-0 shrink-0 snap-start @[520px]:w-[calc((100%_-_16px)/2)] @[800px]:w-[calc((100%_-_32px)/3)]";
+const ROOT_DIRECTORY = { _id: "root", title: "我的笔记" };
 
 /** 当前账号笔记卡片所需的作者展示资料。 */
 interface RecentNoteCardProps {
@@ -43,12 +46,12 @@ export function RecentNoteCard({
     gcTime: 5 * 60 * 1000,
   });
   const directories =
-    note.parentId && ancestors?.length ? [rootDirectory, ...ancestors] : [rootDirectory];
+    note.parentId && ancestors?.length ? [ROOT_DIRECTORY, ...ancestors] : [ROOT_DIRECTORY];
   const pathStatus =
     note.parentId && !ancestors?.length
       ? pathError || ancestors
         ? "路径暂不可用"
-        : "正在读取路径…"
+        : "路径加载中…"
       : "";
   const path = pathStatus || directories.map((item) => normalizeNoteTitle(item.title)).join(" / ");
   const breadcrumbs = getNoteBreadcrumbItems(
@@ -57,10 +60,10 @@ export function RecentNoteCard({
   );
 
   return (
-    <li className="w-[304px] shrink-0 snap-start">
+    <li className={CARD_WIDTH}>
       <button
         type="button"
-        className="relative flex h-[236px] w-full flex-col overflow-hidden rounded-control border border-border-button bg-surface p-5 text-left transition-[background-color,border-color,scale] duration-100 hover:border-border-button-hover hover:bg-[var(--control-inset)] dark:hover:bg-row-hover focus-visible:bg-control-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring motion-safe:active:scale-[var(--press-scale-row)] motion-reduce:transition-none"
+        className="relative flex h-[196px] w-full flex-col overflow-hidden rounded-control border border-border-button bg-surface px-4 py-3 text-left transition-[background-color,border-color,scale] duration-100 hover:border-border-button-hover hover:bg-[var(--control-inset)] dark:hover:bg-row-hover focus-visible:bg-control-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring motion-safe:active:scale-[var(--press-scale-row)] motion-reduce:transition-none"
         onClick={() => navigate(routes.note(note._id))}
         aria-label={`打开笔记：${normalizeNoteTitle(note.title)}`}
         aria-describedby={`recent-note-path-${note._id}`}
@@ -94,15 +97,20 @@ export function RecentNoteCard({
               ))}
           </span>
           <span
-            className="line-clamp-2 min-h-12 break-words text-base font-medium leading-6 text-text-primary [overflow-wrap:anywhere]"
+            className="line-clamp-2 shrink-0 break-words text-base font-medium leading-[22px] text-text-primary [overflow-wrap:anywhere]"
             title={normalizeNoteTitle(note.title)}
           >
             {normalizeNoteTitle(note.title)}
           </span>
-          <span className="mt-1 min-h-12 line-clamp-2 text-sm leading-6 text-text-muted [overflow-wrap:anywhere]">
-            {excerpt}
+          <span
+            className={clsx(
+              "mt-1 line-clamp-2 shrink-0 text-sm font-normal leading-5 [overflow-wrap:anywhere]",
+              excerpt.kind === "content" ? "text-text-muted" : "text-text-subtle",
+            )}
+          >
+            {excerpt.text}
           </span>
-          <span className="mt-2 flex h-[var(--tag-height)] min-w-0 gap-1.5 overflow-hidden">
+          <span className="mt-1.5 flex h-[var(--tag-height)] min-w-0 shrink-0 gap-1.5 overflow-hidden empty:hidden">
             {(note.tags || []).slice(0, 2).map((tag, index) => (
               <NoteTag key={`${tag}-${index}`} name={tag} className="max-w-[105px]" />
             ))}
@@ -134,9 +142,12 @@ export function RecentNoteCardSkeleton(): ReactElement {
   return (
     <li
       aria-hidden="true"
-      className="flex h-[236px] w-[304px] shrink-0 snap-start flex-col overflow-hidden rounded-control border border-border-button bg-surface"
+      className={clsx(
+        CARD_WIDTH,
+        "flex h-[196px] flex-col overflow-hidden rounded-control border border-border-button bg-surface",
+      )}
     >
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col px-4 py-3">
         <div className="mb-1 h-4 w-1/3 animate-pulse rounded-compact bg-skeleton motion-reduce:animate-none" />
         <div className="h-4 w-3/4 animate-pulse rounded-compact bg-skeleton motion-reduce:animate-none" />
         <div className="mt-2 h-4 w-1/2 animate-pulse rounded-compact bg-skeleton motion-reduce:animate-none" />

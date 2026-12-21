@@ -4,6 +4,7 @@ import MobileHeaderActionButton from "@/components/layout/mobile/MobileHeaderAct
 import MobileSecondaryHeader from "@/components/layout/mobile/MobileSecondaryHeader";
 import CreateMeetingModal from "@/components/meeting/CreateMeetingModal";
 import { Button } from "@/components/ui/button";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { Plus, Video } from "lucide-react";
 import { useState, type ReactElement } from "react";
@@ -15,6 +16,7 @@ import "./style.css";
  * @returns 使用统一桌面工作区容器、真实会议列表与共享创建表单的会议路由。
  */
 export default function MeetingManager(): ReactElement {
+  useDocumentTitle("会议");
   const mobile = useIsMobile();
   const [createOpen, setCreateOpen] = useState(false);
   const [date, setDate] = useState<string | null>(null);
@@ -61,7 +63,6 @@ export default function MeetingManager(): ReactElement {
         title="会议"
         actions={
           <Button
-            className="h-9 rounded-control px-4 font-medium"
             variant="primary"
             size="lg"
             icon={<Plus aria-hidden="true" />}

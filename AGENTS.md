@@ -72,8 +72,8 @@
 - **当前适配范围**：覆盖 **Desktop 与 Mobile（`< 768px`）**，平板端（`768px–1023px`）延后。两端共享数据、controller 与 Design Token，保持**独立交互模型**：
   - Desktop：Sidebar + Content + compact toolbar + Dropdown/Popover + hover / drag-drop。
   - Mobile：Bottom Navigation（固定「首页 / 笔记 / 文件 / 更多」，二级页隐藏）+ Bottom Sheet + press + Selection Mode；**不渲染 Desktop Sidebar**。
-- **色彩与字体**：固定 **Clarity 白·灰·蓝叠层体系**（白底 `#FFFFFF` / 侧栏 `#F9F9FA` / 选中槽 `#ECEEF2` / 主蓝 `#1570EF`），唯一数值来源为 `client/src/theme.css`；System UI 字体栈，常用字重 400 / 500 / 600；禁止满屏动漫装饰、大面积渐变、玻璃拟态或彩色 Dashboard。
-- **品牌资产锁死**：产品名 `NUBBI`（中文名非必需），Logo 固定为已确认的 **高光眼睛便签精灵**（Sidebar / Auth / favicon 同源，严禁重绘或衍生第二套角色）。业务图标统一 `lucide-react`（第三方品牌图标用 `react-icons`），禁止用 `translate-y` / 负 margin 修基线。
+- **色彩与字体**：固定 **Clarity 白·灰·蓝叠层体系**（白底 `#FFFFFF` / 侧栏 `#F8F9FB` / 选中槽 `#EAECEF` / 主蓝 `#1570EF`），唯一数值来源为 `client/src/theme.css`；采用自托管 **`Inter Variable` + `MiSans VF`（按 `unicode-range` 分片）** 可变字体栈并回落系统字体，常用字重 400 / 500 / 600；禁止满屏动漫装饰、大面积渐变、玻璃拟态或彩色 Dashboard。
+- **品牌资产锁死**　产品名 `NUBBI`（中文名非必需），Logo 固定为已确认的 **04 · 澄光极光章**，采用蓝 → 天青 → 翡翠绿满幅圆角底座和纯矢量 N 标。Sidebar / Auth / 手机首页 / favicon 同源，≤ 20px 和 favicon 使用光学增强版，严禁另行重绘或改色。业务图标统一 `lucide-react`（第三方品牌图标用 `react-icons`），禁止用 `translate-y` / 负 margin 修基线。
 - **真实业务红线**：UI 改动不得改变权限、确认、保存、删除、恢复、上传等业务语义；**严禁加入无真实后端契约支撑的假按钮、假搜索或占位入口**（首页快捷动作仅限真实「新建笔记 / 上传文件 / 创建会议」）。
 - **UI 提交前 Review Gate**：所有 UI 变更必须**先静态 Review 再写入/提交**（直写远端工具须前移至写操作前）。**Build / Deploy 成功 ≠ 视觉验收通过**；无真实浏览器或设备实测证据时，只能报告静态 Review 与 CI 状态，不得宣称视觉验收通过。
 

@@ -5,7 +5,8 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { routes } from "@/utils/routes";
 import { NotebookPen, Plus } from "lucide-react";
 import { type ReactElement } from "react";
-import { Navigate } from "react-router-dom";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { Navigate, useSearchParams } from "react-router-dom";
 import LibraryTagManager from "./components/LibraryTagManager";
 import { MarkdownImportButton } from "./components/MarkdownImportButton";
 import MobileNoteLibrary from "./components/MobileNoteLibrary";
@@ -27,6 +28,9 @@ export default function NoteLibrary({
   trashRoute?: boolean;
 }): ReactElement {
   const isMobile = useIsMobile();
+  const [params] = useSearchParams();
+  const trash = trashRoute || params.get("trash") === "1";
+  useDocumentTitle(trash ? "回收站" : "笔记");
   if (trashRoute) {
     return isMobile ? <NoteTrash standalone /> : <Navigate to={routes.noteLibraryTrash} replace />;
   }

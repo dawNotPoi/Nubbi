@@ -59,8 +59,8 @@ export default function MobileTrashActionsSheet({
               <SheetTitle className="truncate">{normalizeNoteTitle(row.note.title)}</SheetTitle>
               <SheetDescription>
                 {row.parentInTrash
-                  ? "父笔记仍在回收站，请先恢复父笔记或一并选择。"
-                  : "恢复后保留原有层级。"}
+                  ? "请先恢复或同时选中父笔记。"
+                  : "恢复时保留原层级。"}
               </SheetDescription>
             </SheetHeader>
             <SheetRow disabled={busy || row.parentInTrash} onClick={() => setClosing("restore")}>

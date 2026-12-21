@@ -117,8 +117,8 @@
   padding: 0;
   margin: 0;
 }
-.note-trash__list .note-library__empty {
-  min-height: 80%;
+.note-trash__list .workspace-page__empty {
+  height: 100%;
 }
 
 /* 行内控件与标题共用 28px 轨道，元信息单独占一行。 */

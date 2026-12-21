@@ -86,7 +86,11 @@ export default function SidebarAccountMenu({
               </button>
             }
           />
-          <DropdownMenuContent align="start" sideOffset={8} className="nubbi-sidebar-menu w-56">
+          <DropdownMenuContent
+            align="start"
+            sideOffset={8}
+            className="nubbi-sidebar-menu w-[var(--anchor-width)] min-w-0"
+          >
             <div className="mb-2 border-b border-border-row px-2 pb-3 pt-1">
               <p className="truncate text-sm font-medium">{user?.name}</p>
               <p className="mt-1 truncate text-xs text-text-muted" title={user?.email}>
@@ -103,6 +107,7 @@ export default function SidebarAccountMenu({
               <span>更换头像</span>
             </DropdownMenuItem>
             <AppearanceMenu />
+            <div className="my-1 border-t border-border-row" role="separator" />
             <DropdownMenuItem
               onClick={() => {
                 onMenuOpenChange(false);
@@ -112,11 +117,11 @@ export default function SidebarAccountMenu({
               <KeyRound size={16} />
               <span>密钥管理</span>
             </DropdownMenuItem>
+            <div className="my-1 border-t border-border-row" role="separator" />
             <DropdownMenuItem onClick={handleSignOut}>
               <LogOut size={16} />
               <span>退出登录</span>
             </DropdownMenuItem>
-            <div className="my-1 border-t border-border-row" aria-hidden="true" />
             <DropdownMenuItem destructive onClick={handleRequestAccountDeletion}>
               <Trash2 size={16} />
               <span>注销账号</span>

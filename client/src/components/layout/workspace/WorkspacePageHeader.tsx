@@ -4,8 +4,8 @@ import { WorkspaceHeaderContext, type WorkspaceSecondaryVariant } from "./contex
 
 /** 桌面工作区统一页头属性。 */
 interface WorkspacePageHeaderProps {
-  /** 页头左侧 38px 中性细框内的线性图标。 */
-  icon: ReactNode;
+  /** 模块页用 38px 中性图标，首页仅显示问候。 */
+  icon?: ReactNode;
   /** 页面一级中文标题。 */
   title: string;
   /** 右侧操作区次级按钮的统一风格，默认 outline，可切换为 ghost。 */
@@ -17,7 +17,7 @@ interface WorkspacePageHeaderProps {
 }
 
 /**
- * 渲染三路由对齐的中性细框页头，并通过上下文向次级按钮透传 outline / ghost 风格。
+ * 对齐桌面一级页标题基线，并向次级按钮传递外观。
  * @param props 图标、中文标题、次级按钮风格与操作节点。
  * @returns 统一高度与基线的页头区域。
  */
@@ -31,10 +31,14 @@ export default function WorkspacePageHeader({
   return (
     <header className={cn("workspace-page__header", className)}>
       <div className="workspace-page__title-group">
-        <span className="workspace-page__icon" aria-hidden="true">
-          {icon}
-        </span>
-        <h1 className="workspace-page__title">{title}</h1>
+        {icon && (
+          <span className="workspace-page__icon" aria-hidden="true">
+            {icon}
+          </span>
+        )}
+        <h1 className="workspace-page__title" title={title}>
+          {title}
+        </h1>
       </div>
       {actions ? (
         <WorkspaceHeaderContext.Provider value={secondaryVariant}>

@@ -39,8 +39,7 @@ export function NoteTargetPickerOverlay({
           <DialogTitle className="sr-only">移动笔记</DialogTitle>
           <NoteTargetPicker
             {...panelProps}
-            className="max-h-[min(512px,calc(100vh-128px))]"
-            emptyMessage="暂无可移动的位置"
+            className="max-h-[min(512px,calc(100dvh-128px))]"
             placeholder="将笔记移至…"
           />
         </DialogPopup>

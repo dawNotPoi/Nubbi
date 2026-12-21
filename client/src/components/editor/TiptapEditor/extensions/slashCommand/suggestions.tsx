@@ -1,6 +1,8 @@
 import type { Editor, Range } from "@tiptap/core";
 import {
   Code2,
+  SquareCode,
+  Workflow,
   Heading1,
   Heading2,
   Heading3,
@@ -17,102 +19,108 @@ import type { ReactNode } from "react";
 /** 一项编辑命令的显示信息、匹配文本和执行动作。 */
 export interface SuggestionItem {
   title: string;
-  description?: string;
+  group: string;
+  keywords: string;
   icon?: ReactNode;
   command: (props: { editor: Editor; range: Range }) => void;
 }
 
 const allItems: SuggestionItem[] = [
   {
-    title: "Heading 1",
-    description: "Large section heading",
+    title: "正文",
+    group: "基础文本",
+    keywords: "paragraph text p 段落 普通文本",
+    icon: <Pilcrow size={18} />,
+    command: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).setParagraph().run();
+    },
+  },
+  {
+    title: "一级标题",
+    group: "基础文本",
+    keywords: "heading1 h1 标题一 大标题 章节",
     icon: <Heading1 size={18} />,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).setHeading({ level: 1 }).run();
     },
   },
   {
-    title: "Heading 2",
-    description: "Medium section heading",
+    title: "二级标题",
+    group: "基础文本",
+    keywords: "heading2 h2 标题二 中标题 小节",
     icon: <Heading2 size={18} />,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).setHeading({ level: 2 }).run();
     },
   },
   {
-    title: "Heading 3",
-    description: "Small section heading",
+    title: "三级标题",
+    group: "基础文本",
+    keywords: "heading3 h3 标题三 小标题",
     icon: <Heading3 size={18} />,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).setHeading({ level: 3 }).run();
     },
   },
   {
-    title: "Bullet List",
-    description: "Create a bulleted list item",
-    icon: <List size={18} />,
-    command: ({ editor, range }) => {
-      editor.chain().focus().deleteRange(range).toggleBulletList().run();
-    },
-  },
-  {
-    title: "Numbered List",
-    description: "Create an ordered list item",
-    icon: <ListOrdered size={18} />,
-    command: ({ editor, range }) => {
-      editor.chain().focus().deleteRange(range).toggleOrderedList().run();
-    },
-  },
-  {
-    title: "Quote",
-    description: "Create a quote block",
+    title: "引用",
+    group: "基础文本",
+    keywords: "quote blockquote 引文 摘录",
     icon: <Quote size={18} />,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).toggleBlockquote().run();
     },
   },
   {
-    title: "Divider",
-    description: "Insert a horizontal rule",
+    title: "分割线",
+    group: "基础文本",
+    keywords: "divider hr rule 分隔线 水平线",
     icon: <Minus size={18} />,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).setHorizontalRule().run();
     },
   },
   {
-    title: "Table",
-    description: "Insert a 3 x 3 table",
-    icon: <Table size={18} />,
+    title: "无序列表",
+    group: "列表",
+    keywords: "bullet list ul 项目符号 圆点",
+    icon: <List size={18} />,
     command: ({ editor, range }) => {
-      editor
-        .chain()
-        .focus()
-        .deleteRange(range)
-        .setParagraph()
-        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-        .run();
+      editor.chain().focus().deleteRange(range).toggleBulletList().run();
     },
   },
   {
-    title: "Inline Code",
-    description: "Turn following text into inline code",
+    title: "有序列表",
+    group: "列表",
+    keywords: "numbered ordered list ol 编号 数字",
+    icon: <ListOrdered size={18} />,
+    command: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).toggleOrderedList().run();
+    },
+  },
+  {
+    title: "行内代码",
+    group: "代码与图表",
+    keywords: "inline code 行内 等宽",
     icon: <Code2 size={18} />,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).setCode().run();
     },
   },
   {
-    title: "Code Block",
-    description: "Insert a fenced code block",
-    icon: "</>",
+    title: "代码块",
+    group: "代码与图表",
+    keywords: "code block codeblock 代码片段 程序",
+    icon: <SquareCode size={18} />,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).setCodeBlock().run();
     },
   },
   {
-    title: "code-mermaid",
-    description: "Insert a Mermaid code block with preview",
-    icon: "</>",
+    title: "流程图",
+    group: "代码与图表",
+    keywords: "mermaid code-mermaid diagram 图表 时序图",
+    icon: <Workflow size={18} />,
     command: ({ editor, range }) => {
       editor
         .chain()
@@ -126,7 +134,7 @@ const allItems: SuggestionItem[] = [
           content: [
             {
               type: "text",
-              text: "graph TD\n  A[Start] --> B[Next]",
+              text: "graph TD\n  A[开始] --> B[下一步]",
             },
           ],
         })
@@ -134,16 +142,24 @@ const allItems: SuggestionItem[] = [
     },
   },
   {
-    title: "Paragraph",
-    description: "Switch back to normal text",
-    icon: <Pilcrow size={18} />,
+    title: "表格",
+    group: "代码与图表",
+    keywords: "table grid 三行三列 数据表",
+    icon: <Table size={18} />,
     command: ({ editor, range }) => {
-      editor.chain().focus().deleteRange(range).setParagraph().run();
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .setParagraph()
+        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+        .run();
     },
   },
   {
-    title: "Insert Image",
-    description: "Upload or insert an image block",
+    title: "插入图片",
+    group: "媒体与公式",
+    keywords: "insert image picture photo 上传 图像 照片 图片集",
     icon: <PictureInPictureIcon size={18} />,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).insertImagePlaceholder().run();
@@ -162,6 +178,6 @@ export const getSuggestions = ({ query }: { query?: string | null }): Suggestion
     normalizedQuery.length === 0
       ? true
       : item.title.toLowerCase().includes(normalizedQuery) ||
-        item.description?.toLowerCase().includes(normalizedQuery),
+        item.keywords.includes(normalizedQuery),
   );
 };

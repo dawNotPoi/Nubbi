@@ -36,7 +36,7 @@ export function TrashToolbar({
         className="h-11 min-w-0 flex-1 rounded-control md:h-8 md:max-w-sm md:rounded-compact"
         disabled={disabled}
         onChange={(event) => onFilterTextChange(event.target.value)}
-        placeholder="搜索回收站标题"
+        placeholder="搜索已删除的笔记"
         value={filterText}
       />
       <div className="flex min-w-0 items-center gap-2">

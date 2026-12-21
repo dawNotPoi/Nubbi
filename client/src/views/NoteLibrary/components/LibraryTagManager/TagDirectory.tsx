@@ -59,7 +59,7 @@ export function TagDirectory({ onDelete }: { onDelete: (names: string[]) => void
             新建
           </Button>
         </form>
-        {status === "success" && (
+        {status === "success" && (hasTags || selection) && (
           <div className="mt-2 flex flex-wrap items-center gap-1">
             {selection && (
               <>
@@ -103,7 +103,7 @@ export function TagDirectory({ onDelete }: { onDelete: (names: string[]) => void
             <Button
               size="toolbar"
               variant="ghost"
-              disabled={busy || (!hasTags && !selection)}
+              disabled={busy}
               className="ml-auto"
               onClick={toggleSelectionMode}
             >
@@ -124,7 +124,7 @@ export function TagDirectory({ onDelete }: { onDelete: (names: string[]) => void
       )}
       {status === "pending" ? (
         <p role="status" className="py-5 text-center text-sm text-text-muted">
-          正在加载标签…
+          加载中…
         </p>
       ) : status === "error" ? (
         <div role="alert" className="flex items-center justify-center gap-2 py-5 text-sm">
@@ -135,7 +135,7 @@ export function TagDirectory({ onDelete }: { onDelete: (names: string[]) => void
         </div>
       ) : matches.length === 0 ? (
         <p role="status" className="py-5 text-center text-sm text-text-muted">
-          {query.trim() ? "没有匹配的标签" : "还没有标签"}
+          {query.trim() ? "未找到匹配结果" : "暂无标签"}
         </p>
       ) : (
         <ul aria-label="标签目录" className="divide-y divide-border-row">

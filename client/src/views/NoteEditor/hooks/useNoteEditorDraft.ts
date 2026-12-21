@@ -3,12 +3,15 @@ import { useNoteDraft } from "@/hooks/useNoteDraft";
 import type { NoteSaveStatus } from "@/lib/note/types";
 import { updateNotePropertiesAtom } from "@/store/atom/note/noteMutationAtom";
 import { useAtomValue } from "jotai";
+import { useMutation } from "@tanstack/react-query";
+import { assertCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
 
 interface NoteEditorDraft {
   headerTitle: string;
   title: string;
   content: string;
   saveStatus: NoteSaveStatus;
+  retrySave: () => void;
   isContentReady: boolean;
   canApplyExternalContent: boolean;
   loadRemoteAfterBackup: (content: string) => boolean;
@@ -33,12 +36,20 @@ export function useNoteEditorDraft({
 }): NoteEditorDraft {
   const draft = useNoteDraft(data && data._id === noteId ? data : undefined);
   const properties = useAtomValue(updateNotePropertiesAtom);
-  const currentMutation = properties.variables?.noteId === noteId;
+  // 标题也使用公共属性 mutation。单独跟踪本页属性队列，避免标题写入掩盖封面或状态失败。
+  const session = requireSession();
+  const changes = useMutation({
+    scope: { id: JSON.stringify(["note-properties", session.user.id, noteId]) },
+    mutationFn: async (input: UpdateNotePropertiesInput) => {
+      assertCurrentSession(session);
+      if (!data || !noteId) throw new Error("无法更新笔记属性");
+      await properties.mutateAsync({ noteId, parentId: data.parentId, properties: input });
+    },
+  });
   let saveStatus: NoteSaveStatus = draft?.status ?? "idle";
-  if (saveStatus !== "conflict" && saveStatus !== "error" && currentMutation) {
-    if (properties.isPending) saveStatus = "saving";
-    else if (properties.isError && properties.variables?.properties.title === undefined)
-      saveStatus = "error";
+  if (saveStatus !== "conflict" && saveStatus !== "error") {
+    if (changes.isError) saveStatus = "error";
+    else if (changes.isPending) saveStatus = "saving";
   }
 
   return {
@@ -51,8 +62,14 @@ export function useNoteEditorDraft({
     loadRemoteAfterBackup: (value: string) => draft?.loadRemoteAfterBackup(value) ?? false,
     setContent: (value: string) => draft?.edit("content", value),
     setTitle: (value: string) => draft?.edit("title", value),
-    updateProperties: (input) => {
-      if (data && noteId) properties.mutate({ noteId, parentId: data.parentId, properties: input });
+    updateProperties: changes.mutate,
+    retrySave: () => {
+      if (changes.isError && changes.variables) changes.mutate(changes.variables);
+      if (draft?.status !== "error") return;
+      // 失败字段默认跳过，重新入队当前值以解除失败标记，沿用原修订号与冲突检查。
+      if (draft.pending.title !== undefined) draft.edit("title", draft.pending.title);
+      else if (draft.pending.content !== undefined) draft.edit("content", draft.pending.content);
+      void draft.flush();
     },
   };
 }

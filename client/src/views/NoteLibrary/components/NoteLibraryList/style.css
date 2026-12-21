@@ -276,9 +276,6 @@
   content: "";
 }
 
-.note-library__state[data-status="active"]::before {
-  background: var(--status-active-text);
-}
 .note-library__state[data-status="inbox"]::before {
   background: var(--status-inbox-text);
 }
@@ -338,6 +335,13 @@
 .note-library__batch .note-library__recycle:is(:hover, :focus-visible) {
   background: var(--danger-bg);
   color: var(--danger-text);
+}
+
+/* 常规笔记把状态列让给标题，修改时间与操作仍落在原列。 */
+@container note-library (width > 565px) {
+  .note-library__row:not(:has(.note-library__state)) .note-library__name {
+    grid-column: span 2;
+  }
 }
 
 /* 依据桌面侧栏调整后的内容宽度安排辅助列。 */

@@ -28,26 +28,26 @@
   /* 16px 复选框保留清晰的小方框轮廓。 */
   --radius-checkbox: 4px;
 
-  --font-ui: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --font-ui-mixed: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", var(--font-ui);
+  --font-ui: "Inter Variable", "MiSans VF", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-ui-mixed: var(--font-ui);
 }
 
 /* 缩略图单独解析同一组变量，避免继承当前页面的配色。 */
 :root,
 .nubbi-appearance-sample {
-  /* Clarity 第一层：12 级微冷中性灰阶（浅部 0..5 等距校准，确保 Hover 与 Selected 肉眼清晰分层）。 */
+  /* Clarity 第一层：12 级清冷中性灰阶（呼应澄光极光章，浅部 0..5 等距校准，确保 Hover 与 Selected 肉眼清晰分层）。 */
   --clarity-gray-0: #FFFFFF;
-  --clarity-gray-1: #F9F9FA;
-  --clarity-gray-2: #F5F6F8;
-  --clarity-gray-3: #ECEEF2;
-  --clarity-gray-4: #E4E7ED;
-  --clarity-gray-5: #DCE0E7;
-  --clarity-gray-6: #CFD3DC;
-  --clarity-gray-7: #B8BCC4;
-  --clarity-gray-8: #8A8F99;
-  --clarity-gray-9: #575B63;
-  --clarity-gray-10: #2C2E33;
-  --clarity-gray-11: #18191B;
+  --clarity-gray-1: #F8F9FB;
+  --clarity-gray-2: #F3F5F8;
+  --clarity-gray-3: #EAECEF;
+  --clarity-gray-4: #E2E6EC;
+  --clarity-gray-5: #D8DDE6;
+  --clarity-gray-6: #CBD2DC;
+  --clarity-gray-7: #B4BCC8;
+  --clarity-gray-8: #878E9B;
+  --clarity-gray-9: #525866;
+  --clarity-gray-10: #252A34;
+  --clarity-gray-11: #111827;
 
   /* Clarity 第一层：五态解耦 Alpha 透明墨水轨道，随背景自动往上堆色阶。 */
   --clarity-ink-rgb: 18, 22, 33;
@@ -85,7 +85,7 @@
   --surface-subtle: var(--clarity-gray-1);
   --sidebar: var(--clarity-gray-1);
   --control-inset: var(--sidebar);
-  --sidebar-row-hover: #F3F4F6;
+  --sidebar-row-hover: #EFF2F6;
   --font-size-2xs: 0.625rem;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
@@ -126,13 +126,40 @@
   --app-scrollbar-thumb-hover: rgba(18, 22, 33, 0.22);
   --app-scrollbar-thumb-active: rgba(18, 22, 33, 0.32);
 
-  /* 认证页说明与输入聚焦收敛到全局四级黑灰与聚焦环体系。 */
+  /* 认证输入框使用独立的中性焦点与高对比度提示，避免跟随工作区强调色。 */
   --auth-text-secondary: var(--text-muted);
-  --auth-backdrop: color-mix(in srgb, var(--canvas) 15%, transparent);
-  --auth-input-focus-border: var(--focus-border);
-  --auth-input-focus-ring: var(--focus-ring);
-  --auth-input-selection: var(--brand-soft);
-  --auth-input-error-ring: color-mix(in srgb, var(--danger-text) 16%, transparent);
+  --auth-surface: #FFFFFF;
+  --auth-action-bg: #111827;
+  --auth-action-hover: #1F2937;
+  --auth-action-text: #FFFFFF;
+  --auth-input-placeholder: #717681;
+  --auth-input-focus-border: #111827;
+  --auth-input-focus-ring: rgba(15, 23, 42, 0.08);
+  --auth-input-selection: #E2E8F0;
+  --auth-error-text: #B42333;
+  --auth-input-error-ring: color-mix(in srgb, var(--auth-error-text) 16%, transparent);
+  --auth-sky: #EDF5FF;
+  --auth-glow: #DCEBFF;
+  --auth-grid: rgba(84, 125, 180, 0.065);
+  --auth-paper-shadow: 0 24px 56px -18px rgba(45, 86, 147, 0.22), 0 3px 8px rgba(45, 86, 147, 0.05);
+
+  /* 链接以正文与次级文字的灰阶区分，跟随明暗和纸张主题。 */
+  --editor-heading-mid: #272A30;
+  --editor-link: color-mix(in srgb, var(--text-primary) 72%, var(--text-muted));
+  --editor-link-hover: var(--text-primary);
+  --editor-tint: #F8FAFC;
+  --editor-blue-line: #60A5FA;
+  --editor-blue-ink: #1D4ED8;
+  --editor-inline-code-bg: #EEF4FF;
+  --editor-inline-code-border: var(--clarity-blue-100);
+  --editor-table-border: #E2E8F0;
+  --editor-table-header: #F4F7FB;
+  --editor-table-ink: #1E293B;
+  --editor-cell-selection: rgba(21, 112, 239, 0.08);
+  --editor-node-bg: #F0F7FF;
+  --editor-node-border-soft: #93C5FD;
+  --editor-node-ink: #0F172A;
+  --editor-connector: #64748B;
 
   /* 内容书架的局部强调色，聚焦环与主色统一收口到全局 Token。 */
   --workspace-primary: var(--primary);
@@ -198,8 +225,8 @@
   --bg-panel: var(--clarity-gray-3);
   --bg-page: var(--canvas);
 
-  --border-hairline: #EFEFF1;
-  --border-default: #E4E6EA;
+  --border-hairline: #ECEEF2;
+  --border-default: #E1E5EC;
   --border-strong: var(--clarity-gray-6);
   --border-row: var(--border-hairline);
   --border-button: var(--border-default);
@@ -272,9 +299,9 @@
   --signal-warning-bg: #FEFCE8;
   --signal-danger: var(--danger-text);
   --signal-danger-bg: var(--danger-bg);
-  --shadow-xs: 0 1px 2px rgba(18, 22, 33, 0.04);
-  --shadow-popover: 0 4px 16px -2px rgba(18, 22, 33, 0.08), 0 1px 3px rgba(18, 22, 33, 0.05);
-  --shadow-toast: 0 4px 16px -2px rgba(18, 22, 33, 0.08), 0 1px 3px rgba(18, 22, 33, 0.05);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.045);
+  --shadow-popover: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  --shadow-toast: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
 }
 
 /* 柔白与暖纸调节大面积阅读底色，卡片仍为白色。 */
@@ -360,7 +387,34 @@
   --shadow-editor-image: 0 1px 3px rgba(0, 0, 0, 0.25);
   --shadow-popover: 0 8px 24px -4px rgba(0, 0, 0, 0.38), 0 1px 4px rgba(0, 0, 0, 0.2);
   --shadow-toast: var(--shadow-popover);
-  --auth-backdrop: color-mix(in srgb, var(--canvas) 80%, transparent);
+  --auth-surface: #22252B;
+  --auth-action-bg: #F4F5F7;
+  --auth-action-hover: #DCE0E7;
+  --auth-action-text: #18191B;
+  --auth-input-placeholder: #A6ACB9;
+  --auth-input-focus-border: #DCE0E8;
+  --auth-input-focus-ring: rgba(239, 241, 245, 0.14);
+  --auth-input-selection: #3A4252;
+  --auth-error-text: #FF9FA8;
+  --auth-sky: #202C3B;
+  --auth-glow: #293E59;
+  --auth-grid: rgba(161, 191, 228, 0.07);
+  --auth-paper-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.45);
+
+  --editor-heading-mid: var(--clarity-gray-10);
+  --editor-tint: #262D38;
+  --editor-blue-line: #70ACF5;
+  --editor-blue-ink: #A8CFFF;
+  --editor-inline-code-bg: #203451;
+  --editor-inline-code-border: #345275;
+  --editor-table-border: #3D485A;
+  --editor-table-header: #2B3545;
+  --editor-table-ink: #E2EAF5;
+  --editor-cell-selection: rgba(140, 191, 255, 0.18);
+  --editor-node-bg: #213853;
+  --editor-node-border-soft: #507CAB;
+  --editor-node-ink: #E5F0FF;
+  --editor-connector: #A3B6CF;
 
   --clarity-blue-50: #1C3555;
   --clarity-blue-100: #233F62;

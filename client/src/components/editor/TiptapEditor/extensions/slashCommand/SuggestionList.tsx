@@ -1,7 +1,7 @@
 import type { Editor, Range } from "@tiptap/core";
 import type { SuggestionKeyDownProps } from "@tiptap/suggestion";
 import clsx from "clsx";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { SuggestionItem } from "./suggestions";
 
 /** 斜杠菜单的候选命令和选中命令后的执行入口。 */
@@ -65,6 +65,7 @@ const SuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>((props
   // 使用 useImperativeHandle 将键盘处理函数暴露给 Tiptap 渲染器
   useImperativeHandle(ref, () => ({
     onKeyDown: ({ event }: SuggestionKeyDownProps) => {
+      if (!props.items.length || event.isComposing || event.keyCode === 229) return false;
       if (event.key === "ArrowUp") {
         upHandler();
         return true;
@@ -99,31 +100,33 @@ const SuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>((props
       onMouseDown={(event) => event.preventDefault()}
     >
       {props.items.map((item, index: number) => (
-        <div
-          role="option"
-          aria-selected={selectedIndex === index}
-          key={index}
-          ref={selectedIndex === index ? selectedItemRef : undefined}
-          className={clsx(
-            "row-feedback flex h-10 shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-compact px-2 transition-colors",
-            selectedIndex === index && "bg-control-focus",
-          )}
-          onClick={() => selectItem(index)}
-        >
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-control border border-border-row bg-surface text-text-muted">
-            {item.icon}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] font-medium leading-[18px] text-text-primary">
-              {item.title}
+        <Fragment key={item.title}>
+          {item.group !== props.items[index - 1]?.group && (
+            <div className="px-2 pt-1.5 text-xs text-text-subtle" role="presentation">
+              {item.group}
             </div>
-            {item.description ? (
-              <div className="line-clamp-1 text-[11px] leading-[14px] text-text-muted">
-                {item.description}
+          )}
+          <div
+            role="option"
+            aria-selected={selectedIndex === index}
+            onMouseEnter={() => setSelectedIndex(index)}
+            ref={selectedIndex === index ? selectedItemRef : undefined}
+            className={clsx(
+              "row-feedback flex h-10 shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-compact px-2 transition-colors",
+              selectedIndex === index && "bg-control-focus",
+            )}
+            onClick={() => selectItem(index)}
+          >
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-control border border-border-row bg-surface text-text-muted">
+              {item.icon}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[13px] font-medium leading-[18px] text-text-primary">
+                {item.title}
               </div>
-            ) : null}
+            </div>
           </div>
-        </div>
+        </Fragment>
       ))}
     </div>
   );

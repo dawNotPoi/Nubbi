@@ -13,6 +13,7 @@ export interface FormatBubbleMenuState {
   canOutdent: boolean;
   isBlockquote: boolean;
   isBold: boolean;
+  isLink: boolean;
   isBulletList: boolean;
   isCode: boolean;
   isHeading1: boolean;

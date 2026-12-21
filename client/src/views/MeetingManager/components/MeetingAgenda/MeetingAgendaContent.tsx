@@ -1,4 +1,5 @@
 import type { Meeting } from "@/api/meeting";
+import WorkspacePageToolbar from "@/components/layout/workspace/WorkspacePageToolbar";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
@@ -59,92 +60,107 @@ export function MeetingAgendaContent({
     [meetings, currentUserId, scope, status, now],
   );
   const visible = date ? agenda.groups.filter(([key]) => key === date) : agenda.groups;
+  const scopeTabs = (
+    <TabsList variant="underline" activateOnFocus aria-label="会议范围">
+      <TabsTrigger value="all" id="meeting-scope-all" aria-controls="meeting-agenda">
+        全部会议
+      </TabsTrigger>
+      <TabsTrigger value="mine" id="meeting-scope-mine" aria-controls="meeting-agenda">
+        我主持的
+      </TabsTrigger>
+    </TabsList>
+  );
+  const filters = (
+    <div className="meeting-filters" data-has-date={Boolean(date) || undefined}>
+      {!mobile && (
+        <fieldset className="meeting-status-options">
+          <legend className="sr-only">会议状态</legend>
+          {(["upcoming", "ended", "all"] as const).map((key) => (
+            <label key={key}>
+              <input
+                type="radio"
+                name={statusGroup}
+                value={key}
+                checked={status === key}
+                onChange={() => onStatus(key)}
+              />
+              <span>{STATUS_LABELS[key]}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <DatePicker
+        label="选择日期"
+        value={date}
+        onChange={onDate}
+        compact
+        clearable
+        dayNotes={agenda.dayNotes}
+      />
+      {mobile && (
+        <>
+          {date && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="清除日期"
+              onClick={() => onDate(null)}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            className="meeting-status"
+            aria-label={"筛选会议状态，" + STATUS_LABELS[status]}
+            aria-expanded={filterOpen}
+            aria-haspopup="dialog"
+            onClick={() => setFilterOpen(true)}
+          >
+            <ListFilter aria-hidden="true" />
+            {STATUS_LABELS[status]}
+          </Button>
+          <Modal
+            open={filterOpen}
+            fixedHeader
+            title="会议状态"
+            className="meeting-dialog"
+            onCancel={() => setFilterOpen(false)}
+          >
+            {STATUS_OPTIONS.map(([key, label]) => (
+              <SheetRow
+                key={key}
+                aria-pressed={key === status}
+                className="justify-between aria-pressed:bg-bg-selected aria-pressed:font-medium"
+                onClick={() => {
+                  onStatus(key);
+                  setFilterOpen(false);
+                }}
+              >
+                {label}
+                {key === status && <Check aria-hidden="true" />}
+              </SheetRow>
+            ))}
+          </Modal>
+        </>
+      )}
+    </div>
+  );
+
   return (
-    <Tabs value={scope} onValueChange={(value) => setScope(value === "mine" ? "mine" : "all")}>
-      <div className="meeting-toolbar">
-        <TabsList variant="underline" activateOnFocus aria-label="会议范围">
-          <TabsTrigger value="all" id="meeting-scope-all" aria-controls="meeting-agenda">
-            全部会议
-          </TabsTrigger>
-          <TabsTrigger value="mine" id="meeting-scope-mine" aria-controls="meeting-agenda">
-            我主持的
-          </TabsTrigger>
-        </TabsList>
-        <div className="meeting-filters" data-has-date={Boolean(date) || undefined}>
-          {!mobile && (
-            <fieldset className="meeting-status-options">
-              <legend className="sr-only">会议状态</legend>
-              {(["upcoming", "ended", "all"] as const).map((key) => (
-                <label key={key}>
-                  <input
-                    type="radio"
-                    name={statusGroup}
-                    value={key}
-                    checked={status === key}
-                    onChange={() => onStatus(key)}
-                  />
-                  <span>{STATUS_LABELS[key]}</span>
-                </label>
-              ))}
-            </fieldset>
-          )}
-          <DatePicker
-            label="选择日期"
-            value={date}
-            onChange={onDate}
-            compact
-            clearable
-            dayNotes={agenda.dayNotes}
-          />
-          {mobile && (
-            <>
-              {date && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="清除日期"
-                  onClick={() => onDate(null)}
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                className="meeting-status"
-                aria-label={"筛选会议状态，" + STATUS_LABELS[status]}
-                aria-expanded={filterOpen}
-                aria-haspopup="dialog"
-                onClick={() => setFilterOpen(true)}
-              >
-                <ListFilter aria-hidden="true" />
-                {STATUS_LABELS[status]}
-              </Button>
-              <Modal
-                open={filterOpen}
-                fixedHeader
-                title="会议状态"
-                className="meeting-dialog"
-                onCancel={() => setFilterOpen(false)}
-              >
-                {STATUS_OPTIONS.map(([key, label]) => (
-                  <SheetRow
-                    key={key}
-                    aria-pressed={key === status}
-                    className="justify-between aria-pressed:bg-bg-selected aria-pressed:font-medium"
-                    onClick={() => {
-                      onStatus(key);
-                      setFilterOpen(false);
-                    }}
-                  >
-                    {label}
-                    {key === status && <Check aria-hidden="true" />}
-                  </SheetRow>
-                ))}
-              </Modal>
-            </>
-          )}
+    <Tabs
+      className="meeting-scope"
+      value={scope}
+      onValueChange={(value) => setScope(value === "mine" ? "mine" : "all")}
+    >
+      {mobile ? (
+        <div className="meeting-toolbar">
+          {scopeTabs}
+          {filters}
         </div>
-      </div>
+      ) : (
+        <WorkspacePageToolbar className="meeting-toolbar" left={scopeTabs} right={filters} />
+      )}
       <section
         key={scope}
         id="meeting-agenda"
@@ -154,10 +170,10 @@ export function MeetingAgendaContent({
         aria-busy={loading}
       >
         {failed && (
-          <div className="meeting-empty" role="alert">
-            <p>会议列表加载失败</p>
+          <div className="workspace-page__empty" role="alert">
+            <p>会议加载失败</p>
             <Button variant="outline" onClick={() => void refresh()}>
-              重新加载
+              重试
             </Button>
           </div>
         )}
@@ -215,16 +231,16 @@ export function MeetingAgendaContent({
           })
         )}
         {!failed && !loading && visible.length === 0 && (
-          <div className="meeting-empty">
-            <CalendarDays size={22} />
-            <p>当前范围暂无会议</p>
+          <div className="workspace-page__empty" role="status">
+            <CalendarDays aria-hidden="true" />
+            <p>{date || scope === "mine" || status === "ended" ? "未找到匹配结果" : "暂无会议"}</p>
             {date ? (
               <Button variant="ghost" onClick={() => onDate(null)}>
-                查看其他日期
+                清除日期
               </Button>
             ) : mobile ? (
               <Button variant="ghost" onClick={() => setFilterOpen(true)}>
-                更改状态筛选
+                筛选状态
               </Button>
             ) : status !== "all" ? (
               <Button variant="ghost" onClick={() => onStatus("all")}>

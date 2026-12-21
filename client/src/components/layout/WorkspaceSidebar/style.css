@@ -98,9 +98,8 @@
   height: var(--icon-size-list);
   flex-shrink: 0;
 }
-/* 将原生滚动条放在侧栏右侧留白中，目录内容按 section 的宽度与标题对齐。 */
+/* 保留侧栏右侧的内边距，滚动条与最外侧 8px 调宽热区分开。 */
 .nubbi-sidebar-tree-scroll {
-  margin-inline-end: -0.75rem;
   scrollbar-gutter: stable;
 }
 .nubbi-sidebar-directory:hover > .nubbi-sidebar-nav:not(:focus-visible) {
@@ -141,6 +140,7 @@
   display: flex;
   align-items: center;
   min-height: 36px;
+  font-size: var(--font-size-xs);
   margin-top: 2px;
   column-gap: 10px;
 }
@@ -200,25 +200,28 @@
   visibility: hidden;
   pointer-events: none;
 }
-.nubbi-note-row:hover .nubbi-note-actions {
+.nubbi-note-row:is(:hover, :focus-within) .nubbi-note-actions {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
 }
 .nubbi-note-expand.nubbi-button {
   position: absolute;
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 .nubbi-sidebar-section-toggle.nubbi-sidebar-nav {
   min-height: 36px;
+  font-size: var(--font-size-xs);
 }
 :is(.nubbi-note-row, .nubbi-sidebar-directory) .nubbi-sidebar-tool {
   padding: 0;
 }
-.nubbi-note-row:hover .nubbi-note-expand {
-  visibility: visible;
+.nubbi-note-row:is(:hover, :focus-within) .nubbi-note-expand {
+  opacity: 1;
+  pointer-events: auto;
 }
-.nubbi-note-row:hover .nubbi-note-file-icon {
+.nubbi-note-row:is(:hover, :focus-within) .nubbi-note-file-icon {
   visibility: hidden;
 }
 

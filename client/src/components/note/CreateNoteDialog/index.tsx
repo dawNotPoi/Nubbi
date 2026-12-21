@@ -1,4 +1,5 @@
 import { type Note } from "@/api/note";
+import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import Popover from "@/components/ui/popover";
 import NoteTargetPicker from "@/components/note/NoteTargetPicker";
@@ -11,9 +12,10 @@ import { getRecentTargetNotes } from "@/lib/note/library";
 import { allNotesAtom, recentNoteAtom } from "@/store/atom/note/noteAtom";
 import clsx from "clsx";
 import { useAtomValue } from "jotai";
-import { Expand, FileText } from "lucide-react";
+import { ChevronDown, Expand, FileText, X } from "lucide-react";
 import { lazy, Suspense, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import "./style.css";
 
 const DEFAULT_TITLE = "未命名文档";
 const TiptapEditor = lazy(() => import("@/components/editor/TiptapEditor"));
@@ -21,7 +23,7 @@ const TiptapEditor = lazy(() => import("@/components/editor/TiptapEditor"));
 type LazyTargetPickerProps = {
   blockedIds: Set<string>;
   onCancel: () => void;
-  onSelect: (note: Note) => void;
+  onSelect: (note: Note | null) => void;
   selectedId?: string;
 };
 
@@ -36,24 +38,26 @@ function LazyTargetPicker({
   onSelect,
   selectedId,
 }: LazyTargetPickerProps): ReactElement {
-  const { data: allNotes = [], isLoading: allNotesLoading } = useAtomValue(allNotesAtom);
-  const { data: recentNotes = [], isLoading: recentNotesLoading } = useAtomValue(recentNoteAtom);
+  const all = useAtomValue(allNotesAtom);
+  const recent = useAtomValue(recentNoteAtom);
+  const loading = all.isLoading || recent.isLoading;
+  const emptyMessage = all.isError || recent.isError ? "目录加载失败" : "暂无笔记";
   const targets = useMemo(
-    () => getRecentTargetNotes(recentNotes, allNotes),
-    [allNotes, recentNotes],
+    () => getRecentTargetNotes(recent.data ?? [], all.data ?? []),
+    [all.data, recent.data],
   );
 
   return (
     <NoteTargetPicker
-      allNotes={allNotes}
+      allNotes={all.data}
       autoFocus
       blockedIds={blockedIds}
-      className="h-[min(440px,65dvh)] w-[min(420px,calc(100vw-32px))]"
-      disabled={allNotesLoading || recentNotesLoading}
-      emptyMessage={allNotesLoading || recentNotesLoading ? "正在加载..." : "暂无可添加的位置"}
+      className="h-[min(440px,65dvh)] max-h-[calc(var(--popover-available-height)-2px)] w-[min(420px,calc(100vw-32px))]"
+      disabled={loading}
+      emptyMessage={loading ? "加载中…" : emptyMessage}
       onCancel={onCancel}
       onSelect={onSelect}
-      placeholder="添加到..."
+      onSelectRoot={() => onSelect(null)}
       selectedId={selectedId}
       targets={targets}
     />
@@ -88,14 +92,19 @@ export default function CreateNoteDialog({ children }: { children: ReactNode }):
   }, [draft.draftNote]);
 
   /** 关闭或转入完整页后，释放本次入口和编辑器引用。 */
-  const releaseEditor = () => {
+  const releaseEditor = (): void => {
     setEditor(null);
     setOriginId(null);
   };
 
+  /** 工具栏、遮罩与 Esc 共用草稿提交路径。 */
+  const closeDraft = (): void => {
+    void draft.submitDraft({ onSubmitted: releaseEditor });
+  };
+
   /** 提交仍由原草稿控制器负责校验和保存。 */
-  const createNoteHandler = () => {
-    draft.submitDraft({
+  const createNoteHandler = (): void => {
+    void draft.submitDraft({
       onCreated: (note) => {
         navigate(`/note/${note._id}`);
       },
@@ -107,53 +116,55 @@ export default function CreateNoteDialog({ children }: { children: ReactNode }):
     <CreateNoteDialogContext value={actions}>
       {children}
       <Modal
-        className="h-[min(80dvh,48rem)] md:aspect-[4/3] md:h-[min(86dvh,48rem)] md:w-auto md:max-w-full md:px-0 md:py-4"
+        className="@container/draft h-[min(80dvh,48rem)] md:aspect-[4/3] md:h-[min(86dvh,48rem)] md:w-auto md:max-w-full md:px-0 md:py-4"
         fixedHeader
         keepPresentationWhileOpen
-        onCancel={() => {
-          releaseEditor();
-          draft.resetDraft();
-        }}
+        onCancel={closeDraft}
         open={open}
         showClose={false}
         title={
-          <div className="flex min-w-0 items-center gap-2 text-sm md:px-6">
-            <button
-              aria-label="在完整页面中打开"
-              className={clsx(
-                "grid size-8 shrink-0 place-items-center rounded-control text-text-muted transition-colors max-md:size-11 pointer-coarse:size-11",
-                "tool-feedback hover:text-text-primary",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-              )}
+          <div className="flex min-w-0 items-center gap-1 text-sm @[480px]/draft:gap-2 md:pr-2 md:pl-6">
+            <Button
+              aria-label="全页打开"
+              title="全页打开"
+              variant="ghost"
+              size="toolbar"
+              className="shrink-0 text-text-muted max-md:min-w-11 pointer-coarse:min-h-11"
               onClick={createNoteHandler}
-              type="button"
             >
-              <Expand className="size-4" />
-            </button>
-            <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-border-row" />
+              <Expand aria-hidden="true" />
+              <span className="hidden @[600px]/draft:inline">全页打开</span>
+            </Button>
+            <span aria-hidden="true" className="mx-1 hidden h-5 w-px shrink-0 bg-border-row @[400px]/draft:block" />
             <Popover
-              className="overflow-hidden rounded-panel border border-border-toolbar bg-surface shadow-soft"
-              onClickOutside={() => {
-                draft.setTargetPickerOpen(false);
-              }}
+              className="overflow-hidden rounded-panel border border-border-toolbar bg-surface p-0 shadow-soft"
+              ariaLabel="选择存放位置"
+              onOpen={() => draft.setTargetPickerOpen(true)}
+              onClose={() => draft.setTargetPickerOpen(false)}
               open={draft.targetPickerOpen}
               trigger={
                 <button
                   className={clsx(
-                    "flex h-8 min-w-0 items-center gap-2 rounded-control px-2 text-text-muted transition-colors max-md:h-11 pointer-coarse:h-11",
+                    "flex h-8 min-w-0 items-center gap-2 rounded-control px-2 text-text-muted transition-colors max-md:h-11 max-md:min-w-11 pointer-coarse:h-11",
                     "tool-feedback hover:text-text-primary",
+                    draft.targetPickerOpen && "bg-bg-selected text-text-primary",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   )}
-                  onClick={() => {
-                    draft.setTargetPickerOpen(!draft.targetPickerOpen);
-                  }}
+                  aria-expanded={draft.targetPickerOpen}
                   type="button"
                 >
-                  <span className="hidden shrink-0 text-text-subtle sm:inline">存放到</span>
-                  <FileText className="size-4 shrink-0 text-text-subtle" />
+                  <span className="hidden shrink-0 text-text-subtle @[480px]/draft:inline">位置</span>
+                  <FileText className="hidden size-4 shrink-0 text-text-subtle @[400px]/draft:block" />
                   <span className="max-w-[180px] truncate font-medium text-text-primary sm:max-w-[280px]">
                     {draft.targetNote ? draft.targetNote.title || DEFAULT_TITLE : "我的笔记"}
                   </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={clsx(
+                      "size-4 shrink-0 motion-safe:transition-transform",
+                      draft.targetPickerOpen && "rotate-180",
+                    )}
+                  />
                 </button>
               }
             >
@@ -166,6 +177,30 @@ export default function CreateNoteDialog({ children }: { children: ReactNode }):
                 />
               ) : null}
             </Popover>
+            <div role="status" className="ml-auto shrink-0 text-xs font-normal text-text-subtle">
+              {draft.saveStatus === "error" ? (
+                <Button variant="ghost" size="xs" aria-label="保存失败，重试" onClick={draft.retry}>
+                  <span className="hidden @[320px]/draft:inline">保存失败</span>
+                  重试
+                </Button>
+              ) : (
+                {
+                  idle: "草稿",
+                  saving: "保存中…",
+                  saved: "已保存",
+                  conflict: "版本冲突",
+                }[draft.saveStatus]
+              )}
+            </div>
+            <Button
+              aria-label="关闭对话框"
+              variant="ghost"
+              size="icon"
+              className="shrink-0 pointer-coarse:size-11"
+              onClick={closeDraft}
+            >
+              <X aria-hidden="true" />
+            </Button>
           </div>
         }
       >
@@ -179,20 +214,21 @@ export default function CreateNoteDialog({ children }: { children: ReactNode }):
             onTitleChange={draft.syncTitle}
             onUpdate={draft.updateDocumentProperties}
           >
-            {draft.saveStatus === "error" && (
-              <p className="text-sm text-text-muted" role="status">
-                保存失败，草稿已保留。
+            {draft.saveStatus === "conflict" && (
+              <p className="text-balance text-sm text-text-muted" role="status">
+                正文已更新，点「全页打开」处理冲突。
               </p>
             )}
-            {draft.saveStatus === "conflict" && (
-              <p className="text-sm text-text-muted" role="status">
-                正文版本已变化，可在完整页面中处理。
+            {draft.saveStatus === "error" && (
+              <p className="text-balance text-sm text-text-muted" role="status">
+                <span className="@[320px]/draft:hidden">保存失败。</span>
+                本次会话内，再次新建可恢复草稿。
               </p>
             )}
             <Suspense
               fallback={
                 <div className="text-text-muted" role="status">
-                  正在加载编辑器…
+                  加载中…
                 </div>
               }
             >
@@ -200,6 +236,7 @@ export default function CreateNoteDialog({ children }: { children: ReactNode }):
                 {...NOTE_EDITOR_ADAPTER}
                 onEditorReady={setEditor}
                 variant="draft"
+                className="create-note-editor"
                 defaultValue={draft.content}
                 onChange={draft.syncContent}
               />

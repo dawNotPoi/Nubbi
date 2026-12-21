@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 interface NoteCarousel {
   scroll: (direction: -1 | 1) => void;
+  overflow: boolean;
   previous: boolean;
   next: boolean;
   ref: React.RefObject<HTMLUListElement | null>;
@@ -14,17 +15,23 @@ interface NoteCarousel {
  */
 export function useNoteCarousel(itemCount: number): NoteCarousel {
   const ref = useRef<HTMLUListElement>(null);
-  const [edges, setEdges] = useState({ previous: false, next: false });
+  const [edges, setEdges] = useState({ overflow: false, previous: false, next: false });
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
     /** 根据实际溢出更新首尾按钮，容忍小数像素误差。 */
-    const measure = () =>
-      setEdges({
-        previous: element.scrollLeft > 2,
-        next: element.scrollWidth - element.clientWidth - element.scrollLeft > 2,
-      });
+    const measure = (): void => {
+      const remaining = element.scrollWidth - element.clientWidth;
+      const overflow = remaining > 2;
+      const previous = overflow && element.scrollLeft > 2;
+      const next = overflow && remaining - element.scrollLeft > 2;
+      setEdges((current) =>
+        current.overflow === overflow && current.previous === previous && current.next === next
+          ? current
+          : { overflow, previous, next },
+      );
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     element.addEventListener("scroll", measure, { passive: true });

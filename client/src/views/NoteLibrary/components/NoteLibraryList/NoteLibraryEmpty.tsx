@@ -31,10 +31,10 @@ export function NoteLibraryEmpty({
 
   if (failed) {
     return (
-      <div className="note-library__empty" role="alert">
+      <div className="workspace-page__empty" role="alert">
         <CircleAlert aria-hidden="true" />
-        <strong>未能加载笔记</strong>
-        <Button variant="outline" size="sm" onClick={onRetry}>
+        <p>笔记加载失败</p>
+        <Button variant="outline" onClick={onRetry}>
           重试
         </Button>
       </div>
@@ -43,10 +43,10 @@ export function NoteLibraryEmpty({
 
   if (onClear) {
     return (
-      <div className="note-library__empty" role="status">
+      <div className="workspace-page__empty" role="status">
         <Search aria-hidden="true" />
-        <strong>没有匹配的笔记</strong>
-        <Button size="sm" variant="outline" onClick={onClear}>
+        <p>未找到匹配结果</p>
+        <Button variant="outline" onClick={onClear}>
           清除搜索与筛选
         </Button>
       </div>
@@ -54,11 +54,10 @@ export function NoteLibraryEmpty({
   }
 
   return (
-    <div className="note-library__empty" role="status">
+    <div className="workspace-page__empty" role="status">
       <NotebookPen aria-hidden="true" />
-      <strong>还没有笔记</strong>
+      <p>暂无笔记</p>
       <Button
-        size="sm"
         variant="outline"
         icon={<Plus aria-hidden="true" />}
         disabled={!canCreate}
