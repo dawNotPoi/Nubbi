@@ -40,7 +40,7 @@ export default function FileManager(): ReactElement {
   } = manager;
   const isMobile = useIsMobile();
   const picker = useRef<HTMLInputElement>(null);
-  /** 页头、传输浮层和空目录共用当前目录的普通文件选择器。 */
+  /** 传输浮层复用页头的文件选择器，上传到当前目录。 */
   const chooseFiles = (): void => picker.current?.click();
 
   const bindings = isMobile
@@ -104,11 +104,8 @@ export default function FileManager(): ReactElement {
             editingId={editing.id}
             onFinishEditing={editing.finish}
             onRename={actions.rename}
-            creating={actions.creating}
-            onCreateFolder={actions.createFolder}
             drag={drag}
             run={run}
-            onUpload={chooseFiles}
             {...bindings?.list}
           />
         </WorkspacePageShell>

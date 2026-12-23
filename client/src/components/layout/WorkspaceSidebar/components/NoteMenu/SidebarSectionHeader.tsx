@@ -1,50 +1,63 @@
+import { Button } from "@/components/ui/button";
+import { routes } from "@/utils/routes";
 import clsx from "clsx";
-import { ChevronRight, FolderTree } from "lucide-react";
-import type { ReactElement, ReactNode } from "react";
+import { ChevronRight, NotebookPen } from "lucide-react";
+import type { ReactElement } from "react";
+import { NavLink } from "react-router-dom";
 
 type SidebarSectionHeaderProps = {
-  title: ReactNode;
+  treeId: string;
   open: boolean;
   onToggle: () => void;
-  action?: ReactNode;
+  action: ReactElement;
 };
 
 /**
- * 在主导航内显示可展开的目录行及独立的新建操作。
- * @param props 目录内容、状态与交互回调。
- * @returns 目录对应的界面元素。
+ * 导航和工具各自保留独立焦点，折叠目录或创建根笔记时不触发链接。
+ * @param props 目录标识、展开状态、切换回调和新建按钮。
+ * @returns 兼作笔记库入口和树头的导航行。
  */
 export function SidebarSectionHeader({
-  title,
+  treeId,
   open,
   onToggle,
   action,
 }: SidebarSectionHeaderProps): ReactElement {
   return (
-    <div className="nubbi-sidebar-directory group/directory relative">
-      <button
-        aria-expanded={open}
-        className="nubbi-sidebar-nav nubbi-sidebar-section-toggle w-full text-left font-medium text-text-subtle hover:text-text-primary"
-        onClick={onToggle}
-        type="button"
+    <div className="nubbi-sidebar-directory relative">
+      <NavLink
+        to={routes.noteLib}
+        draggable={false}
+        className="nubbi-sidebar-nav font-medium text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
-        <FolderTree aria-hidden="true" />
-        <span className="flex min-w-0 items-center gap-1">
-          <span className="nubbi-sidebar-label">{title}</span>
+        <NotebookPen aria-hidden="true" className="nubbi-note-file-icon" />
+        <span className="nubbi-sidebar-label">笔记</span>
+      </NavLink>
+      <span className="absolute inset-y-0 left-2 flex w-[var(--icon-size-list)] items-center justify-center pointer-coarse:left-0 pointer-coarse:w-11">
+        <Button
+          pressable
+          variant="ghost"
+          size="icon-compact"
+          className="nubbi-sidebar-tool nubbi-note-expand"
+          aria-label={open ? "收起笔记目录" : "展开笔记目录"}
+          aria-controls={treeId}
+          aria-expanded={open}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onToggle();
+          }}
+        >
           <ChevronRight
             aria-hidden="true"
-            className={clsx(
-              "invisible size-[var(--icon-size-list)] shrink-0 text-text-subtle transition-transform group-hover/directory:visible group-focus-within/directory:visible motion-reduce:transition-none",
-              open && "rotate-90",
-            )}
+            className={clsx("transition-transform motion-reduce:transition-none", open && "rotate-90")}
           />
-        </span>
-      </button>
-      {action && (
-        <div className="invisible absolute inset-y-1 right-2 flex items-center group-hover/directory:visible group-focus-within/directory:visible pointer-coarse:visible">
-          {action}
-        </div>
-      )}
+        </Button>
+      </span>
+      <div className="invisible absolute inset-y-0 right-2 flex items-center group-hover/notemenu:visible group-focus-within/notemenu:visible pointer-coarse:visible">
+        {action}
+      </div>
     </div>
   );
 }

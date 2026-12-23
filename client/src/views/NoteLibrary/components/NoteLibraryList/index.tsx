@@ -75,9 +75,6 @@ export default function NoteLibraryList({
           failed={isError}
           onRetry={() => void directory.refetch()}
           onClear={directory.hasFilters ? directory.clearFilters : undefined}
-          canCreate={actions.canCreate}
-          creating={actions.creating}
-          onCreate={() => void actions.createAndOpen()}
         />
       )}
       <NoteLibraryBatchActionBar

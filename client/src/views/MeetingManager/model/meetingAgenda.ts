@@ -11,8 +11,8 @@ interface GroupedAgenda {
 export const STATUS_LABELS = { upcoming: "待举行", all: "全部状态", ended: "已结束" } as const;
 /** 议程筛选的状态。 */
 export type AgendaStatus = keyof typeof STATUS_LABELS;
-/** 单行操作统一由页面调度。 */
-export type AgendaAction = "detail" | "join" | "invite" | "comments" | "delete";
+/** 需要议程页调度的浮层操作，入会由原生链接处理。 */
+export type AgendaAction = "detail" | "invite" | "comments" | "delete";
 /** 会议行操作回调。 */
 export type MeetingActionHandler = (action: AgendaAction, meeting: Meeting) => void;
 

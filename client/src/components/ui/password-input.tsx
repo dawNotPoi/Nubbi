@@ -27,7 +27,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputProps, "type
           aria-label={visible ? "隐藏密码" : "显示密码"}
           aria-pressed={visible}
           onClick={() => setVisible(!visible)}
-          className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-control text-text-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
+          className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-control text-text-subtle transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
         >
           {visible ? (
             <EyeOff aria-hidden="true" className="size-[18px]" />

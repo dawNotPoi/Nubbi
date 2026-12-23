@@ -4,7 +4,7 @@ import {
   deleteOwnedTargets,
   type DeleteTarget,
 } from "@/services/fileManagement/delete";
-import { listFiles } from "@/services/fileManagement/list";
+import { listFiles, listRecentFiles } from "@/services/fileManagement/list";
 import { getMoveConflicts, moveFileBatch, moveFileItem } from "@/services/fileManagement/move";
 import { getFileStats } from "@/services/fileManagement/stats";
 import type {
@@ -55,6 +55,16 @@ export const getManagedFileList = (
   ownerId: string,
   input: FileListInput,
 ): ReturnType<typeof listFiles> => listFiles(ownerId, input);
+
+/**
+ * @param ownerId 已认证的账号 ID。
+ * @param limit 最近文件的最大返回条数。
+ * @returns 当前账号跨目录的最近文件。
+ */
+export const getManagedRecentFiles = (
+  ownerId: string,
+  limit: number,
+): ReturnType<typeof listRecentFiles> => listRecentFiles(ownerId, limit);
 
 /**
  * @param ownerId 已认证的账号 ID。

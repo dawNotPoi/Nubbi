@@ -34,6 +34,8 @@ export default function MeetingAccessCard({
   onOpenLoginModal,
   onReturnHome,
 }: MeetingAccessCardProps): ReactElement {
+  const requiresPassword = meeting && meetingRequiresPassword(meeting);
+
   return (
     <div className="w-full min-w-0 max-w-md space-y-5 rounded-panel border border-border-default bg-surface p-4 wrap-anywhere shadow-sm max-md:my-auto md:p-6">
       <div className="flex items-center gap-3">
@@ -107,35 +109,34 @@ export default function MeetingAccessCard({
             <div className="mt-1 font-medium text-text-primary">{meeting.title}</div>
           </div>
 
-          <div className="space-y-2">
-            <label
-              htmlFor="meeting-access-password"
-              className="text-sm font-medium text-text-primary"
-            >
-              会议密码
-            </label>
-            <PasswordInput
-              id="meeting-access-password"
-              className="max-md:scroll-mb-20"
-              enterKeyHint="go"
-              placeholder={
-                meetingRequiresPassword(meeting) ? "请输入会议密码" : "该会议无密码，可直接进入"
-              }
-              value={password}
-              disabled={!meetingRequiresPassword(meeting)}
-              onChange={(event) => onPasswordChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (
-                  event.key === "Enter" &&
-                  !event.nativeEvent.isComposing &&
-                  event.keyCode !== 229 &&
-                  !submitting
-                ) {
-                  void onSubmit();
-                }
-              }}
-            />
-          </div>
+          {requiresPassword && (
+            <div className="space-y-2">
+              <label
+                htmlFor="meeting-access-password"
+                className="text-sm font-medium text-text-primary"
+              >
+                会议密码
+              </label>
+              <PasswordInput
+                id="meeting-access-password"
+                className="max-md:scroll-mb-20"
+                enterKeyHint="go"
+                placeholder="请输入会议密码"
+                value={password}
+                onChange={(event) => onPasswordChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    !event.nativeEvent.isComposing &&
+                    event.keyCode !== 229 &&
+                    !submitting
+                  ) {
+                    void onSubmit();
+                  }
+                }}
+              />
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-3 [&_button]:min-h-11">
             <Button
@@ -144,7 +145,7 @@ export default function MeetingAccessCard({
               loading={submitting}
               onClick={() => void onSubmit()}
             >
-              {meetingRequiresPassword(meeting) ? "验证并进入" : "直接进入会议室"}
+              {requiresPassword ? "验证并进入" : "直接进入会议室"}
             </Button>
           </div>
         </>

@@ -12,14 +12,24 @@ import type { ReactElement } from "react";
 export default function FileQuota({ stats }: { stats: FileStats }): ReactElement {
   const { usedBytes, reservedBytes, quotaBytes } = stats;
   const total = usedBytes + reservedBytes;
+  const usagePercent = quotaBytes > 0 ? Math.min(100, Math.max(0, (total / quotaBytes) * 100)) : 0;
   return (
     <Popover
       ariaLabel="存储空间"
       className="quotaDetails"
       trigger={
-        <Button variant="ghost" size="xs" aria-label="查看空间用量" icon={<HardDrive />}>
+        <Button
+          className="fileQuotaTrigger"
+          variant="ghost"
+          size="xs"
+          aria-label="查看空间用量"
+          icon={<HardDrive />}
+        >
           <span>
             已用 {formatFileSize(total)} / {formatFileSize(quotaBytes)}
+          </span>
+          <span className="fileQuotaBar" aria-hidden="true">
+            <span style={{ width: `${usagePercent}%` }} />
           </span>
         </Button>
       }

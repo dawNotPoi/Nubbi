@@ -9,7 +9,7 @@ import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { RootDropIndicator, RootHeaderDropZone } from "./RootDropZones";
 import NoteTree from "./NoteTree";
@@ -35,11 +35,12 @@ export default function NoteMenu({
   } = useNoteTreeQuery(owner, null, { enabled: Boolean(owner) });
   const { mutate: createNote, isPending: creating } = useAtomValue(createNoteAtom);
   const [open, setOpen] = useState(true);
+  const treeId = useId();
   const navigate = useNavigate();
   const hasRootNotesData = rootNotes !== undefined;
 
   /** 在当前认证会话中创建根级笔记，成功后进入编辑页。 */
-  const createNoteHandler = () => {
+  const createNoteHandler = (): void => {
     if (!owner || creating) return;
 
     const authSession = requireSession();
@@ -57,8 +58,8 @@ export default function NoteMenu({
 
   return (
     <section
-      aria-label="我的笔记"
-      className="flex min-h-0 flex-1 flex-col [container-type:inline-size] [--note-tools-space:84px] pointer-coarse:[--note-tools-space:132px]"
+      aria-label="笔记"
+      className="group/notemenu flex min-h-0 flex-1 flex-col [container-type:inline-size] [--note-tools-space:84px] pointer-coarse:[--note-tools-space:132px]"
     >
       <RootHeaderDropZone>
         <SidebarSectionHeader
@@ -80,10 +81,13 @@ export default function NoteMenu({
             setOpen((value) => !value);
           }}
           open={open}
-          title="我的笔记"
+          treeId={treeId}
         />
       </RootHeaderDropZone>
-      <div className="nubbi-sidebar-tree-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+      <div
+        id={treeId}
+        className="nubbi-sidebar-tree-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
+      >
         {open && (
           <div className="w-[100cqw] max-w-full pb-3">
             {!owner || (isLoading && !hasRootNotesData) ? (

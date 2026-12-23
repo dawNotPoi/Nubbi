@@ -42,6 +42,7 @@
 
 - **组件唯一层**：`client/src/components/ui/`（基于 Base UI 原语的项目自有源码层）。禁止绕过共享层另造 Button/Input/Menu/Sheet，禁止引入 AntD 或重跑 `shadcn init`。
 - **Button**：同层级 CTA 统一高度、内边距与来源；Primary 用 solid，Secondary 用 outline/ghost；Loading 保持原宽度、禁重复触发并加 `aria-busy`。
+- **Input / Textarea**：全站统一复用 `components/ui/{input,textarea,password-input}.tsx`（`.nubbi-input`），静息带极轻纸面底影、聚焦走平滑柔环、统一接管浏览器自动填充底色、只读字段使用清冷浅底区分展示态；`Textarea` 默认关闭原生右下角缩放手柄。
 - **Card / Panel**：内容容器而非营销 Banner；默认圆角 `8–10px`、极轻阴影；无真实 cover 时用轻量语义占位，禁随机装饰图。
 - **Empty State**：分 `compact`（局部低高度、单 CTA，不压过主内容）与 `page`（独立空页引导）。
 - **WorkspacePageShell**：笔记、文件、会议三大桌面一级路由统一复用 `client/src/components/layout/workspace-page/`（`WorkspacePageShell` / `Header` / `Toolbar` / `WorkspaceSearchInput`）：`工作区 / <模块>` 面包屑、`1160px` 居中、`38px` 细框图标、无计数中文大标题、浅底细边搜索框、`1px solid var(--border-row)` 底部分隔。

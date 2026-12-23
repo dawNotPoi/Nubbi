@@ -39,7 +39,9 @@ export default function MeetingTopBar({
         <ConnectionStatus {...connection} />
       </div>
       <div className="meeting-room__top-actions">
-        <LayoutModeSelect layout={stage.layout} onChange={stage.setLayout} />
+        {!stage.isAudioOnly && stage.participants.length > 1 && (
+          <LayoutModeSelect layout={stage.layout} onChange={stage.setLayout} />
+        )}
         <Button
           variant="outline"
           size="xs"

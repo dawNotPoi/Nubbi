@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { CircleAlert, NotebookPen, Plus, Search } from "lucide-react";
+import { CircleAlert, NotebookPen, Search } from "lucide-react";
 import type { ReactElement } from "react";
 import { NoteLibrarySkeleton } from "./NoteLibrarySkeleton";
 
@@ -8,24 +8,18 @@ interface EmptyProps {
   failed: boolean;
   onRetry: () => void;
   onClear?: () => void;
-  canCreate: boolean;
-  creating: boolean;
-  onCreate: () => void;
 }
 
 /**
  * 区分尚未加载、请求失败、筛选无结果与空目录。
- * @param props 加载状态、搜索重置和新建入口。
- * @returns 没有可显示的笔记时，用户当前可以执行的操作。
+ * @param props 加载状态、失败重试与清除筛选入口。
+ * @returns 目录加载占位、恢复操作或新建提示。
  */
 export function NoteLibraryEmpty({
   loading,
   failed,
   onRetry,
   onClear,
-  canCreate,
-  creating,
-  onCreate,
 }: EmptyProps): ReactElement {
   if (loading) return <NoteLibrarySkeleton />;
 
@@ -57,15 +51,7 @@ export function NoteLibraryEmpty({
     <div className="workspace-page__empty" role="status">
       <NotebookPen aria-hidden="true" />
       <p>暂无笔记</p>
-      <Button
-        variant="outline"
-        icon={<Plus aria-hidden="true" />}
-        disabled={!canCreate}
-        loading={creating}
-        onClick={onCreate}
-      >
-        新建笔记
-      </Button>
+      <span className="workspace-page__empty-hint">点击右上角「新建笔记」开始记录</span>
     </div>
   );
 }

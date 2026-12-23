@@ -61,7 +61,7 @@
 }
 
 /* 文字与图标严格同阶：图标跟随 currentColor，悬浮、选中与按下时与文字同步升阶。 */
-:is(.nubbi-sidebar-nav, .nubbi-sidebar-tool, .nubbi-sidebar-section-toggle, .nubbi-sidebar-account, .nubbi-note-toggle-slot) > svg,
+:is(.nubbi-sidebar-nav, .nubbi-sidebar-tool, .nubbi-sidebar-account, .nubbi-note-toggle-slot) > svg,
 .nubbi-sidebar-menu .nubbi-menu-item:not([data-destructive]) > svg {
   color: currentColor;
 }
@@ -75,12 +75,14 @@
 .nubbi-sidebar-nav,
 .nubbi-note-row,
 .nubbi-note-empty-row {
-  font-size: var(--font-size-sm);
   line-height: var(--line-height-list);
 }
 .nubbi-sidebar-label {
   min-width: 0;
-  overflow-wrap: anywhere;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .nubbi-sidebar-nav {
   display: flex;
@@ -89,6 +91,7 @@
   gap: 10px;
   min-width: 0;
   min-height: 34px;
+  font-size: var(--font-size-sm);
   border-radius: var(--radius-compact);
   background: transparent;
 }
@@ -102,18 +105,14 @@
 .nubbi-sidebar-tree-scroll {
   scrollbar-gutter: stable;
 }
-.nubbi-sidebar-directory:hover > .nubbi-sidebar-nav:not(:focus-visible) {
-  background: var(--bg-row-hover);
-  color: var(--text-primary);
-}
+.nubbi-sidebar-directory:where(:hover, :focus-within) > .nubbi-sidebar-nav,
 .nubbi-sidebar-nav:hover,
-.nubbi-sidebar-section-toggle:hover,
 .nubbi-sidebar-account:hover,
 .nubbi-sidebar-menu .nubbi-menu-item[data-highlighted]:not([data-destructive]) {
   background: var(--bg-row-hover);
   color: var(--text-primary);
 }
-/* 长驻选中态与内嵌灰槽同色 (#ECEEF2)，与轻悬浮和瞬间按下态清晰分层。 */
+/* 当前页和内嵌灰槽共用选中底色。 */
 .nubbi-sidebar-nav[aria-current="page"],
 .nubbi-sidebar-account[data-popup-open] {
   background: var(--bg-selected);
@@ -122,16 +121,21 @@
 :root[data-preset="custom"] .nubbi-sidebar-nav[aria-current="page"] > svg {
   color: var(--brand);
 }
-/* 已选中项再次悬浮：在 #ECEEF2 基础上继续往上堆半阶 (#E4E7ED)。 */
+/* 当前页再次悬停时保持选中反馈。 */
+.nubbi-sidebar-directory:hover > .nubbi-sidebar-nav[aria-current="page"],
 .nubbi-sidebar-nav[aria-current="page"]:hover,
 .nubbi-sidebar-account[data-popup-open]:hover {
   background: var(--bg-selected-hover);
   color: var(--text-primary);
 }
-:is(.nubbi-sidebar-nav, .nubbi-sidebar-section-toggle, .nubbi-sidebar-account):focus-visible,
+:is(.nubbi-sidebar-nav, .nubbi-sidebar-account):focus-visible,
 .nubbi-sidebar-menu .nubbi-menu-item:focus-visible:not([data-destructive]) {
   background: var(--bg-control-focus);
   color: var(--text-primary);
+}
+/* 笔记库已选中时也要露出根级落点的底色和内描边。 */
+.nubbi-sidebar .nubbi-note-root-target .nubbi-sidebar-directory > .nubbi-sidebar-nav {
+  background: transparent;
 }
 
 /* 目录的覆盖操作与正文共享同一行底色，所有颜色来自全站 Token。 */
@@ -139,8 +143,9 @@
 .nubbi-note-empty-row {
   display: flex;
   align-items: center;
-  min-height: 36px;
-  font-size: var(--font-size-xs);
+  min-width: 0;
+  min-height: 32px;
+  font-size: 0.8125rem;
   margin-top: 2px;
   column-gap: 10px;
 }
@@ -188,7 +193,7 @@
 .nubbi-note-actions {
   position: absolute;
   right: 8px;
-  inset-block: 4px;
+  inset-block: 0;
   height: max-content;
   margin-block: auto;
   display: flex;
@@ -210,25 +215,24 @@
   opacity: 0;
   pointer-events: none;
 }
-.nubbi-sidebar-section-toggle.nubbi-sidebar-nav {
-  min-height: 36px;
-  font-size: var(--font-size-xs);
-}
 :is(.nubbi-note-row, .nubbi-sidebar-directory) .nubbi-sidebar-tool {
   padding: 0;
 }
-.nubbi-note-row:is(:hover, :focus-within) .nubbi-note-expand {
+:is(.nubbi-note-row, .nubbi-sidebar-directory):is(:hover, :focus-within) .nubbi-note-expand {
   opacity: 1;
   pointer-events: auto;
 }
-.nubbi-note-row:is(:hover, :focus-within) .nubbi-note-file-icon {
-  visibility: hidden;
+:is(.nubbi-note-row, .nubbi-sidebar-directory):is(:hover, :focus-within) .nubbi-note-file-icon {
+  opacity: 0;
 }
 
 /* 大屏触摸设备仍使用目录，但操作热区独立于图标视觉尺寸。 */
 @media (pointer: coarse) {
   .nubbi-sidebar-nav { min-height: 44px; }
-  .nubbi-note-row, .nubbi-note-empty-row, .nubbi-sidebar-section-toggle.nubbi-sidebar-nav { min-height: 52px; }
+  .nubbi-note-row, .nubbi-note-empty-row { min-height: 52px; }
+  .nubbi-sidebar-directory > .nubbi-sidebar-nav { min-height: 52px; padding-inline: 52px; }
+  .nubbi-sidebar-directory .nubbi-note-file-icon { display: none; }
+  .nubbi-sidebar-directory .nubbi-note-expand { opacity: 1; pointer-events: auto; }
   .nubbi-note-row, .nubbi-note-empty-row { column-gap: 12px; }
   .nubbi-note-actions button { min-width: 44px; min-height: 44px; }
 }
@@ -257,28 +261,26 @@
   color: var(--text-primary);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .nubbi-note-file-icon { transition: opacity 150ms ease; }
+  .nubbi-note-expand.nubbi-button {
+    transition: opacity 150ms ease, background-color 120ms ease, color 120ms ease,
+      scale var(--press-duration) var(--press-ease);
+  }
   .nubbi-sidebar-nav,
   .nubbi-sidebar-account,
   .nubbi-note-row {
     transition: scale var(--press-duration) var(--press-ease);
   }
-  :is(.nubbi-sidebar-nav, .nubbi-sidebar-account, .nubbi-sidebar-section-toggle):active:not(:disabled, [data-disabled]),
+  :is(.nubbi-sidebar-nav, .nubbi-sidebar-account):active:not(:disabled, [data-disabled]),
   .nubbi-note-row:has(> .nubbi-note-link:active) {
     scale: var(--press-scale-row);
   }
 }
 .nubbi-sidebar-tool.nubbi-button:focus-visible,
-.nubbi-sidebar-section-toggle:focus-visible,
 .nubbi-sidebar-account:focus-visible {
   outline: 2px solid var(--focus-border);
   outline-offset: -2px;
   box-shadow: none;
-}
-.nubbi-sidebar-section-toggle {
-  outline: none;
-}
-.nubbi-sidebar-section-toggle:active {
-  color: var(--text-primary);
 }
 .nubbi-sidebar-account {
   outline: none;

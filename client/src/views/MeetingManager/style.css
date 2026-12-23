@@ -7,7 +7,7 @@
 .meeting-day h2 { position: sticky; top: var(--mobile-header-height); z-index: 1; gap: 8px; min-height: 40px; padding: 6px 8px; margin-bottom: 2px; color: var(--text-muted); font-size: 12px; background: var(--canvas); }
 .meeting-day h2 time { font-size: 16px; color: var(--text-primary); font-weight: 600; }
 .meeting-day h2 small { font-size: 11px; padding: 1px 5px; background: var(--bg-panel); border-radius: var(--radius-compact); }
-.meeting-day h2 small[data-today] { color: var(--entity-meeting); background: var(--entity-meeting-soft); }
+.meeting-day h2 small[data-today] { color: var(--primary); background: var(--brand-soft); font-weight: 500; }
 .meeting-day-count { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 12px; font-variant-numeric: tabular-nums; }
 .meeting-day-count::before { content: ""; flex: 1; border-top: 1px solid var(--border-row); }
 .meeting-row { display: grid; align-items: center; border-radius: var(--radius-control); }
@@ -32,7 +32,7 @@
   display: grid; flex: none; width: 54px; text-align: center; overflow: hidden;
   border: 1px solid var(--border-row); border-radius: var(--radius-control); font-variant-numeric: tabular-nums;
 }
-.meeting-date-stamp small { background: var(--entity-meeting-soft); color: var(--entity-meeting); font-size: 12px; line-height: 20px; font-weight: 500; }
+.meeting-date-stamp small { color: var(--text-primary); background: var(--bg-panel); font-size: 12px; line-height: 20px; font-weight: 500; }
 .meeting-date-stamp b { font-size: 22px; line-height: 34px; font-weight: 500; }
 .meeting-detail-facts { display: grid; gap: 12px; margin-top: 20px; border-top: 1px solid var(--border-row); padding-top: 16px; }
 .meeting-detail-facts > div { display: grid; grid-template-columns: 88px minmax(0,1fr); gap: 12px; font-size: 14px; }
@@ -40,7 +40,6 @@
 .meeting-delete-title { display: inline-flex; align-items: center; gap: 10px; }
 .meeting-delete-title svg { width: 20px; height: 20px; color: var(--danger-text); }
 @media (min-width: 768px) {
-  .meeting-date-stamp small { color: var(--text-primary); background: var(--bg-panel); }
   /* 空议程使用剩余的工作区高度，日期分组仍随页面滚动。 */
   .meetings-page.workspace-page,
   .meetings-page .meetings-content,
@@ -74,7 +73,6 @@
   .meeting-month { font-size: 13px; }
   .meeting-day-number { font-variant-numeric: tabular-nums; }
   .meeting-day h2 small { line-height: 18px; padding-inline: 6px; }
-  .meeting-day h2 small[data-today] { color: var(--primary); background: var(--brand-soft); }
   .meeting-day-count { flex: none; gap: 5px; }
   .meeting-day-count::before { content: "·"; flex: none; border: 0; }
   .meeting-day-rows { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; column-gap: 16px; min-width: 0; }
@@ -140,11 +138,8 @@
     .meeting-row-actions { justify-self: start; margin-top: 4px; }
   }
 }
-@media (hover:hover) and (pointer:fine) {
-  .meeting-row:is(:hover, :has(:focus-visible)) { background: var(--bg-row-hover); }
-}
 @media (prefers-reduced-motion:no-preference) {
-  .meeting-row, .meeting-status-options span { transition: background-color 120ms ease; }
+  .meeting-status-options span { transition: background-color 120ms ease; }
   .meeting-agenda { animation: meeting-scope-in 160ms ease-out; }
   @keyframes meeting-scope-in { from { opacity: .72; } to { opacity: 1; } }
 }

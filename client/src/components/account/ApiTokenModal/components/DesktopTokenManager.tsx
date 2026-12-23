@@ -216,7 +216,7 @@ export function DesktopTokenManager({ manager, onClose, onDelete }: ManagerProps
       onCancel={onClose}
       fixedHeader
       width={886}
-      initialFocus={search}
+      initialFocus={tokens.length > 0 ? search : undefined}
       title={
         <span className="token-catalog-title">
           <KeyRound aria-hidden="true" />
@@ -385,8 +385,8 @@ export function DesktopTokenManager({ manager, onClose, onDelete }: ManagerProps
                     </>
                   ) : tokens.length ? (
                     <>
-                      <Search />
-                      没有匹配的密钥
+                      <Search aria-hidden="true" />
+                      <p className="token-list-empty-title">没有匹配的密钥</p>
                       <Button
                         size="sm"
                         variant="outline"
@@ -402,11 +402,11 @@ export function DesktopTokenManager({ manager, onClose, onDelete }: ManagerProps
                     </>
                   ) : (
                     <>
-                      <KeyRound />
-                      还没有密钥
-                      <Button size="sm" variant="outline" onClick={() => setCreatingOpen(true)}>
-                        新建密钥
-                      </Button>
+                      <KeyRound aria-hidden="true" />
+                      <p className="token-list-empty-title">还没有密钥</p>
+                      <span className="token-list-empty-hint">
+                        点击右上角「新建密钥」创建接口接入凭证
+                      </span>
                     </>
                   )}
                 </div>

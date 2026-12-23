@@ -1,11 +1,12 @@
 import { Button } from "@/components/ui/button";
 import MeetingInvitationButton from "@/components/meeting/MeetingInvitationButton";
 import { allMeetingsAtom } from "@/store/atom/meetingAtom";
+import { routes } from "@/utils/routes";
 import dayjs from "dayjs";
 import { useAtomValue } from "jotai";
 import { Video } from "lucide-react";
 import type { ReactElement } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 /**
  * 展示指定日期的会议排期，使用账号隔离的共享查询和当前站点邀请链接。
@@ -14,7 +15,6 @@ import { useNavigate } from "react-router-dom";
  */
 export default function MeetingSchedule({ date }: { date?: string }): ReactElement {
   const { data = [], isPending, isError, refetch } = useAtomValue(allMeetingsAtom);
-  const navigate = useNavigate();
   const meetings = data.filter(
     (meeting) => !date || dayjs(meeting.startTime || meeting.createdAt).isSame(date, "day"),
   );
@@ -41,21 +41,19 @@ export default function MeetingSchedule({ date }: { date?: string }): ReactEleme
         const start = dayjs(item.startTime || item.createdAt);
         const end = start.add(item.duration, "minute");
         return (
-          <li key={item._id} className="flex flex-col gap-3 rounded-control p-2 hover:bg-row-hover">
+          <li key={item._id} className="flex flex-col gap-3 rounded-control p-2">
             <div className="min-w-0">
               <h3 className="truncate font-medium">{item.title}</h3>
               <p className="text-sm text-text-muted">
                 {start.format("M月D日 HH:mm")}–{end.format("HH:mm")}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2 [&_button]:min-h-11 md:[&_button]:min-h-8">
-              <Button
-                variant="primary-outline"
-                size="lg"
-                icon={<Video aria-hidden="true" />}
-                onClick={() => navigate(`/meeting/${item._id}`)}
-              >
-                加入会议
+            <div className="flex flex-wrap gap-2 [&_.nubbi-button]:min-h-11 md:[&_.nubbi-button]:min-h-8">
+              <Button variant="primary-outline" size="lg" asChild>
+                <Link to={routes.meeting(item._id)} target="_blank" rel="noopener noreferrer">
+                  <Video aria-hidden="true" />
+                  加入会议
+                </Link>
               </Button>
               <MeetingInvitationButton
                 id={item._id}

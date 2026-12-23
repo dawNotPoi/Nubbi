@@ -2,7 +2,6 @@ import { newNote } from "@/api/note";
 import { NubbiBrand } from "@/components/brand/NubbiBrand";
 import { Header } from "@/components/layout/Header";
 import MobileHeaderActionButton from "@/components/layout/mobile/MobileHeaderActionButton";
-import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth/auth-client";
 import { isCurrentSession } from "@/lib/auth/auth-navigation";
@@ -11,17 +10,20 @@ import { recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { createNoteAtom } from "@/store/atom/note/noteMutationAtom";
 import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
-import { Plus, Search, Video } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
+import { useRecentFiles } from "../../hooks/useRecentFiles";
+import FileStorageBar from "../FileStorageBar";
 import CreateSheet from "./CreateSheet";
 import HomeSection from "./HomeSection";
 import MeetingRow from "./MeetingRow";
+import RecentFileRow from "./RecentFileRow";
 import RecentNoteRow from "./RecentNoteRow";
 import { useHomeAgenda } from "./hooks/useHomeAgenda";
 
 /**
- * 手机工作台把三个新建动作收进同一面板，会议表单由两端共用的页面持有。
+ * 手机工作台把笔记和会议创建动作收进同一面板，会议表单由两端共用的页面持有。
  * @param props 打开共享会议表单的回调。
  * @returns 手机首页、最近内容和新建面板。
  */
@@ -35,6 +37,7 @@ export default function MobileHome({
   const owner = session?.user.id ?? "";
   const name = session?.user.name?.trim();
   const notes = useAtomValue(recentNoteAtom);
+  const files = useRecentFiles();
   const meetings = useAtomValue(recentMeetingsAtom);
   const { greeting, agenda } = useHomeAgenda(meetings.data);
   const createMutation = useAtomValue(createNoteAtom);
@@ -101,17 +104,7 @@ export default function MobileHome({
           to={routes.noteLib}
           loading={notes.isPending || notes.isFetching}
           onRetry={notes.isError ? () => void notes.refetch() : undefined}
-          emptyAction={
-            <Button
-              variant="ghost"
-              className="text-brand"
-              disabled={!canCreate}
-              onClick={createNote}
-            >
-              <Plus aria-hidden="true" />
-              新建笔记
-            </Button>
-          }
+          emptyText="暂无笔记"
         >
           {(notes.data ?? []).slice(0, 5).map((note) => (
             <RecentNoteRow key={note._id} note={note} owner={owner} onOpen={openNote} />
@@ -123,15 +116,23 @@ export default function MobileHome({
           to={routes.meetings}
           loading={meetings.isPending || meetings.isFetching}
           onRetry={meetings.isError ? () => void meetings.refetch() : undefined}
-          emptyAction={
-            <Button variant="ghost" className="text-brand" onClick={onCreateMeeting}>
-              <Video aria-hidden="true" />
-              创建会议
-            </Button>
-          }
+          emptyText="近期暂无会议"
         >
           {agenda.map(({ meeting, ongoing }) => (
             <MeetingRow key={meeting._id} meeting={meeting} ongoing={ongoing} />
+          ))}
+        </HomeSection>
+
+        <HomeSection
+          title="最近文件"
+          to={routes.file}
+          loading={files.isPending || files.isFetching}
+          onRetry={files.isError ? () => void files.refetch() : undefined}
+          emptyText="暂无文件"
+          footer={<FileStorageBar />}
+        >
+          {(files.data?.items ?? []).slice(0, 4).map((file) => (
+            <RecentFileRow key={file._id} file={file} />
           ))}
         </HomeSection>
       </div>

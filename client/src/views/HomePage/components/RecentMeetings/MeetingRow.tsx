@@ -5,7 +5,7 @@ import { routes } from "@/utils/routes";
 import dayjs from "dayjs";
 import { Video } from "lucide-react";
 import type { ReactElement } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 const WEEKDAY_LABELS = [
   "星期日",
@@ -23,11 +23,10 @@ const WEEKDAY_LABELS = [
  * @returns 包含日期、时段和参会操作的列表行。
  */
 export function MeetingRow({ meeting }: { meeting: Meeting }): ReactElement {
-  const navigate = useNavigate();
   const start = dayjs(meeting.startTime);
   const end = start.add(meeting.duration, "minute");
   return (
-    <article className="flex min-w-0 flex-wrap items-center gap-5 px-5 py-4 transition-colors hover:bg-row-hover focus-within:bg-row-hover motion-reduce:transition-none">
+    <article className="flex min-w-0 flex-wrap items-center gap-5 px-5 py-4">
       <div className="flex w-14 shrink-0 flex-col items-center rounded-control bg-bg-panel py-2 text-text-muted">
         <span className="text-xs">{start.format("M月")}</span>
         <span className="text-2xl font-semibold leading-8 text-text-primary">
@@ -42,19 +41,18 @@ export function MeetingRow({ meeting }: { meeting: Meeting }): ReactElement {
           {WEEKDAY_LABELS[start.day()]} · {start.format("HH:mm")} – {end.format("HH:mm")}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         <MeetingInvitationButton
           id={meeting._id}
           title={meeting.title}
           startTime={meeting.startTime}
           hasPassword={meeting.hasPassword}
         />
-        <Button
-          variant="primary-outline"
-          icon={<Video aria-hidden="true" />}
-          onClick={() => navigate(routes.meeting(meeting._id))}
-        >
-          进入会议
+        <Button variant="primary-outline" asChild>
+          <Link to={routes.meeting(meeting._id)} target="_blank" rel="noopener noreferrer">
+            <Video aria-hidden="true" />
+            进入会议
+          </Link>
         </Button>
       </div>
     </article>

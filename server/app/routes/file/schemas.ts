@@ -42,6 +42,11 @@ export const fileListQuerySchema = paginationQuerySchema.extend({
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
+/** 最近文件按条数截取，不接受目录筛选或分页偏移量。 */
+export const recentFilesQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(20).default(5),
+});
+
 export const moveTargetSchema = z.object({
   id: fileObjectIdSchema,
   kind: z.enum(["file", "folder"]),

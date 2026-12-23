@@ -67,8 +67,39 @@
 .token-table .token-flag { flex: none; display: inline-block; padding: 0 5px; margin-inline: 3px; border-radius: 4px; font-size: 11px; white-space: nowrap; line-height: 17px; }
 .token-flag.soon { background: var(--tag-amber-bg); color: var(--tag-amber-text); }
 .token-flag.expired { background: var(--danger-bg); color: var(--danger-text); }
-.token-list-empty { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--auth-text-secondary); }
-.token-list-empty > svg { width: 20px; height: 20px; }
+.token-list-empty {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 16px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.token-list-empty > svg {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  padding: 12px;
+  border: 1px solid var(--border-row);
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--text-subtle);
+  stroke-width: 1.6;
+}
+.token-list-empty-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.token-list-empty-hint {
+  color: var(--text-subtle);
+  font-size: 13px;
+  line-height: 1.5;
+}
 .token-inspector { display: flex; flex-direction: column; width: 57%; min-height: 0; border-left: 1px solid var(--border-row); }
 .token-inspector header, .token-inspector footer { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 3px 16px; color: var(--auth-text-secondary); font-size: 12px; }
 .token-inspector header { height: 34px; border-bottom: 1px solid var(--border-row); background: var(--bg-panel); }

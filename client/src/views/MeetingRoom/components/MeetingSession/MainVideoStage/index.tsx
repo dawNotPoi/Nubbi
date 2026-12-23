@@ -1,4 +1,5 @@
-import { Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Minimize2, Users } from "lucide-react";
 import { useEffect, type CSSProperties, type ReactElement } from "react";
 import type { MeetingStage } from "../hooks/useMeetingStage";
 import type { DerivedConnectionStatus } from "../model/connectionStatus";
@@ -80,6 +81,7 @@ export default function MainVideoStage({
   }
 
   const soloParticipant = count === 1 ? participants[0] : expandedParticipant;
+  const canRestore = count > 1 && Boolean(expandedParticipant);
 
   return (
     <section className="meeting-room__stage" aria-label="视频舞台">
@@ -89,6 +91,20 @@ export default function MainVideoStage({
         </div>
       )}
       <div className="meeting-room__stage-viewport">
+        {canRestore && (
+          <Button
+            variant="ghost"
+            size={null}
+            className="meeting-room__restore-view"
+            aria-label="退出放大画面"
+            aria-keyshortcuts="Escape"
+            onClick={exitExpanded}
+          >
+            <Minimize2 size={13} aria-hidden="true" />
+            还原视图
+            <kbd aria-hidden="true">Esc</kbd>
+          </Button>
+        )}
         {stage.isAudioOnly ? (
           <AudioAvatarStage participants={participants} speakingIds={speakingIds} />
         ) : soloParticipant ? (
@@ -97,8 +113,8 @@ export default function MainVideoStage({
               participant={soloParticipant}
               isSpeaking={speakingIds.has(soloParticipant.id)}
               variant="solo"
-              onActivate={count > 1 ? exitExpanded : undefined}
-              activateLabel={count > 1 ? `退出 ${soloParticipant.name} 的放大画面` : undefined}
+              onActivate={canRestore ? exitExpanded : undefined}
+              activateLabel={canRestore ? `退出 ${soloParticipant.name} 的放大画面` : undefined}
             />
           </ul>
         ) : stage.layout === "list" && activeParticipant ? (

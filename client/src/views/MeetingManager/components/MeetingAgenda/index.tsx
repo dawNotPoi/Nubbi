@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { Link2, MessageSquareText, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import type { Meeting } from "@/api/meeting";
 import { isMeetingEnded } from "@/components/meeting/access";
 import MeetingInvitationButton from "@/components/meeting/MeetingInvitationButton";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirmation } from "@/hooks/useConfirmation";
 import { Modal } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { routes } from "@/utils/routes";
 import { useMeetingAgenda } from "./useMeetingAgenda";
 import {
   meetingStart,
@@ -74,9 +76,6 @@ export default function MeetingAgenda(props: Props): ReactElement {
     } else if (action === "comments") {
       setSurface(null);
       void manage.viewComments(meeting);
-    } else if (action === "join") {
-      setSurface(null);
-      manage.join(meeting._id);
     } else {
       setSurface({ type: action, meeting });
     }
@@ -127,8 +126,15 @@ export default function MeetingAgenda(props: Props): ReactElement {
                 </Button>
               )}
               {!ended && (
-                <Button variant="primary" onClick={() => act("join", selected)}>
-                  进入会议
+                <Button variant="primary" asChild>
+                  <Link
+                    to={routes.meeting(selected._id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setSurface(null)}
+                  >
+                    进入会议
+                  </Link>
                 </Button>
               )}
               {ended && !host && (

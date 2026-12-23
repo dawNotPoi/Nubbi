@@ -1,8 +1,10 @@
 import type { Meeting } from "@/api/meeting";
 import { Button } from "@/components/ui/button";
 import { SheetRow, SheetSeparator } from "@/components/ui/sheet";
+import { routes } from "@/utils/routes";
 import { Link2, MessageSquareText, Trash2, Video } from "lucide-react";
 import type { ReactElement } from "react";
+import { Link } from "react-router-dom";
 import type { MeetingActionHandler } from "../../model/meetingAgenda";
 
 type MobileMeetingActionsProps = {
@@ -29,13 +31,16 @@ export default function MobileMeetingActions({
     <div className="mt-5">
       {!ended && (
         <>
-          <Button
-            className="mb-2 h-12 w-full text-[15px]"
-            variant="primary"
-            onClick={() => onAction("join", meeting)}
-          >
-            <Video aria-hidden="true" />
-            进入会议
+          <Button className="mb-2 h-12 w-full text-[15px]" variant="primary" asChild>
+            <Link
+              to={routes.meeting(meeting._id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
+            >
+              <Video aria-hidden="true" />
+              进入会议
+            </Link>
           </Button>
           <SheetRow onClick={() => onAction("invite", meeting)}>
             <Link2 aria-hidden="true" />

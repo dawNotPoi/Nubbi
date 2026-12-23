@@ -1,7 +1,6 @@
 .meeting-form,.meeting-form-fields { display: grid; min-width: 0; gap: 17px; }
 .meeting-field { display: grid; align-content: start; min-width: 0; gap: 6px; font-size: 13px; font-weight: 500; }
-.meeting-field .nubbi-input { height: 40px; background: var(--surface); border-color: var(--border-button); }
-.meeting-field .nubbi-input:focus { outline: 2px solid var(--primary); outline-offset: -2px; box-shadow: none; border-color: transparent; }
+.meeting-field .nubbi-input { height: 40px; }
 .meeting-field small { margin-inline-start: 4px; font-size: 12px; font-weight: 400; color: var(--text-muted); }
 .meeting-schedule-fields { display: grid; grid-template-columns: minmax(0,3fr) minmax(0,2fr); gap: 12px; }
 .meeting-duration { min-width: 0; }
@@ -18,4 +17,6 @@
 .meeting-duration input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: -2px; }
 @media (prefers-reduced-motion: no-preference) { .meeting-duration .duration-options::before { transition: transform 200ms cubic-bezier(.2,.8,.2,1); } }
 @media (max-width: 767px) { .meeting-duration .duration-option span,.meeting-field .nubbi-input { min-height: 44px; } }
-@media (max-width: 360px) { .meeting-schedule-fields { grid-template-columns: minmax(0,1fr) 96px; gap: 8px; } .meeting-schedule-fields .nubbi-date-trigger { gap: 5px; padding-inline: 7px; } }
+@media (max-width: 440px) {
+  .meeting-schedule-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}

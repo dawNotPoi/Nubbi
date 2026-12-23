@@ -63,6 +63,14 @@ export interface FileListData<TDate = string> extends PaginationResult<FileListI
   breadcrumbs: FileBreadcrumb[];
 }
 
+/** 跨目录读取最近更新的文件，省略数量时返回至多五条。 */
+export type RecentFilesParams = { limit?: number };
+
+/** 最近文件只包含文件行，无目录、分页统计或祖先路径。 */
+export interface RecentFilesData<TDate = string> {
+  items: FileEntryItem<TDate>[];
+}
+
 /** 账号存储用量，正在上传的预留空间单独统计。 */
 export interface FileStats {
   usedBytes: number;

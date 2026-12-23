@@ -1,7 +1,7 @@
 .note-library__list {
   --note-step: 28px;
   --note-fold: 24px;
-  --note-inset: 6px;
+  --note-outset: var(--note-fold);
   --note-actions: 36px;
   --note-quiet: color-mix(in srgb, var(--text-muted) 72%, var(--text-subtle));
   --note-guide: color-mix(in srgb, var(--border-default) 80%, var(--text-subtle));
@@ -19,7 +19,9 @@
 .note-library__rows {
   flex: 1 1 auto;
   min-height: 0;
-  margin: 0;
+  /* 展开槽借用工作区左侧留白，列表右缘和内容起点保持不动。 */
+  width: calc(100% + var(--note-outset));
+  margin: 0 0 0 calc(-1 * var(--note-outset));
   padding: 6px 0 18px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -38,7 +40,7 @@
     );
   min-height: 54px;
   align-items: center;
-  padding-inline: var(--note-inset);
+  padding-right: 6px;
   border-radius: 7px;
   font-size: 14px;
 }
@@ -49,7 +51,7 @@
 
 .note-library__row:not([data-nested], :first-child)::before {
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0 0 auto var(--note-outset);
   height: 1px;
   background: var(--border-row);
   content: "";
@@ -151,6 +153,11 @@
   width: 22px;
   height: 24px;
   padding: 0;
+}
+.note-library__fold .nubbi-button:focus-visible {
+  /* 根级箭头靠近滚动区边界，内描边避免键盘焦点被裁切。 */
+  outline-offset: -2px;
+  box-shadow: none;
 }
 .note-library__row[data-branch] .note-library__fold .nubbi-button {
   position: absolute;
@@ -309,7 +316,8 @@
   flex: 0 0 auto;
   gap: 5px;
   min-height: 60px;
-  padding: 10px 11px 12px calc(var(--note-inset) + var(--note-fold) + 1px);
+  /* 16px 全选框与根行 18px 文档图标共用中心线。 */
+  padding: 10px 11px 12px 1px;
   border-top: 1px solid var(--border-default);
   color: var(--text-muted);
   font-size: 12px;
@@ -342,6 +350,11 @@
   .note-library__row:not(:has(.note-library__state)) .note-library__name {
     grid-column: span 2;
   }
+  .note-library__time {
+    justify-self: end;
+    max-width: 100%;
+    text-align: right;
+  }
 }
 
 /* 依据桌面侧栏调整后的内容宽度安排辅助列。 */
@@ -349,10 +362,10 @@
   .note-library__list {
     --note-step: 25px;
     --note-fold: 22px;
-    --note-inset: 2px;
   }
   .note-library__row {
     grid-template-columns: minmax(0, 1fr) 80px 75px var(--note-actions);
+    padding-right: 2px;
   }
   .note-library__name {
     padding-right: 12px;
@@ -366,11 +379,15 @@
 }
 
 @container note-library (max-width: 565px) {
+  .note-library__list {
+    --note-outset: 0px;
+  }
   .note-library__row,
   .note-library__row[data-nested] {
     grid-template-columns: minmax(0, 1fr) var(--note-actions);
     grid-template-areas: "title actions" "meta actions";
     min-height: 64px;
+    padding-left: 2px;
     row-gap: 2px;
     align-content: center;
   }

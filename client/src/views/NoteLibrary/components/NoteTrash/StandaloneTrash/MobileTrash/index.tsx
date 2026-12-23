@@ -108,7 +108,6 @@ export default function MobileTrash({ trash }: { trash: NoteTrashController }): 
           status="empty"
           message={hasFilters ? "未找到匹配结果" : "回收站为空"}
           icon={Trash2}
-          iconClassName="bg-bg-panel text-text-muted"
         />
       );
     }

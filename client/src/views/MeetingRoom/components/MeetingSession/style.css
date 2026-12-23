@@ -56,7 +56,7 @@
 
 .meeting-room__heading h1 {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -76,7 +76,7 @@
   padding-inline: 8px;
   border-radius: var(--radius-compact);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .meeting-room__signal:hover {
@@ -109,11 +109,8 @@
   block-size: 30px;
   gap: 5px;
   padding-inline: 10px;
-  border: 1px solid var(--border-default);
   border-radius: 7px;
-  background: var(--surface);
-  color: var(--text-primary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
 }
 
@@ -126,12 +123,6 @@
   block-size: 13px;
   color: var(--text-subtle);
   transition: rotate 120ms ease;
-}
-
-.meeting-room__layout-trigger:hover:not(:disabled, [data-disabled]),
-.meeting-room__invite-btn:hover:not(:disabled, [data-disabled]) {
-  border-color: var(--border-strong);
-  background: var(--bg-hover);
 }
 
 .meeting-room__layout-trigger[data-popup-open] {
@@ -596,12 +587,12 @@
 }
 
 .meeting-room__message[data-self="true"] .meeting-room__bubble {
-  background: var(--primary);
-  color: var(--button-primary-text);
+  border: 1px solid var(--accent-border);
+  background: var(--brand-soft);
+  color: var(--text-primary);
 }
 
-.meeting-room__mention { font-weight: 600; }
-.meeting-room__message[data-self="false"] .meeting-room__mention { color: var(--primary-hover); }
+.meeting-room__mention { color: var(--primary-hover); font-weight: 600; }
 
 .meeting-room__chat-feedback {
   display: flex;
@@ -733,7 +724,7 @@
   object-fit: cover;
 }
 
-/* 三段式底部控制栏：五颗主控键统一 48px 透明清爽样式，闭麦/关镜头仅图标标红。 */
+/* 三段式底部控制栏，设备与协作操作保持一致的触控高度。 */
 .meeting-room__controls {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
@@ -837,13 +828,13 @@
   color: var(--button-primary-text);
 }
 
-/* 拆分设备组合键：常态透明无框，悬停或菜单展开时浮现组合轮廓与中间竖分隔线。 */
+/* 拆分键的外框与竖线常显，让开关和设备菜单在静止时也能辨认。 */
 .meeting-room__device {
   display: inline-flex;
   align-items: stretch;
   block-size: 48px;
   overflow: hidden;
-  border: 1px solid transparent;
+  border: 1px solid var(--border-row);
   border-radius: var(--radius-panel);
   background: transparent;
   transition: border-color 120ms ease, background-color 120ms ease;
@@ -882,7 +873,7 @@
   inset-block: 11px;
   inline-size: 1px;
   background: var(--border-default);
-  opacity: 0;
+  opacity: 0.6;
   transition: opacity 120ms ease;
 }
 
@@ -893,8 +884,15 @@
 .meeting-room__device-toggle:hover:not(:disabled, [data-disabled], [aria-disabled="true"]),
 .meeting-room__device-menu-trigger:hover:not(:disabled, [data-disabled], [aria-disabled="true"]),
 .meeting-room__device-menu-trigger[data-popup-open] {
-  background: var(--bg-selected);
+  background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+/* 手机端只渲染开关，桌面端将关闭提示应用到整个组合键。 */
+.meeting-room__device[data-off="true"],
+.meeting-room__control-section--devices > .meeting-room__device-toggle[aria-pressed="false"] {
+  border: 1px solid color-mix(in srgb, var(--danger-text) 12%, var(--border-row));
+  background: color-mix(in srgb, var(--danger-text) 5%, var(--surface));
 }
 
 .meeting-room__device-menu-trigger svg {
@@ -978,7 +976,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (width < 768px) {
   .meeting-room {
     --meeting-room-gap: 6px;
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);

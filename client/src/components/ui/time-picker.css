@@ -35,7 +35,3 @@
 @media (hover: hover) and (pointer: fine) {
   .time-clock:hover, .time-values label:hover input:not(:checked) + span { background: var(--bg-row-hover); }
 }
-@media (max-width: 360px) {
-  .nubbi-time-field[data-native] input { padding-inline: 6px 21px; }
-  .nubbi-time-field .time-native-icon { inset-inline-end: 5px; width: 14px; }
-}

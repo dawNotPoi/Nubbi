@@ -3,17 +3,21 @@
 import WorkspacePageHeader from "@/components/layout/workspace/WorkspacePageHeader";
 import WorkspacePageShell from "@/components/layout/workspace/WorkspacePageShell";
 import CreateMeetingModal from "@/components/meeting/CreateMeetingModal";
+import { Button } from "@/components/ui/button";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { authClient } from "@/lib/auth/auth-client";
+import { SquarePen, Video } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { useHomeClock } from "./hooks/useHomeClock";
+import HomeCreateNoteButton from "./components/HomeCreateNoteButton";
 import MobileHome from "./components/MobileHome";
+import RecentFiles from "./components/RecentFiles";
 import RecentMeetings from "./components/RecentMeetings";
 import RecentNoteList from "./components/RecentNoteList";
 
 /**
- * 桌面首页以横向笔记和纵向日程承载内容，工具栏复用真实业务入口。
+ * 桌面首页按最近笔记、近期会议和最近文件单轴排布，工具栏复用真实业务入口。
  * @param props 打开首页共享会议表单的回调。
  * @returns 桌面工作台。
  */
@@ -25,10 +29,32 @@ function DesktopHome({ onCreateMeeting }: { onCreateMeeting: () => void }): Reac
   const name = session?.user.name?.trim();
   return (
     <WorkspacePageShell className="home-workspace">
-      <WorkspacePageHeader title={name ? `${greeting}，${name}` : greeting} />
-      <div className="space-y-8">
+      <WorkspacePageHeader
+        className="flex-nowrap!"
+        title={name ? `${greeting}，${name}` : greeting}
+        actions={
+          <div className="flex items-center gap-2" role="group" aria-label="快捷操作">
+            <HomeCreateNoteButton
+              variant="primary"
+              size="lg"
+              icon={<SquarePen aria-hidden="true" />}
+            />
+            <Button
+              variant="outline"
+              size="lg"
+              icon={<Video aria-hidden="true" />}
+              aria-haspopup="dialog"
+              onClick={onCreateMeeting}
+            >
+              创建会议
+            </Button>
+          </div>
+        }
+      />
+      <div className="space-y-10 pt-3">
         <RecentNoteList />
-        <RecentMeetings timestamp={now} onCreateMeeting={onCreateMeeting} />
+        <RecentMeetings timestamp={now} />
+        <RecentFiles />
       </div>
     </WorkspacePageShell>
   );

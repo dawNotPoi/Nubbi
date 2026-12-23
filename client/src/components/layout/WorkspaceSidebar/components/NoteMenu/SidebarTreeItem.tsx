@@ -97,7 +97,12 @@ export function SidebarTreeItem({
           {content}
         </NavLink>
       ) : (
-        <button className="nubbi-note-link" onClick={onSelect} type="button">
+        <button
+          className="nubbi-note-link"
+          onClick={onSelect}
+          title={typeof title === "string" ? title : undefined}
+          type="button"
+        >
           {content}
         </button>
       )}

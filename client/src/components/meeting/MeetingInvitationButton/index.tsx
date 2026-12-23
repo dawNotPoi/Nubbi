@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { toast as message } from "@/components/ui/toast";
-import { Copy, Link2 } from "lucide-react";
+import { Check, ChevronRight, Copy, Link2 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { buildMeetingInvitation, type MeetingInvitation } from "./model";
 import "../meeting-dialog.css";
@@ -59,8 +59,21 @@ function InvitationDialog({
   const [attempt, setAttempt] = useState(0);
   const [verifying, setVerifying] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [showFullText, setShowFullText] = useState(false);
   const passwordId = useId();
-  const fullText = useRef<HTMLDetailsElement>(null);
+  const linkId = useId();
+  const fullTextPanelId = useId();
+  const linkInputRef = useRef<HTMLInputElement>(null);
+  const fullTextRef = useRef<HTMLTextAreaElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     if (hasPassword === false) return;
     const controller = new AbortController();
@@ -92,7 +105,27 @@ function InvitationDialog({
       setVerifying(false);
     }
   }
-  /** 复制失败时保留文本，允许手动选择复制。 */
+
+  /** 单点复制会议链接，剪贴板不可用时直接全选链接文本便于手动复制。 */
+  const copyLink = async (): Promise<void> => {
+    if (!invitation) return;
+    try {
+      await navigator.clipboard.writeText(invitation.url);
+      setLinkCopied(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setLinkCopied(false);
+        copyTimerRef.current = null;
+      }, 1800);
+      message.success("会议链接已复制");
+    } catch {
+      linkInputRef.current?.focus();
+      linkInputRef.current?.select();
+      message.warning("无法自动复制，请手动复制会议链接。");
+    }
+  };
+
+  /** 复制完整邀请文字，失败时自动展开只读文本区并全选。 */
   const copy = async (): Promise<void> => {
     if (!invitation) return;
     setCopying(true);
@@ -100,15 +133,17 @@ function InvitationDialog({
       await navigator.clipboard.writeText(invitation.text);
       message.success("邀请已复制");
     } catch {
-      if (fullText.current) {
-        fullText.current.open = true;
-        fullText.current.querySelector("textarea")?.focus();
-      }
+      setShowFullText(true);
+      window.requestAnimationFrame(() => {
+        fullTextRef.current?.focus();
+        fullTextRef.current?.select();
+      });
       message.warning("无法自动复制，请手动复制邀请文字。");
     } finally {
       setCopying(false);
     }
   };
+
   return (
     <Modal
       open
@@ -162,13 +197,14 @@ function InvitationDialog({
                 void verifyPassword();
               }}
             >
-              <label htmlFor={passwordId} className="text-sm">
+              <label htmlFor={passwordId} className="text-sm font-medium text-text-primary">
                 会议密码
               </label>
               <PasswordInput
                 id={passwordId}
                 autoComplete="off"
                 maxLength={200}
+                placeholder="输入会议密码以生成免密链接"
                 value={password}
                 disabled={verifying}
                 onChange={(event) => setPassword(event.target.value)}
@@ -184,27 +220,61 @@ function InvitationDialog({
               </Button>
             </form>
           )}
-          <label className="meeting-invitation-link">
-            <span>
+          <div className="meeting-invitation-link">
+            <label htmlFor={linkId} className="meeting-invitation-link-label">
               <Link2 size={15} aria-hidden="true" />
               {grant.kind === "verified"
                 ? "免输密码链接"
                 : grant.kind === "password_required"
                   ? "普通链接（入会需输密码）"
                   : "会议链接"}
-            </span>
-            <Input readOnly value={invitation.url} onFocus={(event) => event.target.select()} />
-          </label>
-          <details className="meeting-invitation-text" ref={fullText}>
-            <summary>完整邀请文字</summary>
-            <Textarea
-              aria-label="会议邀请内容"
-              readOnly
-              value={invitation.text}
-              rows={5}
-              onFocus={(event) => event.target.select()}
-            />
-          </details>
+            </label>
+            <div className="meeting-invitation-link-field">
+              <Input
+                ref={linkInputRef}
+                id={linkId}
+                readOnly
+                value={invitation.url}
+                onFocus={(event) => event.target.select()}
+              />
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                pressable
+                className="meeting-invitation-link-copy"
+                data-copied={linkCopied || undefined}
+                aria-label="复制会议链接"
+                title="复制会议链接"
+                onClick={() => void copyLink()}
+              >
+                {linkCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              </Button>
+            </div>
+          </div>
+          <div className="meeting-invitation-text">
+            <button
+              type="button"
+              className="meeting-invitation-text-toggle"
+              aria-expanded={showFullText}
+              aria-controls={fullTextPanelId}
+              onClick={() => setShowFullText((opened) => !opened)}
+            >
+              <ChevronRight size={15} aria-hidden="true" />
+              <span>完整邀请文字</span>
+            </button>
+            {showFullText && (
+              <div id={fullTextPanelId} className="meeting-invitation-text-panel">
+                <Textarea
+                  ref={fullTextRef}
+                  aria-label="会议邀请内容"
+                  readOnly
+                  value={invitation.text}
+                  rows={5}
+                  onFocus={(event) => event.target.select()}
+                />
+              </div>
+            )}
+          </div>
         </>
       )}
     </Modal>

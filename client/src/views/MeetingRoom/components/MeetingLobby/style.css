@@ -1,292 +1,343 @@
-.meeting-lobby-desktop {
+.meeting-lobby {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  place-items: center;
-  min-height: 100dvh;
-  background: var(--surface-subtle);
-  color: var(--text-primary);
-  font-family: var(--font-ui);
-}
-
-.meeting-lobby-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(316px, 26vw, 372px);
-  align-items: center;
-  gap: clamp(36px, 4.6vw, 72px);
-  width: min(1248px, calc(100% - clamp(64px, 9vw, 144px)));
-  margin-inline: auto;
-  padding-block: 40px;
-}
-
-.meeting-lobby-title {
-  margin: 0 0 24px;
-  font-size: clamp(28px, 2.7vw, 39px);
-  line-height: 1.16;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.lobby-device-card {
-  padding-block: 10px;
-}
-
-.lobby-device-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-inline: -10px;
-  padding: 6px 10px;
-  border-radius: var(--radius-control);
-  transition: background-color 140ms ease;
-}
-
-.lobby-device-card:not([data-busy]) .lobby-device-row:hover {
-  background: var(--bg-selected);
-}
-
-.lobby-device-toggle {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  user-select: none;
-}
-
-.lobby-device-card[data-busy] .lobby-device-toggle {
-  cursor: wait;
-}
-
-.lobby-device-icon {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  place-items: center;
-  border-radius: var(--radius-compact);
+  grid-template-columns: minmax(0, 1fr);
   background: var(--canvas);
-  border: 1px solid var(--border-default);
-  color: var(--text-muted);
-  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
-}
-
-.lobby-device-card:not([data-busy]) .lobby-device-row:hover .lobby-device-icon {
   color: var(--text-primary);
-  border-color: var(--border-strong);
 }
 
-.lobby-device-card[data-open] .lobby-device-icon {
-  background: var(--brand-soft);
-  border-color: var(--accent-border);
-  color: var(--primary);
+/* 与登录页共用顶部柔光的形状，降低透明度，让本机画面保持视觉重心。 */
+.meeting-lobby::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  width: min(100%, 1440px);
+  height: min(44dvh, 480px);
+  margin-inline: auto;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg in oklch,
+    var(--clarity-blue-700) 24%,
+    var(--clarity-blue-500) 36%,
+    var(--clarity-success-fg) 76%
+  );
+  mask-image: radial-gradient(ellipse 50% 100% at 50% 0, currentColor, transparent);
+  opacity: 0.06;
 }
 
-.lobby-device-heading {
-  display: inline-flex;
+:root[data-scheme="dark"] .meeting-lobby::before {
+  opacity: 0.11;
+}
+
+.meeting-lobby-desktop {
+  min-height: 100dvh;
   align-items: center;
+}
+
+.meeting-lobby-stage {
+  width: min(560px, calc(100% - 48px));
+  margin-inline: auto;
+  padding-block: 32px;
+}
+
+.lobby-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
-  min-width: 0;
-  flex: 1;
-}
-
-.lobby-device-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--text-subtle);
-  transition: color 140ms ease;
-}
-
-.lobby-device-status[data-open] {
-  color: var(--primary);
+  color: var(--text-muted);
+  font-size: 13px;
   font-weight: 500;
 }
 
-.lobby-device-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--primary);
+.meeting-lobby-title {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 
-.lobby-device-source {
-  min-width: 0;
-  padding-left: 40px;
-  margin-top: 2px;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--text-muted);
-}
-
-.lobby-device-hint {
-  display: inline-block;
+.lobby-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
   color: var(--text-subtle);
-  cursor: default;
+  font-size: 12.5px;
+  line-height: 20px;
+}
+
+.lobby-join-primary:not(:disabled, :focus-visible) {
+  box-shadow: var(--meeting-lobby-join-shadow);
+}
+
+.meeting-lobby-preview {
+  --lobby-toggle-height: 36px;
+  --lobby-dock-bottom: 16px;
+  --lobby-dock-padding: 5px;
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    var(--meeting-tile-bg-top) 0%,
+    var(--meeting-tile-bg-bottom) 100%
+  );
+  box-shadow: var(--meeting-lobby-stage-shadow);
+}
+
+.meeting-lobby-stage .meeting-lobby-preview {
+  margin-top: 22px;
+}
+
+.meeting-lobby-preview[data-live="true"] {
+  background: var(--meeting-share-matte);
+}
+
+.meeting-lobby-preview > video {
+  position: absolute;
+  inset: 0;
+}
+
+/* 矮屏优先保留标题、设备提示和操作区的实际高度，仅压缩取景框。 */
+@media (max-height: 720px) {
+  .meeting-lobby-stage {
+    display: flex;
+    flex-direction: column;
+    max-block-size: 100dvh;
+    padding-block: clamp(12px, 10dvh - 36px, 32px);
+  }
+
+  .meeting-lobby-stage > :not(.meeting-lobby-preview) {
+    flex: none;
+  }
+
+  .meeting-lobby-stage .meeting-lobby-preview {
+    min-block-size: 220px;
+  }
+}
+
+/* 预览热区止于胶囊上缘，留出按钮、上下内边距与两条边框。 */
+.lobby-camera-trigger {
+  position: absolute;
+  inset: 0 0 calc(var(--lobby-dock-bottom) + var(--lobby-toggle-height) + 2 * var(--lobby-dock-padding) + 2px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 20px;
   user-select: none;
+}
+
+.lobby-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 4px var(--surface), var(--shadow-xs);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.lobby-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.lobby-avatar[data-tone="blue"] {
+  border: 1px solid var(--meeting-avatar-blue-border);
+  background: var(--meeting-avatar-blue-bg);
+  color: var(--meeting-avatar-blue-text);
+}
+
+.lobby-avatar[data-tone="teal"] {
+  border: 1px solid var(--meeting-avatar-teal-border);
+  background: var(--meeting-avatar-teal-bg);
+  color: var(--meeting-avatar-teal-text);
+}
+
+.lobby-avatar[data-tone="slate"] {
+  border: 1px solid var(--meeting-avatar-slate-border);
+  background: var(--meeting-avatar-slate-bg);
+  color: var(--meeting-avatar-slate-text);
+}
+
+.lobby-avatar[data-tone="violet"] {
+  border: 1px solid var(--meeting-avatar-violet-border);
+  background: var(--meeting-avatar-violet-bg);
+  color: var(--meeting-avatar-violet-text);
+}
+
+.lobby-avatar-halo {
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--meeting-lobby-speaking-ring), 0 0 14px var(--meeting-lobby-speaking-ring);
+  pointer-events: none;
+}
+
+.lobby-preview-dock {
+  --lobby-off-icon: var(--danger-text);
+  --lobby-off-hover: var(--bg-row-hover);
+  --lobby-on-bg: var(--brand-soft);
+  --lobby-on-fg: var(--primary);
+
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: var(--lobby-dock-bottom);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: max-content;
+  margin-inline: auto;
+  padding: var(--lobby-dock-padding);
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--meeting-lobby-dock-bg);
+  box-shadow: var(--meeting-lobby-dock-shadow);
+  backdrop-filter: blur(12px);
+}
+
+.meeting-lobby-preview[data-live="true"] .lobby-preview-dock {
+  --lobby-off-icon: var(--meeting-lobby-dock-live-off-icon);
+  --lobby-off-hover: var(--meeting-lobby-dock-live-hover);
+  --lobby-on-bg: var(--meeting-lobby-dock-live-on-bg);
+  --lobby-on-fg: var(--meeting-lobby-dock-live-on-fg);
+
+  border-color: var(--meeting-lobby-dock-live-border);
+  background: var(--meeting-lobby-dock-live-bg);
+  color: var(--meeting-media-text);
+}
+
+.lobby-dock-divider {
+  height: 18px;
+  border-left: 1px solid;
+  border-color: inherit;
+}
+
+/* 为三段电平和动作文案留出固定宽度，开关切换时两端热区保持原位。 */
+.lobby-device-button {
+  gap: 7px;
+  min-width: 142px;
+  height: var(--lobby-toggle-height);
+  padding: 0 14px;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lobby-device-button[aria-pressed="false"]:not(:disabled) svg {
+  color: var(--lobby-off-icon);
+}
+
+.lobby-device-button[aria-pressed="true"] {
+  background: var(--lobby-on-bg);
+  color: var(--lobby-on-fg);
+}
+
+.lobby-device-button:disabled {
+  opacity: 1;
 }
 
 .lobby-input-meter {
   display: inline-flex;
   align-items: center;
-  gap: 2.5px;
-  height: 14px;
+  gap: 2px;
 }
 
 .lobby-input-meter span {
-  width: 2.5px;
-  height: 7px;
+  width: 2px;
+  height: 14px;
   border-radius: 2px;
-  background: var(--border-strong);
-  transition: background-color 90ms ease, height 90ms ease;
+  background: currentColor;
 }
 
-.lobby-input-meter[data-live] span {
-  background: var(--accent-border);
+.lobby-camera-trigger:focus-visible {
+  outline: none;
 }
 
-.lobby-input-meter [data-active="true"],
-.meeting-lobby-mobile .lobby-input-meter [data-active="true"] {
-  height: 12px;
-  background: var(--primary);
-}
-
-.lobby-join-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 24px;
-}
-
-.lobby-join-actions button {
-  min-height: 42px;
-}
-
-.lobby-arrow-right {
-  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.lobby-join-primary:hover:not(:disabled) .lobby-arrow-right {
-  transform: translateX(3px);
-}
-
-.meeting-lobby-preview {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: var(--radius-sheet);
-  background: var(--bg-selected);
-  box-shadow: inset 0 0 0 1px var(--border-default);
-  transition: background-color 200ms ease, box-shadow 200ms ease;
-}
-
-.meeting-lobby-preview[data-live="true"] {
-  background: var(--photo-viewer-control);
-  box-shadow: inset 0 0 0 1px var(--meeting-tile-hover-border);
-}
-
-.lobby-camera-off {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-
-.lobby-camera-trigger {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 20px 28px;
-  border: 0;
-  border-radius: var(--radius-panel);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  user-select: none;
-  transition: color 150ms ease, scale var(--press-duration) var(--press-ease);
-}
-
-.lobby-camera-trigger:disabled {
-  cursor: not-allowed;
-}
-
-.lobby-camera-trigger[aria-busy="true"] {
-  cursor: wait;
-}
-
-.lobby-camera-symbol {
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  border: 1px solid var(--border-default);
-  background: var(--canvas);
-  color: var(--text-muted);
-  box-shadow: var(--shadow-xs);
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
-}
-
-.lobby-camera-label {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.lobby-camera-action {
-  font-size: 12px;
-  color: var(--text-subtle);
-  transition: color 150ms ease;
-}
-
-.lobby-camera-trigger:hover:not(:disabled) .lobby-camera-symbol {
-  transform: translateY(-2px);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-  box-shadow: var(--shadow-popover);
-}
-
-.lobby-camera-trigger:hover:not(:disabled) .lobby-camera-action {
-  color: var(--primary);
-}
-
-.lobby-camera-trigger:active:not(:disabled) {
-  scale: var(--press-scale);
-}
-
-.meeting-lobby-desktop .lobby-device-select {
-  width: fit-content;
-  max-width: 100%;
-  min-height: 26px;
-  padding: 0 8px 0 6px;
-  margin-left: -6px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: inherit;
-  cursor: pointer;
-}
-
-.meeting-lobby-desktop .lobby-device-select:hover:not(:disabled) {
-  background: var(--bg-selected);
-  color: var(--text-primary);
-}
-
-.meeting-lobby-desktop :is(button, [role="switch"], [role="combobox"]):focus-visible {
+.lobby-camera-trigger:focus-visible .lobby-avatar,
+.lobby-device-button:focus-visible {
   outline: 2px solid var(--focus-border);
   outline-offset: 2px;
+}
+
+.lobby-device-button:focus-visible {
+  box-shadow: none;
+}
+
+.lobby-device-selectors {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.meeting-lobby-desktop .lobby-device-selectors {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.lobby-device-select {
+  height: 36px;
+  padding-left: 34px;
+  border: 1px solid var(--border-default);
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+/* Base UI 收起列表后会把焦点还给触发器，鼠标操作无需保留输入框的聚焦阴影。 */
+.lobby-device-select:focus:not(:focus-visible):not([data-popup-open]) {
+  border-color: var(--border-default);
+  box-shadow: none;
+  outline: none;
+}
+
+.lobby-device-select:focus-visible,
+.lobby-device-select[data-popup-open] {
+  border-color: var(--focus-border);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+  outline: none;
+}
+
+/* 移动浏览器地址栏展开时，页面根部也要跟随可用视口，避免底栏随整页滚动。 */
+body:has(.meeting-lobby-mobile) {
+  min-height: 100dvh;
 }
 
 .meeting-lobby-mobile {
   --lobby-gutter: clamp(16px, 5vw, 24px);
 
-  display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   block-size: 100dvh;
   padding-block-start: env(safe-area-inset-top);
-  background: var(--canvas);
-  color: var(--text-primary);
 }
 
 .lobby-mobile-scroll,
@@ -296,97 +347,106 @@
 }
 
 .lobby-mobile-scroll {
-  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .lobby-mobile-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  max-inline-size: 448px;
-  margin-inline: auto;
-  padding-block: 20px;
+  flex: none;
+  width: min(100%, 448px);
+  margin: auto;
+  padding-block: 12px;
+}
+
+.meeting-lobby-mobile .meeting-lobby-title {
+  font-size: 22px;
 }
 
 .meeting-lobby-mobile .meeting-lobby-preview {
-  inline-size: 100%;
+  --lobby-toggle-height: 44px;
+
   aspect-ratio: 4 / 3;
-  max-block-size: clamp(140px, 34dvh, 320px);
-  border-radius: var(--radius-panel);
-  background: var(--surface-subtle);
+  max-block-size: clamp(196px, 38dvh, 320px);
 }
 
-.meeting-lobby-mobile .meeting-lobby-preview[data-live="true"] {
-  background: var(--meeting-share-matte);
+.meeting-lobby-mobile .lobby-avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 26px;
 }
 
-.meeting-lobby-mobile .lobby-device-row {
-  margin: 0;
-  padding: 0;
+.meeting-lobby-mobile .lobby-device-button {
+  gap: 5px;
+  min-width: 118px;
+  min-height: 44px;
+  padding: 0 11px;
+  font-size: 12.5px;
 }
 
-.meeting-lobby-mobile .lobby-device-toggle { min-block-size: 44px; }
-.meeting-lobby-mobile .lobby-device-status:not([data-open]),
-.meeting-lobby-mobile .lobby-device-hint { color: var(--text-muted); }
-.meeting-lobby-mobile .lobby-device-select { min-block-size: 44px; }
-.meeting-lobby-mobile .lobby-device-source { overflow-wrap: anywhere; }
-
-/* 用透明边框扩大可点范围，保留共享开关原有的轨道宽度和滑块行程。 */
-.meeting-lobby-mobile .lobby-device-switch {
-  inline-size: 44px;
-  block-size: 44px;
-  border: solid transparent;
-  border-width: 10px 2px;
-  background-clip: padding-box;
+.meeting-lobby-mobile .lobby-device-select {
+  min-height: 44px;
 }
 
 .lobby-mobile-footer {
   padding-block: 12px calc(12px + env(safe-area-inset-bottom));
   border-block-start: 1px solid var(--border-row);
-  background: var(--surface);
+  background: var(--canvas);
 }
 
 .lobby-mobile-footer .nubbi-button {
-  min-block-size: 48px;
+  min-height: 48px;
   padding-inline: 8px;
   font-size: 15px;
 }
 
-@media (max-height: 670px) {
-  .lobby-mobile-content { gap: 12px; padding-block: 12px; }
-  .meeting-lobby-mobile .meeting-lobby-preview { max-block-size: 28dvh; }
-  .meeting-lobby-mobile .lobby-device-card { padding-block: 6px; }
+@media (hover: hover) {
+  .lobby-camera-trigger:hover:not(:disabled) {
+    color: var(--text-primary);
+  }
+
+  .lobby-device-button[aria-pressed="false"]:hover:not(:disabled) {
+    background: var(--lobby-off-hover);
+  }
+
+  .lobby-device-button[aria-pressed="true"]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--lobby-on-bg) 92%, var(--lobby-on-fg));
+  }
+
+  .lobby-device-select:hover:not(:disabled, :focus, [data-popup-open]) {
+    border-color: var(--border-strong);
+  }
 }
 
-@media (orientation: landscape) and (min-width: 560px) {
-  .lobby-mobile-content {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-inline-size: none;
-    gap: 12px 20px;
+@media (prefers-reduced-motion: no-preference) {
+  .lobby-avatar-halo {
+    opacity: calc(0.45 + var(--lobby-voice-level, 0) * 0.55);
+    scale: calc(1 + var(--lobby-voice-level, 0) * 0.09);
+    transition: scale 100ms ease-out, opacity 100ms ease-out;
   }
-  .lobby-mobile-content h1 { grid-column: 1 / -1; }
-  .meeting-lobby-mobile .meeting-lobby-preview { max-block-size: 42dvh; }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .lobby-device-row,
-  .lobby-device-icon,
-  .lobby-device-status,
-  .lobby-input-meter span,
-  .lobby-arrow-right,
-  .meeting-lobby-preview,
-  .lobby-camera-trigger,
-  .lobby-camera-symbol,
-  .lobby-camera-action {
-    transition: none;
+  .lobby-input-meter span {
+    transition: transform 90ms ease;
   }
-  .lobby-join-primary:hover:not(:disabled) .lobby-arrow-right,
-  .lobby-camera-trigger:hover:not(:disabled) .lobby-camera-symbol {
-    transform: none;
+
+  .lobby-camera-trigger {
+    transition: color 150ms ease;
   }
-  .lobby-camera-trigger:active:not(:disabled) {
-    scale: none;
+
+  .lobby-avatar {
+    transition: scale var(--press-duration) var(--press-ease);
+  }
+
+  .lobby-camera-trigger:active:not(:disabled) .lobby-avatar {
+    scale: var(--press-scale-icon);
+  }
+
+  .lobby-arrow-right {
+    transition: transform 150ms ease;
+  }
+
+  .lobby-join-primary:hover:not(:disabled) .lobby-arrow-right {
+    transform: translateX(3px);
   }
 }

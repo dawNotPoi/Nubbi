@@ -8,7 +8,7 @@ import { mobileSidebarOpenedAtom, sidebarOpenedAtom } from "@/store/atom/common"
 import { routes } from "@/utils/routes";
 import clsx from "clsx";
 import { useAtomValue, useSetAtom } from "jotai";
-import { PanelLeftClose, Pin, FolderClosed, NotebookPen, House, Presentation } from "lucide-react";
+import { PanelLeftClose, Pin, FolderClosed, House, Presentation } from "lucide-react";
 import React, { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -87,10 +87,6 @@ export default function WorkspaceSidebar(): React.ReactElement {
               <House aria-hidden="true" /> <span>首页</span>
             </MenuItemContainer>
 
-            <MenuItemContainer to={routes.noteLib}>
-              <NotebookPen aria-hidden="true" />
-              <span>笔记</span>
-            </MenuItemContainer>
             <MenuItemContainer to={routes.file}>
               <FolderClosed aria-hidden="true" />
               <span>文件</span>
@@ -104,7 +100,7 @@ export default function WorkspaceSidebar(): React.ReactElement {
               <Presentation aria-hidden="true" />
               <span>会议</span>
             </MenuItemContainer>
-            <hr className="my-1.5 shrink-0 border-0 border-t border-border-row" />
+            <hr className="my-2.5 shrink-0 border-0 border-t border-border-row" />
             <NoteMenu onMenuOpenChange={setNoteMenuOpen} />
           </nav>
           <div className="shrink-0 pt-2">

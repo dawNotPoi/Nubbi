@@ -60,6 +60,12 @@ export function MeetingAgendaContent({
     [meetings, currentUserId, scope, status, now],
   );
   const visible = date ? agenda.groups.filter(([key]) => key === date) : agenda.groups;
+  const filtered = Boolean(date) || scope === "mine" || status === "ended";
+  const emptyHint = filtered
+    ? "可调整筛选条件或切换状态查看"
+    : mobile
+      ? "点击右上角「+」创建新会议"
+      : "点击右上角「创建会议」安排新日程";
   const scopeTabs = (
     <TabsList variant="underline" activateOnFocus aria-label="会议范围">
       <TabsTrigger value="all" id="meeting-scope-all" aria-controls="meeting-agenda">
@@ -233,22 +239,23 @@ export function MeetingAgendaContent({
         {!failed && !loading && visible.length === 0 && (
           <div className="workspace-page__empty" role="status">
             <CalendarDays aria-hidden="true" />
-            <p>{date || scope === "mine" || status === "ended" ? "未找到匹配结果" : "暂无会议"}</p>
+            <p>{filtered ? "未找到匹配结果" : "暂无会议"}</p>
+            <span className="workspace-page__empty-hint">{emptyHint}</span>
             {date ? (
-              <Button variant="ghost" onClick={() => onDate(null)}>
+              <Button variant="outline" onClick={() => onDate(null)}>
                 清除日期
               </Button>
             ) : mobile ? (
-              <Button variant="ghost" onClick={() => setFilterOpen(true)}>
+              <Button variant="outline" onClick={() => setFilterOpen(true)}>
                 筛选状态
               </Button>
             ) : status !== "all" ? (
-              <Button variant="ghost" onClick={() => onStatus("all")}>
+              <Button variant="outline" onClick={() => onStatus("all")}>
                 查看全部状态
               </Button>
             ) : (
               scope === "mine" && (
-                <Button variant="ghost" onClick={() => setScope("all")}>
+                <Button variant="outline" onClick={() => setScope("all")}>
                   查看全部会议
                 </Button>
               )

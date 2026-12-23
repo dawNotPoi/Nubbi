@@ -184,7 +184,6 @@ export default function MobileNoteLibrary({
       <MobileListState
         status="empty"
         icon={FileText}
-        iconClassName="bg-[var(--entity-note-soft)] text-[var(--entity-note)]"
         message={filters.hasFilters ? "未找到匹配结果" : "暂无笔记"}
       />
     );

@@ -209,7 +209,7 @@ export function Modal({
       <BaseDialog.Portal>
         <BaseDialog.Backdrop
           forceRender={nestedBackdrop}
-          className={cn("fixed inset-0 bg-black/35", overlayClassName)}
+          className={cn("fixed inset-0 bg-[var(--modal-backdrop)]", overlayClassName)}
           style={{ zIndex: zIndexBase ?? "var(--z-dialog)" }}
           onClick={(event) => event.stopPropagation()}
         />

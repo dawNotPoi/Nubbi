@@ -3,7 +3,7 @@ import WorkspacePageShell from "@/components/layout/workspace/WorkspacePageShell
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { routes } from "@/utils/routes";
-import { NotebookPen, Plus } from "lucide-react";
+import { NotebookPen, SquarePen } from "lucide-react";
 import { type ReactElement } from "react";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { Navigate, useSearchParams } from "react-router-dom";
@@ -90,7 +90,7 @@ function LibraryWorkspace({ isMobile }: { isMobile: boolean }): ReactElement {
             />
             <span className="note-library__divider" aria-hidden="true" />
             <Button
-              icon={<Plus aria-hidden="true" />}
+              icon={<SquarePen aria-hidden="true" />}
               disabled={!actions.canCreate}
               loading={actions.creating}
               onClick={() => void actions.createAndOpen()}

@@ -317,7 +317,7 @@ RoutePending 样式使用 `min-h-dvh` 与已有语义类 `bg-brand`，避免为�
 - 主客户端全量迁移到 `components/ui`，不再依赖 AntD 控件、静态消息、图标或 CSS-in-JS Provider。
 - 采用 shadcn/ui 的 Base UI 源码模式，手动接入 `client/components.json`（base-nova），保留现有主题与别名；没有运行 init 覆盖主题，也不将项目定制接口宣称为官方原样组件。
 - Button、Input、Checkbox、Select、Tabs、Popover、Dialog、Sheet、Tooltip、Toast 共用语义 Token、焦点与键盘规则；旧基础路径除 Divider、Image 外均为纯转导出，不保留重复实现（待收拢项见 [rebuild-plan 第 10 节](../ui/rebuild-plan.md)）。
-- `Modal` 桌面展示 Dialog，移动展示共享 Sheet；危险操作使用 AlertDialog。异步提交时阻止重复确认，失败保留内容，账号切换可以通过确认句柄销毁待执行操作。
+- `Modal` 桌面展示 Dialog，默认遮罩读取主题的 `--modal-backdrop`，调用方可通过 `overlayClassName` 覆盖。移动端沿用共享 Sheet 及其独立遮罩。危险操作使用 AlertDialog。异步提交时阻止重复确认，失败保留内容，账号切换可以通过确认句柄销毁待执行操作。
 - `toast` 为唯一操作结果出口，最大显示 3 条，同标识通知原位更新；短暂失败不重复插入表单错误块。长期不可用状态通常留在页面提供重试；登录页会话确认失败按认证 PRD 使用全局 info 消息提供重新确认，不在卡片内追加状态块，不改认证判断。
 - 业务表单采用受控输入；日期采用本地日期时间输入后转换现有时间戳契约。目录树、表格与会议日历保留业务归属，不为迁移仿制通用 AntD API。
 - 迁移范围、任务和验收记录见 [AntD 迁移计划](../ui/antd-removal-plan.md)。

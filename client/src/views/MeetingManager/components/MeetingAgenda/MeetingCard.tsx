@@ -2,8 +2,10 @@ import type { Meeting } from "@/api/meeting";
 import { isMeetingEnded } from "@/components/meeting/access";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
+import { routes } from "@/utils/routes";
 import { Ellipsis, Link2, LockKeyhole, Trash2, Video } from "lucide-react";
 import type { ReactElement } from "react";
+import { Link } from "react-router-dom";
 import { meetingStart, type MeetingActionHandler } from "../../model/meetingAgenda";
 
 type MeetingRowProps = {
@@ -74,12 +76,11 @@ export function MeetingCard({
       </div>
       <div className="meeting-row-actions">
         {!ended && (
-          <Button
-            variant="primary-outline"
-            icon={!mobile && <Video aria-hidden="true" />}
-            onClick={() => onAction("join", meeting)}
-          >
-            进入会议
+          <Button variant="primary-outline" asChild>
+            <Link to={routes.meeting(meeting._id)} target="_blank" rel="noopener noreferrer">
+              {!mobile && <Video aria-hidden="true" />}
+              进入会议
+            </Link>
           </Button>
         )}
         {ended && isHost && (
@@ -122,6 +123,7 @@ export function MeetingCard({
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="hover:bg-[var(--danger-bg)] hover:text-[var(--danger-text)]"
                   aria-label={"删除会议：" + title}
                   onClick={() => onAction("delete", meeting)}
                 >

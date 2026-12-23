@@ -120,6 +120,11 @@
 .note-trash__list .workspace-page__empty {
   height: 100%;
 }
+.note-trash__list .workspace-page__empty > svg {
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+}
 
 /* 行内控件与标题共用 28px 轨道，元信息单独占一行。 */
 .note-trash__row {

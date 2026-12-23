@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-/** 沿用现有窄屏界面的媒体查询条件。 */
-export const MOBILE_QUERY = "(max-width: 767px)";
+/** 与布局的 768px 断点互补，覆盖缩放产生的非整数视口宽度。 */
+export const MOBILE_QUERY = "(width < 768px)";
 
 /**
  * @returns 当前浏览器是否位于移动端断点内。

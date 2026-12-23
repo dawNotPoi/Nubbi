@@ -10,11 +10,49 @@
 }
 
 .meeting-room__stage-viewport {
+  position: relative;
   container-type: size;
   display: flex;
   flex: 1 1 0;
   min-inline-size: 0;
   min-block-size: 0;
+}
+
+.meeting-room__restore-view {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  gap: 6px;
+  min-block-size: 30px;
+  padding-inline: 11px;
+  border: 1px solid var(--meeting-media-badge);
+  border-radius: var(--radius-full);
+  background: var(--meeting-frost-dark);
+  backdrop-filter: blur(8px);
+  color: var(--meeting-media-text);
+  font-size: 12px;
+  pointer-events: auto;
+}
+
+.meeting-room__restore-view kbd {
+  color: var(--meeting-media-muted);
+  font: inherit;
+  font-size: 11px;
+}
+
+.meeting-room__restore-view:hover { background: var(--meeting-share-matte); }
+.meeting-room__restore-view:focus-visible {
+  outline: 2px solid var(--meeting-media-text);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--focus-border);
+}
+
+/* 窄舞台同时出现掉线提示时，将还原操作让到重连按钮下方。 */
+@container (max-width: 540px) {
+  .meeting-room__stage-overlays + .meeting-room__stage-viewport .meeting-room__restore-view {
+    inset-block-start: 60px;
+  }
 }
 
 .meeting-room__stage-empty {
@@ -86,8 +124,10 @@
 /* 全员无视频态：纯白画布中央无方框大圆形头像水平居中队列，人多自动折行。 */
 .meeting-room__audio-stage-scroll {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
+  gap: 14px;
   inline-size: 100%;
   block-size: 100%;
   min-inline-size: 0;
@@ -98,12 +138,13 @@
 
 .meeting-room__audio-stage {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: center;
   gap: 32px 44px;
   max-inline-size: 920px;
-  margin: auto;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -124,7 +165,7 @@
 }
 
 .meeting-room__audio-member .meeting-room__avatar:not([data-speaking="true"]) {
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--shadow-xs);
 }
 
 .meeting-room__audio-pill {
@@ -426,6 +467,12 @@
   background: transparent;
 }
 
+.meeting-room__tile:is([data-variant="grid"], [data-variant="list-main"]) .meeting-room__tile-activate {
+  cursor: zoom-in;
+}
+.meeting-room__tile[data-variant="solo"] .meeting-room__tile-activate { cursor: zoom-out; }
+.meeting-room__tile[data-variant="filmstrip"] .meeting-room__tile-activate { cursor: pointer; }
+
 .meeting-room__tile-activate:focus-visible {
   outline: 2px solid var(--focus-border);
   outline-offset: -2px;
@@ -443,8 +490,14 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (width < 768px) {
   .meeting-room__stage { padding: 8px; }
+  .meeting-room__restore-view {
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+    min-block-size: 44px;
+  }
+  .meeting-room__restore-view kbd { display: none; }
   .meeting-room__stage-overlays { inset-block-start: 10px; max-inline-size: calc(100% - 16px); }
   .meeting-room__connection-capsule:has(button) { padding: 2px 2px 2px 12px; }
   .meeting-room__connection-capsule-retry {

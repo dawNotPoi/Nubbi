@@ -157,8 +157,11 @@ export function useFileDirectory(ownerId: string): DirectoryState {
   useEffect(() => {
     if (!data?.breadcrumbs) return;
     const canonicalPath = buildFilePath(toRouteCrumbs(data.breadcrumbs));
-    if (location.pathname !== canonicalPath) navigate(canonicalPath, { replace: true });
-  }, [data?.breadcrumbs, location.pathname, navigate]);
+    // 从首页以单个目录标识进入时，补全祖先路径并保留手机返回来源。
+    if (location.pathname !== canonicalPath) {
+      void navigate(canonicalPath, { replace: true, state: location.state });
+    }
+  }, [data?.breadcrumbs, location.pathname, location.state, navigate]);
 
   /**
    * 删除后结束选择，部分移动时保留未成功的项目。若当前页已空则回退一页。

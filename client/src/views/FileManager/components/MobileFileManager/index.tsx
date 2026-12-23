@@ -21,6 +21,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  FolderClosed,
   FolderInput,
   FolderPlus,
   CloudUpload,
@@ -139,8 +140,7 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
         <MobileListState
           status="empty"
           message="暂无文件"
-          icon={FolderPlus}
-          iconClassName="bg-[var(--entity-folder-soft)] text-[var(--entity-folder)]"
+          icon={FolderClosed}
           action={
             <Button className="h-11" variant="outline" onClick={() => setCreateOpen(true)}>
               新建或上传

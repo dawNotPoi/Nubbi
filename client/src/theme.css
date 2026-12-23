@@ -72,6 +72,11 @@
   --clarity-danger-bg: #FEF3F2;
   --clarity-danger-hover: #FEE4E2;
   --clarity-danger-fg: #E5484D;
+  --clarity-danger-solid: #DC2626;
+  --clarity-danger-solid-hover: #B91C1C;
+  --clarity-danger-soft-bg: #FFF1F2;
+  --clarity-danger-soft-hover: #FFE4E6;
+  --clarity-danger-soft-fg: #C92A2A;
 
   /* 空间背景：纯白画布与浮层 + 低对比微冷灰侧栏 + 浅灰内嵌槽。 */
   --canvas: var(--clarity-gray-0);
@@ -291,6 +296,12 @@
   --danger-bg: var(--clarity-danger-bg);
   --danger-hover: var(--clarity-danger-hover);
   --danger-text: var(--clarity-danger-fg);
+  --danger-solid: var(--clarity-danger-solid);
+  --danger-solid-hover: var(--clarity-danger-solid-hover);
+  --danger-solid-text: #FFFFFF;
+  --danger-soft-bg: var(--clarity-danger-soft-bg);
+  --danger-soft-hover: var(--clarity-danger-soft-hover);
+  --danger-soft-text: var(--clarity-danger-soft-fg);
 
   /* 会中网络信号语义色：翠绿正常、正黄警告（非橙色）、危险红重连与断线。 */
   --signal-good: #16A34A;
@@ -299,6 +310,7 @@
   --signal-warning-bg: #FEFCE8;
   --signal-danger: var(--danger-text);
   --signal-danger-bg: var(--danger-bg);
+  --modal-backdrop: rgb(15 23 42 / 0.22);
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.045);
   --shadow-popover: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
   --shadow-toast: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
@@ -383,6 +395,7 @@
   --app-scrollbar-thumb: rgba(var(--clarity-ink-rgb), 0.2);
   --app-scrollbar-thumb-hover: rgba(var(--clarity-ink-rgb), 0.32);
   --app-scrollbar-thumb-active: rgba(var(--clarity-ink-rgb), 0.42);
+  --modal-backdrop: rgb(0 0 0 / 0.52);
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
   --shadow-editor-image: 0 1px 3px rgba(0, 0, 0, 0.25);
   --shadow-popover: 0 8px 24px -4px rgba(0, 0, 0, 0.38), 0 1px 4px rgba(0, 0, 0, 0.2);
@@ -432,6 +445,11 @@
   --clarity-danger-bg: #48282D;
   --clarity-danger-hover: #562F35;
   --clarity-danger-fg: #FF9A9F;
+  --clarity-danger-solid: #E5484D;
+  --clarity-danger-solid-hover: #DC2626;
+  --clarity-danger-soft-bg: rgba(229, 72, 77, 0.14);
+  --clarity-danger-soft-hover: rgba(229, 72, 77, 0.22);
+  --clarity-danger-soft-fg: #FF8F94;
   --signal-good: #5DD996;
   --signal-warning: #F6D651;
   --signal-warning-text: #F6D651;
@@ -561,11 +579,25 @@
   --meeting-tile-hover-border: rgba(var(--clarity-ink-rgb), 0.14);
   --meeting-tile-video-bg: #E2E7F0;
   --meeting-share-matte: #1C1F26;
+  --meeting-lobby-stage-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.03);
+  --meeting-lobby-speaking-ring: color-mix(in srgb, var(--primary) 20%, transparent);
+  --meeting-lobby-dock-bg: rgba(255, 255, 255, 0.92);
+  --meeting-lobby-dock-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --meeting-lobby-join-shadow: 0 4px 12px -2px rgba(21, 112, 239, 0.24);
+  /* 实时画面明暗不可预测，两种主题共用同一组视频浮层色。 */
+  --meeting-lobby-dock-live-bg: rgba(17, 24, 39, 0.72);
+  --meeting-lobby-dock-live-border: rgba(255, 255, 255, 0.16);
+  --meeting-lobby-dock-live-hover: rgba(255, 255, 255, 0.14);
+  --meeting-lobby-dock-live-on-bg: rgba(59, 130, 246, 0.28);
+  --meeting-lobby-dock-live-on-fg: #93C5FD;
+  --meeting-lobby-dock-live-off-icon: #FCA5A5;
   --meeting-frost-light: color-mix(in srgb, var(--surface) 86%, transparent);
   --meeting-frost-dark: rgba(24, 25, 27, 0.6);
   --meeting-split-hover: var(--surface-subtle);
   --meeting-danger-outline: color-mix(in srgb, var(--danger-text) 35%, transparent);
   --meeting-danger-shadow: 0 2px 8px color-mix(in srgb, var(--danger-text) 24%, transparent);
+  --meeting-exit-backdrop: rgba(15, 23, 42, 0.22);
+  --meeting-exit-shadow: 0 18px 44px -12px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
   --meeting-media-text: #FFFFFF;
   --meeting-media-muted: rgba(255, 255, 255, 0.78);
   --meeting-media-badge: rgba(255, 255, 255, 0.2);
@@ -588,7 +620,14 @@
   --meeting-tile-bg-top: var(--surface);
   --meeting-tile-bg-bottom: var(--bg-panel);
   --meeting-tile-video-bg: var(--surface-subtle);
+  --meeting-lobby-stage-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --meeting-lobby-speaking-ring: color-mix(in srgb, var(--primary) 26%, transparent);
+  --meeting-lobby-dock-bg: rgba(34, 37, 43, 0.92);
+  --meeting-lobby-dock-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.48);
+  --meeting-lobby-join-shadow: none;
   --meeting-split-hover: var(--bg-row-hover);
+  --meeting-exit-backdrop: rgba(0, 0, 0, 0.48);
+  --meeting-exit-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.52), 0 4px 14px -2px rgba(0, 0, 0, 0.3);
   --meeting-avatar-blue-border: var(--accent-border);
   --meeting-avatar-blue-bg: var(--brand-soft);
   --meeting-avatar-blue-text: var(--brand);
@@ -601,6 +640,11 @@
   --meeting-avatar-violet-border: color-mix(in srgb, var(--entity-meeting) 30%, var(--surface));
   --meeting-avatar-violet-bg: var(--entity-meeting-soft);
   --meeting-avatar-violet-text: var(--entity-meeting);
+}
+
+/* 准备页的冷灰取景框向下渐暗，会中成员卡片沿用面板底色。 */
+:root[data-scheme="dark"] .meeting-lobby-preview {
+  --meeting-tile-bg-bottom: var(--surface-subtle);
 }
 
 /* 第三层：按所在表面提供实色行阶梯，确保覆盖标题的操作层不透底。 */

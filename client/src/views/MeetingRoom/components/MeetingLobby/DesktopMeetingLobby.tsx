@@ -1,102 +1,56 @@
+import { NubbiBrand } from "@/components/brand/NubbiBrand";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Headphones, LoaderCircle, LockKeyhole, VideoOff } from "lucide-react";
+import { ArrowRight, LockKeyhole } from "lucide-react";
 import type { ReactElement } from "react";
-import type { LocalMedia } from "../../hooks/useLocalMedia";
-import { LobbyDeviceCard } from "./LobbyDeviceCard";
-
-type DesktopMeetingLobbyProps = {
-  title: string;
-  media: LocalMedia;
-  preview: ReactElement;
-  level: number;
-  onJoin: () => void;
-  onListen: () => void;
-};
+import type { LobbyViewProps } from "./lobby";
+import { LobbyDeviceFeedback } from "./LobbyDeviceFeedback";
+import { LobbyDeviceSelectors } from "./LobbyDeviceSelectors";
+import { LobbyPreviewStage } from "./LobbyPreviewStage";
 
 /**
- * 将本机预览与入会操作并排展示在独立全视口页面中，设备状态由会议入口统一持有。
- * @param props 会议名称、本机画面和电平，以及加入与仅收听操作。
- * @returns 桌面会议准备页。
+ * 让会议标题、本机预览和入会操作共用一条中轴。
+ * @param props 会议标题、本人资料、本机设备、权限状态与入会操作。
+ * @returns 桌面端单列会议准备页。
  */
 export function DesktopMeetingLobby({
   title,
+  user,
   media,
   preview,
-  level,
+  pending,
   onJoin,
-  onListen,
-}: DesktopMeetingLobbyProps): ReactElement {
-  const pending = media.busy.audio || media.busy.video;
+  onSkipPending,
+}: LobbyViewProps): ReactElement {
   return (
-    <div className="meeting-lobby-desktop">
-      <main className="meeting-lobby-layout">
-        <figure className="m-0 min-w-0">
-          <div className="meeting-lobby-preview" data-live={media.video.open}>
-            {preview}
-            {!media.video.open && (
-              <div className="lobby-camera-off">
-                <button
-                  type="button"
-                  className="lobby-camera-trigger"
-                  disabled={media.busy.video}
-                  aria-busy={media.busy.video}
-                  aria-label={media.busy.video ? "正在等待摄像头权限" : "开启摄像头预览"}
-                  onClick={() => void media.toggle("video", true)}
-                >
-                  <span className="lobby-camera-symbol" aria-hidden="true">
-                    {media.busy.video ? (
-                      <LoaderCircle className="size-6 animate-spin" />
-                    ) : (
-                      <VideoOff className="size-6" strokeWidth={1.65} />
-                    )}
-                  </span>
-                  <span className="lobby-camera-label">
-                    {media.busy.video ? "等待摄像头权限…" : "摄像头已关闭"}
-                  </span>
-                  {!media.busy.video && <span className="lobby-camera-action">点击开启预览</span>}
-                </button>
-              </div>
-            )}
+    <div className="meeting-lobby meeting-lobby-desktop">
+      <main className="meeting-lobby-stage" aria-labelledby="lobby-meeting-title">
+        <header>
+          <div className="lobby-eyebrow">
+            <NubbiBrand size={20} showWordmark={false} />
+            <span>准备加入</span>
           </div>
-          <figcaption className="mt-3 flex select-none items-center gap-2 text-[13px] leading-5 text-text-muted">
-            <LockKeyhole aria-hidden="true" className="size-3.5 shrink-0" />
-            预览仅自己可见，加入后才会连接会议。
-          </figcaption>
-        </figure>
-        <section aria-labelledby="lobby-meeting-title" className="min-w-0 pb-7">
-          <p className="mb-2 select-none text-sm font-medium text-text-muted">准备加入</p>
           <h1 id="lobby-meeting-title" className="meeting-lobby-title">
             {title || "会议"}
           </h1>
-          <div className="divide-y divide-border-row border-y border-border-row">
-            <LobbyDeviceCard kind="audio" media={media} level={level} />
-            <LobbyDeviceCard kind="video" media={media} />
-          </div>
-          {pending && (
-            <p role="status" className="mt-2.5 select-none text-[13px] text-text-muted">
-              正在等待设备权限，仍可仅收听加入。
-            </p>
-          )}
-          <div className="lobby-join-actions">
-            <Button
-              variant="primary"
-              className="lobby-join-primary gap-2.5 px-5"
-              disabled={pending}
-              onClick={onJoin}
-            >
-              加入会议
-              <ArrowRight aria-hidden="true" className="lobby-arrow-right" />
-            </Button>
-            <Button
-              variant="outline"
-              className="px-4"
-              icon={<Headphones aria-hidden="true" />}
-              onClick={onListen}
-            >
-              仅收听加入
-            </Button>
-          </div>
-        </section>
+        </header>
+        <LobbyPreviewStage media={media} preview={preview} user={user} />
+        <LobbyDeviceSelectors media={media} />
+        <LobbyDeviceFeedback media={media} pending={pending} onSkipPending={onSkipPending} />
+        <div className="mt-[22px] flex justify-center">
+          <Button
+            variant="primary"
+            className="lobby-join-primary min-w-[208px] min-h-[42px] px-7 text-[14.5px] gap-2"
+            disabled={pending}
+            onClick={onJoin}
+          >
+            加入会议
+            <ArrowRight aria-hidden="true" className="lobby-arrow-right" />
+          </Button>
+        </div>
+        <p className="lobby-privacy">
+          <LockKeyhole aria-hidden="true" className="size-3.5 shrink-0" />
+          预览仅自己可见，加入后才会连接会议
+        </p>
       </main>
     </div>
   );

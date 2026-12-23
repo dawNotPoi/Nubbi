@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { FileSearch, FolderOpen, Upload } from "lucide-react";
+import { FileSearch, FolderClosed, Upload } from "lucide-react";
 import type { ReactElement } from "react";
 import type { FileDirectory, FileStorage, FileFilters } from "../../hooks/useFileDirectory";
 import type { FileDrag } from "../../hooks/useFileDrag";
@@ -21,15 +21,12 @@ interface FileListProps extends ListBindings {
   editingId: string | null;
   onFinishEditing: (id: string) => void;
   onRename: FileManagerActions["rename"];
-  creating: boolean;
-  onCreateFolder: FileManagerActions["createFolder"];
   run: RunFileAction;
-  onUpload: () => void;
 }
 
 /**
- * 保留固定列头，表头复选框只反映当前页。批量操作不挤压列表高度。
- * @param props 当前目录、上传选择器及可选的局部事件。
+ * 加载和展示列表时保留固定列头，表头复选框只反映当前页。
+ * @param props 当前目录、筛选与选择状态、拖放和行操作。
  * @returns 列表、目录空态和页脚。
  */
 export default function FileList({
@@ -41,10 +38,7 @@ export default function FileList({
   editingId,
   onFinishEditing,
   onRename,
-  creating,
-  onCreateFolder,
   run,
-  onUpload,
   onKeyDown,
   hints,
 }: FileListProps): ReactElement {
@@ -52,6 +46,7 @@ export default function FileList({
   const { selectedItems, clearSelection } = selection;
   const selectedIds = new Set(selection.selectedIds);
   const filtered = !!filters.search.trim() || filters.category !== "all";
+  const showHeader = !directory.error && (directory.isLoading || items.length > 0);
   const currentId = parentId ?? null;
 
   return (
@@ -63,13 +58,15 @@ export default function FileList({
         data-selected={!!selectedItems.length}
         {...drag.dropZone(currentId, currentFolderName)}
       >
-        <FileListHeader
-          total={items.length}
-          selectedCount={selectedItems.length}
-          sortMode={filters.sortMode}
-          onSort={filters.setSortMode}
-          onToggleAll={selection.toggleAll}
-        />
+        {showHeader && (
+          <FileListHeader
+            total={items.length}
+            selectedCount={selectedItems.length}
+            sortMode={filters.sortMode}
+            onSort={filters.setSortMode}
+            onToggleAll={selection.toggleAll}
+          />
+        )}
         {directory.isLoading ? (
           <FileListSkeleton />
         ) : directory.error ? (
@@ -114,21 +111,14 @@ export default function FileList({
           </ul>
         ) : (
           <div className="workspace-page__empty" role="status">
-            {filtered ? <FileSearch aria-hidden="true" /> : <FolderOpen aria-hidden="true" />}
+            {filtered ? <FileSearch aria-hidden="true" /> : <FolderClosed aria-hidden="true" />}
             <p>{filtered ? "未找到匹配结果" : "暂无文件"}</p>
             {filtered ? (
               <Button variant="outline" onClick={filters.clearFilters}>
                 清除筛选
               </Button>
             ) : (
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button variant="outline" loading={creating} onClick={() => void onCreateFolder()}>
-                  新建文件夹
-                </Button>
-                <Button variant="primary" onClick={onUpload}>
-                  上传文件
-                </Button>
-              </div>
+              <span className="workspace-page__empty-hint">拖入文件到此处，或点击右上角上传</span>
             )}
           </div>
         )}

@@ -10,11 +10,15 @@ import type {
   FileListParams,
   FileStats,
   FileTarget,
+  RecentFilesData,
+  RecentFilesParams,
 } from "@shared/contracts/file";
 import type { FileRecord, FolderRecord } from "./fileRecords";
 
 /** 文件目录查询的固定标识，账号和目录参数由查询键构造函数补齐。 */
 export const FILE_LIST_QUERY_KEY = "file-list";
+/** 同一账号的桌面与手机首页共享最近五条文件。 */
+export const FILE_RECENT_QUERY_KEY = "file-recent";
 /** 文件数量、占用和配额统计独立于目录列表缓存。 */
 export const FILE_STATS_QUERY_KEY = "file-stats";
 /**
@@ -39,6 +43,15 @@ export const fileDirectoryQueryKey = (
 
 /**
  * @param ownerId 当前账号 ID。
+ * @returns 该账号跨目录的最近文件缓存键。
+ */
+export const fileRecentQueryKey = (
+  ownerId: string,
+): readonly ["account", string, typeof FILE_RECENT_QUERY_KEY] =>
+  ["account", ownerId, FILE_RECENT_QUERY_KEY] as const;
+
+/**
+ * @param ownerId 当前账号 ID。
  * @returns 当前账号存储用量 key。
  */
 export const fileStatsQueryKey = (
@@ -53,6 +66,13 @@ export const fileStatsQueryKey = (
  */
 export const listFiles = (params: FileListParams = {}): Promise<FileListData> =>
   getJson("/file/list", params);
+
+/**
+ * @param limit 最近文件的最大条数，默认五条。
+ * @returns 当前账号按更新时间倒序排列的文件。
+ */
+export const fetchRecentFiles = (limit = 5): Promise<RecentFilesData> =>
+  getJson("/file/recent", { limit } satisfies RecentFilesParams);
 
 /**
  * 读取与上传配额校验口径一致的存储统计。

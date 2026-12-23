@@ -46,6 +46,9 @@ export function AudioAvatarStage({
           );
         })}
       </ul>
+      {participants.length === 1 && (
+        <p className="text-[12.5px] text-text-subtle">等待其他成员加入</p>
+      )}
     </div>
   );
 }

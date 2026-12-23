@@ -20,6 +20,8 @@ export default function MeetingRow({ meeting, ongoing }: MeetingRowProps): React
   return (
     <Link
       to={routes.meeting(meeting._id)}
+      target="_blank"
+      rel="noopener noreferrer"
       className="row-feedback flex min-h-[68px] items-center gap-3 px-3 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
     >
       <span className="grid size-8 shrink-0 place-items-center rounded-control bg-[var(--entity-meeting-soft)] text-[var(--entity-meeting)]">

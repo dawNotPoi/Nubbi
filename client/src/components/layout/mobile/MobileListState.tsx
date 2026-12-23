@@ -10,7 +10,6 @@ type MobileListStateProps =
       status: "empty";
       message: string;
       icon?: LucideIcon;
-      iconClassName?: string;
       action?: ReactNode;
     };
 
@@ -49,12 +48,18 @@ export default function MobileListState(props: MobileListStateProps): ReactEleme
         props.status === "empty" && !Icon ? "min-h-[240px] py-12" : "min-h-[260px]",
       )}
     >
-      {props.status === "empty" && Icon ? (
-        <span className={cn("grid size-12 place-items-center rounded-control", props.iconClassName)}>
-          <Icon aria-hidden="true" className="size-6" />
+      {Icon ? (
+        <span className="grid size-12 place-items-center rounded-[12px] border border-border-row bg-surface-subtle text-text-subtle">
+          <Icon aria-hidden="true" className="size-6 stroke-[1.6]" />
         </span>
       ) : null}
-      <p role={props.status === "error" ? "alert" : "status"} className="max-w-full break-words">
+      <p
+        role={props.status === "error" ? "alert" : "status"}
+        className={cn(
+          "max-w-full break-words",
+          props.status === "empty" && "text-[14.5px] font-medium text-text-primary",
+        )}
+      >
         {props.message}
       </p>
       {props.status === "error" ? (

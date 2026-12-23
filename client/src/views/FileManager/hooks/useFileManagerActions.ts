@@ -2,6 +2,7 @@ import {
   createFolder as requestCreateFolder,
   fileDirectoryQueryKey,
   fileListQueryRoot,
+  fileRecentQueryKey,
   fileStatsQueryKey,
   moveFileItemsBatch,
   renameFile,
@@ -46,8 +47,13 @@ export function useFileManagerActions(options: UseFileManagerActionsOptions): Fi
     queryClient.invalidateQueries({
       queryKey: fileDirectoryQueryKey(options.ownerId, parentId),
     });
-  /** 刷新操作发起时所在目录。 */
-  const refreshSourceDirectory = (): Promise<void> => refreshDirectory(options.parentId);
+  /** 每次写入只随来源目录刷新一次最近文件，跨目录移动时避免重复请求。 */
+  const refreshSourceDirectory = async (): Promise<void> => {
+    await Promise.all([
+      refreshDirectory(options.parentId),
+      queryClient.invalidateQueries({ queryKey: fileRecentQueryKey(options.ownerId) }),
+    ]);
+  };
   /** 同步服务端配额摘要。 */
   const refreshStats = (): Promise<void> =>
     queryClient.invalidateQueries({ queryKey: fileStatsQueryKey(options.ownerId) });

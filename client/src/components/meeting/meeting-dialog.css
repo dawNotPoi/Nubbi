@@ -7,6 +7,50 @@
   padding-top: 16px;
 }
 .meeting-dialog-actions .nubbi-button { min-height: 44px; }
+/* 离会确认采用紧凑一体纯白卡片与清透冷墨遮罩，无内部分隔线与灰底栏。 */
+.meeting-exit-backdrop { background: var(--meeting-exit-backdrop); }
+.meeting-exit-desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.meeting-exit-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 22px;
+}
+.meeting-exit-actions .nubbi-button {
+  width: 100%;
+  min-height: 40px;
+  font-size: 14px;
+}
+.meeting-exit-actions .meeting-exit-cancel { min-height: 36px; }
+/* 第一步结束全员使用无边框清爽浅红底正红字，二次确认切至无边框清亮实红白字。 */
+.meeting-exit-end {
+  border: 0;
+  background: var(--danger-soft-bg);
+  color: var(--danger-soft-text);
+}
+@media (hover: hover) {
+  .meeting-exit-end:hover:not([data-disabled], :disabled) {
+    background: var(--danger-soft-hover);
+    color: var(--danger-soft-text);
+  }
+}
+.meeting-exit-confirm {
+  border: 0;
+  background: var(--danger-solid);
+  color: var(--danger-solid-text);
+}
+@media (hover: hover) {
+  .meeting-exit-confirm:hover:not([data-disabled], :disabled) {
+    background: var(--danger-solid-hover);
+    color: var(--danger-solid-text);
+  }
+}
 .meeting-invitation-summary h3, .meeting-entry-summary h3 {
   color: var(--text-primary);
   font-size: 18px;
@@ -21,23 +65,73 @@
   font-variant-numeric: tabular-nums;
 }
 .meeting-invitation-link { display: grid; gap: 8px; margin-top: 20px; min-width: 0; }
-.meeting-invitation-link > span { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
-.meeting-invitation-link svg { color: var(--text-muted); }
-.meeting-invitation-link input { height: 38px; }
-.meeting-invitation-link input:not(:focus) { text-overflow: ellipsis; }
-.meeting-invitation-text { margin-top: 12px; font-size: 13px; }
-.meeting-invitation-text summary { width: fit-content; color: var(--auth-text-secondary); cursor: pointer; }
-.meeting-invitation-text summary:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
-.meeting-invitation-text textarea { margin-top: 8px; resize: vertical; }
-@media (max-width: 767px) {
+.meeting-invitation-link-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.meeting-invitation-link-label svg { color: var(--text-muted); }
+.meeting-invitation-link-field { position: relative; display: flex; align-items: center; min-width: 0; }
+.meeting-invitation-link-field .nubbi-input { height: 40px; padding-right: 42px; font-variant-numeric: tabular-nums; }
+.meeting-invitation-link-field .nubbi-input:not(:focus) { text-overflow: ellipsis; }
+.meeting-invitation-link-copy {
+  position: absolute;
+  right: 5px;
+  color: var(--text-muted);
+}
+.meeting-invitation-link-copy[data-copied="true"] { color: var(--clarity-success-fg); }
+.meeting-invitation-text { margin-top: 14px; }
+.meeting-invitation-text-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px 4px 2px;
+  border-radius: var(--radius-compact);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: color 120ms ease, background-color 120ms ease;
+}
+.meeting-invitation-text-toggle:hover { color: var(--text-primary); background: var(--bg-row-hover); }
+.meeting-invitation-text-toggle:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
+.meeting-invitation-text-toggle svg { transition: transform 150ms ease; }
+.meeting-invitation-text-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .meeting-invitation-text-toggle,
+  .meeting-invitation-text-toggle svg { transition: none; }
+}
+.meeting-invitation-text-panel { margin-top: 8px; }
+.meeting-invitation-text-panel .nubbi-textarea {
+  font-size: 13px;
+  line-height: 1.7;
+  min-height: 132px;
+}
+@media (width < 768px) {
+  .meeting-exit-dialog h2 { margin-bottom: 6px; }
+  .meeting-exit-actions { margin-top: 20px; gap: 10px; }
+  .meeting-exit-actions .nubbi-button,
+  .meeting-exit-actions .meeting-exit-cancel { min-height: 48px; }
   /* 会议弹窗与会中面板共用安全边距，聊天面板还需扣除键盘占用的高度。 */
   .nubbi-sheet-popup:is(.meeting-dialog, .meeting-sheet) {
     max-block-size: var(--meeting-sheet-max-height, calc(100dvh - max(32px, env(safe-area-inset-top))));
     max-inline-size: min(640px, calc(100% - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))));
   }
-  .meeting-invitation-text summary { min-height: 44px; padding-block: 12px; }
+  .meeting-invitation-text-toggle { min-height: 44px; padding-inline: 8px; }
+  .meeting-invitation-link-field .nubbi-input { min-height: 44px; padding-right: 48px; }
+  .meeting-invitation-link-copy { right: 2px; }
 }
 @media (min-width: 768px) {
+  .nubbi-dialog.meeting-exit-dialog {
+    max-width: 360px;
+    padding: 24px 24px 20px;
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--meeting-exit-shadow);
+  }
+  .nubbi-dialog.meeting-exit-dialog > h2 {
+    margin: 0 0 8px;
+    padding-right: 32px;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+  .nubbi-dialog.meeting-exit-dialog > button { top: 18px; right: 18px; }
   .nubbi-dialog.meeting-dialog { max-width: 448px; padding: 0; }
   .nubbi-dialog.meeting-dialog > h2 {
     margin: 0;

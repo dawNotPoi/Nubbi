@@ -1,7 +1,6 @@
 import type { MeetingComment } from "@shared/contracts/meeting";
 import { requireSession, isCurrentSession } from "@/lib/auth/auth-navigation";
 import { deleteMeeting, getMeetingComments, type Meeting } from "@/api/meeting";
-import { routes } from "@/utils/routes";
 import { queryClient } from "@/utils/queryClient";
 import { authClient } from "@/lib/auth/auth-client";
 import {
@@ -12,7 +11,6 @@ import {
 import { toast as message } from "@/components/ui/toast";
 import { useAtomValue } from "jotai";
 import { useCallback, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 type MeetingAgendaState = {
   meetings: Meeting[];
@@ -21,7 +19,6 @@ type MeetingAgendaState = {
   failed: boolean;
   refresh: () => Promise<void>;
   remove: (id: string) => Promise<void>;
-  join: (id: string) => void;
   viewComments: (meeting: Meeting) => Promise<void>;
   comments: MeetingComment[];
   commentLoading: boolean;
@@ -36,7 +33,6 @@ type MeetingAgendaState = {
  * @returns 会议列表、请求状态、操作及评论弹窗状态。
  */
 export const useMeetingAgenda = (): MeetingAgendaState => {
-  const navigate = useNavigate();
   const { data: session } = authClient.useSession();
   const user = session?.user;
   const {
@@ -79,14 +75,6 @@ export const useMeetingAgenda = (): MeetingAgendaState => {
     }
   }, []);
 
-  /** 跳转到会议房间页面 */
-  const join = useCallback(
-    (id: string): void => {
-      navigate(routes.meeting(id));
-    },
-    [navigate],
-  );
-
   /**
    * 打开评论弹窗并加载指定会议的评论列表。
    * @param meeting 要查看评论的会议。
@@ -127,7 +115,6 @@ export const useMeetingAgenda = (): MeetingAgendaState => {
     failed,
     refresh,
     remove,
-    join,
     viewComments,
     comments,
     commentLoading,

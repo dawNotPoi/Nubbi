@@ -1,127 +1,81 @@
 import { Button } from "@/components/ui/button";
-import { useCreateNoteDialog } from "@/components/note/createNoteDialogContext";
-import { authClient } from "@/lib/auth/auth-client";
 import { recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { routes } from "@/utils/routes";
+import clsx from "clsx";
 import { useAtomValue } from "jotai";
-import { ChevronLeft, ChevronRight, NotebookPen, RefreshCw, SquarePen } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import type { ReactElement } from "react";
 import HomeSectionHeader from "../HomeSectionHeader";
+import HomeSectionStatus from "../HomeSectionStatus";
 import { RecentNoteCard, RecentNoteCardSkeleton } from "./RecentNoteCard";
 import { useNoteCarousel } from "./useNoteCarousel";
 
+const RECENT_NOTE_LIMIT = 5;
+
 /**
- * 将当前账号的最近内容排为横向卡片，保留加载、失败和空状态。
+ * 将当前账号的最近内容排为可拖拽横向滚动的卡片带，保留加载、失败和空状态。
  * @returns 最近编辑区域。
  */
 export default function RecentNoteList(): ReactElement {
   const { data = [], isPending, isError, isFetching, refetch } = useAtomValue(recentNoteAtom);
-  const { data: session } = authClient.useSession();
-  const user = session?.user;
-  const { openDraft, creating } = useCreateNoteDialog();
-  const { ref, previous, next, overflow, scroll } = useNoteCarousel(isPending ? 5 : Math.min(data.length, 5));
+  const notes = data.slice(0, RECENT_NOTE_LIMIT);
+  const itemCount = isPending ? RECENT_NOTE_LIMIT : notes.length;
+  const { ref, overflow, dragging, handlers } = useNoteCarousel(itemCount);
+  const retryButton = isError && (
+    <Button
+      variant="ghost"
+      icon={notes.length > 0 ? <RefreshCw /> : undefined}
+      loading={isFetching}
+      onClick={() => void refetch()}
+    >
+      重试
+    </Button>
+  );
+
   return (
-    <section className="@container [--empty-min-height:200px]" aria-labelledby="recent-notes-title">
-      <HomeSectionHeader id="recent-notes-title" title="最近笔记" href={routes.noteLib}>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-9"
-          icon={<SquarePen aria-hidden="true" />}
-          aria-label="新建笔记"
-          aria-haspopup="dialog"
-          title="新建笔记"
-          pressable
-          disabled={!user?.id}
-          loading={creating}
-          onClick={() => openDraft()}
-        />
-      </HomeSectionHeader>
-      {isError ? (
-        <div
-          role="status"
-          className={
-            data.length
-              ? "mb-4 flex items-center justify-between gap-3 rounded-panel border border-border-row px-4 py-3 text-sm text-text-muted"
-              : "workspace-page__empty min-h-[200px] rounded-panel border border-border-button bg-surface"
-          }
-        >
-          <span>
-            {data.length ? "刷新失败，仍显示上次内容" : "最近笔记加载失败"}
-          </span>
-          <Button
-            variant="ghost"
-            icon={<RefreshCw />}
-            loading={isFetching}
-            onClick={() => void refetch()}
-          >
-            重试
-          </Button>
-        </div>
-      ) : null}
-      {isPending || data.length > 0 ? (
-        <div className="relative min-w-0">
-          <ul
-            ref={ref}
-            id="home-note-carousel"
-            aria-label="最近笔记"
-            className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain scrollbar-none aria-busy:min-h-[200px] aria-busy:items-center [&::-webkit-scrollbar]:hidden"
-            aria-busy={isPending}
-          >
-            {isPending
-              ? Array.from({ length: 5 }, (_, index) => <RecentNoteCardSkeleton key={index} />)
-              : data
-                  .slice(0, 5)
-                  .map((note) => (
-                    <RecentNoteCard
-                      key={note._id}
-                      note={note}
-                      authorName={user?.name || "我"}
-                      authorImage={user?.image || ""}
-                    />
-                  ))}
-          </ul>
-          {next ? (
+    <section className="@container" aria-labelledby="recent-notes-title">
+      <HomeSectionHeader id="recent-notes-title" title="最近笔记" href={routes.noteLib} />
+      {itemCount > 0 ? (
+        <>
+          {retryButton && (
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 right-0 h-[196px] w-5 bg-[linear-gradient(to_right,transparent,var(--canvas))]"
-            />
-          ) : null}
-          {overflow && (
-            <div className="mt-2 flex justify-end gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                pressable
-                aria-label="上一页笔记"
-                aria-controls="home-note-carousel"
-                disabled={!previous}
-                onClick={() => scroll(-1)}
-              >
-                <ChevronLeft />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                pressable
-                aria-label="下一页笔记"
-                aria-controls="home-note-carousel"
-                disabled={!next}
-                onClick={() => scroll(1)}
-              >
-                <ChevronRight />
-              </Button>
+              role="status"
+              className="mb-4 flex items-center justify-between gap-3 rounded-panel border border-border-row px-4 py-3 text-sm text-text-muted"
+            >
+              <span>刷新失败，仍显示上次内容</span>
+              {retryButton}
             </div>
           )}
-        </div>
-      ) : !isError ? (
-        <div className="overflow-hidden rounded-panel border border-border-button bg-surface">
-          <div className="workspace-page__empty min-h-[200px]" role="status">
-            <NotebookPen aria-hidden="true" />
-            <p>暂无笔记</p>
+          <div className="flex min-w-0 flex-col [--note-card-height:160px]">
+            {/* 仅在纵向预留悬停上浮与投影空间，水平严格贴齐分区左右边界，自由拖滚配合平滑透明渐变遮罩。 */}
+            <ul
+              ref={ref}
+              id="home-note-carousel"
+              aria-label="最近笔记"
+              aria-busy={isPending}
+              className={clsx(
+                "-my-3 flex gap-4 overflow-x-auto overscroll-x-contain py-3 scrollbar-none [&::-webkit-scrollbar]:hidden",
+                dragging && "select-none cursor-grabbing [&_*]:cursor-grabbing",
+                !dragging && overflow && "cursor-grab",
+              )}
+              {...handlers}
+            >
+              {isPending
+                ? Array.from({ length: RECENT_NOTE_LIMIT }, (_, index) => (
+                    <RecentNoteCardSkeleton key={index} itemCount={itemCount} />
+                  ))
+                : notes.map((note) => (
+                    <RecentNoteCard key={note._id} note={note} itemCount={itemCount} />
+                  ))}
+            </ul>
           </div>
-        </div>
-      ) : null}
+        </>
+      ) : (
+        <HomeSectionStatus>
+          {isError ? "最近笔记加载失败" : "暂无笔记"}
+          {retryButton}
+        </HomeSectionStatus>
+      )}
     </section>
   );
 }

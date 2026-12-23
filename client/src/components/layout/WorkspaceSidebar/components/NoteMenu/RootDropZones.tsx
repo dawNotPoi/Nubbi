@@ -21,7 +21,7 @@ export function RootHeaderDropZone({ children }: PropsWithChildren): ReactElemen
     <div
       className={clsx(
         "rounded-compact",
-        isOver && canDropToRoot && "bg-brand-soft ring-1 ring-inset ring-[var(--focus-border)]",
+        isOver && canDropToRoot && "nubbi-note-root-target bg-brand-soft ring-1 ring-inset ring-[var(--focus-border)]",
       )}
       ref={setNodeRef}
     >

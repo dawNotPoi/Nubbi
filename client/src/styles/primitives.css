@@ -175,11 +175,12 @@
   }
   @media (hover: hover) {
     .nubbi-button-primary-outline:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
-      background: var(--button-primary-outline-hover);
+      border-color: var(--button-primary-bg);
+      background: var(--button-primary-bg);
+      color: var(--button-primary-text);
     }
   }
   .nubbi-button-outline { border: 1px solid var(--border-button); background: var(--surface); color: var(--text-primary); }
-  .nubbi-button-outline:hover:not([data-disabled]):not(:disabled) { border-color: var(--border-button-hover); }
   .nubbi-button-filter {
     border: 1px solid var(--border-button);
     background: var(--surface);
@@ -196,7 +197,14 @@
   }
   .nubbi-button-ghost { background: transparent; color: var(--text-muted); }
   .nubbi-button-ghost:hover:not([data-disabled]):not(:disabled) { color: var(--text-primary); }
-  :is(.nubbi-button-outline, .nubbi-button-secondary, .nubbi-button-ghost, .nubbi-button-filter) { @apply tool-feedback; }
+  :is(.nubbi-button-secondary, .nubbi-button-ghost, .nubbi-button-filter) { @apply tool-feedback; }
+  /* 描边按钮悬停保持不透明浅面底色，避免叠在悬停列表行上时透出灰底显得发脏。 */
+  @media (hover: hover) {
+    .nubbi-button-outline:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+      border-color: var(--border-button-hover);
+      background-color: color-mix(in srgb, var(--text-primary) 3.5%, var(--surface));
+    }
+  }
   .nubbi-button-destructive { background: var(--danger-bg); color: var(--danger-text); }
   .nubbi-button-destructive:hover:not([data-disabled]):not(:disabled) { background: var(--danger-hover); }
   .nubbi-button-link {
@@ -231,19 +239,59 @@
     border-color: var(--border-button);
     background: var(--surface);
     color: var(--text-primary);
-    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+    box-shadow: var(--shadow-xs);
+    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, color 120ms ease;
   }
   .nubbi-input::placeholder { color: var(--text-placeholder); }
-  .nubbi-input:hover:not(:disabled, :focus-visible, [aria-invalid="true"], [data-invalid]) { border-color: var(--border-button-hover); }
-  .nubbi-input:focus-visible {
+  .nubbi-input:hover:not(:disabled, :focus, :focus-visible, :read-only, [aria-invalid="true"], [data-invalid]) {
+    border-color: var(--border-button-hover);
+  }
+  .nubbi-input:is(:focus, :focus-visible) {
     outline: none;
     border-color: var(--input-focus-border, var(--focus-border));
     box-shadow: 0 0 0 var(--input-focus-width, 3px) var(--input-focus-ring, var(--focus-ring));
     background: var(--surface);
   }
+  /* 只读展示字段使用浅灰内嵌底色，一眼区分可复制展示与可编辑输入。 */
+  .nubbi-input:read-only:not(:disabled) {
+    border-color: var(--border-row);
+    background: var(--surface-subtle);
+    color: var(--text-muted);
+    box-shadow: none;
+  }
+  .nubbi-input:read-only:not(:disabled):hover {
+    border-color: var(--border-button);
+    color: var(--text-primary);
+  }
+  .nubbi-input:read-only:not(:disabled):is(:focus, :focus-visible) {
+    border-color: var(--input-focus-border, var(--focus-border));
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 var(--input-focus-width, 3px) var(--input-focus-ring, var(--focus-ring));
+  }
+  /* 全站统一接管浏览器自动填充底色，避免回填时出现突兀浅蓝或淡黄块。 */
+  .nubbi-input:-webkit-autofill,
+  .nubbi-input:-webkit-autofill:hover {
+    -webkit-text-fill-color: var(--text-primary);
+    box-shadow: 0 0 0 1000px var(--surface) inset, var(--shadow-xs);
+    caret-color: var(--text-primary);
+    transition: background-color 99999s ease-in-out 0s;
+  }
+  .nubbi-input:-webkit-autofill:is(:focus, :focus-visible) {
+    -webkit-text-fill-color: var(--text-primary);
+    box-shadow:
+      0 0 0 1000px var(--surface) inset,
+      0 0 0 var(--input-focus-width, 3px) var(--input-focus-ring, var(--focus-ring));
+    caret-color: var(--text-primary);
+    transition: background-color 99999s ease-in-out 0s;
+  }
   .nubbi-input[aria-invalid="true"],
   .nubbi-input[data-invalid] { border-color: var(--danger-text); }
-  .nubbi-input:disabled { cursor: not-allowed; opacity: 0.5; }
+  .nubbi-input:disabled { cursor: not-allowed; opacity: 0.5; box-shadow: none; }
+  .nubbi-textarea {
+    resize: none;
+    line-height: 1.65;
+  }
 
   .tag-directory-search:focus-visible { background: var(--surface-subtle); }
   .tag-directory-search::selection {

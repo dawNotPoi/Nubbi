@@ -1,4 +1,4 @@
-import { fileDirectoryQueryKey, fileStatsQueryKey } from "@/api/file";
+import { fileDirectoryQueryKey, fileRecentQueryKey, fileStatsQueryKey } from "@/api/file";
 import { toast } from "@/components/ui/toast";
 import type { AuthSession } from "@/lib/auth/auth-client";
 import { authNavigationSignal, isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
@@ -96,6 +96,7 @@ export const useGlobalUpload = (): { createUploadTasks: AddFiles } => {
           previous ? { ...previous, name, instance: null } : null,
         );
         void queryClient.invalidateQueries({ queryKey: fileDirectoryQueryKey(ownerId, folderId) });
+        void queryClient.invalidateQueries({ queryKey: fileRecentQueryKey(ownerId) });
         refreshStats();
         toast.success(name + " 上传完成");
       },

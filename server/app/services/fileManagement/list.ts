@@ -1,6 +1,12 @@
 import { httpError } from "@/common/http-error";
 import { buildPaginationResult } from "@/common/pagination";
-import type { FileBreadcrumb, FileEntryItem, FileFolderItem, FileListData } from "@shared/contracts/file";
+import type {
+  FileBreadcrumb,
+  FileEntryItem,
+  FileFolderItem,
+  FileListData,
+  RecentFilesData,
+} from "@shared/contracts/file";
 import { File } from "@/models/file/file";
 import { Folder } from "@/models/file/folder";
 import {
@@ -10,6 +16,9 @@ import {
   escapeSearchText,
 } from "./listFilters";
 import type { FileListInput } from "./input-types";
+
+/** 两种文件列表都只读取可公开给所属账号的展示字段。 */
+const FILE_LIST_FIELDS = "_id name extension mimeType size folderId createdAt updatedAt";
 
 /** 文件列表查询的 MongoDB 过滤条件类型 */
 type MongoFilter = Record<string, unknown>;
@@ -24,8 +33,8 @@ type FolderDocument = {
 };
 
 type FileDocument = FolderDocument & {
-  extension?: string;
-  mimeType?: string;
+  extension?: string | null;
+  mimeType?: string | null;
   size: number;
   folderId?: unknown;
 };
@@ -62,6 +71,25 @@ export const serializeFileItem = (file: FileDocument): FileEntryItem<Date> => ({
   createdAt: file.createdAt ?? null,
   updatedAt: file.updatedAt ?? null,
 });
+
+/**
+ * 在账号的全部目录中按最近更新时间取文件，同一时间按标识稳定排序。
+ * @param ownerId 当前账号 ID。
+ * @param limit 路由已校验的最大条数。
+ * @returns 仅含有效文件的最近列表。
+ */
+export const listRecentFiles = async (
+  ownerId: string,
+  limit: number,
+): Promise<RecentFilesData<Date>> => {
+  const files = await File.find({ ownerId, status: "active" })
+    .select(FILE_LIST_FIELDS)
+    .sort({ updatedAt: -1, _id: -1 })
+    .limit(limit)
+    .lean();
+
+  return { items: files.map(serializeFileItem) };
+};
 
 /** 构建面包屑路径，检测文件夹层级循环 */
 const getBreadcrumbs = async (
@@ -148,7 +176,7 @@ export const listFiles = async (
       : [],
     slices.fileLimit > 0 && includeFiles
       ? File.find(fileFilter)
-          .select("_id name extension mimeType size folderId createdAt updatedAt")
+          .select(FILE_LIST_FIELDS)
           .sort(sort)
           .skip(slices.fileSkip)
           .limit(slices.fileLimit)
@@ -157,7 +185,7 @@ export const listFiles = async (
   ]);
   const items = [
     ...(folders as FolderDocument[]).map(serializeFolderItem),
-    ...(files as FileDocument[]).map(serializeFileItem),
+    ...files.map(serializeFileItem),
   ];
 
   return {
