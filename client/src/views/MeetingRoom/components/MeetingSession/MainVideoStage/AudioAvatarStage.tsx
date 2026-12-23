@@ -29,34 +29,26 @@ export function AudioAvatarStage({
               className="meeting-room__audio-member"
               data-speaking={isSpeaking || undefined}
             >
-              <ParticipantAvatar
-                participant={participant}
-                speaking={isSpeaking}
-              />
+              <ParticipantAvatar participant={participant} speaking={isSpeaking} />
               <div className="meeting-room__audio-pill">
                 <SpeakingMicIcon
                   isAudioEnabled={participant.isAudioEnabled}
                   isSpeaking={isSpeaking}
                   size={13}
                 />
-                <span
-                  className="meeting-room__participant-name"
-                  title={participant.name}
-                >
+                <span className="meeting-room__participant-name" title={participant.name}>
                   {participant.name}
                 </span>
-                {participant.isLocal && (
-                  <span className="meeting-room__self-label">我</span>
-                )}
-                <ParticipantRttBadge
-                  participantId={participant.id}
-                  isLocal={participant.isLocal}
-                />
+                {participant.isLocal && <span className="meeting-room__self-label">我</span>}
+                <ParticipantRttBadge participantId={participant.id} isLocal={participant.isLocal} />
               </div>
             </li>
           );
         })}
       </ul>
+      {participants.length === 1 && (
+        <p className="text-[12.5px] text-text-subtle">等待其他成员加入</p>
+      )}
     </div>
   );
 }

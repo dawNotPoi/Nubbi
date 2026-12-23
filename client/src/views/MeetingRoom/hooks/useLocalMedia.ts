@@ -42,6 +42,10 @@ export function useLocalMedia(): LocalMedia {
 
   useEffect(() => {
     let cancelled = false;
+    /**
+     * 重新枚举可用设备，视图卸载后不再写回状态。
+     * @returns 本轮枚举完成后结束。
+     */
     const refresh = async (): Promise<void> => {
       try {
         const list = await navigator.mediaDevices?.enumerateDevices();

@@ -1,4 +1,6 @@
+import type { CreateApiKeyInput } from "@shared/contracts/apiKey";
 import { validateEmailAddress } from "@/lib/emailAddress";
+import { noteObjectIdSchema } from "@/routes/note/schemas";
 import { z } from "zod/v3";
 
 const emailSchema = z
@@ -46,7 +48,8 @@ export const passwordResetBodySchema = z.object({
   newPassword: z.string().min(8, "新密码至少需要 8 位"),
 }).strict();
 
-export const mcpApiKeyBodySchema = z
+/** 仅允许指定名称和有效期，密钥归属与权限由服务端确定。 */
+export const scopedApiKeyBodySchema = z
   .object({
     name: z.string().trim().min(1).max(100),
     expiresIn: z
@@ -56,7 +59,12 @@ export const mcpApiKeyBodySchema = z
       .max(60 * 60 * 24 * 365)
       .optional(),
   })
-  .strict();
+  .strict() satisfies z.ZodType<CreateApiKeyInput>;
+
+/** 公开笔记密钥必须指定授权根，不能直接提交元数据、账号或权限。 */
+export const publishedNotesKeyBodySchema = scopedApiKeyBodySchema.extend({
+  rootNoteId: noteObjectIdSchema.toLowerCase(),
+});
 
 export const avatarBodySchema = z.object({
   imageUrl: z

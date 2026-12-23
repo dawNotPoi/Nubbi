@@ -21,8 +21,6 @@ export const getUploadProgress = (
   totalChunks: number,
 ): number => {
   const start = getHashProgressWeight(fileSize);
-  const fraction = totalChunks > 0
-    ? Math.max(0, Math.min(1, completedChunks / totalChunks))
-    : 0;
+  const fraction = totalChunks > 0 ? Math.max(0, Math.min(1, completedChunks / totalChunks)) : 0;
   return Math.min(99, start + Math.round(fraction * (99 - start)));
 };

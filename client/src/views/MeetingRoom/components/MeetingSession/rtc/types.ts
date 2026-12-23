@@ -1,14 +1,7 @@
-import type {
-  Dispatch,
-  MutableRefObject,
-  SetStateAction,
-} from "react";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { Socket } from "socket.io-client";
-import type { MeetingComment } from "../../../types";
-import type {
-  MeetingSignal,
-  PeerNegotiation,
-} from "./connectionTypes";
+import type { MeetingComment } from "@shared/contracts/meeting";
+import type { MeetingSignal, PeerNegotiation } from "./connectionTypes";
 import type { MeetingEndedReason } from "./events";
 
 /** 房间内参会成员与媒体状态快照。 */
@@ -90,10 +83,7 @@ export type RemoteStreamMap = Record<string, MediaStream>;
 export type PeerManager = {
   configure: (servers: RTCIceServer[]) => void;
   reconcile: (peerIds: string[]) => void;
-  acceptSession: (
-    session: PeerNegotiation,
-    iceServers?: RTCIceServer[],
-  ) => void;
+  acceptSession: (session: PeerNegotiation, iceServers?: RTCIceServer[]) => void;
   suspend: () => void;
   updateLocalStream: (stream: MediaStream | null) => void;
   removePeer: (peerId: string) => void;
@@ -103,17 +93,10 @@ export type PeerManager = {
 
 /** 客户端可调用的受保护信令写操作与只读心跳测速接口。 */
 export type SocketActions = {
-  joinRoom: (
-    roomId: string,
-    accessToken: string,
-    media: RoomMedia,
-  ) => Promise<JoinMeetingResponse>;
+  joinRoom: (roomId: string, accessToken: string, media: RoomMedia) => Promise<JoinMeetingResponse>;
   leaveRoom: (roomId: string, options?: LeaveRoomOptions) => void;
   syncRoomUser: (roomId: string, media: RoomMedia) => void;
-  sendMeetingComment: (
-    roomId: string,
-    content: string,
-  ) => Promise<SendMeetingCommentResponse>;
+  sendMeetingComment: (roomId: string, content: string) => Promise<SendMeetingCommentResponse>;
   endMeeting: (roomId: string) => Promise<EndMeetingResponse>;
   pingRoom: () => Promise<number | null>;
 };

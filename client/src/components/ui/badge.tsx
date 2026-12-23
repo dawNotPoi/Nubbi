@@ -6,5 +6,13 @@ import { cn } from "@/lib/utils";
  * @returns 中性默认标签。
  */
 export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>): ReactElement {
-  return <span {...props} className={cn("inline-flex items-center rounded-compact bg-bg-selected px-2 py-0.5 text-xs font-medium text-text-muted", className)} />;
+  return (
+    <span
+      {...props}
+      className={cn(
+        "inline-flex items-center rounded-compact bg-bg-selected px-2 py-0.5 text-xs font-medium text-text-muted",
+        className,
+      )}
+    />
+  );
 }

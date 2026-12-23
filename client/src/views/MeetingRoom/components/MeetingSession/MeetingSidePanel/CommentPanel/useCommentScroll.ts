@@ -1,11 +1,6 @@
-import {
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
-import type { MeetingComment } from "../../../../types";
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import type { MeetingComment } from "@shared/contracts/meeting";
+import { MOBILE_QUERY } from "@/hooks/useIsMobile";
 
 /** 聊天记录滚动控制，不管理草稿或网络请求。 */
 type CommentScroll = {
@@ -48,27 +43,32 @@ export function useCommentScroll(comments: MeetingComment[]): CommentScroll {
   const onScroll = useCallback((): void => {
     const container = scrollRef.current;
     if (!container) return;
-    const distance =
-      container.scrollHeight - container.scrollTop - container.clientHeight;
+    const distance = container.scrollHeight - container.scrollTop - container.clientHeight;
     followingLatest.current = distance <= BOTTOM_THRESHOLD_PX;
     if (followingLatest.current) setUnreadCount(0);
   }, []);
 
   useLayoutEffect(() => {
     const container = scrollRef.current;
+    if (!container || !window.matchMedia(MOBILE_QUERY).matches) return;
+    // 软键盘或横竖屏切换改变记录区高度时，只为正在看最新消息的人保持回底。
+    const observer = new ResizeObserver(() => {
+      if (followingLatest.current) container.scrollTop = container.scrollHeight;
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const container = scrollRef.current;
     if (!container) return;
-    const previousLastId =
-      previousIds.current[previousIds.current.length - 1];
-    const previousLastIndex = comments.findIndex(
-      (comment) => comment._id === previousLastId,
-    );
+    const previousLastId = previousIds.current[previousIds.current.length - 1];
+    const previousLastIndex = comments.findIndex((comment) => comment._id === previousLastId);
     const knownIds = new Set(previousIds.current);
     const appendedComments =
       previousLastIndex < 0
         ? []
-        : comments
-            .slice(previousLastIndex + 1)
-            .filter((comment) => !knownIds.has(comment._id));
+        : comments.slice(previousLastIndex + 1).filter((comment) => !knownIds.has(comment._id));
 
     if (followingLatest.current) {
       showLatest();

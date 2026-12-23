@@ -6,7 +6,10 @@ import { cn } from "@/lib/utils";
  * @param props Base UI 开关属性。
  * @returns 可访问的布尔开关。
  */
-export function Switch({ className, ...props }: ComponentProps<typeof BaseSwitch.Root>): ReactElement {
+export function Switch({
+  className,
+  ...props
+}: ComponentProps<typeof BaseSwitch.Root>): ReactElement {
   return (
     <BaseSwitch.Root
       {...props}

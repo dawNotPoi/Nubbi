@@ -1,4 +1,4 @@
-import type { FileCategory } from "@/api/file";
+import type { FileCategory } from "@shared/contracts/file";
 import type { FileSortMode } from "./file";
 
 /** 文件页在浏览器本地持久化的浏览偏好 */
@@ -20,12 +20,7 @@ const CATEGORIES: FileCategory[] = [
   "other",
 ];
 
-const SORT_MODES: FileSortMode[] = [
-  "updated-desc",
-  "updated-asc",
-  "name-asc",
-  "name-desc",
-];
+const SORT_MODES: FileSortMode[] = ["updated-desc", "updated-asc", "name-asc", "name-desc"];
 
 /**
  * 读取上次使用的排序方式与类型筛选，非法或缺失时返回 null。
@@ -63,10 +58,7 @@ export const writeFilePreferences = (update: Partial<FilePreferences>): void => 
       category: "all" as FileCategory,
       sortMode: "updated-desc" as FileSortMode,
     };
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ ...current, ...update }),
-    );
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...update }));
   } catch {
     // 本地存储不可用时忽略，偏好仅在本次会话内生效
   }

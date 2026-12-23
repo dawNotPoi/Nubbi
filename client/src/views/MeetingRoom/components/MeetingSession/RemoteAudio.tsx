@@ -1,11 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactElement,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import type { StageParticipant } from "../../types";
 
 type RemoteAudioProps = { participants: StageParticipant[] };
@@ -88,11 +82,7 @@ export function RemoteAudio({ participants }: RemoteAudioProps): ReactElement {
       className="flex flex-wrap items-center gap-2 bg-[var(--signal-warning-bg)] px-4 py-2 text-sm text-[var(--signal-warning-text)]"
     >
       浏览器暂未允许播放会议声音。
-      <Button
-        variant="outline"
-        className="min-h-11 md:min-h-8"
-        onClick={playAll}
-      >
+      <Button variant="outline" className="min-h-11 md:min-h-8" onClick={playAll}>
         开启会议声音
       </Button>
     </div>

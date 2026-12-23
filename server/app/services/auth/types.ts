@@ -11,7 +11,7 @@ export type AuthenticatedActor = {
   image?: string;
 };
 
-/** API Key 验证后保留的限制信息，供普通 Key 与 MCP Key 授权使用。 */
+/** 密钥验证后保留的限制信息，供通用、目录只读和 MCP 接口授权使用。 */
 export type ApiKeyContext = {
   id: string;
   name: string | null;

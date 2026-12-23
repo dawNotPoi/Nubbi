@@ -1,122 +1,60 @@
-import { Alert } from "@/components/ui/alert";
+import { NubbiBrand } from "@/components/brand/NubbiBrand";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
+import { LockKeyhole } from "lucide-react";
 import type { ReactElement } from "react";
-import type { LocalMedia } from "../../hooks/useLocalMedia";
-
-type MobileMeetingLobbyProps = {
-  title: string;
-  media: LocalMedia;
-  preview: ReactElement;
-  level: number;
-  onJoin: () => void;
-  onListen: () => void;
-};
+import type { LobbyViewProps } from "./lobby";
+import { LobbyDeviceFeedback } from "./LobbyDeviceFeedback";
+import { LobbyDeviceSelectors } from "./LobbyDeviceSelectors";
+import { LobbyPreviewStage } from "./LobbyPreviewStage";
 
 /**
- * 渲染移动端竖屏入会准备页，保留独立设备开关与触控热区。
- * @param props 会议标题、本地媒体状态、本机预览及入会操作。
+ * 手机端在固定操作栏上方独立滚动，确保长标题与设备报错不会挤走入会入口。
+ * @param props 会议标题、本人资料、本机设备、权限状态与入会操作。
  * @returns 手机端入会准备界面。
  */
 export function MobileMeetingLobby({
   title,
+  user,
   media,
   preview,
-  level,
+  pending,
   onJoin,
-  onListen,
-}: MobileMeetingLobbyProps): ReactElement {
-  const pending = media.busy.audio || media.busy.video;
-
+  onSkipPending,
+}: LobbyViewProps): ReactElement {
   return (
-    <main className="flex min-h-[100dvh] items-center justify-center bg-canvas px-3 py-[max(16px,env(safe-area-inset-top))] sm:p-6">
-      <section className="w-full max-w-3xl space-y-5 rounded-panel border border-border-row bg-surface p-4 shadow-sm sm:p-7">
-        <header>
-          <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.015em] text-text-primary sm:text-[22px]">
-            准备加入 · {title || "会议"}
+    <main className="meeting-lobby meeting-lobby-mobile">
+      <div className="lobby-mobile-scroll">
+        <section className="lobby-mobile-content" aria-labelledby="lobby-meeting-title">
+          <div className="lobby-eyebrow">
+            <NubbiBrand size={20} showWordmark={false} />
+            <span>准备加入</span>
+          </div>
+          <h1 id="lobby-meeting-title" className="meeting-lobby-title">
+            {title || "会议"}
           </h1>
-          <p className="mt-1.5 text-[13px] leading-5 text-text-muted sm:text-sm">
-            设备默认关闭。预览仅自己可见，点击加入后才连接会议。
-          </p>
-        </header>
-
-        <div className="relative aspect-video overflow-hidden rounded-panel bg-bg-selected">
-          {preview}
-          {!media.video.open ? (
-            <div className="absolute inset-0 grid place-items-center text-[14px] text-text-muted">
-              摄像头已关闭
-            </div>
-          ) : null}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          {(["audio", "video"] as const).map((kind) => (
-            <div key={kind} className="min-w-0 space-y-2">
-              <Button
-                variant="outline"
-                className="min-h-11 w-full rounded-control sm:min-h-9"
-                loading={media.busy[kind]}
-                onClick={() => void media.toggle(kind, !media[kind].open)}
-              >
-                {media[kind].open ? "关闭" : "开启"}
-                {kind === "audio" ? "麦克风" : "摄像头"}
-              </Button>
-              <Select
-                className="w-full"
-                aria-label={kind === "audio" ? "麦克风设备" : "摄像头设备"}
-                placeholder="开启设备后可选择"
-                value={media[kind].deviceId || undefined}
-                disabled={media.busy[kind]}
-                options={media.devices[kind]
-                  .filter((device) => device.deviceId)
-                  .map((device, index) => ({
-                    value: device.deviceId,
-                    label: device.label || `设备 ${index + 1}`,
-                  }))}
-                onValueChange={(id: string) => void media.select(kind, id)}
-              />
-              {kind === "audio" ? (
-                <div>
-                  <span className="text-xs text-text-muted">麦克风音量</span>
-                  <progress
-                    aria-label="麦克风音量"
-                    className="block h-2 w-full overflow-hidden rounded-full accent-[var(--primary)]"
-                    max={100}
-                    value={level}
-                  />
-                </div>
-              ) : null}
-              {media.errors[kind] ? (
-                <Alert tone="warning" title={media.errors[kind]} />
-              ) : null}
-            </div>
-          ))}
-        </div>
-
-        {pending ? (
-          <p className="text-[13px] leading-5 text-text-muted">
-            请处理浏览器权限提示；选择仅收听可忽略尚未完成的设备申请。
-          </p>
-        ) : null}
-
-        <footer className="grid grid-cols-1 gap-2 pt-1 sm:flex sm:flex-wrap sm:justify-end">
+          <figure className="mt-5 min-w-0">
+            <LobbyPreviewStage media={media} preview={preview} user={user} />
+            <figcaption className="lobby-privacy">
+              <LockKeyhole aria-hidden="true" className="size-3.5 shrink-0" />
+              预览仅自己可见，加入后才会连接会议
+            </figcaption>
+          </figure>
+          <LobbyDeviceSelectors media={media} />
+          <LobbyDeviceFeedback media={media} pending={pending} onSkipPending={onSkipPending} />
+        </section>
+      </div>
+      <footer className="lobby-mobile-footer">
+        <div className="mx-auto max-w-md">
           <Button
-            variant="outline"
-            className="min-h-11 rounded-control sm:min-h-9"
-            onClick={onListen}
-          >
-            仅收听加入
-          </Button>
-          <Button
-            className="min-h-11 rounded-control sm:min-h-9"
             variant="primary"
+            className="lobby-join-primary w-full"
             disabled={pending}
             onClick={onJoin}
           >
             加入会议
           </Button>
-        </footer>
-      </section>
+        </div>
+      </footer>
     </main>
   );
 }

@@ -1,0 +1,112 @@
+/* 面板通过 Portal 挂载到页面，不能依赖 .meeting-room 祖先的布局和状态色。 */
+.meeting-room__members-sheet,
+.meeting-room__chat-sheet {
+  color: var(--text-primary);
+}
+
+.meeting-room__members-sheet .meeting-room__member-list {
+  padding: 0;
+  overflow: visible;
+}
+
+.meeting-room__members-sheet .meeting-room__member-row { font-size: 15px; }
+.meeting-room__members-sheet :is(.meeting-room__member-trigger, .meeting-room__member-content) {
+  min-block-size: 48px;
+  padding-inline: 4px;
+}
+.meeting-room__members-sheet .meeting-room__member-avatar { --meeting-avatar-size: 32px; }
+.meeting-room__members-sheet .meeting-room__member-status { opacity: 1; }
+.meeting-room__members-sheet svg[data-off="true"] { color: var(--danger-text); }
+.meeting-room__members-sheet .meeting-room__rtt-badge:not([data-warning]) {
+  color: var(--text-muted);
+}
+
+/* 键盘占用的高度只扣一次，输入区留在可视区内，历史记录单独滚动。 */
+.meeting-room__chat-sheet {
+  --chat-inset: var(--drawer-keyboard-inset, 0px);
+  --meeting-sheet-max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - var(--chat-inset));
+  container: meeting-chat-sheet / size;
+  block-size: 84dvh;
+  margin-block-end: var(--chat-inset);
+}
+
+.meeting-room__chat-sheet > [data-drawer-content] {
+  --sheet-bottom-space: max(8px, calc(env(safe-area-inset-bottom) - var(--chat-inset)));
+  padding-block-start: 0;
+}
+
+.meeting-room__chat-sheet .meeting-room__chat {
+  container: meeting-chat / size;
+  block-size: 100%;
+}
+
+.meeting-room__chat-sheet .meeting-room__chat-scroll {
+  padding: 12px 2px;
+  overscroll-behavior: contain;
+}
+
+.meeting-room__chat-sheet .meeting-room__message-list { gap: 14px; }
+.meeting-room__chat-sheet .meeting-room__latest-message > button { min-block-size: 44px; }
+.meeting-room__chat-sheet .meeting-room__bubble { font-size: 15px; }
+.meeting-room__chat-sheet :is(.meeting-room__message-meta, .meeting-room__composer-hint) {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.meeting-room__chat-sheet .meeting-room__chat-empty-hint {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.meeting-room__chat-sheet .meeting-room__composer { padding: 10px 2px 2px; }
+.meeting-room__chat-sheet .meeting-room__composer-shortcuts { display: none; }
+.meeting-room__chat-sheet .meeting-room__composer-card textarea {
+  min-block-size: 44px;
+  font-size: 16px;
+}
+.meeting-room__chat-sheet .meeting-room__send {
+  min-inline-size: 76px;
+  min-block-size: 44px;
+  gap: 6px;
+  font-size: 14px;
+}
+.meeting-room__chat-sheet .meeting-room__send svg { inline-size: 16px; block-size: 16px; }
+.meeting-room__chat-sheet .meeting-room__mentions {
+  max-block-size: clamp(56px, calc(100cqh - 132px), 200px);
+  overscroll-behavior: contain;
+}
+.meeting-room__chat-sheet .meeting-room__mention-option { min-block-size: 48px; }
+
+/* 横屏或键盘展开后将输入和发送并排，仍为消息记录保留空间。 */
+@container meeting-chat (max-height: 320px) {
+  .meeting-room__chat-sheet .meeting-room__composer { padding-block-start: 4px; }
+  .meeting-room__chat-sheet .meeting-room__composer-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+  }
+  .meeting-room__chat-sheet .meeting-room__composer-actions {
+    flex-direction: column-reverse;
+    gap: 0;
+    margin: 0;
+  }
+  .meeting-room__chat-sheet .meeting-room__mentions { max-block-size: calc(100cqh - 82px); }
+}
+
+/* 横屏键盘展开后压缩标题和计数器的留白，为提及候选留出完整一行。 */
+@container meeting-chat-sheet (max-height: 220px) {
+  .meeting-room__chat-sheet > :has(> h2) { padding-block: 2px 4px; }
+  .meeting-room__chat-sheet > button { inset-block-start: 0; }
+  .meeting-room__chat-sheet .meeting-room__composer { padding-block: 2px 0; }
+  .meeting-room__chat-sheet .meeting-room__composer-card { padding-block: 2px; }
+  .meeting-room__chat-sheet .meeting-room__composer-card textarea { block-size: 44px; }
+  .meeting-room__chat-sheet .meeting-room__composer-actions { flex-direction: row; gap: 6px; }
+  .meeting-room__chat-sheet .meeting-room__chat-feedback { max-block-size: 48px; padding-block: 1px; }
+  .meeting-room__chat-sheet .meeting-room__mentions {
+    inset-block-end: calc(100% + 3px);
+    max-block-size: max(50px, calc(100cqh - 54px));
+    padding-block: 0;
+  }
+}

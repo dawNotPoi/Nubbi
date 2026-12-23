@@ -74,11 +74,7 @@ export function ControlActionButton({
         </span>
       )}
       {isUnreadCount && (
-        <span
-          className="meeting-room__control-badge"
-          data-unread="true"
-          aria-hidden="true"
-        >
+        <span className="meeting-room__control-badge" data-unread="true" aria-hidden="true">
           {countText}
         </span>
       )}

@@ -1,5 +1,6 @@
 import type { Note, SearchNote } from "@/api/note";
 
+/** 标题为空时用于展示的笔记名称，不写回正文。 */
 export const DEFAULT_NOTE_TITLE = "未命名文档";
 
 /**
@@ -15,36 +16,49 @@ export function sortNoteTreeSiblings(notes: Note[]): Note[] {
   });
 }
 
-export const normalizeNoteTitle = (title?: string) => {
+/**
+ * 去掉首尾空白，为未命名的笔记提供显示标题。
+ * @param title 笔记原始标题。
+ * @returns 可在目录中直接展示的非空标题。
+ */
+export const normalizeNoteTitle = (title?: string): string => {
   const value = title?.trim();
   return value || DEFAULT_NOTE_TITLE;
 };
 
-export const getNoteTime = (note: Note) => {
+/**
+ * 优先使用最近修改时间，缺失时使用创建时间。
+ * @param note 参与时间排序的笔记。
+ * @returns 毫秒时间戳，时间不可用时为零。
+ */
+export const getNoteTime = (note: Note): number => {
   const rawTime = note.updatedAt || note.createdAt;
   const time = rawTime ? new Date(rawTime).getTime() : 0;
   return Number.isFinite(time) ? time : 0;
 };
 
-export const compareNoteTitle = (first: Note, second: Note) =>
-  normalizeNoteTitle(first.title).localeCompare(
-    normalizeNoteTitle(second.title),
-    "zh-Hans-CN",
-    {
-      numeric: true,
-      sensitivity: "base",
-    },
-  );
+/**
+ * 用统一的标题回退规则比较两篇笔记。
+ * @param first 待比较的第一篇笔记。
+ * @param second 待比较的第二篇笔记。
+ * @returns 可直接用于数组排序的比较结果。
+ */
+export const compareNoteTitle = (first: Note, second: Note): number =>
+  normalizeNoteTitle(first.title).localeCompare(normalizeNoteTitle(second.title), "zh-Hans-CN", {
+    numeric: true,
+    sensitivity: "base",
+  });
 
-export const collectBlockedMoveTargetIds = (
-  notes: Note[],
-  allNotes: Note[] = [],
-) => {
+/**
+ * 排除移动来源及其后代，防止目录形成循环。
+ * @param notes 本次要移动的笔记。
+ * @param allNotes 用于查找下级的笔记集合。
+ * @returns 不能成为目标父级的笔记标识。
+ */
+export const collectBlockedMoveTargetIds = (notes: Note[], allNotes: Note[] = []): Set<string> => {
   const blockedIds = new Set<string>();
   const movingIds = new Set(notes.map((note) => note._id));
-  const parentByNoteId = new Map(
-    allNotes.map((note) => [note._id, note.parentId ?? null]),
-  );
+  const parentByNoteId = new Map(allNotes.map((note) => [note._id, note.parentId ?? null]));
 
   notes.forEach((note) => blockedIds.add(note._id));
   allNotes.forEach((note) => {
@@ -77,7 +91,7 @@ export type NoteTarget = Note | SearchNote;
 export const buildTargetChildrenByParentId = (
   notes: Note[],
   blockedIds: Set<string>,
-) => {
+): Map<string, Note[]> => {
   const childMap = new Map<string, Note[]>();
 
   notes.forEach((note) => {
@@ -105,7 +119,7 @@ export const buildTargetChildrenByParentId = (
 export const getTopLevelTargetNotes = (
   targets: NoteTarget[],
   hierarchyNotes: Note[],
-) => {
+): NoteTarget[] => {
   const targetIds = new Set(targets.map((note) => note._id));
   const noteById = new Map(hierarchyNotes.map((note) => [note._id, note]));
 

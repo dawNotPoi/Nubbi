@@ -2,14 +2,9 @@ import { authClient } from "@/lib/auth/auth-client";
 import { isCurrentSession, requireSession } from "@/lib/auth/auth-navigation";
 import { ensureAuthCredential } from "@/lib/auth/authorized-fetch";
 import { getSocketBaseUrl } from "@/utils/env";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import type { MeetingComment } from "../../../types";
+import type { MeetingComment } from "@shared/contracts/meeting";
 import type { MeetingEndedReason } from "../rtc/events";
 import { registerMeetingSocketEvents } from "../rtc/socketEvents";
 import type {
@@ -42,8 +37,7 @@ const useP2PConnection = (): UseP2PConnectionResult => {
   const [localPeerId, setLocalPeerId] = useState("");
   const [meetingComments, setMeetingComments] = useState<MeetingComment[]>([]);
   const [meetingEndedAt, setMeetingEndedAt] = useState(0);
-  const [meetingEndReason, setMeetingEndReason] =
-    useState<MeetingEndedReason | null>(null);
+  const [meetingEndReason, setMeetingEndReason] = useState<MeetingEndedReason | null>(null);
   const [sessionReplacedAt, setSessionReplacedAt] = useState(0);
   const [reconnectEpoch, setReconnectEpoch] = useState(0);
   const [transportConnected, setTransportConnected] = useState(false);

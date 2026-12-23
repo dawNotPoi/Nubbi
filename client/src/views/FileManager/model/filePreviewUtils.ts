@@ -1,5 +1,5 @@
 import { splitFileName } from "@/lib/file/presentation";
-import type { FileListItem as FileTableRow } from "@/api/file";
+import type { FileListItem as FileTableRow } from "@shared/contracts/file";
 import {
   ARCHIVE_EXTENSIONS,
   AUDIO_EXTENSIONS,
@@ -14,10 +14,10 @@ import {
 type FilePreviewRecord = Extract<FileTableRow, { kind: "file" }>;
 
 /** 文件夹不能参与 MIME 类型判定。 */
-const isFilePreviewRecord = (
-  record?: FileTableRow | null,
-): record is FilePreviewRecord => record?.kind === "file";
+const isFilePreviewRecord = (record?: FileTableRow | null): record is FilePreviewRecord =>
+  record?.kind === "file";
 
+/** 文件预览支持的展示分类，用于选择内容渲染方式。 */
 export type PreviewCategory =
   | "archive"
   | "image"
@@ -35,18 +35,18 @@ export type PreviewCategory =
  * @returns 小写后缀，点文件和无扩展名文件返回空串。
  */
 export const getFileExtension = (name?: string): string =>
-  splitFileName(name ?? "")[1].slice(1).toLowerCase();
+  splitFileName(name ?? "")[1]
+    .slice(1)
+    .toLowerCase();
 
 /** 从已确认的文件记录读取媒体类型。 */
-const getRecordMimeType = (
-  record?: FileTableRow | null,
-) => {
+const getRecordMimeType = (record?: FileTableRow | null): string => {
   if (!isFilePreviewRecord(record)) return "";
   return record.mimeType?.toLowerCase().trim() ?? "";
 };
 
 /** 去掉响应中的字符集等附加参数。 */
-const normalizeMimeType = (mimeType?: string) =>
+const normalizeMimeType = (mimeType?: string): string =>
   (mimeType || "").toLowerCase().split(";")[0].trim();
 
 /**
@@ -60,10 +60,7 @@ export const resolveFileMimeType = (
 ): string => normalizeMimeType(responseContentType) || getRecordMimeType(record);
 
 /** 按后缀和响应类型统一判断压缩包。 */
-const isArchiveFile = (
-  record: FileTableRow,
-  responseContentType?: string,
-) => {
+const isArchiveFile = (record: FileTableRow, responseContentType?: string): boolean => {
   const extension = getFileExtension(record.name);
   const mimeType = resolveFileMimeType(record, responseContentType);
 
@@ -76,17 +73,12 @@ const isArchiveFile = (
 };
 
 /** 处理服务端缺少媒体类型的常见图片格式。 */
-const isImageFile = (
-  record: FileTableRow,
-  responseContentType?: string,
-) => {
+const isImageFile = (record: FileTableRow, responseContentType?: string): boolean => {
   const extension = getFileExtension(record.name);
   const mimeType = resolveFileMimeType(record, responseContentType);
 
   return (
-    mimeType.startsWith("image/") ||
-    mimeType.includes("svg") ||
-    IMAGE_EXTENSIONS.has(extension)
+    mimeType.startsWith("image/") || mimeType.includes("svg") || IMAGE_EXTENSIONS.has(extension)
   );
 };
 
@@ -122,10 +114,12 @@ export const getPreviewCategory = (
     return "audio";
   }
 
+  // Office 的标准媒体类型含 openxmlformats，只有 XML 本身与 +xml 后缀按文本读取。
   if (
     mimeType.startsWith("text/") ||
     mimeType.includes("json") ||
-    mimeType.includes("xml") ||
+    mimeType === "application/xml" ||
+    mimeType.endsWith("+xml") ||
     mimeType.includes("javascript") ||
     mimeType.includes("markdown") ||
     TEXT_EXTENSIONS.has(extension)
@@ -152,5 +146,4 @@ export const getPreviewCategory = (
  * @param record 待打开项目。
  * @returns 是否需要跳过在线预览。
  */
-export const isArchivePreviewBlocked = (record: FileTableRow): boolean =>
-  isArchiveFile(record);
+export const isArchivePreviewBlocked = (record: FileTableRow): boolean => isArchiveFile(record);

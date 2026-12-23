@@ -20,7 +20,6 @@ import {
 import type {
   CreateNoteVariables,
   DeleteNoteVariables,
-  UpdateNoteContentVariables,
   UpdateNotePropertiesVariables,
 } from "@/lib/note/types";
 import {
@@ -29,7 +28,7 @@ import {
   publishNote,
   updateNoteContent,
   updateNoteProperties,
-} from "../../../api/note";
+} from "@/api/note";
 import { queryClient } from "../../../utils/queryClient";
 import { tagListQueryKey } from "../tagAtom";
 
@@ -48,11 +47,7 @@ export const createNoteAtom = atomWithMutation(() => ({
   mutationFn: ({ note }: CreateNoteVariables) => createNote(note),
   onMutate: async ({ note }) => {
     const authSession = requireSession();
-    const snapshot = await optimisticPrependNoteToList(
-      queryClient,
-      authSession,
-      note,
-    );
+    const snapshot = await optimisticPrependNoteToList(queryClient, authSession, note);
     return { authSession, snapshot };
   },
   onError: (error, variables, context) => {
@@ -69,9 +64,8 @@ export const createNoteAtom = atomWithMutation(() => ({
     invalidateTreeLists(context.authSession);
     console.error("create Note error", error);
   },
-  onSuccess: (response, variables, context) => {
+  onSuccess: (nextNote, variables, context) => {
     if (!context || !isCurrentSession(context.authSession)) return;
-    const nextNote = response.data || variables.note;
     if (nextNote.tags.length) {
       queryClient.invalidateQueries({ queryKey: tagListQueryKey(context.authSession.user.id) });
     }
@@ -83,7 +77,7 @@ export const createNoteAtom = atomWithMutation(() => ({
     );
     queryClient.setQueryData(noteKeys.detail(context.authSession.user.id, variables.note._id), {
       ...variables.note,
-      ...response.data,
+      ...nextNote,
     });
     invalidateTreeLists(context.authSession);
   },
@@ -97,12 +91,7 @@ export const deleteSingleNoteAtom = atomWithMutation(() => ({
   mutationFn: ({ noteId }: DeleteNoteVariables) => deleteNote(noteId),
   onMutate: async ({ noteId, parentId }) => {
     const authSession = requireSession();
-    const snapshot = await optimisticRemoveNoteFromList(
-      queryClient,
-      authSession,
-      parentId,
-      noteId,
-    );
+    const snapshot = await optimisticRemoveNoteFromList(queryClient, authSession, parentId, noteId);
     return { authSession, snapshot };
   },
   onError: (error, _variables, context) => {
@@ -139,16 +128,12 @@ export const publishNoteAtom = atomWithMutation(() => ({
   mutationFn: ({ noteId, published }: { noteId: string; published: boolean }) =>
     publishNote(noteId, published),
   onMutate: () => ({ authSession: requireSession() }),
-  onSuccess: (response, variables, context) => {
+  onSuccess: (note, variables, context) => {
     if (!context || !isCurrentSession(context.authSession)) return;
-    if (response.data) {
-      patchNoteDetailCache(
-        queryClient,
-        context.authSession.user.id,
-        variables.noteId,
-        { published: response.data.published, updatedAt: response.data.updatedAt },
-      );
-    }
+    patchNoteDetailCache(queryClient, context.authSession.user.id, variables.noteId, {
+      published: note.published,
+      updatedAt: note.updatedAt,
+    });
     queryClient.invalidateQueries({ queryKey: noteKeys.allLists(context.authSession.user.id) });
     queryClient.invalidateQueries({ queryKey: noteKeys.recent(context.authSession.user.id) });
   },
@@ -159,17 +144,7 @@ export const publishNoteAtom = atomWithMutation(() => ({
  * onMutate 乐观更新 updatedAt，成功后用服务端返回结果修正详情。
  */
 export const updateNoteContentAtom = atomWithMutation(() => ({
-  mutationFn: ({
-    baseContentRevision,
-    clientMutationId,
-    content,
-    noteId,
-  }: UpdateNoteContentVariables) =>
-    updateNoteContent(noteId, {
-      baseContentRevision,
-      clientMutationId,
-      content,
-    }),
+  mutationFn: updateNoteContent,
   onMutate: async ({ noteId }) => {
     const authSession = requireSession();
     await applyOptimisticNoteContentUpdate(queryClient, authSession, noteId);
@@ -183,13 +158,13 @@ export const updateNoteContentAtom = atomWithMutation(() => ({
     });
     console.error("update Note content error", error);
   },
-  onSuccess: (response, variables, context) => {
+  onSuccess: (result, variables, context) => {
     if (!context || !isCurrentSession(context.authSession)) return;
     applySuccessfulNoteContentUpdate(
       queryClient,
       context.authSession.user.id,
       variables.noteId,
-      response.data,
+      result,
     );
   },
 }));
@@ -203,11 +178,7 @@ export const updateNotePropertiesAtom = atomWithMutation(() => ({
     updateNoteProperties(noteId, properties),
   onMutate: async (variables) => {
     const authSession = requireSession();
-    const snapshot = await applyOptimisticNotePropertiesUpdate(
-      queryClient,
-      authSession,
-      variables,
-    );
+    const snapshot = await applyOptimisticNotePropertiesUpdate(queryClient, authSession, variables);
     return { authSession, snapshot };
   },
   onError: (error, variables, context) => {
@@ -225,21 +196,19 @@ export const updateNotePropertiesAtom = atomWithMutation(() => ({
     });
     console.error("update Note properties error", error);
   },
-  onSuccess: (response, variables, context) => {
+  onSuccess: (note, variables, context) => {
     if (!context || !isCurrentSession(context.authSession)) return;
     const ownerId = context.authSession.user.id;
-    if (response.data) {
-      // 标签已在本地更新；属性接口返回的整篇笔记可能早于下一次点击。
-      const confirmed = pickNoteProperties(response.data, variables.properties);
-      delete confirmed.tags;
-      patchNoteAcrossCaches(
-        queryClient,
-        ownerId,
-        context.snapshot.nextParentId ?? variables.parentId,
-        variables.noteId,
-        confirmed,
-      );
-    }
+    // 标签已在本地更新；属性接口返回的整篇笔记可能早于下一次点击。
+    const confirmed = pickNoteProperties(note, variables.properties);
+    delete confirmed.tags;
+    patchNoteAcrossCaches(
+      queryClient,
+      ownerId,
+      context.snapshot.nextParentId ?? variables.parentId,
+      variables.noteId,
+      confirmed,
+    );
     if (Object.prototype.hasOwnProperty.call(variables.properties, "parentId")) {
       queryClient.invalidateQueries({ queryKey: noteKeys.treeRoot(ownerId) });
     }

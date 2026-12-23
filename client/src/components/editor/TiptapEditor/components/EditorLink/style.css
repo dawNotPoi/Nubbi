@@ -1,0 +1,93 @@
+/* 只装饰文字链接，保留行内排版和原生选区。图表、公式和媒体自己负责显示。 */
+.dn-editor__content a.dn-editor__link[href]:where(:not(
+  :empty, :has(img, picture, video, svg, br:only-child)
+)) {
+  --link-ink: var(--editor-link, var(--editor-text));
+  --link-hover: var(--editor-link-hover, var(--editor-text));
+  --link-line: color-mix(in srgb, var(--link-ink) 28%, transparent);
+  color: var(--link-ink);
+  text-decoration: none;
+  text-shadow: 0.05em 0 var(--editor-surface), -0.05em 0 var(--editor-surface);
+  /* 给较矮的西文字体保留扫线空间，不改变行框高度。 */
+  padding-block-end: 0.14em;
+  background-image:
+    linear-gradient(var(--link-hover), var(--link-hover)),
+    linear-gradient(var(--link-line), var(--link-line));
+  background-repeat: no-repeat;
+  background-position: 0 1.24em;
+  background-size: 0% 1.5px, 100% 1px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 0.36s ease;
+}
+
+/* 蒙版来自本地 Lucide 与 Simple Icons，只随文字着色，不写入 ProseMirror。 */
+.dn-editor__content a.dn-editor__link[href]::before {
+  content: "";
+  /* 空行内盒与首字一起折行，避免窄列行末只剩一枚图标。 */
+  display: inline;
+  line-height: 0;
+  padding-inline-start: 0.92em;
+  vertical-align: -0.14em;
+  margin-inline-end: 0.22em;
+  color: var(--editor-text-muted);
+  background-color: currentColor;
+  opacity: 0.82;
+  pointer-events: none;
+  user-select: none;
+  --link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17H7A5 5 0 0 1 7 7h2'/%3E%3Cpath d='M15 7h2a5 5 0 1 1 0 10h-2'/%3E%3Cline x1='8' x2='16' y1='12' y2='12'/%3E%3C/svg%3E");
+  -webkit-mask-image: var(--link-icon);
+  mask-image: var(--link-icon);
+  mask-size: 0.92em 0.92em;
+  mask-position: 0 0.08em;
+  mask-repeat: no-repeat;
+}
+
+.dn-editor__content a.dn-editor__link:is([href^="http://" i], [href^="https://" i])::before {
+  --link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'/%3E%3Cpath d='M2 12h20'/%3E%3C/svg%3E");
+}
+
+.dn-editor__content a.dn-editor__link[href*="github.com" i]::before {
+  --link-icon: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'/%3E%3C/svg%3E");
+}
+
+.dn-editor__content a.dn-editor__link[href^="mailto:" i]::before {
+  --link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7'/%3E%3Crect x='2' y='4' width='20' height='16' rx='2'/%3E%3C/svg%3E");
+}
+
+.dn-editor__content a.dn-editor__link[href]:is(
+  :empty, :has(img, picture, video, svg, br:only-child)
+)::before {
+  content: none;
+}
+
+.dn-editor__content a.dn-editor__link[href]:is(:hover, :focus-visible) {
+  color: var(--link-hover);
+  background-size: 100% 1.5px, 100% 1px;
+  transition: background-size 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dn-editor__content a.dn-editor__link[href]:is(:hover, :focus-visible)::before {
+  color: inherit;
+  opacity: 1;
+}
+
+.dn-editor__content a.dn-editor__link[href]::selection,
+.dn-editor__content a.dn-editor__link[href] *::selection,
+.dn-editor__content a.dn-editor__link[href] code {
+  text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dn-editor__content a.dn-editor__link[href],
+  .dn-editor__content a.dn-editor__link[href]:is(:hover, :focus-visible) {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .dn-editor__content a.dn-editor__link[href] {
+    text-decoration: underline;
+    text-shadow: none;
+  }
+}

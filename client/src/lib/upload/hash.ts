@@ -1,4 +1,4 @@
-import Worker from "@/utils/worker?worker";
+import HashWorker from "./hashWorker?worker";
 
 type HashWorkerMessage = {
   percentage?: number;
@@ -6,13 +6,24 @@ type HashWorkerMessage = {
   error?: string;
 };
 
+/**
+ * 在独立线程计算文件摘要，中断时释放对应线程。
+ * @param file 待上传的文件。
+ * @param signal 本次计算的中断信号。
+ * @param onProgress 摘要计算进度回调。
+ * @returns 服务端识别文件所需的摘要。
+ */
 export const calculateFileHash = (
   file: File,
   signal: AbortSignal,
   onProgress: (percentage: number) => void,
-) =>
+): Promise<string> =>
   new Promise<string>((resolve, reject) => {
-    const worker = new Worker();
+    const worker = new HashWorker();
+    /**
+     * 停止摘要线程并通知调用方本次任务已取消。
+     * @returns 无返回值。
+     */
     const abort = () => {
       worker.terminate();
       reject(new DOMException("Aborted", "AbortError"));

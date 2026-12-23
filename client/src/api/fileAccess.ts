@@ -1,6 +1,6 @@
 import { authNavigationSignal } from "@/lib/auth/auth-navigation";
 import { getApiBaseUrl } from "@/utils/env";
-import request, { requestWithNoJson } from "./request";
+import request, { requestRaw } from "./request";
 
 type FileLink = { url: string; expiresAt: number };
 
@@ -11,10 +11,10 @@ type FileLink = { url: string; expiresAt: number };
  */
 async function fetchFileLink(path: string, signal?: AbortSignal): Promise<FileLink> {
   const result = await request<FileLink>(path, undefined, "get", { signal, cache: "no-store" });
-  if (result.code !== 1 || !result.data?.url || !result.data.expiresAt) {
-    throw new Error(result.message || "无法取得文件访问地址");
+  if (!result?.url || !result.expiresAt) {
+    throw new Error("无法取得文件访问地址");
   }
-  const { url, expiresAt } = result.data;
+  const { url, expiresAt } = result;
   return {
     url: /^https?:\/\//i.test(url) ? url : `${getApiBaseUrl()}/${url.replace(/^\/+/, "")}`,
     expiresAt,
@@ -27,22 +27,22 @@ async function fetchFileLink(path: string, signal?: AbortSignal): Promise<FileLi
  * @param signal 取消本次上传的信号。
  * @returns 已上传图片的访问地址。
  */
-export const imgToGitCloud = async (file: File, signal?: AbortSignal): Promise<string> => {
+export const uploadImage = async (file: File, signal?: AbortSignal): Promise<string> => {
   const formData = new FormData();
   formData.append("file", file);
-  const response = await requestWithNoJson<{ url: string }>(
-    "/image/github",
-    formData,
-    "post",
-    { signal },
-  );
-  if (response.code !== 1 || !response.data?.url) {
-    throw new Error(response.message || "GitHub 图床上传失败");
+  const response = await requestRaw<{ url: string }>("/image/github", formData, "post", {
+    signal,
+  });
+  if (!response?.url) {
+    throw new Error("GitHub 图床上传失败");
   }
-  return response.data.url;
+  return response.url;
 };
 
-/** @param fileId 文件编号。 @returns 对象存储的限时附件下载地址。 */
+/**
+ * @param fileId 文件编号。
+ * @returns 对象存储的限时附件下载地址。
+ */
 export function fetchFileDownloadUrl(fileId: string): Promise<FileLink> {
   return fetchFileLink(`/file/download-url/${encodeURIComponent(fileId)}`);
 }
@@ -57,7 +57,10 @@ export async function fetchFilePreviewBlob(
   fileId: string,
   signal: AbortSignal,
 ): Promise<{ blob: Blob; contentType: string }> {
-  const { url } = await fetchFileLink(`/file/preview-url/${encodeURIComponent(fileId)}?direct=1`, signal);
+  const { url } = await fetchFileLink(
+    `/file/preview-url/${encodeURIComponent(fileId)}?direct=1`,
+    signal,
+  );
   const response = await fetch(url, {
     credentials: "omit",
     referrerPolicy: "no-referrer",
@@ -77,10 +80,10 @@ export function fetchFilePreviewStreamUrl(fileId: string, signal: AbortSignal): 
   return fetchFileLink(`/file/preview-url/${encodeURIComponent(fileId)}`, signal);
 }
 
-/** @param fileId 文件编号。 @returns 可复制给接收者的限时 Nubbi 分享入口。 */
+/**
+ * @param fileId 文件编号。
+ * @returns 可复制给接收者的限时 Nubbi 分享入口。
+ */
 export function fetchFileShareDownloadUrl(fileId: string): Promise<FileLink> {
   return fetchFileLink(`/file/share-url/${encodeURIComponent(fileId)}`);
 }
-
-export const updateUserAvatar = (imageUrl: string) =>
-  request<{ image: string }>("/auth/avatar/update", { imageUrl });

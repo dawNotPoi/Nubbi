@@ -6,10 +6,7 @@ import { useEffect, useState } from "react";
  * @param enabled 是否开启音量检测。
  * @returns 0–100 的相对音量值。
  */
-export function useAudioLevel(
-  track: MediaStreamTrack | undefined,
-  enabled: boolean,
-): number {
+export function useAudioLevel(track: MediaStreamTrack | undefined, enabled: boolean): number {
   const sourceTrack = enabled ? track : undefined;
   const [previousTrack, setPreviousTrack] = useState(sourceTrack);
   const [level, setLevel] = useState(0);
@@ -27,13 +24,8 @@ export function useAudioLevel(
     const samples = new Uint8Array(analyser.fftSize);
     const timer = window.setInterval(() => {
       analyser.getByteTimeDomainData(samples);
-      const energy = samples.reduce(
-        (total, sample) => total + ((sample - 128) / 128) ** 2,
-        0,
-      );
-      setLevel(
-        Math.min(100, Math.round(Math.sqrt(energy / samples.length) * 350)),
-      );
+      const energy = samples.reduce((total, sample) => total + ((sample - 128) / 128) ** 2, 0);
+      setLevel(Math.min(100, Math.round(Math.sqrt(energy / samples.length) * 350)));
     }, 100);
     void context.resume().catch(() => undefined);
     return () => {

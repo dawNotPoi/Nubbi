@@ -2,7 +2,6 @@ import { useState, type SubmitEvent, type ReactElement } from "react";
 import { useSearchParams } from "react-router-dom";
 import { resolveAuthSource } from "@/utils/auth";
 import { AuthField } from "../shared/AuthFields";
-import { ArrowRight } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { FiGithub } from "react-icons/fi";
 import { Button } from "@/components/ui/button";
@@ -10,8 +9,12 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { signInWithEmail, signInWithGoogle, signInWithGitHub } from "@/lib/auth/auth-actions";
-import type { AuthActionResult } from "@/lib/auth/auth-actions";
+import {
+  signInWithEmail,
+  signInWithGitHub,
+  signInWithGoogle,
+  type AuthActionResult,
+} from "@/lib/auth/auth-actions";
 import { toast } from "@/components/ui/toast";
 import { getAuthErrorText } from "../../model/authError";
 import { validateAuthEmail } from "../../model/formValidation";
@@ -22,15 +25,15 @@ interface LoginFormProps {
   onRegister: () => void;
 }
 
+// 四个主操作按文档顺序优先获得焦点，随后仍可用 Tab 操作共享密码框的显隐按钮。
+const LOGIN_TAB_PRIORITY = 1;
+
 /**
- * 呈现已有品牌风格的邮箱及第三方登录表单。
+ * 优先呈现邮箱登录，保留密码重置、第三方登录和注册入口。
  * @param props 页面切换动作。
  * @returns 登录表单。
  */
-export function LoginForm({
-  onResetPassword,
-  onRegister,
-}: LoginFormProps): ReactElement {
+export function LoginForm({ onResetPassword, onRegister }: LoginFormProps): ReactElement {
   const form = useLoginForm();
 
   return (
@@ -42,21 +45,12 @@ export function LoginForm({
         aria-busy={form.busy}
         aria-describedby={form.submitError ? "login-submit-error" : undefined}
       >
-        <SocialLoginButtons
-          disabled={form.busy}
-          pendingProvider={form.provider}
-          onSignIn={form.social}
-        />
-        <div className="auth-login-divider">
-          <Separator className="flex-1" />
-          <span>{authText.login.emailDivider}</span>
-          <Separator className="flex-1" />
-        </div>
         <div className="auth-login-fields">
           <AuthField id="login-email" label={authText.login.emailLabel} error={form.errors.email}>
             <Input
-              className="h-12"
+              className="h-11"
               id="login-email"
+              tabIndex={LOGIN_TAB_PRIORITY}
               name="email"
               type="email"
               inputMode="email"
@@ -68,25 +62,15 @@ export function LoginForm({
               aria-invalid={!!form.errors.email}
               aria-describedby={form.errors.email ? "login-email-error" : undefined}
               placeholder={authText.login.emailPlaceholder}
-              onChange={event => form.changeEmail(event.target.value)}
+              onChange={(event) => form.changeEmail(event.target.value)}
             />
           </AuthField>
-          <div className="auth-field">
-            <div className="auth-password-label">
-              <Label htmlFor="login-password">{authText.login.passwordLabel}</Label>
-              <Button
-                variant="link"
-                className="auth-forgot-link"
-                type="button"
-                disabled={form.busy}
-                onClick={onResetPassword}
-              >
-                {authText.login.resetPassword}
-              </Button>
-            </div>
+          <div className="auth-field auth-password-field">
+            <Label htmlFor="login-password">{authText.login.passwordLabel}</Label>
             <PasswordInput
-              className="h-12"
+              className="h-11"
               id="login-password"
+              tabIndex={LOGIN_TAB_PRIORITY}
               name="password"
               autoComplete="current-password"
               enterKeyHint="go"
@@ -95,7 +79,7 @@ export function LoginForm({
               placeholder={authText.login.passwordPlaceholder}
               aria-invalid={!!form.errors.password}
               aria-describedby={form.errors.password ? "login-password-error" : undefined}
-              onChange={event => form.changePassword(event.target.value)}
+              onChange={(event) => form.changePassword(event.target.value)}
             />
             <div className="auth-field-feedback" aria-live="polite" aria-atomic="true">
               {form.errors.password ? (
@@ -109,28 +93,43 @@ export function LoginForm({
                 </p>
               ) : null}
             </div>
+            <Button
+              variant="primary"
+              className="h-11"
+              size="lg"
+              type="submit"
+              tabIndex={LOGIN_TAB_PRIORITY}
+              disabled={form.busy}
+              loading={form.isSubmitting}
+            >
+              {form.isSubmitting ? authText.login.submitting : authText.login.submit}
+            </Button>
+            <Button
+              variant="link"
+              className="auth-forgot-link"
+              type="button"
+              tabIndex={LOGIN_TAB_PRIORITY}
+              disabled={form.busy}
+              onClick={onResetPassword}
+            >
+              {authText.login.resetPassword}
+            </Button>
           </div>
-          <Button
-            variant="primary"
-            className="auth-login-submit h-12"
-            size="lg"
-            type="submit"
-            disabled={form.busy}
-            loading={form.isSubmitting}
-          >
-            {form.isSubmitting ? authText.login.submitting : authText.login.submit}
-            {!form.isSubmitting ? <ArrowRight aria-hidden="true" /> : null}
-          </Button>
         </div>
-      </form>
-      <div className="auth-card-footer flex items-center justify-center gap-1 text-sm text-text-muted">
-        {authText.login.registerPrompt}
-        <Button
-          variant="link"
-          className="px-1 font-medium"
+        <div className="auth-login-divider">
+          <Separator className="flex-1" />
+          <span>{authText.login.socialDivider}</span>
+          <Separator className="flex-1" />
+        </div>
+        <SocialLoginButtons
           disabled={form.busy}
-          onClick={onRegister}
-        >
+          pendingProvider={form.provider}
+          onSignIn={form.social}
+        />
+      </form>
+      <div className="auth-card-footer">
+        {authText.login.registerPrompt}
+        <Button variant="link" disabled={form.busy} onClick={onRegister}>
           {authText.login.register}
         </Button>
       </div>
@@ -178,7 +177,7 @@ function useLoginForm(): LoginFormModel {
   const changeEmail = (value: string): void => {
     setEmail(value);
     setSubmitError("");
-    setErrors(previous => ({ ...previous, email: undefined }));
+    setErrors((previous) => ({ ...previous, email: undefined }));
   };
 
   /**
@@ -189,7 +188,7 @@ function useLoginForm(): LoginFormModel {
   const changePassword = (value: string): void => {
     setPassword(value);
     setSubmitError("");
-    setErrors(previous => ({ ...previous, password: undefined }));
+    setErrors((previous) => ({ ...previous, password: undefined }));
   };
 
   /**
@@ -215,9 +214,11 @@ function useLoginForm(): LoginFormModel {
     try {
       const result = await signInWithEmail(email.trim(), password);
       if (result.success) return;
-      setSubmitError(result.error?.code === "EMAIL_NOT_VERIFIED"
-        ? "该账号尚未验证邮箱，请通过下方“创建账号”入口完成验证。"
-        : getAuthErrorText(result.error, "暂时无法登录，请稍后重试。"));
+      setSubmitError(
+        result.error?.code === "EMAIL_NOT_VERIFIED"
+          ? "该账号尚未验证邮箱，请通过下方“创建账号”入口完成验证。"
+          : getAuthErrorText(result.error, "暂时无法登录，请稍后重试。"),
+      );
     } finally {
       setPending(null);
     }
@@ -271,7 +272,7 @@ function useLoginForm(): LoginFormModel {
   };
 }
 
-/** 登录卡片支持的第三方认证渠道。 */
+/** 登录表单支持的第三方认证渠道。 */
 type SocialLoginProvider = "google" | "github";
 
 interface SocialLoginButtonsProps {
@@ -291,10 +292,10 @@ function SocialLoginButtons({
   onSignIn,
 }: SocialLoginButtonsProps): ReactElement {
   return (
-    <div role="group" aria-label="第三方登录" className="grid grid-cols-2 gap-3">
+    <div role="group" aria-label="第三方登录" className="auth-social-buttons grid grid-cols-2 gap-3">
       <Button
         variant="outline"
-        className="min-h-12 w-full rounded-control"
+        className="h-11 w-full px-2"
         aria-label={pendingProvider === "google" ? "正在前往 Google" : "使用 Google 登录"}
         disabled={disabled}
         loading={pendingProvider === "google"}
@@ -305,7 +306,7 @@ function SocialLoginButtons({
       </Button>
       <Button
         variant="outline"
-        className="min-h-12 w-full rounded-control"
+        className="h-11 w-full px-2"
         aria-label={pendingProvider === "github" ? "正在等待 GitHub 登录" : "使用 GitHub 登录"}
         disabled={disabled}
         loading={pendingProvider === "github"}

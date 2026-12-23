@@ -1,4 +1,4 @@
-import type { FileListItem } from "@/api/file";
+import type { FileListItem } from "@shared/contracts/file";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,15 +10,8 @@ import {
   SheetSeparator,
   SheetTitle,
 } from "@/components/ui/sheet";
-import {
-  Download,
-  FolderInput,
-  Link2,
-  Pencil,
-  Rows3,
-  Trash2,
-} from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Download, FolderInput, Link2, Pencil, Rows3, Trash2 } from "lucide-react";
+import { type ReactElement, useEffect, useRef, useState } from "react";
 
 type MobileFileActionsSheetProps = {
   item: FileListItem;
@@ -27,13 +20,16 @@ type MobileFileActionsSheetProps = {
   onDownload: (item: FileListItem) => void;
   onMove: (item: FileListItem) => void;
   onOpenChange: (open: boolean) => void;
-  onRename: (item: FileListItem, name: string) => Promise<boolean> | boolean | void;
+  onRename: (item: FileListItem, name: string) => Promise<boolean>;
   onSelect: (item: FileListItem) => void;
   onShare: (item: FileListItem) => void;
 };
 
-/** @param props 面板数据及操作回调。@returns 随面板挂载的操作表单。 */
-export function MobileFileActionsSheet(props: MobileFileActionsSheetProps) {
+/**
+ * @param props 面板数据及操作回调。
+ * @returns 随面板挂载的操作表单。
+ */
+export function MobileFileActionsSheet(props: MobileFileActionsSheetProps): ReactElement {
   return (
     <Sheet open={props.open} onOpenChange={props.onOpenChange}>
       <SheetContent showClose>
@@ -43,7 +39,10 @@ export function MobileFileActionsSheet(props: MobileFileActionsSheetProps) {
   );
 }
 
-/** @param props 当前面板的数据与操作。@returns 本次打开期间的表单内容。 */
+/**
+ * @param props 当前面板的数据与操作。
+ * @returns 本次打开期间的表单内容。
+ */
 function FileActionsForm({
   item,
   onDelete,
@@ -53,9 +52,10 @@ function FileActionsForm({
   onRename,
   onSelect,
   onShare,
-}: MobileFileActionsSheetProps) {
+}: MobileFileActionsSheetProps): ReactElement {
   const [mode, setMode] = useState<"actions" | "rename">("actions");
   const [name, setName] = useState(item.name);
+  const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -66,21 +66,32 @@ function FileActionsForm({
     });
   }, [mode]);
 
-  /** 关闭操作面板后再打开目标动作。 */
-  const closeThen = (action: () => void) => {
+  /**
+   * @param action 收起操作面板后要执行的动作。
+   * @returns 无返回值。
+   */
+  const closeThen = (action: () => void): void => {
     onOpenChange(false);
     action();
   };
 
-  /** 仅在改名成功后退出编辑状态。 */
-  const saveRename = async () => {
+  /**
+   * 仅在改名成功后退出编辑状态，避免重复提交同一名称。
+   * @returns 重命名处理结束。
+   */
+  const saveRename = async (): Promise<void> => {
+    if (saving) return;
     const nextName = name.trim();
     if (!nextName || nextName === item.name) {
       onOpenChange(false);
       return;
     }
-    const result = await onRename(item, nextName);
-    if (result !== false) onOpenChange(false);
+    setSaving(true);
+    try {
+      if (await onRename(item, nextName)) onOpenChange(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -89,11 +100,12 @@ function FileActionsForm({
         <>
           <SheetHeader>
             <SheetTitle>重命名</SheetTitle>
-            <SheetDescription>{item.kind === "folder" ? "修改文件夹名称" : "修改文件名称"}</SheetDescription>
+            <SheetDescription className="sr-only">{item.name}</SheetDescription>
           </SheetHeader>
           <Input
             ref={inputRef}
             aria-label="名称"
+            readOnly={saving}
             className="h-11 rounded-control px-3 pl-3 text-[16px]"
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -106,10 +118,20 @@ function FileActionsForm({
             }}
           />
           <div className="mt-4 flex gap-2">
-            <Button className="h-11 flex-1 rounded-control" variant="ghost" onClick={() => setMode("actions")}>
+            <Button
+              className="h-11 flex-1 rounded-control"
+              variant="ghost"
+              disabled={saving}
+              onClick={() => setMode("actions")}
+            >
               返回
             </Button>
-            <Button className="h-11 flex-1 rounded-control" variant="primary" onClick={() => void saveRename()}>
+            <Button
+              className="h-11 flex-1 rounded-control"
+              variant="primary"
+              loading={saving}
+              onClick={() => void saveRename()}
+            >
               保存
             </Button>
           </div>
@@ -118,7 +140,9 @@ function FileActionsForm({
         <>
           <SheetHeader>
             <SheetTitle className="truncate">{item.name}</SheetTitle>
-            <SheetDescription>{item.kind === "folder" ? "文件夹操作" : "文件操作"}</SheetDescription>
+            <SheetDescription className="sr-only">
+              {item.kind === "folder" ? "文件夹操作" : "文件操作"}
+            </SheetDescription>
           </SheetHeader>
           <div className="space-y-0.5">
             <SheetRow onClick={() => setMode("rename")}>
@@ -148,7 +172,7 @@ function FileActionsForm({
           </div>
           <SheetSeparator />
           <SheetRow
-            className="text-[var(--danger-text)] [&>svg]:text-[var(--danger-text)] active:bg-[var(--danger-bg)] hover:bg-[var(--danger-bg)]"
+            className="text-destructive-foreground hover:bg-destructive [&>svg]:text-destructive-foreground"
             onClick={() => closeThen(() => onDelete(item))}
           >
             <Trash2 />

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-/** 成员和聊天共用一个面板位置，手机端仍各自渲染独立浮层。 */
+/** 会中同时只打开一种协作内容，桌面使用侧栏，手机使用共享 Sheet。 */
 export type MeetingPanel = "participants" | "chat";
 
 /** 当前打开的面板及面板关闭期间累计的聊天未读数。 */
@@ -29,11 +29,21 @@ export function useMeetingPanels(commentCount: number): MeetingPanels {
     }
   }
 
+  /**
+   * 切换会议侧栏内容，进入聊天时清空未读数。
+   * @param panel 要打开的侧栏区域。
+   * @returns 无返回值。
+   */
   function openPanel(panel: MeetingPanel): void {
     setActivePanel(panel);
     if (panel === "chat") setUnreadCommentCount(0);
   }
 
+  /**
+   * 点击当前区域时收起，点击其他区域时直接切换。
+   * @param panel 用户选择的侧栏区域。
+   * @returns 无返回值。
+   */
   function togglePanel(panel: MeetingPanel): void {
     if (activePanel === panel) {
       closePanel();
@@ -42,6 +52,10 @@ export function useMeetingPanels(commentCount: number): MeetingPanels {
     }
   }
 
+  /**
+   * 收起当前会议侧栏。
+   * @returns 无返回值。
+   */
   function closePanel(): void {
     setActivePanel(null);
   }

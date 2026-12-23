@@ -1,3 +1,4 @@
+import "@/components/meeting/meeting-dialog.css";
 import { Modal } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { LogIn } from "lucide-react";
@@ -31,34 +32,20 @@ export default function MeetingLoginModal({
       title="请先登录"
       onCancel={onClose}
       showClose
-      className="w-full md:max-w-[420px]"
+      className="meeting-sheet w-full md:max-w-[420px]"
     >
-      <div className="space-y-4 py-4">
+      <div className="space-y-4 md:py-4">
         <div>
-          <p className="mt-1 text-sm text-text-muted">
-            登录后才能校验会议房间权限并进入会议室。
-          </p>
+          <p className="mt-1 text-sm text-text-muted">登录后才能校验会议房间权限并进入会议室。</p>
         </div>
         <div className="flex flex-col gap-2">
-          <Button
-            variant="primary"
-            icon={<LogIn className="size-4" />}
-            onClick={onOpenLoginPage}
-          >
+          <Button variant="primary" icon={<LogIn className="size-4" />} onClick={onOpenLoginPage}>
             前往登录页
           </Button>
-          <Button
-            variant="outline"
-            loading={loading}
-            onClick={() => void onGitHubSignIn()}
-          >
+          <Button variant="outline" loading={loading} onClick={() => void onGitHubSignIn()}>
             使用 GitHub 登录
           </Button>
-          <Button
-            variant="outline"
-            loading={loading}
-            onClick={() => void onGoogleSignIn()}
-          >
+          <Button variant="outline" loading={loading} onClick={() => void onGoogleSignIn()}>
             使用 Google 登录
           </Button>
         </div>

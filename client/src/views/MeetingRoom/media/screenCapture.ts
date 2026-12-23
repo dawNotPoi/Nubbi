@@ -47,10 +47,9 @@ export class ScreenCapture {
     }
     const request = ++this.request;
     const generation = this.state.generation;
+    /** 仅接受当前会话最近一次设备请求返回的媒体流。 */
     const isCurrent = (): boolean =>
-      this.state.active &&
-      generation === this.state.generation &&
-      request === this.request;
+      this.state.active && generation === this.state.generation && request === this.request;
     this.state.update({
       busy: { ...this.state.read().busy, screen: true },
       errors: { ...this.state.read().errors, screen: "" },

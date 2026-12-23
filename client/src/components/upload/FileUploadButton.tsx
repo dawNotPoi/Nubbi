@@ -7,6 +7,7 @@ interface FileUploadButtonProps {
   className?: string;
   label?: string;
   variant?: "primary" | "outline" | "ghost";
+  disabled?: boolean;
   onSelect: (files: File[]) => void;
 }
 
@@ -20,6 +21,7 @@ export function FileUploadButton({
   className,
   label = "上传文件",
   variant = "outline",
+  disabled,
   onSelect,
 }: FileUploadButtonProps): ReactElement {
   const localInput = useRef<HTMLInputElement>(null);
@@ -27,10 +29,8 @@ export function FileUploadButton({
   return (
     <>
       <Button
-        className={
-          className ??
-          "h-9 w-full rounded-control px-4 font-medium min-[430px]:w-auto"
-        }
+        className={className ?? "h-9 w-full rounded-control px-4 font-medium min-[430px]:w-auto"}
+        disabled={disabled}
         icon={<Upload />}
         onClick={() => picker.current?.click()}
         size="lg"
@@ -40,6 +40,7 @@ export function FileUploadButton({
       </Button>
       <input
         className="hidden"
+        disabled={disabled}
         multiple
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);

@@ -1,4 +1,4 @@
-import type { FileListItem } from "@/api/file";
+import type { FileListItem } from "@shared/contracts/file";
 import { Input } from "@/components/ui/input";
 import { splitFileName } from "@/lib/file/presentation";
 import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
@@ -24,7 +24,10 @@ export default function RenameField({ item, save, close }: RenameFieldProps): Re
     // 等菜单恢复焦点后再选中文本，防止首次失焦把默认名立即提交。
     const frame = requestAnimationFrame(() => {
       input.current?.focus();
-      input.current?.setSelectionRange(0, item.kind === "folder" ? item.name.length : splitFileName(item.name)[0].length);
+      input.current?.setSelectionRange(
+        0,
+        item.kind === "folder" ? item.name.length : splitFileName(item.name)[0].length,
+      );
       ready.current = true;
     });
     return () => cancelAnimationFrame(frame);
@@ -44,13 +47,26 @@ export default function RenameField({ item, save, close }: RenameFieldProps): Re
     close();
   };
 
-  return <Input className="renameField" ref={input} aria-label="重命名" maxLength={255}
-    defaultValue={item.name} readOnly={saving}
-    onBlur={() => void finish(true, false)}
-    onKeyDown={(event) => {
-      if (event.nativeEvent.isComposing || event.keyCode === 229 || !["Enter", "Escape"].includes(event.key)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      void finish(event.key === "Enter", true);
-    }} />;
+  return (
+    <Input
+      className="renameField"
+      ref={input}
+      aria-label="重命名"
+      maxLength={255}
+      defaultValue={item.name}
+      readOnly={saving}
+      onBlur={() => void finish(true, false)}
+      onKeyDown={(event) => {
+        if (
+          event.nativeEvent.isComposing ||
+          event.keyCode === 229 ||
+          !["Enter", "Escape"].includes(event.key)
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        void finish(event.key === "Enter", true);
+      }}
+    />
+  );
 }

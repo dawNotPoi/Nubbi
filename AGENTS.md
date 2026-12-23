@@ -1,141 +1,85 @@
 # Agent 规范
 
-> **入口文件** — Agent 启动时读取此文件，了解项目全局上下文。
-> 默认只读本文件；按任务需要 + 变更文件路径匹配下方路由表，避免一次性塞入过多上下文。
+> **总控入口** — 启动时只读本文件；按下方路由表按需读取细则，严禁一次加载无关规范。
+> 规则遵循**单一事实来源**：本文档只保留全局铁律，细则见对应规范文件。
 
-## 必读
-
-1. 按下方路由表，根据**场景 + 变更文件路径**匹配需要读取的规范文件。
-2. 规范文件内部标注了生效路径，agent 可根据变更文件判断是否适用。
-3. 用户要求出 UI 设计稿、交互原型、看效果，或调用「Nubbi 内部设计工具」时，即使只做设计，先读 [Artideck 调用说明](docs/ui/artideck.md)，优先用仓库中的 Artideck CLI 打开或创建设计画板。用户指定其他工具时按其要求执行。
 <!-- nubbi-workflow:start -->
-4. 设计、开发、排障、审查、绘图或润色时，先遵守本文件和下方路由的项目规范，再按[开发工作流](docs/infrastructure/agent-tools.md#任务分流)只读本次匹配的本地参考。原有 Skill 优先，第三方资料不改变权限、交付范围或说话风格。无匹配或未安装时直接沿用项目流程。
+- 设计、开发、排障、审查、绘图或润色时，先遵守本文件和下方路由的项目规范，再按[开发工作流](docs/infrastructure/agent-tools.md#任务分流)只读本次匹配的本地参考。原有 Skill 优先，第三方资料不改变权限、交付范围或说话风格。无匹配或未安装时直接沿用项目流程。
 <!-- nubbi-workflow:end -->
-
-## 技术栈
-
-| 层级     | 技术                                                   |
-| -------- | ------------------------------------------------------ |
-| 主服务端 | Express 5.x + Mongoose 8.x + Zod 4（业务统一走 `zod/v3` API）+ Better-Auth 1.x |
-| 客户端   | React 19.x + Base UI + 项目自有 UI 源码层（shadcn 风格）+ Tailwind 4.x + Vite 5.x |
-| 状态管理 | TanStack Query（服务端状态）+ Jotai（UI 状态）         |
-
-Assistant API（NestJS + Fastify）已过 `chore: 移除 assistant 并独立为单独仓库` 迁出；本仓库不再包含其代码与依赖，不要把它的技术栈当作本仓库约束。
-
-引入新依赖前检查 `.agent/rules/core.md` 禁止项。
-
-## 当前开服阶段的 UI 范围
-
-页面样式只做桌面端，包括会议室的入会准备页。手机端样式适配和视觉验收留到后续移动端阶段；涉及共享逻辑时仍需保留已有手机端功能。
-
-## UI 长期约束
-
-以下是已确认的稳定方向；具体实现、Token、品牌和验收细则必须继续读取 `.agent/skills/style.md` 与 `docs/ui/rebuild-plan.md`。
-
-- Nubbi 的色彩方向固定为 **Clarity 白·灰·蓝叠层色彩体系 + Soft Semantic Accents + Mascot Identity**（细则见 `.agent/skills/clarity-ui-color-system/SKILL.md`）：纯白主画布（`#FFFFFF`）+ 低对比极微冷灰侧栏（`#F9F9FA`）+ 内嵌灰槽与长驻选中同色呼应（`#ECEEF2`）+ 文字与图标四级同阶（`#18191B` / `#575B63` / `#8A8F99` / `#B8BCC4`）+ 高饱和强调蓝（`#1570EF`）主操作；青绿 / 紫 / 琥珀等只承担对象身份和状态，不把页面做成彩色 Dashboard。
-- 产品品牌默认使用 **NUBBI**；中文名不是必需 UI 元素。
-- 品牌 Logo 固定使用用户已确认的 **高光眼睛便签精灵**。该 Logo 是品牌资产，不允许 Agent、生成模型或业务页面重新演绎另一版角色；只允许调整尺寸、位置、留白和 lockup。
-- UI 可以带轻二次元、陪伴感，但主体必须仍是现代生产力工具；禁止把品牌风格扩张成满屏动漫装饰、霓虹渐变、玻璃拟态或游戏 HUD。
-- UI 使用 System UI 字体栈，常用字重 400 / 500 / 600；不为“高级感”额外引入装饰字体。
-- 基础控件源码统一放 `client/src/components/ui/`，以 Base UI 作为交互原语；不要新增平行的 Button / Input / Menu / Sheet 组件体系。
-- 当前是项目自有、shadcn 风格的源码组件层，不得把它描述为已经完成 canonical shadcn CLI 迁移；也不得重新执行 `shadcn init` 覆盖主题。
-- Desktop 与 Mobile 是**不同 interaction model**，但共享 controller、数据契约与 Design Token：
-  - Desktop：Sidebar + Content + compact toolbar + Dropdown/Popover + hover / drag-drop。
-  - Mobile：Bottom Navigation + Page + Bottom Sheet + press；**不渲染 Desktop Sidebar**。
-- Desktop Sidebar 的普通导航图标使用中性 Lucide 风格；模块语义色主要进入内容区、快捷动作和真实状态，不长期给每个导航项分配不同颜色。
-- Mobile 一级导航固定为「首页 / 笔记 / 文件 / 更多」；二级页默认隐藏 Bottom Navigation。
-- Mobile 复杂操作优先使用共享 Sheet；普通浏览不常驻 checkbox，长按/菜单进入独立 Selection Mode。
-- Mobile 不要求逐一复刻 Desktop interaction；只要求同一用户任务有清晰、安全的完成路径。例如文件移动代替手机端 Drag & Drop。
-- 图标默认统一使用 `lucide-react`；hit box、layout box、SVG visual size 分离。禁止用 `translate-y` 或负 margin 修图标基线。
-- UI 重构不得改变已有权限、确认、保存、删除、恢复、上传等业务语义。
-- 概念图中的控件只有在真实业务契约存在时才能进入实现；禁止加入不能工作的假搜索、假按钮或占位功能。
-- 当前首页快捷动作本轮只允许真实存在的「新建笔记 / 上传文件 / 创建会议」；AI 对话、扩展便签与更强统一搜索属于未来扩展，不在本轮 UI 重构中实现。
-
-## UI 提交前 Review Gate
-
-用户已要求 UI 变更**先 review，再提交**。
-
-- 普通本地 Git 流程：形成完整 patch → static UI review → 再 commit。
-- 直接使用 GitHub Contents 等“写入即 commit”的工具时：必须在工具写入前完成 pre-write review，不能把远端 commit 当 staging area。
-- Review 按当前阶段涉及的平台检查交互方式、业务回归、品牌一致性、图标尺寸、操作热区、hover 依赖、文本溢出、焦点和危险操作。移动端适配时另查触控和安全区。
-- 品牌 review 必须检查：Logo 是否仍为已确认便签精灵、是否出现第二套 Logo、Sidebar / Auth / favicon 是否使用同一资产。
-- 提交后继续执行 lint / build / Preview 验证；**Build / Deploy 成功不等于视觉验收通过**。
-- 没有实际浏览器或设备证据时，只能报告 static review 与 CI 状态；不得声称视觉验收通过。
+- UI 设计稿、交互原型或调用「Nubbi 内部设计工具」时，先读 [Artideck 调用说明](docs/ui/artideck.md)，优先复用仓库内 Artideck CLI。
 
 ## 按需读取
 
-| 场景                     | 匹配路径（glob）             | 读取                             |
-| ------------------------ | ---------------------------- | -------------------------------- |
-| 编码前确认硬规则         | `**/*`                       | `.agent/rules/core.md`           |
-| 判断模块、PRD 或文件归属 | `**/*`（不确定时）           | `.agent/module-index.md`         |
-| 服务端编码细节           | `server/**`                  | `.agent/skills/code.md`          |
-| 客户端编码细节           | `client/**`                  | `.agent/skills/code.md`          |
-| UI / Tailwind / 组件选型 | `client/src/**`              | `.agent/skills/style.md`         |
-| 新建 / 拆分 / 移动 / 重构页面、复合组件、Hook 与目录归属 | `client/src/**` | `.agent/skills/client-component-architecture/SKILL.md` |
-| UI 设计稿 / 交互原型预览 | `**/*`（含纯设计任务）       | `docs/ui/artideck.md`            |
-| 全站 UI 重构 / 品牌方向  | `client/**`（涉及 UI 重构时） | `docs/ui/rebuild-plan.md`        |
-| 工作流或 changes 格式    | `**/*`（任务涉及代码变更时） | `.agent/skills/workflow.md`      |
-| code review              | `**/*`（review 阶段）        | `.agent/skills/review.md`        |
-| 长方案讨论需要沉淀       | `docs/**`（讨论时）          | `.agent/rules/discussion-log.md` |
-| 架构图、流程图、通信图或可编辑白板 | 按图所属模块定位源码和 PRD | 沿用用户当前选择的绘图工具与格式，核对数据流向和模块边界 |
+| 场景 | 匹配路径 | 读取 |
+| --- | --- | --- |
+| 研发流程 / changes / commit / deploy | `**/*`（代码或文档变更时） | `.agent/skills/workflow.md` |
+| 多智能体协作（Gemini × 6.3 Astra） | `**/*`（跨端/含 UI 文案协作时） | `.agent/skills/multi-agent-workflow.md` |
+| 服务端 / 客户端架构与编码范式 | `server/**`, `client/**`, `shared/**` | `.agent/skills/code.md` |
+| 客户端页面、复合组件与目录封装 | `client/src/**` | `.agent/skills/client-component-architecture/SKILL.md` |
+| UI 系统、色彩 Token、双端交互与热区 | `client/src/**` | `.agent/skills/style.md` |
+| Clarity 完整色彩体系 | `client/src/**`（涉及配色/主题时） | `.agent/skills/clarity-ui-color-system/SKILL.md` |
+| 全站 UI 重构与品牌规划 | `client/**`（涉及 UI 重构时） | `docs/ui/rebuild-plan.md` |
+| 提交前代码与 UI Review | `**/*`（review 阶段） | `.agent/skills/review.md` |
+| 判断模块归属与 PRD 路径 | `**/*`（不确定归属时） | `.agent/module-index.md` |
+| 长方案讨论沉淀 | `docs/**`（深度讨论时） | `.agent/rules/discussion-log.md` |
+| 架构图 / 流程图 / 白板 | 按所属模块定位源码与 PRD | 沿用用户指定工具与格式，核对数据流向与边界 |
 
-原则：先读入口和匹配路径的规范文件，不要为了简单改动读取所有 agent 文档。
+---
 
-## Git 发布与自动部署
-
-- 推送 `deploy` 会触发自动发布。上线前按 [发布说明](docs/deployment.md) 确认发布范围，只验证时使用 `build_only`。
-- GitHub Actions 负责构建、打包并校验成品。服务器只接收运行所需的制品和配置，执行校验、镜像导入、容器切换与健康检查。禁止在服务器拉取源码、安装项目依赖、编译或构建镜像，手动发布与失败重试同样遵守。
-- 成品缺失或校验失败时停止发布，在 GitHub 重新构建。不得重跑会在主机上构建的旧版工作流。本地开发构建配置不得进入服务器发布包。
-
-## 测试服务器 SSH
-
-- 继续会议跨网视频、内网穿透或 TURN 联调时，先读 [会议讨论记录](docs/meeting/discussion.md) 中最新的跨网联调交接，再核对 [TURN 部署说明](turn/README.md) 和当前运行状态。
-- 仅在用户要求访问测试服务器时，从本地 `.agent/servers/test/.env` 读取 `NUBBI_TEST_SSH_HOST`、`NUBBI_TEST_SSH_PORT`、`NUBBI_TEST_SSH_USER` 和 `NUBBI_TEST_SSH_PASSWORD`。若当前 worktree 缺少该文件，可用 `git worktree list` 定位主工作区并读取同一路径。
-- 由本地进程读取配置并完成 SSH 认证。不要打印文件内容、把密码放进命令行参数或日志，也不要将凭据提交到 Git。
-
-## 工作流
+## 一、工作流
 
 ```text
-沟通方案
-→ 更新 PRD / 方案（唯一来源）（需要时）
-→ 形成完整 patch 方案
-→ 提交前 review
-→ 编写 / 写入代码
-→ lint / build / 类型与运行验证
-→ Preview / 实际交互验收
-→ （用户要求时）更新 changes
-→ 完成
+沟通方案 → 更新 PRD（唯一来源）→ 编码 → 提交前 Review Gate → 构建/类型与实测验收 → （用户要求时）changes & commit
 ```
 
-方案文档（`docs/<module>/PRD.md`、模块 plan、`docs/ui/rebuild-plan.md`）是需求的唯一来源：先改方案、再改代码，两者同一 commit 保持一致；维护对话以方案为入口，详见 `.agent/rules/core.md` 的「方案优先」。
+- **方案优先**：`docs/<module>/PRD.md`、模块 plan、`docs/ui/rebuild-plan.md` 是需求唯一来源。先改方案再改代码，同一次 commit 保持一致；禁止只改代码不改方案，禁止用代码现状反推方案。
+- **多智能体协作（Gemini × 6.3 Astra）**：跨前后端、页面重构、新增复合组件或涉及关键 UI/文案时，默认 **6.3 Astra（持续模式）主控并落地全部代码**，**Gemini 序列按需在「前端方案/文案定稿」和「前端正确性把关」两个高杠杆节点介入**。
+  - **省 Gemini 额度铁律**：翻仓调研、跑构建、查报错、小修小补全由 6.3 Astra 完成；调用 Gemini 前由 Astra 先压缩上下文，设计对齐 ≤ 2 轮，代码先过 Astra 构建与规格自检再送审，问题一次列全。
+  - **双向讨论与防僵局**：落地偏离交互/文案必回流 Gemini，不私自改写；超 2 轮分歧或涉及需求裁剪、权限/语义变更、破坏性接口改动、新增依赖时交**用户拍板**。
+  - **豁免与降级**：纯后端/脚本/配置/明确小 bug 由 6.3 Astra 直出；纯文案/原型由 Gemini 直出；目标模型不可用时如实告知，禁止静默降级或虚报交叉评审。
+- **提交与测试纪律**：除非用户明确要求，不主动 `commit`，不创建/修改任何自动化测试文件（`*.test.*`、`*.spec.*`、`test/`、`tests/`）。
 
-直接写远端的工具将“写入代码”与“commit”合并，因此必须把 review 前移到写操作之前。
-步骤和 changes 格式详见 `.agent/skills/workflow.md`；规则约束见 `.agent/rules/core.md`。
+---
 
-## 测试文件
+## 二、架构规范
 
-- 本项目当前不需要自动化测试。除非用户明确要求，Agent 不得创建、恢复或修改测试文件。
-- 不得新增 `*.test.*`、`*.spec.*` 或位于 `test/`、`tests/` 目录中的测试代码。
+| 层级 | 技术栈 |
+| --- | --- |
+| 服务端 | Express 5.x + Mongoose 8.x + Zod 4（业务统一走 `zod/v3`）+ Better-Auth 1.x |
+| 客户端 | React 19.x + Base UI + 项目自有源码层（`components/ui/`）+ Tailwind 4.x + Vite 5.x |
+| 状态管理 | TanStack Query（服务端状态）+ Jotai（跨组件 UI 状态） |
+| 独立博客 | `blog/`（Vue 3 + Vite SSR），遵循 `blog/AGENTS.md`，禁止导入兄弟工程源码 |
 
-## 代码注释
+- **服务端分层**：严格遵守 `Route → Controller → Service/Model`，禁止跳层；请求 Schema、DTO 与协议转换就近放接口层。
+- **通用目录边界**：`common/` 仅放不依赖具体业务领域的跨模块基础能力；跨端共享类型放 `shared/contracts/<domain>.ts`（`import type`）。
+- **客户端边界**：页面与复合组件按 `PascalCase/` 目录 + `index.tsx` 单主组件默认导出封装，禁止多组件转导出桶文件与跨兄弟包穿透；共享层（`components/`、`hooks/`、`lib/`）严禁反向导入 `views/`。
+- **基础控件唯一性**：`client/src/components/ui/` 是项目自有的 shadcn 风格 Base UI 源码层，禁止新建平行基础控件体系、重新引入 AntD 或执行 `shadcn init` 覆盖主题。
 
-- 新增或修改的代码注释必须使用中文，包括单行注释、块注释和 JSDoc/TSDoc。
-- 函数必须写 JSDoc/TSDoc；公开/导出的函数需用 `@param` 注明每个入参、用 `@returns` 注明出参：
-  ```ts
-  /**
-   * 把长文本切成小段逐个推送，前端能更流畅地渲染流式输出。
-   * @param text 待推送的完整文本。
-   * @param emit 事件回调，用于逐段发送 text-delta 事件。
-   * @returns 无返回值。
-   */
-  ```
-- 内部函数按需补全：逻辑非显而易见（状态变更、边界处理、副作用）时同样写明入参与出参。
-- 注释应说明业务意图、约束或非显而易见的原因，避免仅重复代码本身。
+---
 
-## 文件职责
+## 三、代码规范
 
-- 手写源码单文件上限为 1500 行（含注释与空行），按完整职责封装，不为行数上限压缩语句或机械拆分；上限不是目标，职责混杂时应提前拆分。
-- 文件应放在与其职责和业务归属一致的目录中，禁止为了方便而将领域专属代码放入通用目录。
-- `common/` 仅用于不依赖具体业务领域、可被多个模块复用的基础能力。
-- 路由请求 Schema、DTO 和协议转换属于接口层，应放在对应路由或模块目录附近。
-- Controller、Service、Model 和 Route 不得相互混放职责；跨层复用前应先确认该能力是否确实与具体业务无关。
+- **单文件上限**：手写源码 ≤ 1500 行（含注释与空行）；按完整职责提前拆分，不为压行数合并语句或省略类型/注释。
+- **强类型**：禁止 `any`；所有公开函数与组件必须有明确类型签名。
+- **中文注释与 JSDoc**：新增/修改注释一律用中文，说明业务意图、约束或非显而易见原因；公开/导出函数必须写 JSDoc 并用 `@param` / `@returns` 注明入出参，导出类型/常量/atom 亦需简述用途。
+- **安全与边界**：禁止硬编码密钥/配置（统一走 `env`）；禁止在组件中直接读写 Cookie 或 LocalStorage；删除代码前必须确认无调用方。
+- **依赖禁区**：禁止引入重量级框架替代品（Redux、Prisma、tRPC、AntD 等）；工具包可按需引入。
+
+---
+
+## 四、UI 规范
+
+- **当前适配范围**：覆盖 **Desktop 与 Mobile（`< 768px`）**，平板端（`768px–1023px`）延后。两端共享数据、controller 与 Design Token，保持**独立交互模型**：
+  - Desktop：Sidebar + Content + compact toolbar + Dropdown/Popover + hover / drag-drop。
+  - Mobile：Bottom Navigation（固定「首页 / 笔记 / 文件 / 更多」，二级页隐藏）+ Bottom Sheet + press + Selection Mode；**不渲染 Desktop Sidebar**。
+- **色彩与字体**：固定 **Clarity 白·灰·蓝叠层体系**（白底 `#FFFFFF` / 侧栏 `#F8F9FB` / 选中槽 `#EAECEF` / 主蓝 `#1570EF`），唯一数值来源为 `client/src/theme.css`；采用自托管 **`Inter Variable` + `MiSans VF`（按 `unicode-range` 分片）** 可变字体栈并回落系统字体，常用字重 400 / 500 / 600；禁止满屏动漫装饰、大面积渐变、玻璃拟态或彩色 Dashboard。
+- **品牌资产锁死**　产品名 `NUBBI`（中文名非必需），Logo 固定为已确认的 **04 · 澄光极光章**，采用蓝 → 天青 → 翡翠绿满幅圆角底座和纯矢量 N 标。Sidebar / Auth / 手机首页 / favicon 同源，≤ 20px 和 favicon 使用光学增强版，严禁另行重绘或改色。业务图标统一 `lucide-react`（第三方品牌图标用 `react-icons`），禁止用 `translate-y` / 负 margin 修基线。
+- **真实业务红线**：UI 改动不得改变权限、确认、保存、删除、恢复、上传等业务语义；**严禁加入无真实后端契约支撑的假按钮、假搜索或占位入口**（首页快捷动作仅限真实「新建笔记 / 上传文件 / 创建会议」）。
+- **UI 提交前 Review Gate**：所有 UI 变更必须**先静态 Review 再写入/提交**（直写远端工具须前移至写操作前）。**Build / Deploy 成功 ≠ 视觉验收通过**；无真实浏览器或设备实测证据时，只能报告静态 Review 与 CI 状态，不得宣称视觉验收通过。
+
+---
+
+## 运维速查（低频）
+
+- **发布与部署**：推送 `deploy` 触发自动发布，仅验证用 `build_only`。由 GitHub Actions 构建并校验制品，**严禁在服务器拉源码、装依赖或构建镜像**；流程见 `docs/deployment.md` 与 `.agent/skills/workflow.md`。
+- **测试服务器 SSH**：仅用户要求时读取本地 `.agent/servers/test/.env`（缺失时用 `git worktree list` 查主工作区）完成认证，禁止打印凭据或将其写入命令参数、日志与 Git。会议跨网联调先读 `docs/meeting/discussion.md` 与 `turn/README.md`。

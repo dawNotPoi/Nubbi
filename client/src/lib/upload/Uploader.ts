@@ -1,17 +1,9 @@
-import {
-  cancelUploadTask,
-  initUploadTask,
-  mergeChunk,
-} from "@/api/file";
+import { cancelUploadTask, initUploadTask, mergeChunk } from "@/api/fileUpload";
 import { calculateFileHash } from "./hash";
 import { ApiRequestError } from "@/api/request";
 import { getHashProgressWeight } from "./progress";
 import { ChunkUploadRunner } from "./chunkRunner";
-import {
-  UploadStatus,
-  type UploadCallbacks,
-  type UploadSnapshot,
-} from "./model";
+import { UploadStatus, type UploadCallbacks, type UploadSnapshot } from "./model";
 import {
   removeUploadSession,
   removeUploadSessionsByFingerprint,
@@ -27,6 +19,7 @@ const getChunkSize = (fileSize: number): number => {
   return 5 * 1024 ** 2;
 };
 
+/** 管理单个文件从计算摘要到分片合并的任务生命周期。 */
 export class Uploader {
   private status = UploadStatus.pending;
   private abortController = new AbortController();
@@ -43,7 +36,9 @@ export class Uploader {
   private readonly totalChunks: number;
   private readonly runner: ChunkUploadRunner;
 
-  /** @param options 文件、目标目录、恢复信息及本地状态回调。 */
+  /**
+   * @param options 文件、目标目录、恢复信息及本地状态回调。
+   */
   constructor(
     private readonly options: UploadCallbacks & {
       file: File;
@@ -66,7 +61,12 @@ export class Uploader {
       getSignal: () => this.abortController.signal,
       canRun: () => this.status === UploadStatus.uploading,
       onProgress: (progress, speed) =>
-        this.emit({ progress, speed, uploadedBytes: this.runner.getUploadedBytes(), error: undefined }),
+        this.emit({
+          progress,
+          speed,
+          uploadedBytes: this.runner.getUploadedBytes(),
+          error: undefined,
+        }),
       onError: (error) => this.fail(error),
       onComplete: () => void this.complete(),
     });
@@ -107,20 +107,26 @@ export class Uploader {
     this.mergeStarted = true;
     this.setStatus(UploadStatus.merging, { progress: 99, speed: 0 });
     try {
-      const response = await mergeChunk(this.uploadId);
+      const file = await mergeChunk(this.uploadId);
       removeUploadSession(this.options.ownerId, this.uploadId);
       this.setStatus(UploadStatus.success, { progress: 100, error: undefined });
-      this.options.onFinish?.(response.data);
+      this.options.onFinish?.(file);
     } catch (error) {
       this.mergeStarted = false;
       // 服务端明确缺分片时重新初始化并补传。响应丢失时仍用原 ID 查询完成结果。
-      this.retryMerge = !(error instanceof ApiRequestError &&
-        ["CHUNKS_INCOMPLETE", "UPLOAD_OBJECT_MISSING", "UPLOAD_NOT_FOUND"].includes(error.errorCode ?? ""));
+      this.retryMerge = !(
+        error instanceof ApiRequestError &&
+        ["CHUNKS_INCOMPLETE", "UPLOAD_OBJECT_MISSING", "UPLOAD_NOT_FOUND"].includes(
+          error.errorCode ?? "",
+        )
+      );
       this.fail(error);
     }
   }
 
-  /** @returns 无返回值，暂停时保留已确认的分片。 */
+  /**
+   * @returns 无返回值，暂停时保留已确认的分片。
+   */
   pause(): void {
     if (this.status !== UploadStatus.uploading) return;
     this.runner.stop();
@@ -138,7 +144,9 @@ export class Uploader {
     this.abortController.abort();
   }
 
-  /** @returns 无返回值，继续未完成的分片。 */
+  /**
+   * @returns 无返回值，继续未完成的分片。
+   */
   resume(): void {
     if (this.status !== UploadStatus.paused) return;
     this.resetController();
@@ -146,7 +154,9 @@ export class Uploader {
     this.runner.start();
   }
 
-  /** @returns 无返回值，按失败阶段重试。 */
+  /**
+   * @returns 无返回值，按失败阶段重试。
+   */
   retry(): void {
     if (this.status !== UploadStatus.fail) return;
     this.runner.stop();
@@ -157,7 +167,9 @@ export class Uploader {
     else void this.upload();
   }
 
-  /** @returns 取消已确认后才释放任务名额，失败时保留原上传 ID。 */
+  /**
+   * @returns 取消已确认后才释放任务名额，失败时保留原上传 ID。
+   */
   async cancel(): Promise<void> {
     this.runner.stop();
     this.abortController.abort();
@@ -190,7 +202,7 @@ export class Uploader {
         this.abortController.signal,
         (percentage) => {
           if (hashWeight === 0) return;
-          this.emit({ progress: Math.round(percentage * hashWeight / 100) });
+          this.emit({ progress: Math.round((percentage * hashWeight) / 100) });
         },
       );
       this.abortController.signal.throwIfAborted();
@@ -199,7 +211,7 @@ export class Uploader {
         return;
       }
       this.setStatus(UploadStatus.initializing, { progress: hashWeight, hash: this.hash });
-      const response = await initUploadTask({
+      const task = await initUploadTask({
         fileName: this.options.file.name,
         fileHash: this.hash,
         totalSize: this.options.file.size,
@@ -209,17 +221,13 @@ export class Uploader {
         mimeType: this.options.file.type,
       });
       this.abortController.signal.throwIfAborted();
-      if (response.data.needUpload === false) {
-        removeUploadSessionsByFingerprint(
-          this.options.ownerId,
-          this.hash,
-          this.options.file.size,
-        );
+      if (task.needUpload === false) {
+        removeUploadSessionsByFingerprint(this.options.ownerId, this.hash, this.options.file.size);
         this.setStatus(UploadStatus.success, { progress: 100, slotRetryAt: undefined });
-        this.options.onFinish?.(response.data.file);
+        this.options.onFinish?.(task.file);
         return;
       }
-      this.uploadId = response.data.uploadId;
+      this.uploadId = task.uploadId;
       saveUploadSession({
         ownerId: this.options.ownerId,
         uploadId: this.uploadId,
@@ -230,9 +238,9 @@ export class Uploader {
         folderName: this.options.folderName,
         chunkSize: this.chunkSize,
         totalChunks: this.totalChunks,
-        expiresAt: response.data.expiresAt,
+        expiresAt: task.expiresAt,
       });
-      this.runner.configure(response.data.uploadedChunks);
+      this.runner.configure(task.uploadedChunks);
       this.setStatus(UploadStatus.uploading, {
         uploadId: this.uploadId,
         slotRetryAt: undefined,
@@ -246,7 +254,11 @@ export class Uploader {
       }
     } catch (error) {
       // 只有账号名额不足需要回到队列，限流、配额不足等错误仍由用户确认后重试。
-      if (error instanceof ApiRequestError && error.status === 429 && error.errorCode === "TOO_MANY_UPLOADS") {
+      if (
+        error instanceof ApiRequestError &&
+        error.status === 429 &&
+        error.errorCode === "TOO_MANY_UPLOADS"
+      ) {
         this.setStatus(UploadStatus.pending, {
           progress: 0,
           speed: 0,

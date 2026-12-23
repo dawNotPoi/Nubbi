@@ -3,11 +3,15 @@ import {
   ACTIVE_NOTE_FILTER,
   DEFAULT_NOTE_TITLE,
 } from "./query-config";
-import type {
-  NotePathItem,
-} from "./query-types";
+import type { NotePathItem } from "@shared/contracts/note";
 
-/** 查询笔记的祖先链（从根到父级），用于构建面包屑 */
+/**
+ * 按根目录到直接父级的顺序构建可见路径。
+ * @param noteId 当前笔记 ID。
+ * @param userId 当前账号 ID。
+ * @param options 是否允许在路径中读取已删除的笔记。
+ * @returns 不包含当前笔记的祖先路径。
+ */
 export const getNoteAncestors = async (
   noteId: string,
   userId: string,

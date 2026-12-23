@@ -18,7 +18,26 @@ const isNonDefaultConfig = (body: unknown): boolean => {
   return (body as { configId?: unknown }).configId !== "default";
 };
 
-/** 判断外部请求是否试图写入仅限服务端的 API Key 字段 */
+/**
+ * 受限用途只允许由固定签发路由设置，普通 SDK 创建仍可携带无关的业务备注。
+ * @param body Better Auth 收到的创建参数。
+ * @returns 是否在元数据中声明了保留用途或权限。
+ */
+function hasPolicyMetadata(body: unknown): boolean {
+  if (!body || typeof body !== "object" || !("metadata" in body)) return false;
+  const metadata = body.metadata;
+  if (!metadata || typeof metadata !== "object") return false;
+  return "permissions" in metadata || "rootNoteId" in metadata ||
+    ("kind" in metadata && (
+      metadata.kind === "blog" || metadata.kind === "published-notes" || metadata.kind === "mcp"
+    ));
+}
+
+/**
+ * 拒绝外部调用者覆盖密钥归属、签发用途或权限策略。
+ * @param input 请求正文、外部来源标志和 Better Auth 的接口路径。
+ * @returns 需要在插件写入前中止请求时返回 true。
+ */
 export const shouldRejectExternalApiKeyServerFields = ({
   body,
   external,
@@ -27,14 +46,13 @@ export const shouldRejectExternalApiKeyServerFields = ({
   body: unknown;
   external: boolean;
   path: string;
-}): boolean =>
-  external &&
-  (API_KEY_WRITE_PATHS.has(path) &&
-      (["userId", "referenceId", "organizationId"].some((field) =>
-        hasOwnField(body, field),
-      ) ||
-        isNonDefaultConfig(body)) ||
-    path === "/api-key/update" && hasOwnField(body, "metadata"));
+}): boolean => {
+  if (!external || !API_KEY_WRITE_PATHS.has(path)) return false;
+  if (path === "/api-key/update" && hasOwnField(body, "metadata")) return true;
+  const reservedFields = ["userId", "referenceId", "organizationId", "permissions", "rootNoteId"];
+  return reservedFields.some((field) => hasOwnField(body, field)) ||
+    hasPolicyMetadata(body) || isNonDefaultConfig(body);
+};
 
 /** Better Auth 中间件：拦截外部请求对 API Key 服务端字段的写入 */
 export const guardExternalApiKeyServerFields = createAuthMiddleware(

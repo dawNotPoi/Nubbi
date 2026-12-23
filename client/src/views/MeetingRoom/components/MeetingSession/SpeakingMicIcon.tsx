@@ -18,14 +18,7 @@ export function SpeakingMicIcon({
   size = 13,
 }: SpeakingMicIconProps): ReactElement {
   if (!isAudioEnabled) {
-    return (
-      <MicOff
-        size={size}
-        data-off="true"
-        role="img"
-        aria-label="麦克风关闭"
-      />
-    );
+    return <MicOff size={size} data-off="true" role="img" aria-label="麦克风关闭" />;
   }
 
   if (isSpeaking) {
@@ -44,12 +37,5 @@ export function SpeakingMicIcon({
     );
   }
 
-  return (
-    <Mic
-      size={size}
-      data-active="true"
-      role="img"
-      aria-label="麦克风开启"
-    />
-  );
+  return <Mic size={size} data-active="true" role="img" aria-label="麦克风开启" />;
 }

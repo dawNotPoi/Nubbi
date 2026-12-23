@@ -18,7 +18,11 @@ const Label = React.forwardRef<HTMLLabelElement, React.ComponentPropsWithoutRef<
           className,
         )}
         onMouseDown={(event) => {
-          if (event.target instanceof Element && event.target.closest("button, input, select, textarea")) return;
+          if (
+            event.target instanceof Element &&
+            event.target.closest("button, input, select, textarea")
+          )
+            return;
           onMouseDown?.(event);
           if (!event.defaultPrevented && event.detail > 1) event.preventDefault();
         }}

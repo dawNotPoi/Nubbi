@@ -13,24 +13,25 @@ type SeparatorProps = Omit<React.ComponentPropsWithoutRef<typeof BaseSeparator>,
  * @param ref 分隔线元素引用。
  * @returns 使用统一边框颜色的分隔线。
  */
-const Separator = React.forwardRef<HTMLDivElement, SeparatorProps>(
-  function Separator({ className, orientation = "horizontal", decorative = true, ...props }, ref) {
-    return (
-      <BaseSeparator
-        ref={ref}
-        orientation={orientation}
-        role={decorative ? "none" : "separator"}
-        aria-orientation={decorative ? undefined : orientation}
-        className={cn(
-          "shrink-0 bg-border-row",
-          orientation === "horizontal" ? "h-px w-full" : "h-full w-px",
-          className,
-        )}
-        {...props}
-      />
-    );
-  },
-);
+const Separator = React.forwardRef<HTMLDivElement, SeparatorProps>(function Separator(
+  { className, orientation = "horizontal", decorative = true, ...props },
+  ref,
+) {
+  return (
+    <BaseSeparator
+      ref={ref}
+      orientation={orientation}
+      role={decorative ? "none" : "separator"}
+      aria-orientation={decorative ? undefined : orientation}
+      className={cn(
+        "shrink-0 bg-border-row",
+        orientation === "horizontal" ? "h-px w-full" : "h-full w-px",
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 Separator.displayName = "Separator";
 
 export { Separator };

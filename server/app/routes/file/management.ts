@@ -11,6 +11,7 @@ import {
   getManagedFileList,
   getManagedFileStats,
   getManagedMoveConflicts,
+  getManagedRecentFiles,
   moveManagedBatch,
   moveManagedItem,
 } from "@/controller/file/management";
@@ -29,6 +30,7 @@ import {
   moveBatchSchema,
   moveConflictsSchema,
   moveFileSchema,
+  recentFilesQuerySchema,
   renameFileSchema,
 } from "./schemas";
 import express from "express";
@@ -48,6 +50,13 @@ fileRoutes.get("/list", {
   query: fileListQuerySchema,
   message: "query success",
   handler: ({ actor, query }) => getManagedFileList(actor.id, query),
+});
+
+fileRoutes.get("/recent", {
+  action: "read",
+  query: recentFilesQuerySchema,
+  message: "query success",
+  handler: ({ actor, query }) => getManagedRecentFiles(actor.id, query.limit),
 });
 
 fileRoutes.get("/stats", {

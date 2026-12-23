@@ -1,0 +1,192 @@
+.dn-editor .blockCodeWrapper {
+  overflow: hidden;
+  border: 1px solid var(--editor-border-strong);
+  background: var(--editor-code-block-bg);
+  margin: 0;
+}
+
+.dn-editor .blockCodeWrapper .codeToolbar {
+  background: var(--editor-code-toolbar-bg);
+  border-bottom: 1px solid var(--editor-border);
+  color: var(--editor-text-muted);
+}
+
+.dn-editor .blockCodeWrapper .codeToolbarButton,
+.dn-editor .blockCodeWrapper .codeToolbarSelect {
+  color: var(--editor-text-muted);
+}
+
+.dn-editor .blockCodeWrapper .codeToolbarButton:hover,
+.dn-editor .blockCodeWrapper .codeToolbarSelect:hover {
+  color: var(--editor-text);
+}
+
+.dn-editor .blockCodeWrapper .codeToolbarSelect {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  font-size: 13px;
+}
+
+.dn-editor .blockCodeWrapper .blockCodeContent {
+  margin: 0;
+  padding: 8px 14px;
+}
+
+.dn-editor .blockCodeWrapper .blockCodeSummary {
+  overflow: hidden;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.dn-editor .blockCodeWrapper .blockCodeSummary:focus-visible {
+  border-radius: var(--radius-compact, 6px);
+  outline: 2px solid var(--editor-accent);
+  outline-offset: -2px;
+}
+
+.dn-editor .mermaidPreview {
+  min-width: 0;
+  border-top: 1px solid var(--editor-border);
+  background: var(--editor-surface);
+  overflow-x: auto;
+  user-select: none;
+}
+
+/* 跨块选区可能经过 SVG 内嵌文字。只高亮正文和源码，保留图中各自的字色。 */
+.dn-editor .dn-editor__content .mermaidPreview *::selection {
+  color: inherit;
+  background: transparent;
+}
+
+.dn-editor .mermaidPreview svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  font-family: var(--editor-font);
+}
+
+.dn-editor .dn-editor__content .mermaidPreview p {
+  margin: 0;
+  padding: 0;
+  line-height: 1.5;
+}
+
+.dn-editor pre {
+  font-family: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo,
+    Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.65;
+  color: var(--code-text, var(--editor-text));
+}
+
+.dn-editor pre .hljs-comment,
+.dn-editor pre .hljs-quote {
+  color: var(--code-comment, var(--editor-text-muted));
+  font-style: normal;
+}
+
+.dn-editor pre .hljs-keyword,
+.dn-editor pre .hljs-selector-tag,
+.dn-editor pre .hljs-addition {
+  color: var(--code-keyword, #6151ad);
+}
+
+.dn-editor pre .hljs-number,
+.dn-editor pre .hljs-string,
+.dn-editor pre .hljs-meta .hljs-meta-string,
+.dn-editor pre .hljs-literal,
+.dn-editor pre .hljs-doctag,
+.dn-editor pre .hljs-regexp {
+  color: var(--code-string, #994f24);
+}
+
+.dn-editor pre .hljs-title,
+.dn-editor pre .hljs-section,
+.dn-editor pre .hljs-name,
+.dn-editor pre .hljs-selector-id,
+.dn-editor pre .hljs-selector-class {
+  color: var(--code-title, #256856);
+}
+
+.dn-editor pre .hljs-variable,
+.dn-editor pre .hljs-template-variable,
+.dn-editor pre .hljs-attribute,
+.dn-editor pre .hljs-tag,
+.dn-editor pre .hljs-attr {
+  color: var(--code-attribute, #8e4f42);
+}
+
+.dn-editor pre .hljs-bullet,
+.dn-editor pre .hljs-symbol,
+.dn-editor pre .hljs-link,
+.dn-editor pre .hljs-meta,
+.dn-editor pre .hljs-selector-attr,
+.dn-editor pre .hljs-selector-pseudo {
+  color: var(--code-meta, var(--editor-text-muted));
+}
+
+.dn-editor pre .hljs-built_in,
+.dn-editor pre .hljs-deletion {
+  color: var(--code-builtin, #973d67);
+}
+
+.dn-editor pre .hljs-type,
+.dn-editor pre .hljs-class .hljs-title,
+.dn-editor pre .hljs-function .hljs-title {
+  color: var(--code-type, #216281);
+}
+
+.dn-editor pre .hljs-property,
+.dn-editor pre .hljs-params,
+.dn-editor pre .hljs-operator,
+.dn-editor pre .hljs-punctuation {
+  color: var(--code-operator, var(--editor-text));
+}
+
+.dn-editor pre .hljs-emphasis {
+  font-style: italic;
+}
+
+.dn-editor pre .hljs-strong {
+  font-weight: bold;
+}
+
+.dn-editor .blockCodeWrapper[data-code-mode="touch"] .codeToolbar {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.dn-editor [data-code-mode="touch"] :is(.codeToolbarButton, .codeToolbarSelect) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* 显式桌面模式也能在窄窗口使用，选择器与复制按钮保持等高。 */
+.dn-editor [data-code-mode="desktop"] .codeToolbarSelect {
+  min-height: 28px;
+  height: 28px;
+}
+
+.dn-editor [data-code-mode="touch"] .blockCodeContent:not(.blockCodeSummary) {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dn-editor .codeToolbarButton:focus-visible {
+  outline: 2px solid var(--editor-border-focus);
+  outline-offset: -2px;
+}
+
+.dn-editor .codeToolbarButton:disabled {
+  color: var(--editor-placeholder);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dn-editor .codeToolbarButton svg { transition: none; }
+}

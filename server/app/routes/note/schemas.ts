@@ -1,3 +1,8 @@
+import type {
+  CreateNoteBody,
+  UpdateNoteContentBody,
+  UpdateNotePropertiesBody,
+} from "@shared/contracts/note";
 import { z } from "zod/v3";
 import { paginationQuerySchema } from "@/common/pagination";
 
@@ -34,6 +39,7 @@ export const noteMetaSchema = z.union([
   z.record(z.unknown()),
 ]);
 
+/** 创建时支持客户端预分配的标识和首版正文，状态由服务端初始化。 */
 export const createNoteBodySchema = z.object({
   _id: noteObjectIdSchema.optional(),
   title: z.string().optional(),
@@ -47,22 +53,25 @@ export const createNoteBodySchema = z.object({
   date: z.coerce.date().optional(),
   expiresAt: z.coerce.date().nullable().optional(),
   meta: noteMetaSchema.optional(),
-});
+}) satisfies z.ZodType<CreateNoteBody<Date>, z.ZodTypeDef, unknown>;
 
+/** 正文接口校验结果应符合客户端提交的写入结构。 */
 export const updateNoteContentBodySchema = z.object({
   noteId: noteObjectIdSchema,
   content: z.string(),
   baseContentRevision: z.number().int().nonnegative().optional(),
   clientMutationId: z.string().optional(),
-});
+}) satisfies z.ZodType<UpdateNoteContentBody>;
 
+/** 属性更新允许显式清空父级和到期时间，正文另行保存。 */
 export const updateNotePropertiesBodySchema = z.object({
   noteId: noteObjectIdSchema,
   title: z.string().optional(),
   author: z.string().nullable().optional(),
   source: z.enum(["user", "agent"]).optional(),
   status: noteStatusSchema.optional(),
-  published: z.boolean().optional(),
+  // 旧客户端若夹带公开状态，应明确拒绝整次写入，避免误报撤回成功。
+  published: z.never().optional(),
   tags: z.array(z.string()).optional(),
   parentId: noteObjectIdSchema.nullable().optional(),
   meta: noteMetaSchema.optional(),
@@ -70,7 +79,7 @@ export const updateNotePropertiesBodySchema = z.object({
   password: z.string().nullable().optional(),
   date: z.coerce.date().optional(),
   expiresAt: z.coerce.date().nullable().optional(),
-});
+}) satisfies z.ZodType<UpdateNotePropertiesBody<Date>, z.ZodTypeDef, unknown>;
 
 export const publishNoteBodySchema = z.object({
   noteId: noteObjectIdSchema,
@@ -92,11 +101,3 @@ export const noteParentQuerySchema = noteListQuerySchema.extend({
 export const searchNotesBodySchema = paginationQuerySchema.extend({
   title: z.string().trim().min(1).max(100),
 });
-
-export type CreateNoteBody = z.infer<typeof createNoteBodySchema>;
-export type UpdateNoteContentBody = z.infer<
-  typeof updateNoteContentBodySchema
->;
-export type UpdateNotePropertiesBody = z.infer<
-  typeof updateNotePropertiesBodySchema
->;

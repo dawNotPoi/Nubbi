@@ -101,10 +101,7 @@ export default function MeetingSession({
           onEndMeeting: actions.openExit,
         }}
       />
-      <DeviceErrorDialog
-        errors={media.errors}
-        onDismiss={media.clearError}
-      />
+      <DeviceErrorDialog errors={media.errors} onDismiss={media.clearError} />
       {actions.exitOpen && (
         <MeetingExitDialog
           open

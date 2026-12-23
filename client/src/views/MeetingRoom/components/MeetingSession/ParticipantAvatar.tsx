@@ -69,11 +69,7 @@ export function ParticipantAvatar({
       aria-hidden="true"
     >
       {hasAvatar ? (
-        <img
-          src={avatarSrc}
-          alt=""
-          onError={() => setFailedSrc(avatarSrc)}
-        />
+        <img src={avatarSrc} alt="" onError={() => setFailedSrc(avatarSrc)} />
       ) : (
         getNameInitial(participant.name)
       )}

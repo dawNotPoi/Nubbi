@@ -1,9 +1,5 @@
 import { toast } from "@/components/ui/toast";
-import {
-  withSource,
-  getAuthCallbackErrorMessage,
-  resolveAuthSource,
-} from "@/utils/auth";
+import { withSource, getAuthCallbackErrorMessage, resolveAuthSource } from "@/utils/auth";
 import { routes } from "@/utils/routes";
 import { useEffect, useRef, type ReactElement } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -25,12 +21,8 @@ export default function LoginPage(): ReactElement {
   return (
     <AuthCard step="login" text={authText.pages.login}>
       <LoginForm
-        onResetPassword={() =>
-          navigate(withSource(routes.resetPassword, source))
-        }
-        onRegister={() =>
-          navigate(withSource(routes.register, source))
-        }
+        onResetPassword={() => navigate(withSource(routes.resetPassword, source))}
+        onRegister={() => navigate(withSource(routes.register, source))}
       />
     </AuthCard>
   );
@@ -67,9 +59,7 @@ function useOAuthCallback(): void {
         ),
       );
     }
-    ["error", "error_description", "error_message", "message"].forEach((key) =>
-      params.delete(key),
-    );
+    ["error", "error_description", "error_message", "message"].forEach((key) => params.delete(key));
     navigate(
       {
         pathname: location.pathname,
@@ -78,11 +68,5 @@ function useOAuthCallback(): void {
       },
       { replace: true, state: location.state },
     );
-  }, [
-    location.search,
-    location.pathname,
-    location.hash,
-    location.state,
-    navigate,
-  ]);
+  }, [location.search, location.pathname, location.hash, location.state, navigate]);
 }

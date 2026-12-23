@@ -1,0 +1,4 @@
+/* 只替换空草稿首段的显示提示，保留正文区块的命令提示和完整页的编辑器默认值。 */
+.create-note-editor [contenteditable="true"] > p.is-editor-empty:first-child[data-placeholder]::before {
+  content: "输入正文…";
+}

@@ -1,0 +1,290 @@
+.nubbi-sidebar-preview {
+  position: absolute;
+  inset: var(--desktop-header-height) 0 4px;
+  z-index: 40;
+  overflow: clip;
+  pointer-events: none;
+  container: sidebar-preview / size;
+  transition: top 200ms ease, bottom 200ms ease;
+}
+
+.nubbi-sidebar-preview[data-docked] {
+  inset: 0;
+}
+
+/* 两种桌面形态共享滑动面板，收起时等面板滑出后再隐藏。 */
+.nubbi-sidebar-slide {
+  box-sizing: content-box;
+  height: 100%;
+  padding-inline-start: 8px;
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 200ms ease-in, padding-inline-start 200ms ease, visibility 0s 200ms;
+}
+
+.nubbi-sidebar-preview[data-docked] > .nubbi-sidebar-slide {
+  padding-inline-start: 0;
+}
+
+.nubbi-sidebar-slide[data-open] {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 180ms ease-out, padding-inline-start 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nubbi-sidebar-preview,
+  .nubbi-sidebar-slide,
+  .nubbi-sidebar-slide[data-open] { transition: none; }
+}
+
+.nubbi-sidebar-flyout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@container sidebar-preview (max-height: 26rem) {
+  .nubbi-sidebar-flyout { overflow-y: auto; overscroll-behavior: contain; }
+  .nubbi-sidebar-flyout > .nubbi-sidebar { display: flex; flex-direction: column; height: auto; min-height: 100%; flex-shrink: 0; }
+  .nubbi-sidebar-flyout .nubbi-sidebar-body { height: auto; flex: 1 0 auto; }
+  .nubbi-sidebar-flyout :is(nav, section, .nubbi-sidebar-tree-scroll) { flex-basis: auto; }
+}
+
+.nubbi-sidebar,
+.nubbi-sidebar-menu,
+.nubbi-note-drag-preview {
+  font-family: var(--font-ui-mixed);
+}
+
+/* 文字与图标严格同阶：图标跟随 currentColor，悬浮、选中与按下时与文字同步升阶。 */
+:is(.nubbi-sidebar-nav, .nubbi-sidebar-tool, .nubbi-sidebar-account, .nubbi-note-toggle-slot) > svg,
+.nubbi-sidebar-menu .nubbi-menu-item:not([data-destructive]) > svg {
+  color: currentColor;
+}
+.nubbi-sidebar-nav,
+.nubbi-note-row,
+.nubbi-note-empty-row,
+.nubbi-sidebar-account,
+.nubbi-sidebar-menu .nubbi-menu-item {
+  padding: 4px 8px;
+}
+.nubbi-sidebar-nav,
+.nubbi-note-row,
+.nubbi-note-empty-row {
+  line-height: var(--line-height-list);
+}
+.nubbi-sidebar-label {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nubbi-sidebar-nav {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 10px;
+  min-width: 0;
+  min-height: 34px;
+  font-size: var(--font-size-sm);
+  border-radius: var(--radius-compact);
+  background: transparent;
+}
+:is(.nubbi-sidebar-nav, .nubbi-sidebar-account, .nubbi-note-toggle-slot) > svg,
+.nubbi-sidebar-menu .nubbi-menu-item > svg {
+  width: var(--icon-size-list);
+  height: var(--icon-size-list);
+  flex-shrink: 0;
+}
+/* 保留侧栏右侧的内边距，滚动条与最外侧 8px 调宽热区分开。 */
+.nubbi-sidebar-tree-scroll {
+  scrollbar-gutter: stable;
+}
+.nubbi-sidebar-directory:where(:hover, :focus-within) > .nubbi-sidebar-nav,
+.nubbi-sidebar-nav:hover,
+.nubbi-sidebar-account:hover,
+.nubbi-sidebar-menu .nubbi-menu-item[data-highlighted]:not([data-destructive]) {
+  background: var(--bg-row-hover);
+  color: var(--text-primary);
+}
+/* 当前页和内嵌灰槽共用选中底色。 */
+.nubbi-sidebar-nav[aria-current="page"],
+.nubbi-sidebar-account[data-popup-open] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+:root[data-preset="custom"] .nubbi-sidebar-nav[aria-current="page"] > svg {
+  color: var(--brand);
+}
+/* 当前页再次悬停时保持选中反馈。 */
+.nubbi-sidebar-directory:hover > .nubbi-sidebar-nav[aria-current="page"],
+.nubbi-sidebar-nav[aria-current="page"]:hover,
+.nubbi-sidebar-account[data-popup-open]:hover {
+  background: var(--bg-selected-hover);
+  color: var(--text-primary);
+}
+:is(.nubbi-sidebar-nav, .nubbi-sidebar-account):focus-visible,
+.nubbi-sidebar-menu .nubbi-menu-item:focus-visible:not([data-destructive]) {
+  background: var(--bg-control-focus);
+  color: var(--text-primary);
+}
+/* 笔记库已选中时也要露出根级落点的底色和内描边。 */
+.nubbi-sidebar .nubbi-note-root-target .nubbi-sidebar-directory > .nubbi-sidebar-nav {
+  background: transparent;
+}
+
+/* 目录的覆盖操作与正文共享同一行底色，所有颜色来自全站 Token。 */
+.nubbi-note-row,
+.nubbi-note-empty-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 32px;
+  font-size: 0.8125rem;
+  margin-top: 2px;
+  column-gap: 10px;
+}
+.nubbi-note-row {
+  --note-row-surface: var(--sidebar);
+  position: relative;
+  border-radius: var(--radius-compact);
+  background: var(--note-row-surface);
+  color: var(--text-muted);
+}
+.nubbi-note-row:hover {
+  --note-row-surface: var(--bg-row-hover);
+  color: var(--text-primary);
+}
+.nubbi-note-row[data-active] {
+  --note-row-surface: var(--bg-selected);
+  color: var(--text-primary);
+}
+.nubbi-note-row[data-active]:hover,
+.nubbi-note-row:has(> .nubbi-note-link:focus-visible) {
+  --note-row-surface: var(--bg-selected-hover);
+  color: var(--text-primary);
+}
+.nubbi-note-row.nubbi-note-drop-target {
+  --note-row-surface: var(--brand-soft);
+  color: var(--text-primary);
+}
+/* 链接保留点击导航，拖动时由笔记树接管，避免浏览器选择标题文本。 */
+.nubbi-note-link {
+  user-select: none;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  border-radius: var(--radius-compact);
+  outline: none;
+}
+.nubbi-note-link:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-border);
+}
+.nubbi-note-actions {
+  position: absolute;
+  right: 8px;
+  inset-block: 0;
+  height: max-content;
+  margin-block: auto;
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
+  border-radius: var(--radius-compact);
+  background: var(--note-row-surface);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.nubbi-note-row:is(:hover, :focus-within) .nubbi-note-actions {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.nubbi-note-expand.nubbi-button {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+:is(.nubbi-note-row, .nubbi-sidebar-directory) .nubbi-sidebar-tool {
+  padding: 0;
+}
+:is(.nubbi-note-row, .nubbi-sidebar-directory):is(:hover, :focus-within) .nubbi-note-expand {
+  opacity: 1;
+  pointer-events: auto;
+}
+:is(.nubbi-note-row, .nubbi-sidebar-directory):is(:hover, :focus-within) .nubbi-note-file-icon {
+  opacity: 0;
+}
+
+/* 大屏触摸设备仍使用目录，但操作热区独立于图标视觉尺寸。 */
+@media (pointer: coarse) {
+  .nubbi-sidebar-nav { min-height: 44px; }
+  .nubbi-note-row, .nubbi-note-empty-row { min-height: 52px; }
+  .nubbi-sidebar-directory > .nubbi-sidebar-nav { min-height: 52px; padding-inline: 52px; }
+  .nubbi-sidebar-directory .nubbi-note-file-icon { display: none; }
+  .nubbi-sidebar-directory .nubbi-note-expand { opacity: 1; pointer-events: auto; }
+  .nubbi-note-row, .nubbi-note-empty-row { column-gap: 12px; }
+  .nubbi-note-actions button { min-width: 44px; min-height: 44px; }
+}
+
+/* 共享 Button 在侧栏与选中行上的叠层反馈；点击改用按压微缩，不切换更深底色。 */
+.nubbi-sidebar-tool.nubbi-button {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  border-radius: var(--radius-compact);
+  background: transparent;
+}
+.nubbi-sidebar-tool:focus-visible:not(:disabled, [data-disabled]) {
+  background: var(--stack-focus);
+  color: var(--text-primary);
+}
+.nubbi-sidebar-tool:hover:not(:disabled, [data-disabled]) {
+  background: var(--stack-selected);
+  color: var(--text-primary);
+}
+/* 已选中行内部嵌套小图标按钮：在 #ECEEF2 基础上继续往上堆叠悬浮色阶。 */
+.nubbi-note-row[data-active] .nubbi-sidebar-tool.nubbi-button {
+  color: var(--text-subtle);
+}
+.nubbi-note-row[data-active] .nubbi-sidebar-tool:hover:not(:disabled, [data-disabled]) {
+  background: var(--clarity-gray-5);
+  color: var(--text-primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nubbi-note-file-icon { transition: opacity 150ms ease; }
+  .nubbi-note-expand.nubbi-button {
+    transition: opacity 150ms ease, background-color 120ms ease, color 120ms ease,
+      scale var(--press-duration) var(--press-ease);
+  }
+  .nubbi-sidebar-nav,
+  .nubbi-sidebar-account,
+  .nubbi-note-row {
+    transition: scale var(--press-duration) var(--press-ease);
+  }
+  :is(.nubbi-sidebar-nav, .nubbi-sidebar-account):active:not(:disabled, [data-disabled]),
+  .nubbi-note-row:has(> .nubbi-note-link:active) {
+    scale: var(--press-scale-row);
+  }
+}
+.nubbi-sidebar-tool.nubbi-button:focus-visible,
+.nubbi-sidebar-account:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.nubbi-sidebar-account {
+  outline: none;
+}
+@media (pointer: coarse) {
+  .nubbi-sidebar-tool.nubbi-button { min-width: 44px; min-height: 44px; }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "dawn-blog",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.12.4",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "node serve.mjs --dev",
+    "build": "vite build --outDir dist/client && vite build --ssr server/render.ts --outDir dist/server",
+    "start": "node serve.mjs",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@lucide/vue": "1.94.0",
+    "express": "5.2.1",
+    "highlight.js": "11.11.1",
+    "markdown-it": "14.3.4",
+    "markdown-it-footnote": "4.1.0",
+    "mermaid": "12.4.1",
+    "vue": "3.5.48",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/markdown-it": "14.2.0",
+    "@types/node": "26.6.2",
+    "@vitejs/plugin-vue": "6.1.2",
+    "eslint": "9.39.5",
+    "eslint-plugin-vue": "^10.4.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.70.1",
+    "vite": "^8.3.0",
+    "vue-tsc": "3.4.3"
+  }
+}

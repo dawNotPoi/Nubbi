@@ -1,5 +1,14 @@
-import { Download, Eye, FolderInput, FolderOpen, Link, Pencil, Trash2, type LucideIcon } from "lucide-react";
-import type { FileListItem } from "@/api/file";
+import {
+  Download,
+  Eye,
+  FolderInput,
+  FolderOpen,
+  Link,
+  Pencil,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
+import type { FileListItem } from "@shared/contracts/file";
 import type { FileAction, ListBindings } from "../../../types";
 
 interface MenuAction {
@@ -19,12 +28,25 @@ interface MenuAction {
 export function fileRowMenu(targets: FileListItem[], hints?: ListBindings["hints"]): MenuAction[] {
   const actions: MenuAction[] = [];
   if (targets.length === 1) {
-    if (targets[0].kind === "folder") actions.push({ label: "打开", action: "open", icon: FolderOpen });
-    else actions.push({ label: "预览", action: "open", icon: Eye }, { label: "下载", action: "download", icon: Download },
-      { label: "复制分享链接", action: "share", icon: Link });
-    actions.push({ label: "重命名", action: "rename", icon: Pencil, divider: true, hint: hints?.rename });
+    if (targets[0].kind === "folder")
+      actions.push({ label: "打开", action: "open", icon: FolderOpen });
+    else
+      actions.push(
+        { label: "预览", action: "open", icon: Eye },
+        { label: "下载", action: "download", icon: Download },
+        { label: "复制分享链接", action: "share", icon: Link },
+      );
+    actions.push({
+      label: "重命名",
+      action: "rename",
+      icon: Pencil,
+      divider: true,
+      hint: hints?.rename,
+    });
   }
-  actions.push({ label: "移动到", action: "move", icon: FolderInput },
-    { label: "删除", action: "remove", icon: Trash2, divider: true, hint: hints?.remove });
+  actions.push(
+    { label: "移动到", action: "move", icon: FolderInput },
+    { label: "删除", action: "remove", icon: Trash2, divider: true, hint: hints?.remove },
+  );
   return actions;
 }

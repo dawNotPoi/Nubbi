@@ -42,6 +42,8 @@ FileSchema.index({
   updatedAt: -1,
   _id: -1,
 });
+// 跨目录取最近文件时不指定 folderId，单独按账号和状态匹配更新时间顺序。
+FileSchema.index({ ownerId: 1, status: 1, updatedAt: -1, _id: -1 });
 // 3. 统计：用户空间使用量计算
 FileSchema.index({ ownerId: 1, size: 1 });
 FileSchema.index({ bucket: 1, objectKey: 1 });

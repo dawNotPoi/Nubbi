@@ -1,30 +1,22 @@
-/** 认证页展示文案；品牌短句中的换行由页面保留，空说明不渲染。 */
+/** 认证步骤标题、必要说明及登录表单文案。 */
 export const authText = {
-  brand: {
-    name: "NUBBI",
-    tagline: "记录下你的想法吧",
-    description: "随手记下，也留着慢慢看。",
-    keywords: ["记录", "整理", "分享"],
-  },
   pages: {
     login: {
-      title: "欢迎回来",
-      description: "让我们继续吧~",
+      title: "登录 NUBBI",
       documentTitle: "登录 - NUBBI",
     },
     register: {
-      title: "给灵感一个家",
-      description: "创建账号，开始记录你的好想法。",
+      title: "创建 NUBBI 账号",
       documentTitle: "注册 - NUBBI",
     },
     verify: {
-      title: "验证你的邮箱",
-      description: "请验证",
+      title: "验证邮箱",
+      description: "收件邮箱",
       documentTitle: "验证邮箱 - NUBBI",
     },
     reset: {
       title: "重置密码",
-      description: "通过邮箱验证，设置新的登录密码。",
+      description: "输入注册邮箱，验证后设置新密码。",
       documentTitle: "重置密码 - NUBBI",
     },
   },
@@ -32,15 +24,14 @@ export const authText = {
     success: "密码已更新，请使用新密码登录。",
   },
   login: {
-    emailDivider: "或使用邮箱登录",
+    socialDivider: "或",
     emailLabel: "邮箱",
-    emailPlaceholder: "你的邮箱地址",
+    emailPlaceholder: "请输入邮箱地址",
     passwordLabel: "密码",
     passwordPlaceholder: "请输入密码",
     resetPassword: "重置密码",
     submit: "登录",
     submitting: "正在登录…",
-    redirecting: "正在进入…",
     registerPrompt: "还没有账号？",
     register: "创建账号",
   },

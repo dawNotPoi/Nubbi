@@ -1,17 +1,6 @@
 /* 会中四区公共框架：顶栏、公共头像与动态麦克风、协作面板与底部控制栏；舞台样式内聚在 MainVideoStage/style.css。 */
 .meeting-room {
   --meeting-room-gap: 10px;
-  --meeting-tile-bg-top: #F6F7FA;
-  --meeting-tile-bg-bottom: #ECEFF4;
-  --meeting-tile-border: rgba(18, 22, 33, 0.06);
-  --meeting-tile-hover-border: rgba(18, 22, 33, 0.14);
-  --meeting-tile-video-bg: #E2E7F0;
-  --meeting-share-matte: #1C1F26;
-  --meeting-frost-light: rgba(255, 255, 255, 0.86);
-  --meeting-frost-dark: rgba(24, 25, 27, 0.6);
-  --meeting-split-hover: #F8F9FB;
-  --meeting-danger-outline: rgba(229, 72, 77, 0.35);
-  --meeting-danger-shadow: 0 2px 8px rgba(229, 72, 77, 0.24);
 
   display: flex;
   flex-direction: column;
@@ -20,7 +9,6 @@
   overflow: hidden;
   background: var(--surface);
   color: var(--text-primary);
-  color-scheme: light;
   font-family: var(--font-ui);
 }
 
@@ -68,7 +56,7 @@
 
 .meeting-room__heading h1 {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -88,7 +76,7 @@
   padding-inline: 8px;
   border-radius: var(--radius-compact);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .meeting-room__signal:hover {
@@ -121,11 +109,8 @@
   block-size: 30px;
   gap: 5px;
   padding-inline: 10px;
-  border: 1px solid var(--border-default);
   border-radius: 7px;
-  background: var(--surface);
-  color: var(--text-primary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
 }
 
@@ -138,12 +123,6 @@
   block-size: 13px;
   color: var(--text-subtle);
   transition: rotate 120ms ease;
-}
-
-.meeting-room__layout-trigger:hover:not(:disabled, [data-disabled]),
-.meeting-room__invite-btn:hover:not(:disabled, [data-disabled]) {
-  border-color: var(--border-strong);
-  background: var(--bg-hover);
 }
 
 .meeting-room__layout-trigger[data-popup-open] {
@@ -239,27 +218,27 @@
 }
 
 .meeting-room__avatar[data-tone="blue"] {
-  border-color: #C8DDFE;
-  background: #E4EEFF;
-  color: #155EEF;
+  border-color: var(--meeting-avatar-blue-border);
+  background: var(--meeting-avatar-blue-bg);
+  color: var(--meeting-avatar-blue-text);
 }
 
 .meeting-room__avatar[data-tone="teal"] {
-  border-color: #C3E6DC;
-  background: #E1F3EE;
-  color: #0E6B57;
+  border-color: var(--meeting-avatar-teal-border);
+  background: var(--meeting-avatar-teal-bg);
+  color: var(--meeting-avatar-teal-text);
 }
 
 .meeting-room__avatar[data-tone="slate"] {
-  border-color: #D5DCE6;
-  background: #E5E9F0;
-  color: #344054;
+  border-color: var(--meeting-avatar-slate-border);
+  background: var(--meeting-avatar-slate-bg);
+  color: var(--meeting-avatar-slate-text);
 }
 
 .meeting-room__avatar[data-tone="violet"] {
-  border-color: #D9CEF5;
-  background: #EDE8FA;
-  color: #5B3FA8;
+  border-color: var(--meeting-avatar-violet-border);
+  background: var(--meeting-avatar-violet-bg);
+  color: var(--meeting-avatar-violet-text);
 }
 
 .meeting-room__avatar img {
@@ -274,8 +253,8 @@
 .meeting-room__avatar[data-speaking="true"] {
   box-shadow:
     0 0 0 3px var(--surface),
-    0 0 0 5px rgba(21, 112, 239, 0.36),
-    0 0 18px 2px rgba(21, 112, 239, 0.22);
+    0 0 0 5px color-mix(in srgb, var(--primary) 36%, transparent),
+    0 0 18px 2px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 .meeting-room__avatar[data-speaking="true"]::after {
@@ -328,7 +307,7 @@
 }
 
 .meeting-room__self-label {
-  background: rgba(18, 22, 33, 0.07);
+  background: var(--stack-focus);
   color: var(--text-muted);
 }
 
@@ -376,8 +355,7 @@
 .meeting-room__side-content { padding: 0; }
 .meeting-room__side-content[hidden] { display: none; }
 
-.meeting-room__side-header,
-.meeting-room__mobile-panel-header {
+.meeting-room__side-header {
   display: flex;
   flex: none;
   align-items: center;
@@ -425,7 +403,7 @@
   background: var(--surface);
   color: var(--text-primary);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(18, 22, 33, 0.07);
+  box-shadow: var(--shadow-xs);
 }
 
 .meeting-room__side-close {
@@ -513,8 +491,6 @@
 
 .meeting-room__member-status svg[data-active="true"] { color: var(--status-active-text); }
 .meeting-room__member-status svg[data-sharing="true"] { color: var(--primary); }
-
-.meeting-room__mobile-panel-header h2 { margin: 0; font-size: 14px; font-weight: 600; }
 
 /* 聊天轨道和编辑器独立滚动，空态垂直居中，输入区整合进一体化圆角卡片。 */
 .meeting-room__chat-history {
@@ -611,12 +587,12 @@
 }
 
 .meeting-room__message[data-self="true"] .meeting-room__bubble {
-  background: var(--primary);
-  color: var(--button-primary-text);
+  border: 1px solid var(--accent-border);
+  background: var(--brand-soft);
+  color: var(--text-primary);
 }
 
-.meeting-room__mention { font-weight: 600; }
-.meeting-room__message[data-self="false"] .meeting-room__mention { color: var(--primary-hover); }
+.meeting-room__mention { color: var(--primary-hover); font-weight: 600; }
 
 .meeting-room__chat-feedback {
   display: flex;
@@ -748,7 +724,7 @@
   object-fit: cover;
 }
 
-/* 三段式底部控制栏：五颗主控键统一 48px 透明清爽样式，闭麦/关镜头仅图标标红。 */
+/* 三段式底部控制栏，设备与协作操作保持一致的触控高度。 */
 .meeting-room__controls {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
@@ -852,13 +828,13 @@
   color: var(--button-primary-text);
 }
 
-/* 拆分设备组合键：常态透明无框，悬停或菜单展开时浮现组合轮廓与中间竖分隔线。 */
+/* 拆分键的外框与竖线常显，让开关和设备菜单在静止时也能辨认。 */
 .meeting-room__device {
   display: inline-flex;
   align-items: stretch;
   block-size: 48px;
   overflow: hidden;
-  border: 1px solid transparent;
+  border: 1px solid var(--border-row);
   border-radius: var(--radius-panel);
   background: transparent;
   transition: border-color 120ms ease, background-color 120ms ease;
@@ -897,7 +873,7 @@
   inset-block: 11px;
   inline-size: 1px;
   background: var(--border-default);
-  opacity: 0;
+  opacity: 0.6;
   transition: opacity 120ms ease;
 }
 
@@ -908,8 +884,15 @@
 .meeting-room__device-toggle:hover:not(:disabled, [data-disabled], [aria-disabled="true"]),
 .meeting-room__device-menu-trigger:hover:not(:disabled, [data-disabled], [aria-disabled="true"]),
 .meeting-room__device-menu-trigger[data-popup-open] {
-  background: var(--bg-selected);
+  background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+/* 手机端只渲染开关，桌面端将关闭提示应用到整个组合键。 */
+.meeting-room__device[data-off="true"],
+.meeting-room__control-section--devices > .meeting-room__device-toggle[aria-pressed="false"] {
+  border: 1px solid color-mix(in srgb, var(--danger-text) 12%, var(--border-row));
+  background: color-mix(in srgb, var(--danger-text) 5%, var(--surface));
 }
 
 .meeting-room__device-menu-trigger svg {
@@ -939,11 +922,13 @@
   block-size: 14px;
 }
 
-.meeting-room__exit:hover:not(:disabled, [data-disabled]) {
-  border-color: var(--danger-text);
-  background: var(--danger-text);
-  color: var(--button-primary-text);
-  box-shadow: var(--meeting-danger-shadow);
+@media (hover: hover) and (pointer: fine) {
+  .meeting-room__exit:hover:not(:disabled, [data-disabled]) {
+    border-color: var(--danger-text);
+    background: var(--danger-text);
+    color: var(--button-primary-text);
+    box-shadow: var(--meeting-danger-shadow);
+  }
 }
 
 @keyframes meeting-room-avatar-glow {
@@ -991,66 +976,85 @@
   }
 }
 
-@media (max-width: 767px) {
-  .meeting-room__topbar { block-size: 52px; padding-inline: 8px; gap: 4px; }
+@media (width < 768px) {
+  .meeting-room {
+    --meeting-room-gap: 6px;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+
+  .meeting-room__topbar {
+    block-size: calc(54px + env(safe-area-inset-top));
+    padding-block-start: env(safe-area-inset-top);
+    padding-inline: 12px 8px;
+    gap: 4px;
+  }
+
   .meeting-room__heading, .meeting-room__top-actions { gap: 4px; }
-  .meeting-room__heading > .meeting-room__divider,
-  .meeting-room__top-label { display: none; }
-
-  .meeting-room__layout-trigger { block-size: 36px; padding-inline: 8px; gap: 3px; }
-  .meeting-room__invite-btn { inline-size: 36px; block-size: 36px; padding-inline: 0; }
+  .meeting-room__heading h1 { font-size: 15px; }
+  .meeting-room__heading > .meeting-room__divider { display: none; }
+  .meeting-room__signal,
+  .meeting-room__layout-trigger,
+  .meeting-room__invite-btn {
+    min-inline-size: 44px;
+    block-size: 44px;
+    padding-inline: 8px;
+    border-radius: var(--radius-control);
+  }
   .meeting-room__signal { padding-inline: 6px; }
+  .meeting-room__signal-icon svg { inline-size: 18px; block-size: 18px; }
+  .meeting-room__layout-trigger svg,
+  .meeting-room__invite-btn svg { inline-size: 20px; block-size: 20px; }
+  .meeting-room__layout-menu-item { min-block-size: 44px; font-size: 14px; }
+  .meeting-room__diagnostics-desc { overflow-wrap: anywhere; }
+  .meeting-room__diagnostics-retry { block-size: 44px; }
 
-  .meeting-room__mobile-panel {
-    position: absolute;
-    z-index: 4;
-    inset-inline: 0;
-    inset-block-end: 0;
-    display: flex;
-    flex-direction: column;
-    block-size: 95%;
-    overflow: hidden;
-    border: 1px solid var(--border-row);
-    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-    background: var(--surface);
-    box-shadow: var(--shadow-popover);
+  /* 反馈在舞台与底栏之间独占空间，长文案可以滚动，不覆盖离会入口。 */
+  .meeting-room__chat-feedback {
+    max-block-size: clamp(60px, 20dvh, 108px);
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+    font-size: 13px;
   }
-
-  .meeting-room__mobile-panel--participants {
-    inset-inline: 10px;
-    inset-block-end: 8px;
-    block-size: auto;
-    max-block-size: 85%;
-    border-radius: var(--radius-panel);
-  }
-
-  .meeting-room__mobile-panel--participants .meeting-room__member-list { flex: 0 1 auto; }
-  .meeting-room__mobile-panel-header { min-block-size: 48px; }
-  .meeting-room__member-trigger,
-  .meeting-room__member-content { min-block-size: 48px; }
-  .meeting-room__composer-shortcuts { display: none; }
-  .meeting-room__composer-card textarea { font-size: 16px; }
-  .meeting-room__send { block-size: 32px; min-block-size: 32px; }
+  .meeting-room__chat-feedback > span { min-inline-size: 0; flex: 1 1 120px; }
+  .meeting-room__chat-feedback > button { min-block-size: 44px; }
 
   .meeting-room__controls {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 4px;
-    min-block-size: 56px;
-    padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(5, minmax(44px, 1fr)) minmax(52px, 1fr);
+    gap: clamp(2px, 1vw, 8px);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   }
 
-  .meeting-room__control-section { gap: 2px; }
-  .meeting-room__device { block-size: 44px; }
-  .meeting-room__control-action { min-inline-size: 44px; inline-size: 44px; block-size: 44px; padding-inline: 0; }
-  .meeting-room__device-toggle { min-inline-size: 38px; inline-size: 38px; padding-inline: 0; }
-  .meeting-room__device-menu-trigger { inline-size: 26px; }
-  .meeting-room__control-label { display: none; }
-  .meeting-room__control-badge { inset-block-start: 2px; inset-inline-end: 0; }
+  .meeting-room__control-section { display: contents; }
+  .meeting-room__control-action,
+  .meeting-room__exit {
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 44px;
+    block-size: 52px;
+    padding-inline: 0;
+    border-radius: var(--radius-control);
+    font-size: 12px;
+  }
+
+  .meeting-room__control-action { color: var(--text-primary); }
+  .meeting-room__control-action svg,
+  .meeting-room__exit svg,
+  .meeting-room__exit .meeting-room__exit-icon { inline-size: 20px; block-size: 20px; }
+  .meeting-room__control-inline-count { display: none; }
+  .meeting-room__control-badge {
+    inset-block-start: 0;
+    inset-inline-end: max(0px, calc(50% - 24px));
+    font-variant-numeric: tabular-nums;
+  }
   .meeting-room__control-badge--mobile { display: grid; }
-  .meeting-room__exit { inline-size: 44px; block-size: 44px; padding-inline: 0; }
+  .meeting-room__exit {
+    margin-inline-start: 6px;
+    background: var(--danger-bg);
+  }
 }
 
-@media (max-width: 359px) {
-  .meeting-room__controls { gap: 2px; padding-inline: 4px; }
-  .meeting-room__device-menu-trigger { inline-size: 24px; }
+@media (max-width: 479px) {
+  .meeting-room__top-label { display: none; }
+  .meeting-room__layout-trigger { padding-inline: 4px; gap: 2px; }
+  .meeting-room__invite-btn { inline-size: 44px; padding-inline: 0; }
 }

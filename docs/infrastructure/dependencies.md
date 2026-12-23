@@ -1,6 +1,6 @@
 # 依赖用途清单
 
-本文记录根目录及四个 workspace 的直接依赖：为什么引入、由谁使用、升级时需要一起检查什么。分类按当前 `package.json` 的声明位置记录，待核查不等于可以直接删除。
+本文记录主工作区（根目录、client、server、mcp）和独立博客工作区（blog）的直接依赖、调用方与升级检查项。分类以各自的 `package.json` 为准，删除待核查项前需确认实际用途。
 
 首次核对日期：2026-10-19。依据为各 workspace 的包配置、源码导入、构建配置、脚本及已安装包的 peer 声明；这是一份用途清单，不代表已经完成全量兼容性或无用依赖审计。
 
@@ -8,16 +8,16 @@
 
 | 信息 | 唯一来源 |
 | --- | --- |
-| 直接依赖、版本范围、运行命令 | [根目录](../../package.json)、[client](../../client/package.json)、[server](../../server/package.json)、[mcp](../../mcp/package.json)、[nubbi-blog](../../nubbi-blog/package.json) 的 `package.json` |
-| 具体解析版本与传递依赖 | [根锁文件](../../pnpm-lock.yaml) |
-| workspace、override、安装脚本白名单 | [pnpm-workspace.yaml](../../pnpm-workspace.yaml) |
-| 安装方式、拆库边界、历史升级验证 | [依赖管理](./dependency-management.md) |
+| 直接依赖、版本范围、运行命令 | [根目录](../../package.json)、[client](../../client/package.json)、[server](../../server/package.json)、[mcp](../../mcp/package.json)、[blog](../../blog/package.json) 的 `package.json` |
+| 具体解析版本与传递依赖 | [主工作区锁文件](../../pnpm-lock.yaml)、[博客锁文件](../../blog/pnpm-lock.yaml) |
+| workspace、override、安装脚本白名单 | [主工作区配置](../../pnpm-workspace.yaml)、[博客工作区配置](../../blog/pnpm-workspace.yaml) |
+| 安装方式、拆库边界、依赖升级 | [依赖管理](./dependency-management.md) |
 | 业务行为及 UI 契约 | 对应模块 PRD、[UI 重构方案](../ui/rebuild-plan.md) |
 
 - 新增、移除依赖，或改变依赖的用途、声明分类时，在同一 patch 中更新本清单。
 - `dependencies` 用于运行时需要的包；`devDependencies` 用于构建、检查、开发工具和类型。服务端直接通过 `tsx` 启动，因此该 workspace 的 `tsx` 属于运行依赖。
 - 无直接 import 不代表无用：CLI、CSS、类型声明、构建插件和 peer dependency 都可能是必需项。删除前同时检查源码、配置、脚本和相关包的 peer 声明。
-- 从所属 workspace 的 `package.json` 删除直接依赖，再由 pnpm 更新根锁文件；不要手动删除锁文件中的传递依赖，也不要为了让锁文件变短强行覆盖上游版本。
+- 从对应包的 `package.json` 删除直接依赖，再由 pnpm 更新所属工作区的锁文件。不要手动删除传递依赖，也不要为了让锁文件变短强行覆盖上游版本。
 - 不要求不同职责的 workspace 机械地使用相同版本；跨 workspace 约束与关联包兼容性见文末维护矩阵。
 
 ## 根目录（`package.json`）
@@ -31,7 +31,6 @@
 | `@commitlint/prompt` | 提交工具 | 根 `config.commitizen.path` 指向的交互式提交提示 | 与 commitlint、Commitizen 配套维护 |
 | `commitizen` | 提交工具 | 根 `commit` 脚本中的 `git-cz` 命令 | 不把交互式工具加入业务 workspace |
 | `husky` | Git Hook | 根 `prepare` 脚本与 `.husky/` | 核对本地安装及 CI 的 Hook 执行环境 |
-| `@types/react` | 类型 | 支持根虚拟依赖链中的 Next / React 类型解析 | 与博客的固定声明协调；详见依赖管理文档，不能仅因根目录没有 JSX 而删除 |
 
 ## 客户端（`client/package.json`）
 
@@ -50,7 +49,7 @@
 | `lucide-react` | 图标 | 导航、工具栏和业务状态图标 | 保持统一图标语言；安装类型约束见 workspace 的 `packageExtensions` |
 | `@dnd-kit/core` | 笔记拖拽 | `components/layout/sidebar/NoteDnd/` 与 `NoteMenu/NoteTree.tsx` | 保留目录移动、放置判定和悬停展开；不替代移动端的移动操作路径 |
 | `jotai` | UI 状态 | `src/store/atom/` 与 `AppProvider.tsx` | 与 Jotai 扩展的 peer 范围共同核对 |
-| `jotai-family` | 状态工具 | `src/store/atom/FileAtom.ts` 中按键管理 atom | 与 Jotai 配套，检查上传任务状态的创建和清理 |
+| `jotai-family` | 状态工具 | `src/store/atom/uploadTaskAtom.ts` 中按键管理 atom | 与 Jotai 配套，检查上传任务状态的创建和清理 |
 | `jotai-tanstack-query` | 状态桥接 | Query / Mutation atom 与 `AppProvider.tsx` | 同时满足 Jotai、React Query、Query Core 的 peer 约束 |
 | `@tanstack/react-query` | 服务端状态 | 查询、变更、缓存及 `src/utils/queryClient.ts` | 与 Query Core 配套；保留账号隔离、缓存回滚与失效语义 |
 | `@tanstack/query-core` | 必需 peer | `jotai-tanstack-query` 明确要求的核心依赖 | 没有直接源码导入仍需保留，并与 React Query 的解析版本协调 |
@@ -91,8 +90,8 @@
 | `jszip` | 文件解析 | `FilePreviewModal.tsx` 解压 PPTX，提取每页文本 | 当前提供文字预览，不代表还原幻灯片排版 |
 | `mammoth` | Word 预览 | `FilePreviewModal.tsx` 将 DOCX 转为 HTML | 样式可能简化；保留现有文件访问与预览处理边界 |
 | `xlsx` | 表格预览 | 工作簿解析、工作表切换和 HTML 预览 | 核对支持格式、解析行为与上游维护来源 |
-| `spark-md5` | 文件摘要 | `public/worker.ts`、`src/utils/worker.ts` 的上传文件摘要 | 与上传分片、去重流程及 Worker 打包共同验证 |
-| `simple-peer` | WebRTC | `src/hooks/meeting/p2p/` 的媒体点对点连接 | 保留协商、ICE 和销毁逻辑；Vite 仍配置其浏览器入口别名 |
+| `spark-md5` | 文件摘要 | `src/lib/upload/hashWorker.ts` 的上传文件摘要 | 与上传分片、去重流程及 Worker 打包共同验证 |
+| `simple-peer` | WebRTC | `src/views/MeetingRoom/components/MeetingSession/rtc/` 的媒体点对点连接 | 保留协商、ICE 和销毁逻辑；Vite 仍配置其浏览器入口别名 |
 | `socket.io-client` | 实时通信 | 会议连接、信令与 ack 请求 | 与服务端 Socket.IO 的协议兼容性共同验证 |
 | `@types/simple-peer`、`@types/spark-md5` | 类型，当前列在运行依赖 | 为上述两个库补充 TypeScript 声明 | 类型确有用途；是否迁入开发依赖见待核查项 |
 
@@ -161,52 +160,45 @@ MCP 是独立 workspace，只通过主服务 API 操作业务数据，不直接�
 | `tsx` | 开发依赖 | 开发入口和现有脚本执行器 | 生产运行的是编译后的 JS，因此分类与主服务端不同 |
 | `@types/express`、`@types/node` | 开发依赖 | HTTP transport 和 Node 类型 | 与 Express、Node 和 SDK 的兼容范围共同核对 |
 
-## 博客（`nubbi-blog/package.json`）
+## 独立博客（`blog/package.json`）
 
-公开阅读站点独立使用 Next.js 和 Markdown 渲染链。它的浮层、正文渲染依赖有独立用途，不应因主客户端采用 Base UI / Tiptap 就直接删除。
+`dawn-blog` 负责公开阅读。[博客 PRD](../blog/PRD.md) 约定了本地 Markdown 与 Nubbi 公开笔记两种来源。访问 Nubbi 需要绑定目录的公开笔记只读密钥，主服务验证可见性，博客服务端只处理公开投影。
 
 ### 运行依赖
 
 | 包 | 分类 | 用途与入口 | 维护约束 |
 | --- | --- | --- | --- |
-| `next` | Web 框架 | `src/app/` 的 App Router、页面与 API Route | 与 React、React DOM、Node 环境及 Next ESLint 配置共同维护 |
-| `react`、`react-dom` | 渲染 | 页面组件、交互与图片 Portal | 满足 Next 支持范围，检查根目录和博客的 React 类型解析 |
-| `@floating-ui/react` | 浮层 | 富链接卡片及 `use-link-popover.ts` | 负责博客浮层定位与交互；与主客户端基础控件体系隔离 |
-| `lucide-react` | 图标 | 博客页面和交互控件 | 保持图标视觉语言，核对 React peer |
-| `react-markdown` | 正文渲染 | `features/blog/components/markdown.tsx` | 与 remark / rehype 插件、自定义渲染器共同验证 |
-| `remark-gfm` | Markdown 扩展 | 表格、任务列表等 GFM 解析 | 同时用于正文渲染与内容解析，核对插件 API |
-| `remark-parse` | Markdown 解析 | `features/blog/markdown/content.ts` | 与 Unified 及 AST 类型共同维护 |
-| `unified` | 内容处理 | 组织 Markdown AST 解析管线 | 核对 remark 插件与类型契约 |
-| `rehype-highlight` | 代码高亮 | 正文渲染管线中的代码高亮 | 与 React Markdown 的渲染配置共同验证 |
-| `mermaid` | 图表渲染 | Markdown 中的 Mermaid 图表 | 与浏览器端加载、自定义渲染器共同验证 |
-| `htmlparser2` | 链接预览 | `links/server/parse-page.ts` 提取页面信息 | 与抓取结果的解析边界共同维护 |
-| `ipaddr.js` | 地址检查 | `links/server/public-address.ts` 判断目标 IP | 保留链接预览的地址安全校验 |
-| `server-only` | 服务端边界 | 配置、API 请求与链接预览服务的导入标记 | 防止服务端模块被误引入浏览器组件 |
-| `zod` | 配置与契约 | 配置、公开 API 响应及链接预览契约校验 | 保留该 workspace 当前使用的 API 入口，独立于主服务端业务 Schema |
+| `vue` | 页面渲染 | `server/render.ts` 通过 `vue/server-renderer` 输出 HTML，`src/main.ts` 在浏览器激活页面 | 保持首屏内容和客户端状态一致 |
+| `express` | HTTP 服务 | `serve.mjs` 承接页面请求、搜索和静态资源 | 核对开发与生产入口，避免暴露服务端文件 |
+| `@lucide/vue` | 图标 | Vue 导航与阅读控件 | 保持按钮的可访问名称和触控热区 |
+| `zod` | 运行时校验 | `server/posts/` 校验本地日期、上游响应和公开字段 | 保留发布、删除、密码和文章 ID 检查 |
+| `markdown-it`、`markdown-it-footnote` | Markdown 解析 | `server/markdown/` 提取摘要，生成正文、标题锚点和脚注 | 核对插件接口、链接协议过滤和禁用原始 HTML 的设置 |
+| `highlight.js` | 代码高亮 | `server/markdown/blocks.ts` 在服务端处理代码块 | 未识别语言时保留可读源码 |
+| `mermaid` | 图表 | `src/views/Reader/useDiagrams.ts` 按需加载图表 | 保留文档级配置过滤和失败时的源码展示 |
 
 ### 开发依赖
 
 | 包 | 分类 | 用途与入口 | 维护约束 |
 | --- | --- | --- | --- |
-| `tailwindcss`、`@tailwindcss/postcss` | 样式构建 | `postcss.config.mjs`、`src/app/globals.css` | 配套升级；博客使用 PostCSS 入口，客户端使用 Vite 入口 |
-| `typescript` | 类型检查 | `next typegen` 后执行 `tsc --noEmit` | 与 Next、typescript-eslint 依赖链共同核对 |
-| `eslint`、`eslint-config-next` | 静态检查 | `eslint.config.mjs` 与 `lint` 脚本 | 核对 Next 配置及传递插件的 peer / 实际运行兼容性 |
-| `@types/react`、`@types/react-dom`、`@types/node` | 类型 | React、Portal 与 Next 服务端类型 | 根目录与博客的 React 类型约束见依赖管理文档 |
-| `@types/mdast` | Markdown AST 类型，待核查直接声明 | 提供 mdast 声明；当前未发现源码显式从 mdast 导入类型 | 删除前核对 Unified / remark 的传递类型解析与博客类型检查 |
+| `vite`、`@vitejs/plugin-vue` | 开发与构建 | `vite.config.ts` 编译 Vue 单文件组件，分别构建浏览器与 SSR 产物 | 核对 Node、Vue 和插件的兼容范围 |
+| `typescript`、`vue-tsc` | 类型检查 | `typecheck` 执行 `vue-tsc --noEmit` | 同时检查模板、浏览器和服务端代码 |
+| `eslint`、`@eslint/js`、`eslint-plugin-vue`、`typescript-eslint` | 静态检查 | `eslint.config.mjs` 配置 JS、TS 和 Vue 规则 | 检查 Vue 模板解析及插件 peer 范围 |
+| `@types/node`、`@types/markdown-it` | 类型 | Node 环境与 Markdown 解析器类型 | `server/markdown/footnote.d.ts` 补充脚注插件声明，升级时核对插件签名 |
 
 ## 关联维护矩阵
 
 | 依赖组 | 一起检查的内容 | 边界 |
 | --- | --- | --- |
-| React / React DOM / 类型包 | 框架支持范围、JSX 类型、Portal、Next 类型解析 | 根目录与博客的类型约束有明确历史原因；不强制所有 workspace 的全部类型包同版 |
+| React / React DOM / 类型包 | 框架支持范围、JSX 类型、Portal 和 Vite React 插件 | 由 client 声明，根目录和博客不额外安装 React 类型 |
+| Vue / Vite / 插件 / vue-tsc | 单文件组件编译、模板类型、SSR 和浏览器首屏 | 在 blog 内独立安装、锁定和验证 |
 | Base UI / Tailwind / 样式工具 | 基础控件接口、类名合并、Token、focus、Portal、移动 Sheet | 主客户端保留唯一共享控件层 |
 | Tiptap / PM / 扩展 / Lowlight / KaTeX | 锁文件真实解析、peer、Markdown 往返、选区、拖拽、表格与公式 | 不只改顶层范围而忽略传递扩展 |
 | Better-Auth / API Key / Utils / 数据库接入 | 两端认证契约、插件 peer、数据库适配器及索引 | 兼容性优先于统一显示版本号 |
 | Jotai / Jotai 扩展 / React Query / Query Core | peer、共享 QueryClient、账号隔离与缓存更新 | Query Core 是明确的 peer 需求 |
 | MongoDB / Mongoose | 根 override、驱动 API、认证接入与模型操作 | override 的唯一来源为 workspace 配置 |
 | Socket.IO 客户端 / 服务端 | 信令协议、ack、重连与认证恢复 | 需要协议兼容，不机械要求声明字符串相同 |
-| TypeScript / ESLint / 配置和插件 | 各 workspace 支持范围、tsconfig、启用规则与实际检查结果 | 博客历史受阻版本的验证记录见依赖管理文档 |
-| 构建器 / 插件 / Node / 原生构建包 | Vite 或 Next 的支持范围、安装脚本及编译产物 | 构建脚本白名单与 packageExtensions 统一在 workspace 配置维护 |
+| TypeScript / ESLint / 配置和插件 | 各工作区支持范围、tsconfig、启用规则与实际检查结果 | 客户端和博客各自核对框架插件 |
+| 构建器 / 插件 / Node / 原生构建包 | Vite 的支持范围、安装脚本及编译产物 | 构建脚本白名单与 packageExtensions 由各自工作区维护 |
 
 ## 已知遗留与待核查项
 
@@ -221,7 +213,7 @@ MCP 是独立 workspace，只通过主服务 API 操作业务数据，不直接�
 | 客户端两个 `@types/*` 列在运行依赖 | Simple Peer / Spark MD5 的类型存在真实用途，但当前分类为 `dependencies` | 评估迁入 `devDependencies`，检查构建与类型解析；不直接删除类型能力 |
 | 客户端 `serve` 脚本 | 脚本指向的 `src/server/fileServer.ts` 当前不存在，调用的 tsx 也未由客户端直接声明 | 确认该命令是否仍有需求，再更新脚本和必要声明，不能依赖其他 workspace 的偶然安装结果 |
 | 服务端 `ts-node` 与 tsx 并存 | 当前运行脚本使用 tsx，但 tsconfig 仍有 ts-node 配置 | 确认运维及外部命令后，决定保留或同时清理包和配置 |
-| 直接类型依赖的必要性 | 服务端 `@types/body-parser`、博客 `@types/mdast` 未发现直接类型导入，但类型可能经依赖链使用 | 对照声明链、独立安装和类型检查后再决定是否保留直接声明 |
+| 直接类型依赖的必要性 | 服务端 `@types/body-parser` 未发现直接类型导入，但类型可能经依赖链使用 | 对照声明链、独立安装和类型检查后再决定是否保留直接声明 |
 | 主服务端邮件类型兼容性 | Nodemailer 与其类型包单独声明，不能由包名相同推断支持范围一致 | 核对运行包是否内置类型及现有类型包支持范围，再运行服务端类型检查 |
 | 技术栈文档与包配置口径 | 基础设施 PRD 等旧版本表中的 Vite、React Router 口径与当前包配置不一致 | 核对既有升级记录后统一文档约束；具体实际版本始终查 package.json / 锁文件 |
 
@@ -231,7 +223,8 @@ MCP 是独立 workspace，只通过主服务 API 操作业务数据，不直接�
 
 | 范围 | 命令 |
 | --- | --- |
-| 锁文件与声明一致性 | 根目录 `pnpm install --frozen-lockfile` |
+| 主工作区锁文件与声明一致性 | 根目录 `pnpm install --frozen-lockfile` |
+| 博客锁文件与声明一致性 | 根目录 `pnpm --dir blog install --frozen-lockfile` |
 | Client 类型 / lint / build | `pnpm --dir client exec tsc -b`、`pnpm lint:client`、`pnpm build:client` |
 | Server 类型 | `pnpm typecheck:server` |
 | MCP 类型 / build | `pnpm --dir mcp typecheck`、`pnpm build:mcp` |

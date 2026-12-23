@@ -1,3 +1,4 @@
+import type { BatchMoveResult, FileTarget, MovedItem, UnmovedItem } from "@shared/contracts/file";
 import { httpError } from "@/common/http-error";
 import { File } from "@/models/file/file";
 import { Folder } from "@/models/file/folder";
@@ -5,7 +6,6 @@ import { isItemNameTaken } from "./itemName";
 import type {
   MoveBatchInput,
   MoveFileInput,
-  MoveTarget,
 } from "./input-types";
 import { withFileFolderStructureLock } from "./structureLock";
 import {
@@ -24,7 +24,7 @@ const NAME_CONFLICT = "目标目录已有同名项目，请先重命名";
  */
 export const getMoveConflicts = async (
   ownerId: string,
-  targets: MoveTarget[],
+  targets: FileTarget[],
 ): Promise<(string | null)[]> => {
   const files = targets.filter((target) => target.kind === "file").map((target) => target.id);
   const folders = targets.filter((target) => target.kind === "folder").map((target) => target.id);
@@ -38,14 +38,6 @@ export const getMoveConflicts = async (
     Folder.distinct("parentId", { ...filter, _id: { $nin: folders } }),
   ]);
   return [...new Set([...fileParents, ...folderParents].map((id) => id ? String(id) : null))];
-};
-
-export type MovedItem = MoveTarget & { targetFolderId: string | null };
-export type UnmovedItem = MoveTarget & { reason: string };
-export type MoveBatchResult = {
-  moved: MovedItem[];
-  skipped: UnmovedItem[];
-  failed: UnmovedItem[];
 };
 
 /** 移动单项的内部结果 */
@@ -83,7 +75,7 @@ const validateDestination = (
 
 /** 构造失败结果 */
 const failed = (
-  target: MoveTarget,
+  target: FileTarget,
   reason: string,
   status: number,
 ): InternalOutcome => ({ state: "failed", item: { ...target, reason }, status });
@@ -91,7 +83,7 @@ const failed = (
 /** 移动单个文件：校验归属和状态，更新 folderId */
 const moveFile = async (
   ownerId: string,
-  target: MoveTarget,
+  target: FileTarget,
   targetFolderId: string | null,
 ): Promise<InternalOutcome> => {
   const file = await File.findOne({
@@ -122,7 +114,7 @@ const moveFile = async (
 /** 移动单个文件夹：校验环路（不能移入自身或后代），更新 parentId */
 const moveFolder = async (
   ownerId: string,
-  target: MoveTarget,
+  target: FileTarget,
   targetFolderId: string | null,
   graph: FolderGraph,
 ): Promise<InternalOutcome> => {
@@ -155,7 +147,7 @@ const moveFolder = async (
 /** 按目标类型分发移动操作 */
 const moveOne = (
   ownerId: string,
-  target: MoveTarget,
+  target: FileTarget,
   targetFolderId: string | null,
   graph: FolderGraph,
 ): Promise<InternalOutcome> =>
@@ -179,7 +171,12 @@ const moveFileItemUnlocked = async (ownerId: string, input: MoveFileInput) => {
   return outcome.item;
 };
 
-/** 移动单个文件/文件夹（带目录结构锁） */
+/**
+ * 将目录校验与单次移动放在同一个结构锁中执行。
+ * @param ownerId 当前账号 ID。
+ * @param input 条目标识和目标目录。
+ * @returns 已移动的条目或跳过原因。
+ */
 export const moveFileItem = (
   ownerId: string,
   input: MoveFileInput,
@@ -220,11 +217,16 @@ const moveFileBatchUnlocked = async (
   return { moved, skipped, failed: failedItems };
 };
 
-/** 批量移动文件/文件夹（带目录结构锁） */
+/**
+ * 持有当前账号的目录结构锁完成整批移动。
+ * @param ownerId 当前账号 ID。
+ * @param input 选中的条目和目标目录。
+ * @returns 按实际移动、跳过和失败分组的逐项结果。
+ */
 export const moveFileBatch = (
   ownerId: string,
   input: MoveBatchInput,
-): Promise<MoveBatchResult> =>
+): Promise<BatchMoveResult> =>
   withFileFolderStructureLock(ownerId, () =>
     moveFileBatchUnlocked(ownerId, input),
   );

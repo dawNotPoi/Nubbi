@@ -1,9 +1,10 @@
-import type { FileEntryItem } from "@/api/file";
+import type { FileEntryItem } from "@shared/contracts/file";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileWarning, Presentation } from "lucide-react";
 import { useEffect, useState, type ReactElement } from "react";
 import { loadPreview, type PreviewState } from "./previewDocument";
+import "./style.css";
 
 /**
  * 当前文件独立加载。切换记录时用文件 ID 重建内容区，保留弹窗焦点。
@@ -15,17 +16,19 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
   useEffect(() => {
     const controller = new AbortController();
     let imageUrl: string | undefined;
-    void loadPreview(record, controller.signal).then((result) => {
-      if (result.mode === "image") imageUrl = result.objectUrl;
-      if (!controller.signal.aborted) setPreviewState(result);
-      else if (imageUrl) URL.revokeObjectURL(imageUrl);
-    }).catch((error: unknown) => {
-      if (controller.signal.aborted) return;
-      setPreviewState({
-        mode: "unsupported",
-        message: error instanceof Error ? error.message : "文件预览失败，请稍后重试。",
+    void loadPreview(record, controller.signal)
+      .then((result) => {
+        if (result.mode === "image") imageUrl = result.objectUrl;
+        if (!controller.signal.aborted) setPreviewState(result);
+        else if (imageUrl) URL.revokeObjectURL(imageUrl);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setPreviewState({
+          mode: "unsupported",
+          message: error instanceof Error ? error.message : "预览失败，请稍后重试。",
+        });
       });
-    });
     return () => {
       controller.abort();
       if (imageUrl) URL.revokeObjectURL(imageUrl);
@@ -35,17 +38,21 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
   switch (previewState.mode) {
     case "loading":
       return (
-        <div className="flex h-[min(520px,60dvh)] items-center justify-center">
+        <div
+          role="status"
+          aria-label="正在加载预览"
+          className="flex h-full items-center justify-center md:h-[min(520px,60dvh)]"
+        >
           <Spinner className="size-7" />
         </div>
       );
     case "image":
       return (
-        <div className="flex min-h-[min(520px,60dvh)] items-center justify-center rounded-panel bg-bg-panel p-4">
+        <div className="flex items-center justify-center bg-bg-panel max-md:h-full md:min-h-[min(520px,60dvh)] md:rounded-panel md:p-4">
           <img
             src={previewState.objectUrl}
             alt={record.name || "preview"}
-            className="max-h-[62vh] max-w-full rounded-control object-contain shadow-sm"
+            className="max-h-full max-w-full object-contain md:max-h-[62vh] md:rounded-control md:shadow-sm"
           />
         </div>
       );
@@ -55,24 +62,25 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
           key={previewState.src}
           title={record.name || "pdf-preview"}
           src={previewState.src}
-          className="h-[70vh] w-full rounded-panel border border-border-row bg-surface"
+          className="h-full w-full bg-surface max-md:block md:h-[70vh] md:rounded-panel md:border md:border-border-row"
         />
       );
     case "video":
       return (
-        <div className="flex min-h-[min(520px,60dvh)] items-center justify-center rounded-panel bg-black p-4">
+        <div className="flex items-center justify-center bg-[var(--photo-viewer-surface)] max-md:h-full md:min-h-[min(520px,60dvh)] md:rounded-panel md:p-4">
           <video
             key={previewState.src}
             src={previewState.src}
             controls
             preload="metadata"
-            className="max-h-[62vh] max-w-full rounded-control"
+            className="max-h-full max-w-full max-md:w-full md:max-h-[62vh] md:rounded-control"
+            playsInline
           />
         </div>
       );
     case "audio":
       return (
-        <div className="flex min-h-[320px] items-center justify-center rounded-panel bg-bg-panel">
+        <div className="flex items-center justify-center bg-bg-panel max-md:h-full max-md:px-4 md:min-h-[320px] md:rounded-panel">
           <audio
             key={previewState.src}
             src={previewState.src}
@@ -91,24 +99,26 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
             </div>
           ) : null}
           <article
-            className="prose prose-slate max-w-none rounded-panel border border-border-row bg-surface px-6 py-5"
+            className="file-preview-document prose max-w-none bg-surface px-4 py-5 max-md:overflow-x-auto max-md:break-words md:prose-slate md:dark:prose-invert md:rounded-panel md:border md:border-border-row md:px-6"
             dangerouslySetInnerHTML={{ __html: previewState.html }}
           />
         </div>
       );
     case "sheet":
       return (
-        <div className="rounded-panel border border-border-row bg-surface px-4 py-3">
+        <div className="bg-surface px-2 md:rounded-panel md:border md:border-border-row md:px-4 md:py-3">
           <Tabs defaultValue={previewState.sheets[0]?.key}>
             <TabsList>
               {previewState.sheets.map((sheet) => (
-                <TabsTrigger key={sheet.key} value={sheet.key}>{sheet.label}</TabsTrigger>
+                <TabsTrigger key={sheet.key} value={sheet.key}>
+                  {sheet.label}
+                </TabsTrigger>
               ))}
             </TabsList>
             {previewState.sheets.map((sheet) => (
               <TabsContent key={sheet.key} value={sheet.key}>
                 <div
-                  className="overflow-auto rounded-control border border-border-row bg-surface p-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border-row [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-border-button [&_th]:bg-bg-panel [&_th]:px-3 [&_th]:py-2"
+                  className="overflow-auto rounded-control border border-border-row bg-surface p-3 max-md:overscroll-x-contain max-md:[&_:is(td,th)]:min-w-24 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border-row [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-border-button [&_th]:bg-bg-panel [&_th]:px-3 [&_th]:py-2"
                   dangerouslySetInnerHTML={{ __html: sheet.html }}
                 />
               </TabsContent>
@@ -131,8 +141,7 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
                 className="rounded-panel border border-border-row bg-surface p-5"
               >
                 <div className="mb-3 flex items-center gap-2 text-sm font-medium text-text-muted">
-                  <Presentation className="size-4" />
-                  第 {index + 1} 页
+                  <Presentation className="size-4" />第 {index + 1} 页
                 </div>
                 <pre className="whitespace-pre-wrap break-words font-sans text-[14px] leading-7 text-text-primary">
                   {slide}
@@ -140,8 +149,8 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
               </section>
             ))
           ) : (
-            <div className="rounded-panel border border-dashed border-border-button bg-bg-panel px-6 py-10 text-center text-text-muted">
-              未提取到可预览的幻灯片文本内容
+            <div className="rounded-panel border border-border-button bg-bg-panel px-6 py-10 text-center text-text-muted">
+              未提取到幻灯片文字
             </div>
           )}
         </div>
@@ -154,7 +163,7 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
               {previewState.note}
             </div>
           ) : null}
-          <div className="overflow-auto rounded-panel border border-border-row bg-surface p-5">
+          <div className="overflow-auto bg-surface p-4 md:rounded-panel md:border md:border-border-row md:p-5">
             <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-6 text-text-primary">
               {previewState.text}
             </pre>
@@ -163,13 +172,11 @@ export default function PreviewContent({ record }: { record: FileEntryItem }): R
       );
     case "unsupported":
       return (
-        <div className="space-y-4">
-          <div className="flex min-h-[220px] flex-col items-center justify-center rounded-panel border border-dashed border-border-button bg-bg-panel px-6 text-center">
+        <div className="space-y-4 max-md:h-full">
+          <div className="flex flex-col items-center justify-center bg-bg-panel px-6 text-center max-md:min-h-full md:min-h-[220px] md:rounded-panel md:border md:border-border-button">
             <FileWarning className="mb-4 size-10 text-text-subtle" />
-            <div className="text-base font-medium text-text-primary">
-              当前文件无法解析预览
-            </div>
-            <div className="mt-2 max-w-[520px] text-sm leading-6 text-text-muted">
+            <div className="text-base font-medium text-text-primary">无法预览</div>
+            <div className="mt-2 w-full max-w-[520px] break-words text-sm leading-6 text-text-muted">
               {previewState.message}
             </div>
           </div>

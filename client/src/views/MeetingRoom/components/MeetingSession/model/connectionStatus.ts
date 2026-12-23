@@ -1,4 +1,5 @@
-import type { MeetingConnectionStatus } from "../hooks/useMeetingSession";
+/** 入会阶段，不以信令连接成功代替真正加入房间。 */
+export type MeetingConnectionStatus = "connecting" | "joined" | "reconnecting" | "failed";
 
 /** 触发正黄色延迟波动提醒的往返延迟阈值（毫秒）。 */
 export const HIGH_LATENCY_MS = 150;
@@ -7,11 +8,7 @@ export const HIGH_LATENCY_MS = 150;
 export type ConnectionVisualTone = "good" | "warning" | "danger";
 
 /** 顶栏与悬浮胶囊共用的连接信号图标形态。 */
-export type ConnectionSignalKind =
-  | "bars-full"
-  | "bars-medium"
-  | "reconnecting"
-  | "offline";
+export type ConnectionSignalKind = "bars-full" | "bars-medium" | "reconnecting" | "offline";
 
 /** 用于派生极简连接展示状态的实时网络快照。 */
 export type ConnectionStatusSnapshot = {

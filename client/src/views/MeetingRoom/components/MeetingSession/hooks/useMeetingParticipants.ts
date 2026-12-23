@@ -30,9 +30,7 @@ export type MeetingParticipantsResult = {
  * @param options 当前身份、媒体及服务端成员状态。
  * @returns 含账户标识与共享状态的完整成员列表。
  */
-export function useMeetingParticipants(
-  options: ParticipantOptions,
-): MeetingParticipantsResult {
+export function useMeetingParticipants(options: ParticipantOptions): MeetingParticipantsResult {
   const {
     user,
     roomUsers,
@@ -44,10 +42,7 @@ export function useMeetingParticipants(
     screenSharing,
   } = options;
   const remoteUsers = useMemo(
-    () =>
-      Object.values(roomUsers).filter(
-        (member) => member.peerId !== localPeerId,
-      ),
+    () => Object.values(roomUsers).filter((member) => member.peerId !== localPeerId),
     [localPeerId, roomUsers],
   );
   const participants = useMemo<StageParticipant[]>(

@@ -20,24 +20,15 @@ export function ConnectionFloatingCapsule({
   if (!capsule) return null;
 
   return (
-    <div
-      className="meeting-room__connection-capsule"
-      role="status"
-      aria-live="polite"
-    >
+    <div className="meeting-room__connection-capsule" role="status" aria-live="polite">
       <span className="meeting-room__connection-capsule-icon" aria-hidden="true">
         {capsule.icon === "reconnecting" ? (
-          <LoaderCircle
-            size={13.5}
-            className="animate-spin motion-reduce:animate-none"
-          />
+          <LoaderCircle size={13.5} className="animate-spin motion-reduce:animate-none" />
         ) : (
           <span className="meeting-room__diagnostics-dot" data-tone="danger" />
         )}
       </span>
-      <span className="meeting-room__connection-capsule-text">
-        {capsule.text}
-      </span>
+      <span className="meeting-room__connection-capsule-text">{capsule.text}</span>
       {capsule.canRetry && (
         <Button
           variant="outline"

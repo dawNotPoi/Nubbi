@@ -1,9 +1,10 @@
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { authClient } from "@/lib/auth/auth-client";
 import { useEffect, useRef, type ReactElement } from "react";
-import { useAudioLevel } from "../../hooks/useAudioLevel";
 import type { LocalMedia } from "../../hooks/useLocalMedia";
 import { DesktopMeetingLobby } from "./DesktopMeetingLobby";
 import { MobileMeetingLobby } from "./MobileMeetingLobby";
+import "./style.css";
 
 type MeetingLobbyProps = {
   title: string;
@@ -12,21 +13,21 @@ type MeetingLobbyProps = {
 };
 
 /**
- * 渲染入会准备页，预览本地媒体并配置设备，按平台分发桌面双栏或手机视图。
+ * 为双端准备页提供本人资料与本机预览，沿用会议室持有的媒体流。
  * @param props 会议标题、本地媒体状态以及加入操作。
  * @returns 不向其他成员发布媒体的独立准备界面。
  */
-export default function MeetingLobby({
-  title,
-  media,
-  onJoin,
-}: MeetingLobbyProps): ReactElement {
+export default function MeetingLobby({ title, media, onJoin }: MeetingLobbyProps): ReactElement {
   const isMobile = useIsMobile();
+  const { data: session } = authClient.useSession();
+  const user = session?.user
+    ? {
+        name: session.user.name,
+        avatarSrc: session.user.image ?? undefined,
+        userId: session.user.id,
+      }
+    : undefined;
   const videoRef = useRef<HTMLVideoElement>(null);
-  const level = useAudioLevel(
-    media.stream.getAudioTracks()[0],
-    media.audio.open,
-  );
 
   useEffect(() => {
     const video = videoRef.current;
@@ -45,41 +46,30 @@ export default function MeetingLobby({
       muted
       playsInline
       aria-label="本地摄像头预览"
-      className={`size-full object-contain ${media.video.open ? "" : "invisible"}`}
+      className={media.video.open ? "size-full object-cover -scale-x-100" : "size-full invisible"}
     />
   );
 
   /**
-   * 取消待授权请求并关闭两路设备后，以仅收听模式加入会议。
+   * 取消待授权请求并关闭两路设备后，跳过等待直接加入会议。
    * @returns 无返回值。
    */
-  function joinListenOnly(): void {
+  function skipPendingAndJoin(): void {
     void media.toggle("audio", false);
     void media.toggle("video", false);
     onJoin();
   }
 
-  if (!isMobile) {
-    return (
-      <DesktopMeetingLobby
-        title={title}
-        media={media}
-        preview={preview}
-        level={level}
-        onJoin={onJoin}
-        onListen={joinListenOnly}
-      />
-    );
-  }
-
+  const LobbyView = isMobile ? MobileMeetingLobby : DesktopMeetingLobby;
   return (
-    <MobileMeetingLobby
+    <LobbyView
       title={title}
+      user={user}
       media={media}
       preview={preview}
-      level={level}
+      pending={media.busy.audio || media.busy.video}
       onJoin={onJoin}
-      onListen={joinListenOnly}
+      onSkipPending={skipPendingAndJoin}
     />
   );
 }

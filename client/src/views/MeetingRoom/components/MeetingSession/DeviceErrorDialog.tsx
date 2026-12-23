@@ -8,11 +8,7 @@ import type { MediaToggleKind } from "../../types";
 
 type DeviceErrorKind = MediaToggleKind | "screen";
 
-const DEVICE_ERROR_ORDER: readonly DeviceErrorKind[] = [
-  "audio",
-  "video",
-  "screen",
-];
+const DEVICE_ERROR_ORDER: readonly DeviceErrorKind[] = ["audio", "video", "screen"];
 
 const DEVICE_ERROR_TITLES: Record<DeviceErrorKind, string> = {
   audio: "麦克风无法开启",

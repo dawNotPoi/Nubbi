@@ -5,6 +5,7 @@ import {
   type McpNoteAction,
 } from "@/lib/mcpPolicy";
 import type { NoteAction } from "@/lib/notePolicy";
+import { isGeneralApiKey, isPublicationKey, publicationRoot } from "@/services/auth/api-key-policy";
 import type {
   NextFunction,
   Request,
@@ -32,14 +33,25 @@ const isMcpPolicyContext = (context: RequestAuthContext): boolean =>
   (context.apiKey?.metadata?.kind === "mcp" ||
     hasMcpPermissionFingerprint(context.apiKey?.permissions));
 
-/** 校验 API Key 的 scoped 权限是否允许指定资源上的指定操作 */
+/**
+ * 目录只读密钥不能访问普通业务，其他密钥也不能读取开放接口。
+ * @param context 已认证的请求身份。
+ * @param resource 路由要求的资源。
+ * @param action 路由要求的操作。
+ * @returns 密钥是否具备所需权限。
+ */
 const hasScope = (
   context: RequestAuthContext,
   resource: string,
   action: string,
 ): boolean => {
   if (context.method !== "apiKey") return true;
-  const permissions = context.apiKey?.permissions;
+  if (!context.apiKey) return false;
+  const { permissions, metadata } = context.apiKey;
+  if (resource === "publishedNotes") {
+    return action === "read" && publicationRoot(metadata, permissions) !== null;
+  }
+  if (isPublicationKey(metadata, permissions)) return false;
   const isMcp = isMcpPolicyContext(context);
   if (
     isMcp &&
@@ -54,6 +66,7 @@ const hasScope = (
 
 /** API Key 授权选项 */
 type AuthorizationOptions = {
+  apiKeyOnly?: boolean;
   mcpOnly?: boolean;
   rejectMcp?: boolean;
 };
@@ -67,8 +80,12 @@ const authorize =
   ): RequestHandler =>
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // 开放接口缺少密钥时直接拒绝，不触发会话解析。
+      if (options.apiKeyOnly && !req.get("x-api-key")) return void unauthorized(res);
       const context = await authenticateWithApiKey(req);
-      if (!context) return void unauthorized(res);
+      if (!context || (options.apiKeyOnly && context.method !== "apiKey")) {
+        return void unauthorized(res);
+      }
 
       if (options.mcpOnly) {
         if (context.method !== "apiKey") return void unauthorized(res);
@@ -87,12 +104,9 @@ const authorize =
         );
       }
 
-      const isScopedKey =
-        context.method === "apiKey" &&
-        (context.apiKey?.permissions !== null ||
-          context.apiKey?.metadata?.kind === "mcp");
+      const isScopedKey = context.method === "apiKey" && !isGeneralApiKey(context.apiKey);
       if (
-        isScopedKey &&
+        (isScopedKey || options.apiKeyOnly) &&
         (!resource || !action || !hasScope(context, resource, action))
       ) {
         return void forbidden(res);
@@ -124,7 +138,13 @@ export async function requireAuthWithApiKey(
   await authorize()(req, res, next);
 }
 
-/** 拒绝 scoped API Key（带权限限制或 MCP 类型）访问非 MCP 端点 */
+/**
+ * 拒绝受限密钥访问文件、会议等普通业务接口。
+ * @param req 当前业务请求。
+ * @param res 认证失败时直接返回错误。
+ * @param next 成功后由下游复用认证上下文。
+ * @returns 无返回值。
+ */
 export async function rejectScopedApiKeys(
   req: Request,
   res: Response,
@@ -137,10 +157,7 @@ export async function rejectScopedApiKeys(
   try {
     const context = await getApiKeyContext(key);
     if (!context) return void unauthorized(res);
-    if (
-      context.apiKey?.permissions !== null ||
-      context.apiKey?.metadata?.kind === "mcp"
-    ) {
+    if (!isGeneralApiKey(context.apiKey)) {
       return void forbidden(res);
     }
     attachAuthContext(req, context);
@@ -150,7 +167,13 @@ export async function rejectScopedApiKeys(
   }
 }
 
-/** 普通用户对笔记操作的授权中间件（拒绝 MCP API Key） */
+/** 开放接口只接受绑定目录的只读密钥，通用密钥也需经过用途校验。 */
+export const requirePublishedNotesKey: RequestHandler = authorize("publishedNotes", "read", { apiKeyOnly: true });
+
+/**
+ * @param action 笔记路由要求的操作。
+ * @returns 拒绝目录只读与 MCP 密钥的笔记授权中间件。
+ */
 export const requireNotePermission = (action: NoteAction): RequestHandler =>
   authorize("note", action, { rejectMcp: true });
 

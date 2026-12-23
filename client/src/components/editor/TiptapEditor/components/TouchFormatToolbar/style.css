@@ -1,0 +1,112 @@
+.dn-editor__toolbar-anchor {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  z-index: var(--editor-z-toolbar);
+  pointer-events: none;
+}
+
+.dn-editor__touch-toolbar {
+  position: absolute;
+  inset: auto auto 0 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 3px max(4px, env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom))
+    max(4px, env(safe-area-inset-left));
+  border-top: 1px solid var(--editor-border-strong);
+  background: var(--editor-surface);
+  color: var(--editor-text-muted);
+  font: 500 13px/1.4 var(--editor-font);
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+}
+
+.dn-editor__touch-toolbar[data-keyboard] { padding-bottom: 3px; }
+
+.dn-editor__tool-scroll {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  padding-right: 14px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+}
+.dn-editor__tool-scroll::-webkit-scrollbar { display: none; }
+.dn-editor__tool-scroll [role="group"] {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.dn-editor__tool-scroll [role="group"] > span { padding-inline: 6px 2px; }
+.dn-editor__tool-scroll [role="group"] + [role="group"]::before {
+  content: "";
+  height: 18px;
+  border-left: 1px solid var(--editor-border-strong);
+  margin-inline: 4px;
+}
+.dn-editor__dismiss-keyboard {
+  flex: none;
+  border-left: 1px solid var(--editor-border);
+  padding-left: 3px;
+}
+
+.dn-editor__touch-toolbar button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.dn-editor__touch-toolbar svg { pointer-events: none; }
+.dn-editor__touch-toolbar button[data-danger] { color: var(--editor-danger); }
+.dn-editor__touch-toolbar button[aria-pressed="true"] {
+  color: var(--editor-accent);
+  background: var(--editor-accent-soft);
+}
+.dn-editor__touch-toolbar button:disabled { color: var(--editor-placeholder); cursor: default; }
+.dn-editor__touch-toolbar button:focus-visible {
+  outline: 2px solid var(--editor-border-focus);
+  outline-offset: -2px;
+}
+
+.dn-editor__drag-prompt {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 6px 12px;
+  border: 1px solid var(--editor-border);
+  border-radius: var(--radius-control, 8px);
+  background: var(--editor-surface);
+  box-shadow: var(--editor-shadow-focus);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .dn-editor__touch-toolbar button:enabled:not([aria-pressed="true"]):hover {
+    background: var(--editor-surface-hover);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dn-editor__touch-toolbar button {
+    transition: scale 100ms ease, background-color 120ms ease, color 120ms ease;
+  }
+  .dn-editor__touch-toolbar button:enabled:active { scale: .96; }
+}

@@ -1,4 +1,5 @@
-import { Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Minimize2, Users } from "lucide-react";
 import { useEffect, type CSSProperties, type ReactElement } from "react";
 import type { MeetingStage } from "../hooks/useMeetingStage";
 import type { DerivedConnectionStatus } from "../model/connectionStatus";
@@ -25,21 +26,13 @@ export default function MainVideoStage({
   connectionCapsule,
   onRetryConnection,
 }: MainVideoStageProps): ReactElement {
-  const {
-    participants,
-    activeParticipantId,
-    expandedParticipantId,
-    exitExpanded,
-  } = stage;
+  const { participants, activeParticipantId, expandedParticipantId, exitExpanded } = stage;
   const count = participants.length;
   const expandedParticipant = expandedParticipantId
-    ? participants.find(
-        (participant) => participant.id === expandedParticipantId,
-      )
+    ? participants.find((participant) => participant.id === expandedParticipantId)
     : undefined;
   const activeParticipant =
-    participants.find((participant) => participant.id === activeParticipantId) ??
-    participants[0];
+    participants.find((participant) => participant.id === activeParticipantId) ?? participants[0];
 
   useEffect(() => {
     if (!expandedParticipantId) return;
@@ -76,10 +69,7 @@ export default function MainVideoStage({
       <section className="meeting-room__stage" aria-label="视频舞台">
         {connectionCapsule && (
           <div className="meeting-room__stage-overlays">
-            <ConnectionFloatingCapsule
-              capsule={connectionCapsule}
-              onRetry={onRetryConnection}
-            />
+            <ConnectionFloatingCapsule capsule={connectionCapsule} onRetry={onRetryConnection} />
           </div>
         )}
         <div className="meeting-room__stage-empty">
@@ -90,37 +80,41 @@ export default function MainVideoStage({
     );
   }
 
-  const soloParticipant =
-    count === 1 ? participants[0] : expandedParticipant;
+  const soloParticipant = count === 1 ? participants[0] : expandedParticipant;
+  const canRestore = count > 1 && Boolean(expandedParticipant);
 
   return (
     <section className="meeting-room__stage" aria-label="视频舞台">
       {connectionCapsule && (
         <div className="meeting-room__stage-overlays">
-          <ConnectionFloatingCapsule
-            capsule={connectionCapsule}
-            onRetry={onRetryConnection}
-          />
+          <ConnectionFloatingCapsule capsule={connectionCapsule} onRetry={onRetryConnection} />
         </div>
       )}
       <div className="meeting-room__stage-viewport">
+        {canRestore && (
+          <Button
+            variant="ghost"
+            size={null}
+            className="meeting-room__restore-view"
+            aria-label="退出放大画面"
+            aria-keyshortcuts="Escape"
+            onClick={exitExpanded}
+          >
+            <Minimize2 size={13} aria-hidden="true" />
+            还原视图
+            <kbd aria-hidden="true">Esc</kbd>
+          </Button>
+        )}
         {stage.isAudioOnly ? (
-          <AudioAvatarStage
-            participants={participants}
-            speakingIds={speakingIds}
-          />
+          <AudioAvatarStage participants={participants} speakingIds={speakingIds} />
         ) : soloParticipant ? (
           <ul className="meeting-room__solo-stage" aria-label="主画面">
             <ParticipantTile
               participant={soloParticipant}
               isSpeaking={speakingIds.has(soloParticipant.id)}
               variant="solo"
-              onActivate={count > 1 ? exitExpanded : undefined}
-              activateLabel={
-                count > 1
-                  ? `退出 ${soloParticipant.name} 的放大画面`
-                  : undefined
-              }
+              onActivate={canRestore ? exitExpanded : undefined}
+              activateLabel={canRestore ? `退出 ${soloParticipant.name} 的放大画面` : undefined}
             />
           </ul>
         ) : stage.layout === "list" && activeParticipant ? (
@@ -130,9 +124,7 @@ export default function MainVideoStage({
                 participant={activeParticipant}
                 isSpeaking={speakingIds.has(activeParticipant.id)}
                 variant="list-main"
-                onActivate={() =>
-                  stage.activateListMainTile(activeParticipant.id)
-                }
+                onActivate={() => stage.activateListMainTile(activeParticipant.id)}
                 activateLabel={`将 ${activeParticipant.name} 放大到整个舞台`}
               />
             </ul>
@@ -145,10 +137,8 @@ export default function MainVideoStage({
                     participant={participant}
                     isSpeaking={speakingIds.has(participant.id)}
                     variant="filmstrip"
-                    onActivate={() =>
-                      stage.activateListQueueTile(participant.id)
-                    }
-                    activateLabel={`将 ${participant.name} 切换到左侧主画面`}
+                    onActivate={() => stage.activateListQueueTile(participant.id)}
+                    activateLabel={`将 ${participant.name} 切换到主画面`}
                   />
                 ))}
             </ul>

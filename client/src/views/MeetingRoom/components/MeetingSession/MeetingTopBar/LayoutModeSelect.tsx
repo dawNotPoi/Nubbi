@@ -6,6 +6,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { ChevronDown, Grid2X2, PanelRight } from "lucide-react";
 import type { ReactElement } from "react";
 import type { MeetingLayout } from "../hooks/useMeetingStage";
@@ -29,13 +30,10 @@ type LayoutModeSelectProps = {
  * @param props 当前生效的布局模式与切换回调。
  * @returns 带当前图标、文案与单选勾选菜单的布局下拉按钮。
  */
-export function LayoutModeSelect({
-  layout,
-  onChange,
-}: LayoutModeSelectProps): ReactElement {
+export function LayoutModeSelect({ layout, onChange }: LayoutModeSelectProps): ReactElement {
+  const mobile = useIsMobile();
   const currentOption =
-    LAYOUT_OPTIONS.find((option) => option.value === layout) ??
-    LAYOUT_OPTIONS[0];
+    LAYOUT_OPTIONS.find((option) => option.value === layout) ?? LAYOUT_OPTIONS[0];
   const CurrentIcon = currentOption.icon;
 
   return (
@@ -54,11 +52,7 @@ export function LayoutModeSelect({
       >
         <CurrentIcon size={13.5} aria-hidden="true" />
         <span className="meeting-room__top-label">{currentOption.label}</span>
-        <ChevronDown
-          size={13}
-          className="meeting-room__layout-chevron"
-          aria-hidden="true"
-        />
+        <ChevronDown size={13} className="meeting-room__layout-chevron" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
@@ -76,6 +70,7 @@ export function LayoutModeSelect({
             <DropdownMenuRadioItem
               key={value}
               value={value}
+              closeOnClick={mobile || undefined}
               className="meeting-room__layout-menu-item"
             >
               <Icon size={14} aria-hidden="true" />

@@ -1,0 +1,417 @@
+/* 正文和挂在弹窗、页面根部的浮层分别解析宿主令牌，独立嵌入也有默认值。 */
+:where(.dn-editor, .dn-editor__suggestion-anchor, .dn-editor__slash-command-popover, .dn-editor__bubble-menu,
+       .dn-editor__toolbar-anchor, .dn-editor__link-anchor,
+       .dn-editor__image-panel, .dn-editor__image-dialog, .dn-editor__touch-toolbar) {
+  --editor-bg: transparent;
+  --editor-surface: var(--surface, #fff);
+  --editor-surface-hover: var(--bg-row-hover, #f5f6f8);
+  --editor-border: var(--border-row, #efeff1);
+  --editor-border-strong: var(--border-button, #e4e6ea);
+  --editor-border-focus: var(--focus-border, #1570ef);
+  --editor-shadow: var(--shadow-editor-image, 0 1px 3px rgb(18 22 33 / 6%));
+  --editor-shadow-focus: var(--shadow-popover, 0 4px 16px -2px rgb(18 22 33 / 12%));
+  --editor-text: var(--text-primary, #18191b);
+  --editor-text-muted: var(--text-muted, #575b63);
+  --editor-heading: var(--text-primary, #18191b);
+  --editor-placeholder: var(--text-subtle, #8a8f99);
+  --editor-divider: var(--border-row, #efeff1);
+  --editor-code-block-bg: var(--editor-surface);
+  --editor-code-toolbar-bg: var(--surface-subtle, #f9f9fa);
+  --editor-accent: var(--brand, #1570ef);
+  --editor-selection: color-mix(in srgb, var(--editor-accent) 22%, transparent);
+  --editor-block-selection: color-mix(in srgb, var(--editor-accent) 9%, transparent);
+  --editor-accent-strong: var(--primary-hover, #0e5fd8);
+  --editor-accent-soft: var(--brand-soft, #eff6ff);
+  --editor-accent-glow: var(--focus-ring, rgb(21 112 239 / 24%));
+  --editor-danger: var(--danger-text, #e5484d);
+  --editor-font: var(--font-ui, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif);
+  --editor-z-toolbar: calc(var(--z-mobile-batch, 40) + 1);
+  --editor-z-drag: calc(var(--editor-z-toolbar) + 1);
+  --editor-z-popover: var(--z-popover, 1200);
+}
+
+.dn-editor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border-radius: var(--radius-panel, 10px);
+  background: var(--editor-bg);
+  transition: box-shadow 200ms;
+}
+
+.dn-editor .dn-editor__content {
+  min-height: 320px;
+  width: 100%;
+  padding-bottom: 64px;
+  outline: none;
+  color: var(--editor-text);
+  font-family: var(--editor-font);
+  font-size: 16px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  caret-color: var(--editor-text);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dn-editor[data-editor-mode="touch"] .dn-editor__content {
+  min-height: 280px;
+  padding-bottom: 48px;
+}
+
+/* 空白处也能点入编辑，长正文自然撑开，滚动由弹窗的编辑区承接。 */
+.dn-editor.dn-editor--draft {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  height: auto;
+}
+
+.dn-editor.dn-editor--draft .dn-editor__content {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+}
+
+/* 实际遮挡由当前工具栏测量，避免弹窗已经避让键盘时重复留白。 */
+.dn-editor[data-editor-mode="touch"][data-toolbar-visible] .dn-editor__content {
+  padding-bottom: calc(var(--editor-bottom-inset, 0px) + 24px);
+}
+
+.dn-editor .dn-editor__content::selection,
+.dn-editor .dn-editor__content *::selection {
+  background: var(--editor-selection);
+}
+
+.dn-editor .dn-editor__block-selection::selection,
+.dn-editor .dn-editor__block-selection *::selection {
+  background: transparent;
+}
+
+.dn-editor .dn-editor__content p {
+  padding: 0;
+  margin: 0;
+}
+
+.dn-editor .dn-editor__content ul,
+.dn-editor .dn-editor__content ol {
+  --editor-list-indent: 2rem;
+  padding: 0;
+  padding-inline-start: var(--editor-list-indent);
+  margin: 0;
+}
+
+.dn-editor .dn-editor__content ul {
+  list-style: disc;
+}
+
+.dn-editor .dn-editor__content ol {
+  list-style: decimal;
+  --editor-list-indent: max(2rem, calc(var(--editor-marker-digits, 0ch) + 1em));
+  --editor-marker-digits: 0ch;
+}
+
+.dn-editor .dn-editor__content ol > li::marker {
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-editor .dn-editor__content li {
+  padding: 2px 0 2px 0.2rem;
+  margin: 0;
+}
+
+.dn-editor .dn-editor__content li p {
+  padding: 0;
+  margin: 0;
+}
+
+.dn-editor .dn-editor__content li > :not(:first-child) {
+  margin-top: 4px;
+}
+
+.dn-editor .dn-editor__content :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--editor-heading);
+}
+
+.dn-editor .tiptap-mathematics-render {
+  color: inherit;
+}
+
+.dn-editor .tiptap-mathematics-render[data-type="inline-math"] {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.dn-editor .tiptap-mathematics-render[data-type="block-math"] {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  padding: 0.75rem 0;
+  text-align: center;
+}
+
+.dn-editor .tiptap-mathematics-render[data-type="block-math"] .block-math-inner {
+  width: max-content;
+  min-width: 100%;
+}
+
+.dn-editor .tiptap-mathematics-render .katex-display {
+  margin: 0;
+}
+
+.dn-editor .tiptap-mathematics-render--editable:hover {
+  background: var(--editor-surface-hover);
+}
+
+.dn-editor .block-math-error,
+.dn-editor .inline-math-error {
+  color: var(--editor-danger);
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+}
+
+.dn-editor .dn-editor__content h1 { font-size: 26px; }
+.dn-editor .dn-editor__content h2 { font-size: 21px; }
+.dn-editor .dn-editor__content h3 { font-size: 17px; }
+.dn-editor .dn-editor__content h4 { font-size: 16px; }
+.dn-editor .dn-editor__content h5 { font-size: 15px; }
+.dn-editor .dn-editor__content h6 { font-size: 14px; }
+.dn-editor .dn-editor__content :is(h3, h4) { color: var(--editor-heading-mid, var(--editor-heading)); }
+.dn-editor .dn-editor__content :is(h5, h6) { color: var(--editor-text-muted); }
+
+.dn-editor .dn-editor__content code {
+  border: none;
+  border-radius: 4px;
+  background: var(--editor-inline-code-bg, var(--editor-accent-soft));
+  padding: 0.16em 0;
+  font-size: 0.875em;
+  font-family:
+    "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Menlo, Monaco,
+    Consolas, "Liberation Mono", "Courier New", monospace;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--editor-blue-ink, var(--editor-text));
+}
+
+.dn-editor .dn-editor__content :not(pre) > code {
+  --editor-code-inline-padding: 0.32em;
+  border: 1px solid var(--editor-inline-code-border, var(--editor-border));
+  position: relative;
+  padding-inline: var(--editor-code-inline-padding);
+  line-height: 1lh;
+  /* 共用正文行框的起点，避免等宽字体的基线差撑高原生选区。 */
+  vertical-align: top;
+  white-space: break-spaces;
+}
+
+/* 原生选区覆盖字符，首尾的半透明遮罩只补齐选中的内边距。 */
+.dn-editor__content code:has(.dn-editor__code-start-selected)::before,
+.dn-editor__content code:has(.dn-editor__code-end-selected)::after {
+  content: "";
+  position: absolute;
+  inline-size: var(--editor-code-inline-padding);
+  block-size: 1lh;
+  background: var(--editor-selection);
+  pointer-events: none;
+}
+.dn-editor__content code:has(.dn-editor__code-start-selected)::before { inset-inline-start: 0; }
+.dn-editor__content code:has(.dn-editor__code-end-selected)::after { inset-inline-end: 0; }
+
+.dn-editor .dn-editor__content pre {
+  padding: 0.6rem 0;
+  margin: 0;
+}
+
+.dn-editor .dn-editor__content pre code {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.dn-editor .dn-editor__content blockquote {
+  --editor-quote-rule-width: 2px;
+  padding: 4px 12px 4px 18px;
+  margin: 0;
+  border-inline-start: var(--editor-quote-rule-width) solid var(--editor-blue-line, var(--editor-accent));
+  background: var(--editor-tint, var(--editor-surface-hover));
+  color: var(--clarity-gray-10, var(--editor-text));
+}
+
+.dn-editor .dn-editor__content blockquote > :not(:first-child) { margin-top: 8px; }
+
+.dn-editor .dn-editor__block-selection {
+  position: relative;
+  border-radius: var(--radius-compact, 6px);
+  outline: none;
+}
+
+.dn-editor .dn-editor__content .dn-editor__block-selection::after {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 0;
+  border-radius: inherit;
+  background: var(--editor-block-selection);
+  content: "";
+  pointer-events: none;
+}
+
+.dn-editor .dn-editor__content li.dn-editor__block-selection::after {
+  inset-inline-start: calc(0px - var(--editor-list-indent));
+}
+
+.dn-editor .dn-editor__content blockquote.dn-editor__block-selection::after {
+  inset-inline-start: calc(0px - var(--editor-quote-rule-width));
+}
+
+.dn-editor .dn-editor__block-selection > .ProseMirror-selectednode {
+  outline: none;
+}
+
+.dn-editor__content--dragging .dn-editor__block-selection {
+  opacity: 0.55;
+}
+
+.dn-editor .dn-editor__content hr {
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: linear-gradient(var(--editor-divider), var(--editor-divider)) center / 100% 1px no-repeat;
+}
+
+.dn-editor .dn-editor__content p.is-editor-empty:first-child::before,
+.dn-editor .dn-editor__content.ProseMirror-focused .is-empty::before {
+  float: left;
+  height: 0;
+  color: var(--editor-placeholder);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+/* 区块之间的距离由相邻节点决定，首块直接对齐文档正文起点。 */
+.dn-editor .dn-editor__content > :not(:first-child) { margin-top: var(--block-space, 12px); }
+.dn-editor .dn-editor__content > p + p { --block-space: 8px; }
+.dn-editor .dn-editor__content > :is(blockquote, hr) + *,
+.dn-editor .dn-editor__content > * + :is(blockquote, hr) { --block-space: 20px; }
+.dn-editor .dn-editor__content > * + h1 { --block-space: 36px; }
+.dn-editor .dn-editor__content > * + h2 { --block-space: 28px; }
+.dn-editor .dn-editor__content > * + :is(h3, h4, h5, h6) { --block-space: 22px; }
+.dn-editor .dn-editor__content > :is(h1, h2, h3, h4, h5, h6) + p { --block-space: 6px; }
+.dn-editor .dn-editor__content > :first-child { margin-top: 0; }
+
+.dn-editor .dn-editor__drag-handle {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: var(--radius-compact, 6px);
+  color: var(--editor-text-muted);
+  cursor: grab;
+}
+
+.dn-editor .dn-editor__drag-handle:focus-visible {
+  outline: 2px solid var(--editor-border-focus);
+  outline-offset: -2px;
+}
+
+.dn-editor .dn-editor__drag-handle:active {
+  cursor: grabbing;
+}
+
+.dn-editor__drop-cursor {
+  border-radius: var(--radius-compact, 6px);
+}
+
+/* 预览层独立于可编辑 DOM，正文滚动时跟随内容，鼠标仍可命中原控件。 */
+.dn-editor__marquee-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  user-select: none;
+}
+
+.dn-editor__marquee-layer > div { position: absolute; inset: 0 auto auto 0; }
+.dn-editor__marquee {
+  border: 1px solid var(--editor-accent);
+  background: color-mix(in srgb, var(--editor-accent) 7%, transparent);
+}
+.dn-editor__marquee-fill {
+  border-radius: var(--radius-compact, 6px);
+  background: var(--editor-block-selection);
+}
+.dn-editor--reselecting .dn-editor__content {
+  --editor-block-selection: transparent;
+  --editor-selection: transparent;
+}
+
+
+
+.dn-editor .ProseMirror-focused {
+  outline: none;
+}
+
+.dn-editor__suggestion-anchor,
+.dn-editor__link-anchor {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  z-index: var(--editor-z-popover);
+}
+
+.dn-editor__slash-command-popover {
+  position: absolute;
+  width: max-content;
+  visibility: hidden;
+  box-sizing: border-box;
+  overflow: hidden;
+  font-family: var(--editor-font);
+  color: var(--editor-text);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--editor-border);
+  border-radius: var(--radius-panel, 10px);
+  background: var(--editor-surface);
+  box-shadow: var(--editor-shadow-focus);
+  padding: 0.25rem;
+}
+
+.dn-editor__slash-command-menu {
+  width: min(340px, calc(100vw - 32px));
+  max-width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.dn-editor__slash-command-menu::-webkit-scrollbar {
+  display: none;
+}
+
+.dn-editor__slash-command-popover[data-editor-mode="touch"] [role="option"] {
+  min-height: 44px;
+}
+
+.dn-editor__bubble-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.35rem;
+  border: 1px solid var(--editor-border);
+  border-radius: var(--radius-panel, 10px);
+  background: var(--editor-surface);
+  box-shadow: var(--editor-shadow-focus);
+}

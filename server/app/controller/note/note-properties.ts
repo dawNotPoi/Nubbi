@@ -8,7 +8,6 @@ type MutableNoteProperties = Pick<
   | "author"
   | "source"
   | "status"
-  | "published"
   | "tags"
   | "cover"
   | "password"

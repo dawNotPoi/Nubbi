@@ -1,0 +1,86 @@
+/* 宽表在阅读列内滚动，圆角外框固定在可视区域。 */
+.dn-editor .dn-editor__content .tableWrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--editor-table-border, var(--editor-border));
+  border-radius: var(--radius-control, 8px);
+  background: var(--editor-surface);
+}
+
+.dn-editor .dn-editor__content table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--editor-text);
+  font-size: var(--font-size-sm, 14px);
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-editor .dn-editor__content :is(th, td) {
+  position: relative;
+  padding: 9px 12px;
+  border: 0;
+  background: var(--editor-surface);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.dn-editor .dn-editor__content tr + tr > :is(th, td) {
+  border-block-start: 1px solid var(--editor-table-border, var(--editor-border));
+}
+.dn-editor .dn-editor__content :is(th, td) + :is(th, td) {
+  border-inline-start: 1px solid var(--editor-table-border, var(--editor-border));
+}
+
+.dn-editor .dn-editor__content th {
+  background: var(--editor-table-header, var(--editor-surface-hover));
+  color: var(--editor-table-ink, var(--editor-text));
+  font-weight: 600;
+  text-align: start;
+}
+
+@media (hover: hover) {
+  .dn-editor .dn-editor__content tr:hover > td:not(.selectedCell) {
+    background: var(--editor-tint, var(--editor-surface-hover));
+  }
+}
+
+.dn-editor .dn-editor__content :is(th, td) > p + p { margin-top: 4px; }
+
+/* 选区沿用编辑器的浅蓝遮罩，保留表头与正文的明度差。 */
+.dn-editor .dn-editor__content .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--editor-cell-selection, var(--editor-block-selection));
+  content: "";
+  pointer-events: none;
+}
+
+.dn-editor__bubble-menu.dn-editor__table-menu {
+  padding: 4px;
+  background: var(--editor-surface);
+  border-color: var(--editor-border);
+  box-shadow: var(--editor-shadow-focus);
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.dn-editor__table-menu > div { flex-shrink: 0; }
+.dn-editor__table-menu button { color: var(--editor-text-muted); }
+.dn-editor__table-menu button:focus-visible { outline: 2px solid var(--editor-border-focus); outline-offset: -2px; }
+.dn-editor__delete-table button:hover { color: var(--editor-danger); background: var(--danger-bg, #fef3f2); }
+
+@media (pointer: coarse) {
+  .dn-editor__table-menu button { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 767px) {
+  .dn-editor .dn-editor__content :is(th, td) { padding-inline: 10px; }
+  .dn-editor__table-menu [role="group"] { gap: 0; padding-inline: 1px; }
+  .dn-editor__table-menu [role="group"] > span { padding-inline: 1px; }
+  .dn-editor__delete-table { padding-inline-start: 2px; }
+}

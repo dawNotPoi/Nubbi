@@ -12,6 +12,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { DeviceStatus } from "../../../types";
 
 type MediaDeviceControlProps = {
+  isMobile: boolean;
   deviceName: "麦克风" | "摄像头";
   label: string;
   icon: ReactNode;
@@ -25,9 +26,10 @@ type MediaDeviceControlProps = {
 /**
  * 将设备开关与设备选择拆成独立的可聚焦控件，选设备时沿用当前开关状态。
  * @param props 设备名称、显示与授权状态、设备列表及操作。
- * @returns 带有上拉设备选择菜单的分组按钮。
+ * @returns 手机端独立设备开关或带上拉菜单的桌面分组按钮。
  */
 export function MediaDeviceControl({
+  isMobile,
   deviceName,
   label,
   icon,
@@ -37,9 +39,27 @@ export function MediaDeviceControl({
   onToggle,
   onSelect,
 }: MediaDeviceControlProps): ReactElement {
+  const toggle = (
+    <Button
+      variant="ghost"
+      pressable
+      className="meeting-room__control-action meeting-room__device-toggle"
+      aria-label={busy ? `等待${deviceName}权限` : deviceName}
+      aria-pressed={status.open}
+      title={label}
+      loading={busy}
+      onClick={onToggle}
+    >
+      {!busy && icon}
+      <span className="meeting-room__control-label">
+        {isMobile ? deviceName : busy ? "等待权限…" : label}
+      </span>
+    </Button>
+  );
+  if (isMobile) return toggle;
+
   const available = devices.filter((device) => device.deviceId);
   const menuLabel = `选择${deviceName}设备`;
-
   return (
     <div
       role="group"
@@ -47,21 +67,7 @@ export function MediaDeviceControl({
       className="meeting-room__device"
       data-off={!status.open}
     >
-      <Button
-        variant="ghost"
-        pressable
-        className="meeting-room__control-action meeting-room__device-toggle"
-        aria-label={busy ? `等待${deviceName}权限` : deviceName}
-        aria-pressed={status.open}
-        title={label}
-        loading={busy}
-        onClick={onToggle}
-      >
-        {!busy && icon}
-        <span className="meeting-room__control-label">
-          {busy ? "等待权限…" : label}
-        </span>
-      </Button>
+      {toggle}
       <DropdownMenu>
         <DropdownMenuTrigger
           disabled={busy}
@@ -88,28 +94,17 @@ export function MediaDeviceControl({
           className="meeting-room__device-menu"
         >
           {available.length ? (
-            <DropdownMenuRadioGroup
-              value={status.deviceId}
-              onValueChange={onSelect}
-            >
+            <DropdownMenuRadioGroup value={status.deviceId} onValueChange={onSelect}>
               {available.map((device, index) => (
-                <DropdownMenuRadioItem
-                  key={device.deviceId}
-                  value={device.deviceId}
-                >
-                  <span
-                    className="meeting-room__participant-name"
-                    title={device.label}
-                  >
+                <DropdownMenuRadioItem key={device.deviceId} value={device.deviceId}>
+                  <span className="meeting-room__participant-name" title={device.label}>
                     {device.label || `设备 ${index + 1}`}
                   </span>
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
           ) : (
-            <DropdownMenuItem disabled>
-              暂无设备，请先开启以授权
-            </DropdownMenuItem>
+            <DropdownMenuItem disabled>暂无设备，请先开启以授权</DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>

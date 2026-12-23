@@ -175,11 +175,12 @@
   }
   @media (hover: hover) {
     .nubbi-button-primary-outline:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
-      background: var(--button-primary-outline-hover);
+      border-color: var(--button-primary-bg);
+      background: var(--button-primary-bg);
+      color: var(--button-primary-text);
     }
   }
   .nubbi-button-outline { border: 1px solid var(--border-button); background: var(--surface); color: var(--text-primary); }
-  .nubbi-button-outline:hover:not([data-disabled]):not(:disabled) { border-color: var(--border-button-hover); }
   .nubbi-button-filter {
     border: 1px solid var(--border-button);
     background: var(--surface);
@@ -196,28 +197,101 @@
   }
   .nubbi-button-ghost { background: transparent; color: var(--text-muted); }
   .nubbi-button-ghost:hover:not([data-disabled]):not(:disabled) { color: var(--text-primary); }
-  :is(.nubbi-button-outline, .nubbi-button-secondary, .nubbi-button-ghost, .nubbi-button-filter) { @apply tool-feedback; }
+  :is(.nubbi-button-secondary, .nubbi-button-ghost, .nubbi-button-filter) { @apply tool-feedback; }
+  /* 描边按钮悬停保持不透明浅面底色，避免叠在悬停列表行上时透出灰底显得发脏。 */
+  @media (hover: hover) {
+    .nubbi-button-outline:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+      border-color: var(--border-button-hover);
+      background-color: color-mix(in srgb, var(--text-primary) 3.5%, var(--surface));
+    }
+  }
   .nubbi-button-destructive { background: var(--danger-bg); color: var(--danger-text); }
   .nubbi-button-destructive:hover:not([data-disabled]):not(:disabled) { background: var(--danger-hover); }
-  .nubbi-button-link { background: transparent; color: var(--brand); }
+  .nubbi-button-link {
+    background-color: transparent;
+    background-image: linear-gradient(
+      var(--link-underline-color, currentColor),
+      var(--link-underline-color, currentColor)
+    );
+    background-origin: content-box;
+    background-position: 0 var(--link-underline-y, calc(50% + 0.72em));
+    background-repeat: no-repeat;
+    background-size: 0% 1.5px;
+    color: var(--brand);
+    text-decoration: none;
+    transition: color 150ms ease, background-size 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) {
+    .nubbi-button-link:hover:not([data-disabled]):not(:disabled) {
+      background-size: 100% 1.5px;
+    }
+  }
+  .nubbi-button-link:focus-visible {
+    background-size: 100% 1.5px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nubbi-button-link {
+      transition: color 150ms ease;
+    }
+  }
 
   .nubbi-input {
     border-color: var(--border-button);
     background: var(--surface);
     color: var(--text-primary);
-    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+    box-shadow: var(--shadow-xs);
+    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, color 120ms ease;
   }
   .nubbi-input::placeholder { color: var(--text-placeholder); }
-  .nubbi-input:hover:not(:disabled, :focus-visible, [aria-invalid="true"], [data-invalid]) { border-color: var(--border-button-hover); }
-  .nubbi-input:focus-visible {
+  .nubbi-input:hover:not(:disabled, :focus, :focus-visible, :read-only, [aria-invalid="true"], [data-invalid]) {
+    border-color: var(--border-button-hover);
+  }
+  .nubbi-input:is(:focus, :focus-visible) {
     outline: none;
     border-color: var(--input-focus-border, var(--focus-border));
     box-shadow: 0 0 0 var(--input-focus-width, 3px) var(--input-focus-ring, var(--focus-ring));
     background: var(--surface);
   }
+  /* 只读展示字段使用浅灰内嵌底色，一眼区分可复制展示与可编辑输入。 */
+  .nubbi-input:read-only:not(:disabled) {
+    border-color: var(--border-row);
+    background: var(--surface-subtle);
+    color: var(--text-muted);
+    box-shadow: none;
+  }
+  .nubbi-input:read-only:not(:disabled):hover {
+    border-color: var(--border-button);
+    color: var(--text-primary);
+  }
+  .nubbi-input:read-only:not(:disabled):is(:focus, :focus-visible) {
+    border-color: var(--input-focus-border, var(--focus-border));
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 var(--input-focus-width, 3px) var(--input-focus-ring, var(--focus-ring));
+  }
+  /* 全站统一接管浏览器自动填充底色，避免回填时出现突兀浅蓝或淡黄块。 */
+  .nubbi-input:-webkit-autofill,
+  .nubbi-input:-webkit-autofill:hover {
+    -webkit-text-fill-color: var(--text-primary);
+    box-shadow: 0 0 0 1000px var(--surface) inset, var(--shadow-xs);
+    caret-color: var(--text-primary);
+    transition: background-color 99999s ease-in-out 0s;
+  }
+  .nubbi-input:-webkit-autofill:is(:focus, :focus-visible) {
+    -webkit-text-fill-color: var(--text-primary);
+    box-shadow:
+      0 0 0 1000px var(--surface) inset,
+      0 0 0 var(--input-focus-width, 3px) var(--input-focus-ring, var(--focus-ring));
+    caret-color: var(--text-primary);
+    transition: background-color 99999s ease-in-out 0s;
+  }
   .nubbi-input[aria-invalid="true"],
   .nubbi-input[data-invalid] { border-color: var(--danger-text); }
-  .nubbi-input:disabled { cursor: not-allowed; opacity: 0.5; }
+  .nubbi-input:disabled { cursor: not-allowed; opacity: 0.5; box-shadow: none; }
+  .nubbi-textarea {
+    resize: none;
+    line-height: 1.65;
+  }
 
   .tag-directory-search:focus-visible { background: var(--surface-subtle); }
   .tag-directory-search::selection {
@@ -251,7 +325,7 @@
   }
   .nubbi-checkbox[data-disabled] { cursor: not-allowed; opacity: 0.5; }
 
-  .nubbi-menu-positioner { z-index: 1200; }
+  .nubbi-menu-positioner { z-index: var(--z-popover); }
   .nubbi-menu-popup {
     min-width: 160px;
     max-width: calc(100vw - 24px);
@@ -284,7 +358,7 @@
     user-select: none;
   }
   .nubbi-menu-item:not([data-destructive]) { @apply row-feedback; }
-  .nubbi-menu-item:where([data-highlighted]:not([data-disabled])) { background: var(--bg-row-hover); }
+  .nubbi-menu-item:where(:is([data-highlighted], [data-popup-open]):not([data-disabled])) { background: var(--bg-row-hover); }
   .nubbi-menu-item[data-destructive] { color: var(--danger-text); }
   .nubbi-menu-item[data-destructive][data-highlighted] { background: var(--danger-bg); }
   .nubbi-menu-item:is([data-disabled], [aria-disabled="true"]) { cursor: not-allowed; opacity: 0.5; }
@@ -318,7 +392,7 @@
 
   .nubbi-toast-viewport {
     position: fixed;
-    z-index: 1400;
+    z-index: var(--z-toast);
     top: max(16px, env(safe-area-inset-top));
     right: max(12px, env(safe-area-inset-right));
     left: max(12px, env(safe-area-inset-left));
@@ -391,6 +465,25 @@
     border-radius: var(--radius-compact);
     cursor: pointer;
   }
+  /* 短消息与单个操作在桌面共用一行，避免通知遮住页头操作。 */
+  .nubbi-toast-content:has(.nubbi-toast-action-inline) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .nubbi-toast-action.nubbi-toast-action-inline {
+    min-height: 22px;
+    flex: none;
+    color: var(--accent-text);
+    text-decoration: none;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-origin: content-box;
+    background-position: 0 calc(50% + 0.72em);
+    background-repeat: no-repeat;
+    background-size: 0% 1.5px;
+    transition: color 150ms ease, background-size 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nubbi-toast-action.nubbi-toast-action-inline:hover { background-size: 100% 1.5px; }
   .nubbi-toast-action:disabled { cursor: not-allowed; opacity: 0.5; }
   .nubbi-toast:focus-visible,
   .nubbi-toast-close:focus-visible,

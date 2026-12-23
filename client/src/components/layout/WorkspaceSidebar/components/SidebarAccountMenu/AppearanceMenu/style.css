@@ -1,0 +1,3 @@
+.nubbi-appearance-menu [role="menuitemradio"][aria-checked="true"] > span:last-child {
+  color: var(--primary);
+}

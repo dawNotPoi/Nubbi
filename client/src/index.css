@@ -5,6 +5,7 @@
 @import "./styles/primitives.css";
 @config "../tailwind.config.js";
 @source "../index.html";
+@custom-variant dark (&:where([data-scheme="dark"], [data-scheme="dark"] *));
 
 /* 独立工具使用透明墨水叠层自动适配所在背景，列表行使用上下文实色阶梯；点击改由微缩动效反馈，不闪深底色。 */
 @utility tool-feedback {
@@ -143,8 +144,8 @@
     background: transparent;
   }
 
-  .dark {
-    --novel-highlight-default: #000000;
+  :root[data-scheme="dark"] {
+    --novel-highlight-default: var(--surface);
     --novel-highlight-purple: #3f2c4b;
     --novel-highlight-red: #5c1a1a;
     --novel-highlight-yellow: #5c4b1a;

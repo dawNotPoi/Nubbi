@@ -110,11 +110,7 @@ export class MediaState {
   release = (): void => {
     this.active = false;
     this.generation++;
-    const tracks = new Set([
-      ...this.stream.getTracks(),
-      this.camera,
-      this.screen,
-    ]);
+    const tracks = new Set([...this.stream.getTracks(), this.camera, this.screen]);
     tracks.forEach((track) => {
       if (!track) return;
       track.onended = null;

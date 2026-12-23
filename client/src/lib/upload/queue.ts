@@ -26,10 +26,16 @@ export const hasActiveFingerprint = (
   id: string,
   hash: string,
   size: number,
-): boolean => tasks.some((task) =>
-  task && task.id !== id && task.status !== UploadStatus.pending &&
-  !isFinishedUpload(task.status) && task.size === size && task.hash === hash,
-);
+): boolean =>
+  tasks.some(
+    (task) =>
+      task &&
+      task.id !== id &&
+      task.status !== UploadStatus.pending &&
+      !isFinishedUpload(task.status) &&
+      task.size === size &&
+      task.hash === hash,
+  );
 
 /**
  * 暂停、失败和等待选择原件的任务仍可能持有服务端预留。仅在确认释放后补位。
@@ -37,18 +43,22 @@ export const hasActiveFingerprint = (
  * @returns 首个有空位且无指纹冲突的任务 ID。
  */
 export const getNextUploadId = (tasks: (QueueEntry | null)[]): string | null => {
-  const running = tasks.filter((task) =>
-    task && task.status !== UploadStatus.pending && !isFinishedUpload(task.status),
+  const running = tasks.filter(
+    (task) => task && task.status !== UploadStatus.pending && !isFinishedUpload(task.status),
   );
   if (running.length >= MAX_ACTIVE_TASKS) return null;
   // 重选的原件沿用已占用的服务端名额，不能被尚未初始化的普通任务抢占。
-  const restored = tasks.find((task) =>
-    task?.uploadId && task.status === UploadStatus.pending && !task.cancelling &&
-    (!task.hash || !hasActiveFingerprint(running, task.id, task.hash, task.size)),
+  const restored = tasks.find(
+    (task) =>
+      task?.uploadId &&
+      task.status === UploadStatus.pending &&
+      !task.cancelling &&
+      (!task.hash || !hasActiveFingerprint(running, task.id, task.hash, task.size)),
   );
   if (restored) return restored.id;
   // 其他窗口占满名额时仅让队首探测，等初始化结果返回再调度下一项。
-  if (running.some((task) => task?.slotRetryAt && task.status === UploadStatus.initializing)) return null;
+  if (running.some((task) => task?.slotRetryAt && task.status === UploadStatus.initializing))
+    return null;
   for (const task of tasks) {
     if (!task || task.status !== UploadStatus.pending || task.cancelling) continue;
     if (!task.hash || !hasActiveFingerprint(running, task.id, task.hash, task.size)) return task.id;

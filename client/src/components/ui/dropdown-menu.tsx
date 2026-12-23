@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Menu } from "@base-ui/react/menu";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** 菜单状态容器；是否模态由调用方显式选择。 */
@@ -9,6 +9,24 @@ export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;
 /** 单选菜单分组，复用 Base UI 的键盘导航及选择语义。 */
 export const DropdownMenuRadioGroup = Menu.RadioGroup;
+/** 子菜单沿用上级菜单的键盘导航与焦点返回。 */
+export const DropdownMenuSub = Menu.SubmenuRoot;
+
+/**
+ * @param props 子菜单入口内容和交互属性。
+ * @returns 带有展开指示的菜单项。
+ */
+export function DropdownMenuSubTrigger({
+  children,
+  ...props
+}: Omit<React.ComponentPropsWithRef<typeof Menu.SubmenuTrigger>, "className">): React.ReactElement {
+  return (
+    <Menu.SubmenuTrigger {...props} className="nubbi-menu-item">
+      {children}
+      <ChevronRight aria-hidden="true" className="ml-auto size-4 shrink-0" />
+    </Menu.SubmenuTrigger>
+  );
+}
 
 /** 浮层属性；定位与视觉属于共享组件，不泄漏到业务页面。 */
 export type DropdownMenuContentProps = Omit<
@@ -36,7 +54,12 @@ export const DropdownMenuContent = React.forwardRef<
 ) {
   return (
     <Menu.Portal>
-      <Menu.Positioner align={align} side={side} sideOffset={sideOffset} className="nubbi-menu-positioner">
+      <Menu.Positioner
+        align={align}
+        side={side}
+        sideOffset={sideOffset}
+        className="nubbi-menu-positioner"
+      >
         <Menu.Popup
           {...props}
           ref={ref}

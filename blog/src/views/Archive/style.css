@@ -1,0 +1,90 @@
+.archive {
+  max-width: 760px;
+  padding-top: clamp(32px, 5vw, 70px);
+  overflow-wrap: anywhere;
+}
+.collection-head, .collection-head h1, .entry-details, .conditions, .conditions a, .sort {
+  display: flex;
+  align-items: center;
+}
+.collection-head { justify-content: space-between; margin-bottom: 20px; }
+.collection-head h1 { font-size: 32px; font-weight: 600; gap: 16px; }
+.collection-head span, .pagination { font-size: 14px; font-weight: 400; color: var(--subtle); }
+.sort { position: relative; color: var(--secondary); }
+.sort select {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 24px 0 10px;
+  background: var(--page);
+  border: none;
+  font-size: 15px;
+}
+.sort svg { position: absolute; right: 1px; pointer-events: none; }
+.conditions { gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.conditions a {
+  gap: 8px;
+  padding: 6px 12px;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.entry {
+  position: relative;
+  padding: 28px 0 16px;
+  border-top: 1px solid var(--line);
+}
+.entry:last-of-type { border-bottom: 1px solid var(--line); }
+.entry h2 {
+  font-size: clamp(19px, 2.4vw, 22px);
+  font-weight: 600;
+  line-height: 1.5;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.entry h2 a::after { content: ""; position: absolute; inset: 0; }
+.entry p {
+  margin-top: 10px;
+  color: var(--secondary);
+  line-height: 1.85;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.entry-details {
+  flex-wrap: wrap;
+  column-gap: 18px;
+  font-size: 13px;
+  margin-top: 6px;
+  color: var(--subtle);
+  min-height: 44px;
+}
+.entry-details a {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  color: var(--accent);
+  min-height: 44px;
+  min-width: 44px;
+}
+.entry-details a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.entry h2 a:is(:hover, :focus-visible) { color: var(--accent); }
+.archive-empty { text-align: center; padding-block: 84px; color: var(--secondary); }
+.archive-empty a { color: var(--accent); margin-top: 16px; }
+.pagination {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  margin-top: 28px;
+}
+.pagination span { grid-column: 2; }
+.pagination span + a { justify-self: end; }
+@media (max-width: 700px) {
+  .collection-head h1 { font-size: 26px; }
+  .entry { padding: 22px 0 10px; }
+  .entry p { font-size: 15px; }
+  .entry-details { column-gap: 12px; }
+  .sort select { font-size: 16px; }
+}

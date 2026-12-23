@@ -8,10 +8,7 @@ export type MentionMatch = {
 };
 
 /** 聊天候选列表中展示的参会者基本信息。 */
-export type MentionUser = Pick<
-  VideoRoomUser,
-  "peerId" | "userId" | "name" | "image"
->;
+export type MentionUser = Pick<VideoRoomUser, "peerId" | "userId" | "name" | "image">;
 
 /**
  * 合并当前用户与远端参会者列表并按身份去重，生成可提及成员名单。
@@ -48,10 +45,7 @@ export const getMentionUsers = (
  * @param cursorIndex 当前光标偏移量。
  * @returns 匹配信息；未处于提及输入状态时返回 null。
  */
-export const getMentionMatch = (
-  draft: string,
-  cursorIndex: number,
-): MentionMatch | null => {
+export const getMentionMatch = (draft: string, cursorIndex: number): MentionMatch | null => {
   const beforeCursor = draft.slice(0, cursorIndex);
   const match = beforeCursor.match(/(^|\s)@([^\s@]*)$/);
   if (!match) return null;
@@ -75,9 +69,7 @@ export const getMentionSuggestions = (
   if (!match) return [];
   const keyword = match.keyword.trim().toLowerCase();
   if (!keyword) return users;
-  return users.filter((user) =>
-    user.name.toLowerCase().includes(keyword),
-  );
+  return users.filter((user) => user.name.toLowerCase().includes(keyword));
 };
 
 /**

@@ -3,10 +3,7 @@ import Image from "@/components/ui/image";
 import { SendHorizontal } from "lucide-react";
 import { useId, type ReactElement } from "react";
 import { useCommentComposer } from "./useCommentComposer";
-import {
-  MAX_COMMENT_LENGTH,
-  type MeetingChat,
-} from "../../hooks/useMeetingChat";
+import { MAX_COMMENT_LENGTH, type MeetingChat } from "../../hooks/useMeetingChat";
 import type { VideoRoomUser } from "../../../../types";
 
 type CommentComposerProps = {
@@ -72,9 +69,7 @@ export function CommentComposer({
                   onClick={() => applyMention(user)}
                 >
                   <Image src={user.image || ""} alt="" />
-                  <span className="meeting-room__participant-name">
-                    {user.name}
-                  </span>
+                  <span className="meeting-room__participant-name">{user.name}</span>
                 </Button>
               </li>
             ))}
@@ -89,17 +84,11 @@ export function CommentComposer({
             aria-describedby={helpId}
             aria-controls={showMentionSuggestions ? mentionsId : undefined}
             aria-activedescendant={
-              showMentionSuggestions
-                ? `${mentionsId}-${activeMentionIndex}`
-                : undefined
+              showMentionSuggestions ? `${mentionsId}-${activeMentionIndex}` : undefined
             }
             placeholder="输入消息，@ 提及成员"
-            onChange={(event) =>
-              updateDraft(event.target.value, event.target.selectionStart)
-            }
-            onSelect={(event) =>
-              updateCursor(event.currentTarget.selectionStart)
-            }
+            onChange={(event) => updateDraft(event.target.value, event.target.selectionStart)}
+            onSelect={(event) => updateCursor(event.currentTarget.selectionStart)}
             onKeyDown={handleKeyDown}
           />
           <div className="meeting-room__composer-actions">

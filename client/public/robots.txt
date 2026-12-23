@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /login
+Allow: /register
+Allow: /reset-password
+Disallow: /home
+Disallow: /note-lib
+Disallow: /note/
+Disallow: /file
+Disallow: /meetings
+Disallow: /meeting/

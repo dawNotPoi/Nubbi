@@ -28,20 +28,21 @@ export function useAuthTask(): AuthTask {
    * @param work 接收组件挂载检查的异步操作。
    * @returns 操作结果；调用开始时已卸载或已有操作在执行则返回空。
    */
-  const run = useCallback(async <T,>(
-    work: (isMounted: () => boolean) => Promise<T>,
-  ): Promise<T | undefined> => {
-    if (locked.current || !mounted.current) return undefined;
-    locked.current = true;
-    setBusy(true);
+  const run = useCallback(
+    async <T>(work: (isMounted: () => boolean) => Promise<T>): Promise<T | undefined> => {
+      if (locked.current || !mounted.current) return undefined;
+      locked.current = true;
+      setBusy(true);
 
-    try {
-      return await work(() => mounted.current);
-    } finally {
-      locked.current = false;
-      if (mounted.current) setBusy(false);
-    }
-  }, []);
+      try {
+        return await work(() => mounted.current);
+      } finally {
+        locked.current = false;
+        if (mounted.current) setBusy(false);
+      }
+    },
+    [],
+  );
 
   return { busy, run };
 }

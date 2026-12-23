@@ -1,10 +1,7 @@
 import { useAtomValue } from "jotai";
 import type { ReactElement } from "react";
 import { HIGH_LATENCY_MS } from "./model/connectionStatus";
-import {
-  effectiveSummaryNetworkAtom,
-  peerRttAtomFamily,
-} from "./model/networkAtoms";
+import { effectiveSummaryNetworkAtom, peerRttAtomFamily } from "./model/networkAtoms";
 
 type ParticipantRttBadgeProps = {
   participantId: string;
@@ -37,11 +34,7 @@ function LocalParticipantRttBadge(): ReactElement | null {
 }
 
 /** 仅点对点订阅指定远端成员的独立 RTT 原子，他人延迟变化零触发。 */
-function RemoteParticipantRttBadge({
-  peerId,
-}: {
-  peerId: string;
-}): ReactElement | null {
+function RemoteParticipantRttBadge({ peerId }: { peerId: string }): ReactElement | null {
   const rttMs = useAtomValue(peerRttAtomFamily(peerId));
   return renderRttValue(rttMs);
 }

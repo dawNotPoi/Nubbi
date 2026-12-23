@@ -6,6 +6,10 @@
   min-height: 0;
   flex: 1;
 }
+/* 矮窗口下为空态保留完整高度，避免固定页脚覆盖操作按钮。 */
+.fileDirectory:has(> .workspace-page__empty) {
+  min-height: min-content;
+}
 .fileColumns {
   display: grid;
   grid-template-columns: 38px minmax(170px, 1fr) minmax(168px, 20%) minmax(80px, 12%) 94px 105px;
@@ -58,9 +62,9 @@
   min-height: var(--row-height);
   font-size: 14px;
   user-select: none;
-  transition: background 120ms ease;
+  transition: background-color 120ms ease;
 }
-.entryRow:hover { background: var(--bg-row-hover); }
+.entryRow:is(:hover, :has(:focus-visible), :focus-visible) { background: var(--bg-row-hover); }
 .entryRow[data-selected=true] { background: var(--bg-selected); }
 .entryRow[data-selected=true]:hover { background: var(--bg-selected-hover); }
 .entryRow[data-dropping=true] { background: var(--brand-soft); box-shadow: inset 2px 0 0 var(--brand); }
@@ -103,6 +107,20 @@
 .fileFooter .nubbi-button { color: var(--text-muted); font-weight: 400; font-size: 12px; }
 .filePagination { margin-left: auto; gap: 8px; }
 .footerRule { width: 1px; height: 12px; background: var(--border-default); margin-left: 8px; }
+.fileQuotaBar {
+  flex: none;
+  width: 56px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-selected);
+}
+.fileQuotaBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
 .quotaDetails { width: 252px; padding: 16px; }
 .quotaDetails progress { margin: 14px 0 9px; height: 6px; width: 100%; border-radius: var(--radius-compact); overflow: hidden; }
 .quotaDetails > div { display: flex; margin-top: 8px; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 13px; }
@@ -129,12 +147,26 @@
 .batchRule { height: 16px; width: 1px; background: var(--border-default); margin: 0 3px; }
 .fileFooter .batchBar .removeAction { color: var(--danger-text); }
 .batchBar .removeAction:hover { background: var(--danger-bg); }
-.emptyDirectory, .uploadTarget { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--text-muted); }
-.emptyDirectory > div { display: flex; gap: 8px; }
-.emptyDirectory > svg { width: 32px; height: 32px; color: var(--text-subtle); stroke-width: 1.5; }
-.uploadTarget { pointer-events: none; position: absolute; inset: 36px 0 0; color: var(--brand); background: color-mix(in srgb,var(--brand-soft) 91%,transparent); border: 2px dashed var(--clarity-blue-200); border-radius: var(--radius-panel); }
+.uploadTarget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+  position: absolute;
+  inset: 36px 0 0;
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand-soft) 91%, transparent);
+  border: 2px dashed var(--clarity-blue-200);
+  border-radius: var(--radius-panel);
+}
+.fileDirectory:not(:has(> .fileHeading)) .uploadTarget { inset: 0; }
+@container workspace-page (max-width: 980px) {
+  .fileFooter[data-selecting=true] .fileQuotaBar { display: none; }
+}
 @container workspace-page (max-width: 820px) {
-  .fileFooter[data-selecting=true] button[aria-label="查看空间用量"] span { display: none; }
+  .fileFooter[data-selecting=true] .fileQuotaTrigger > span { display: none; }
   .fileColumns { grid-template-columns: 34px minmax(145px,1fr) 158px 80px 90px; }
   .entryKind { display: none; }
   .entryTitle { padding-right: 10px; }
@@ -165,6 +197,7 @@
   .fileFooter[data-selecting=true] > span { display: none; }
 }
 @container workspace-page (max-width: 530px) {
+  .fileQuotaBar { display: none; }
   .fileFooter { min-height: 100px; align-items: flex-end; }
   .fileFooter .batchBar { top: 32px; }
 }

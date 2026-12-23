@@ -1,8 +1,4 @@
-import {
-  getMeetingById,
-  validateMeetingAccess,
-  type MeetingType,
-} from "@/api/meeting";
+import { getMeetingById, validateMeetingAccess, type Meeting } from "@/api/meeting";
 import { authClient } from "@/lib/auth/auth-client";
 import { signInWithGitHub, signInWithGoogle } from "@/lib/auth/auth-actions";
 import { withSource, resolveAuthSource } from "@/utils/auth";
@@ -10,10 +6,7 @@ import { routes } from "@/utils/routes";
 import { toast as message } from "@/components/ui/toast";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import {
-  getAccessErrorMessage,
-  isMeetingEnded,
-} from "@/components/meeting/access";
+import { getAccessErrorMessage, isMeetingEnded } from "@/components/meeting/access";
 import { meetingRequiresPassword } from "./meetingAccess";
 import {
   captureMeetingInvitation,
@@ -23,7 +16,7 @@ import {
 
 /** 会议室访问守卫 Hook 返回的状态与交互回调。 */
 export type UseMeetingAccessResult = {
-  meeting: MeetingType | null;
+  meeting: Meeting | null;
   password: string;
   loading: boolean;
   submitting: boolean;
@@ -55,7 +48,7 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
   const [signingIn, setSigningIn] = useState(false);
   const authLoading = isPending || signingIn;
   const userId = user?.id;
-  const [meeting, setMeeting] = useState<MeetingType | null>(null);
+  const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -67,6 +60,10 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
     captureMeetingInvitation();
     let cancelled = false;
 
+    /**
+     * 加载本场会议，校验可用的邀请信息并忽略已过期的页面请求。
+     * @returns 本次入会准备结束后完成。
+     */
     const loadMeeting = async (): Promise<void> => {
       setLoading(true);
       setMeetingAccessToken("");
@@ -75,9 +72,8 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
           setLoginModalOpen(true);
           return;
         }
-        const response = await getMeetingById(roomId);
+        const nextMeeting = await getMeetingById(roomId);
         if (cancelled) return;
-        const nextMeeting = response.data;
         setMeeting(nextMeeting);
 
         if (nextMeeting && isMeetingEnded(nextMeeting)) {
@@ -91,20 +87,13 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
         }
         const inviteCode = pendingMeetingInvitation(roomId);
         if (inviteCode || !meetingRequiresPassword(nextMeeting)) {
-          const accessResponse = await validateMeetingAccess(
-            roomId,
-            undefined,
-            inviteCode,
-          );
+          const access = await validateMeetingAccess({ id: roomId, password: "", inviteCode });
           if (cancelled) return;
           clearMeetingInvitation(roomId);
-          if (
-            accessResponse.data.passed &&
-            accessResponse.data.accessToken
-          ) {
-            setMeetingAccessToken(accessResponse.data.accessToken);
+          if (access.passed && access.accessToken) {
+            setMeetingAccessToken(access.accessToken);
           } else {
-            message.error(getAccessErrorMessage(accessResponse.data.reason));
+            message.error(getAccessErrorMessage(access.reason));
           }
         }
       } catch {
@@ -146,22 +135,20 @@ export const useMeetingAccess = (): UseMeetingAccessResult => {
 
     setSubmitting(true);
     try {
-      const response = await validateMeetingAccess(
-        roomId,
+      const access = await validateMeetingAccess({
+        id: roomId,
         password,
-        password ? undefined : pendingMeetingInvitation(roomId),
-      );
+        inviteCode: password ? undefined : pendingMeetingInvitation(roomId),
+      });
       clearMeetingInvitation(roomId);
-      if (response.data.passed && response.data.accessToken) {
-        setMeetingAccessToken(response.data.accessToken);
+      if (access.passed && access.accessToken) {
+        setMeetingAccessToken(access.accessToken);
         message.success("密码正确，正在进入会议室");
         return;
       }
-      message.error(getAccessErrorMessage(response.data.reason));
+      message.error(getAccessErrorMessage(access.reason));
     } catch (error) {
-      message.error(
-        error instanceof Error ? error.message : "验证会议密码失败",
-      );
+      message.error(error instanceof Error ? error.message : "验证会议密码失败");
     } finally {
       setSubmitting(false);
     }

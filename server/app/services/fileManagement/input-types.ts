@@ -1,40 +1,17 @@
-import type { PaginationInput } from "@/common/pagination";
+import type { FileListParams, FileTarget } from "@shared/contracts/file";
 
-/** 文件分类类型 */
-export type FileCategory =
-  | "all"
-  | "folder"
-  | "document"
-  | "image"
-  | "video"
-  | "audio"
-  | "archive"
-  | "other";
-
-/** 文件列表查询输入参数 */
-export type FileListInput = PaginationInput & {
-  parentId: string | null;
-  query: string;
-  category: FileCategory;
-  sortBy: "name" | "updatedAt";
-  sortOrder: "asc" | "desc";
-};
-
-/** 移动目标类型 */
-export type MoveTarget = {
-  id: string;
-  kind: "file" | "folder";
-};
+/** 列表参数经路由校验后，分页、筛选和排序均已填充默认值。 */
+export type FileListInput = Required<FileListParams>;
 
 /** 单个移动操作的输入参数 */
 export type MoveFileInput = {
   _id: string;
-  kind: MoveTarget["kind"];
+  kind: FileTarget["kind"];
   targetFolderId: string | null;
 };
 
 /** 批量移动操作的输入参数 */
 export type MoveBatchInput = {
-  targets: MoveTarget[];
+  targets: FileTarget[];
   targetFolderId: string | null;
 };

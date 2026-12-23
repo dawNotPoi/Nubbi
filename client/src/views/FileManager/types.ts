@@ -1,4 +1,4 @@
-import type { FileListItem } from "@/api/file";
+import type { FileListItem } from "@shared/contracts/file";
 import type { KeyboardEventHandler } from "react";
 
 /** 页面可按需注入的事件和提示，业务组件不依赖具体按键。 */

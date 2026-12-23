@@ -1,7 +1,11 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_DOMAIN_CORRECTIONS: Record<string, string> = {
-  "foxmai.com": "foxmail.com", "gamil.com": "gmail.com", "gmail.con": "gmail.com",
-  "hotmial.com": "hotmail.com", "outlok.com": "outlook.com", "qq.con": "qq.com",
+  "foxmai.com": "foxmail.com",
+  "gamil.com": "gmail.com",
+  "gmail.con": "gmail.com",
+  "hotmial.com": "hotmail.com",
+  "outlok.com": "outlook.com",
+  "qq.con": "qq.com",
 };
 
 /**

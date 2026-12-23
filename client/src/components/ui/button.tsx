@@ -22,7 +22,7 @@ const buttonVariants = cva(
         filter: "nubbi-button-filter [&_svg[data-indicator]]:size-3",
         secondary: "nubbi-button-secondary",
         ghost: "nubbi-button-ghost",
-        link: "nubbi-button-link underline-offset-4 hover:underline",
+        link: "nubbi-button-link",
       },
       size: {
         default: "h-8 px-3 [&_svg]:size-4",
@@ -33,7 +33,8 @@ const buttonVariants = cva(
         icon: "size-8 max-md:min-w-11 [&_svg]:size-4",
         "icon-sm": "size-[30px] rounded-compact max-md:min-w-11 [&_svg]:size-4",
         "icon-xs": "size-7 rounded-compact max-md:min-w-11 [&_svg]:size-[14px]",
-        "icon-compact": "size-7 rounded-compact max-md:min-h-0 [&_svg]:size-[var(--icon-size-list)] pointer-coarse:size-11",
+        "icon-compact":
+          "size-7 rounded-compact max-md:min-h-0 [&_svg]:size-[var(--icon-size-list)] pointer-coarse:size-11",
       },
     },
     defaultVariants: { variant: "default", size: "default" },
@@ -42,8 +43,7 @@ const buttonVariants = cva(
 
 /** 共享按钮属性，保留链接组合与加载期间的禁用行为。 */
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   loading?: boolean;
   icon?: React.ReactNode;
@@ -56,7 +56,19 @@ export interface ButtonProps
  * @returns 按钮或保留原生语义的子元素。
  */
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { className, variant, size, pressable, asChild = false, loading = false, icon, children, disabled, type, ...props },
+  {
+    className,
+    variant,
+    size,
+    pressable,
+    asChild = false,
+    loading = false,
+    icon,
+    children,
+    disabled,
+    type,
+    ...props
+  },
   ref,
 ) {
   const classes = cn(buttonVariants({ variant, size, pressable, className }));
@@ -89,7 +101,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     >
       {loading ? (
         <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
-      ) : icon}
+      ) : (
+        icon
+      )}
       {children}
     </BaseButton>
   );

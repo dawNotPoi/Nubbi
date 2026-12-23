@@ -70,10 +70,10 @@ Image {
 
 ## 前端调用
 
-在 Tiptap 编辑器中，图片粘贴/拖拽时通过 `ImgToGitupload` 组件调用此 API：
+Tiptap 的粘贴与拖入由图片扩展处理。文档封面通过 `NoteCoverUpload` 选择图片，两处使用相同的图床接口。
 
 ```
-components/upload/ImgToGitupload → client/src/api/fileAccess.ts → POST /image/github
+client/src/components/note/NoteDocument/NoteCoverUpload.tsx → client/src/api/fileAccess.ts → POST /image/github
 ```
 
 ---

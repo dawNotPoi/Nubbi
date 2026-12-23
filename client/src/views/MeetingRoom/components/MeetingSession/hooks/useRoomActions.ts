@@ -28,12 +28,7 @@ type Options = {
  * @param options 当前房间标识、媒体控制器、会话状态与主持人身份。
  * @returns 退出确认弹窗控制与会议操作回调。
  */
-export function useRoomActions({
-  roomId,
-  media,
-  session,
-  isHost,
-}: Options): RoomActions {
+export function useRoomActions({ roomId, media, session, isHost }: Options): RoomActions {
   const navigate = useNavigate();
   const [exitOpen, setExitOpen] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -46,6 +41,10 @@ export function useRoomActions({
     navigate("/meetings", { replace: true });
   }, [media, navigate, roomId, session]);
 
+  /**
+   * 仅允许主持人发起结束会议的请求，并防止重复提交。
+   * @returns 请求处理结束后完成。
+   */
   const end = async (): Promise<void> => {
     if (!isHost || endingRef.current) return;
     endingRef.current = true;
@@ -67,6 +66,11 @@ export function useRoomActions({
     }
   };
 
+  /**
+   * 检查入会和连接状态后提交评论，保留回执不确定的情况。
+   * @param content 当前评论正文。
+   * @returns 发送结果及可供界面展示的提示。
+   */
   const sendComment = async (content: string): Promise<CommentSendOutcome> => {
     if (session.status !== "joined" || !session.transportConnected) {
       return {

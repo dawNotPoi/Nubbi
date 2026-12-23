@@ -1,16 +1,16 @@
+import type { BatchDeleteResult, DeleteResult, FileTarget } from "@shared/contracts/file";
 import { httpError } from "@/common/http-error";
 import {
   deleteOwnedTargets,
   type DeleteTarget,
 } from "@/services/fileManagement/delete";
-import { listFiles } from "@/services/fileManagement/list";
+import { listFiles, listRecentFiles } from "@/services/fileManagement/list";
 import { getMoveConflicts, moveFileBatch, moveFileItem } from "@/services/fileManagement/move";
 import { getFileStats } from "@/services/fileManagement/stats";
 import type {
   FileListInput,
   MoveBatchInput,
   MoveFileInput,
-  MoveTarget,
 } from "@/services/fileManagement/input-types";
 
 /**
@@ -20,7 +20,7 @@ import type {
  */
 export const getManagedMoveConflicts = (
   ownerId: string,
-  targets: MoveTarget[],
+  targets: FileTarget[],
 ): Promise<(string | null)[]> => getMoveConflicts(ownerId, targets);
 
 /** 删除单个文件/文件夹的输入参数 */
@@ -32,21 +32,7 @@ type DeleteItemInput = {
 /** 批量删除的输入参数 */
 type DeleteBatchInput = {
   fileIds?: string[];
-  targets?: MoveTarget[];
-};
-
-/** 删除结果统计 */
-type DeleteResult = {
-  deletedFileCount: number;
-  deletedFolderCount: number;
-  missingFileIds: string[];
-  missingFolderIds: string[];
-};
-
-/** 批量删除结果统计 */
-type DeleteBatchResult = DeleteResult & {
-  deletedCount: number;
-  deletedIds: string[];
+  targets?: FileTarget[];
 };
 
 /** 没有任何目标被删除时抛出 404 */
@@ -59,30 +45,61 @@ const assertAnyDeleted = (result: {
   }
 };
 
-/** 查询文件列表 */
+/**
+ * 在当前账号范围内查询一个目录。
+ * @param ownerId 已认证的账号 ID。
+ * @param input 已填入分页和排序默认值的查询条件。
+ * @returns 文件与文件夹混排的一页记录和面包屑。
+ */
 export const getManagedFileList = (
   ownerId: string,
   input: FileListInput,
 ): ReturnType<typeof listFiles> => listFiles(ownerId, input);
 
-/** 查询当前用户的存储用量与配额 */
+/**
+ * @param ownerId 已认证的账号 ID。
+ * @param limit 最近文件的最大返回条数。
+ * @returns 当前账号跨目录的最近文件。
+ */
+export const getManagedRecentFiles = (
+  ownerId: string,
+  limit: number,
+): ReturnType<typeof listRecentFiles> => listRecentFiles(ownerId, limit);
+
+/**
+ * @param ownerId 已认证的账号 ID。
+ * @returns 账号已用空间、预留空间、配额和条目数量。
+ */
 export const getManagedFileStats = (
   ownerId: string,
 ): ReturnType<typeof getFileStats> => getFileStats(ownerId);
 
-/** 移动单个文件/文件夹 */
+/**
+ * @param ownerId 已认证的账号 ID。
+ * @param input 被移动的条目和目标目录。
+ * @returns 最终目录或本次跳过移动的原因。
+ */
 export const moveManagedItem = (
   ownerId: string,
   input: MoveFileInput,
 ): ReturnType<typeof moveFileItem> => moveFileItem(ownerId, input);
 
-/** 批量移动文件/文件夹 */
+/**
+ * @param ownerId 已认证的账号 ID。
+ * @param input 被移动的条目集合和共同目标目录。
+ * @returns 成功、跳过和失败的条目，供客户端按实际结果更新列表。
+ */
 export const moveManagedBatch = (
   ownerId: string,
   input: MoveBatchInput,
 ): ReturnType<typeof moveFileBatch> => moveFileBatch(ownerId, input);
 
-/** 删除单个文件/文件夹，统计删除结果 */
+/**
+ * 文件夹删除数量包含实际清理的后代。
+ * @param ownerId 已认证的账号 ID。
+ * @param input 文件或文件夹标识及类型。
+ * @returns 分开统计的文件和文件夹删除结果。
+ */
 export const deleteManagedItem = async (
   ownerId: string,
   input: DeleteItemInput,
@@ -99,11 +116,16 @@ export const deleteManagedItem = async (
   };
 };
 
-/** 批量删除文件/文件夹，合并 targets 和 fileIds 两种输入 */
+/**
+ * 合并混合目标和旧版文件 ID 列表，仅返回实际完成删除的标识。
+ * @param ownerId 已认证的账号 ID。
+ * @param input 待删除的条目。
+ * @returns 实际删除的标识、数量和未找到的目标。
+ */
 export const deleteManagedBatch = async (
   ownerId: string,
   input: DeleteBatchInput,
-): Promise<DeleteBatchResult> => {
+): Promise<BatchDeleteResult> => {
   const targets: DeleteTarget[] = [
     ...(input.targets ?? []),
     ...(input.fileIds ?? []).map((id) => ({ id, kind: "file" as const })),

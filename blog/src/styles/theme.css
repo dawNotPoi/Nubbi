@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light;
+  --page: #fff;
+  --surface: #fff;
+  --muted: #f4f7fa;
+  --ink: #202c3d;
+  --secondary: #4e6175;
+  --subtle: #657587;
+  --line: #e8edf2;
+  --accent: #1776ab;
+  --accent-soft: #edf7fe;
+  --sky: #348fca;
+  --stroke: #9ed8f6;
+  --overlay: rgb(23 40 58 / 28%);
+  --shadow: 0 16px 56px rgb(22 46 82 / 16%);
+  --serif: Georgia, "Times New Roman", "Songti SC", SimSun, serif;
+  --mono: "Cascadia Code", Consolas, Menlo, monospace;
+  --header-height: calc(76px + env(safe-area-inset-top));
+  --gutter: clamp(22px, 6vw, 72px);
+  --content-width: 960px;
+  --ease: cubic-bezier(.18, .72, .24, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b1322;
+  --surface: #141f32;
+  --muted: #172338;
+  --ink: #edf2f9;
+  --secondary: #c1ccdc;
+  --subtle: #9eafc6;
+  --line: #233248;
+  --accent: #8aceff;
+  --accent-soft: #182e48;
+  --sky: #8aceff;
+  --stroke: #3e739d;
+  --overlay: rgb(0 7 15 / 66%);
+  --shadow: 0 16px 56px rgb(0 5 11 / 40%);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --header-height: calc(62px + env(safe-area-inset-top));
+  }
+}

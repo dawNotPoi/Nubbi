@@ -1,74 +1,57 @@
-import { Fragment, type PropsWithChildren, type ReactElement } from "react";
+import { useEffect, useRef, type PropsWithChildren, type ReactElement } from "react";
 import { NubbiBrand } from "@/components/brand/NubbiBrand";
-import { authText } from "../../model/authText";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 /**
- * 为单步认证表单提供居中的稳定卡片，空间不足时由页面承载溢出内容。
+ * 在表单外保留单一品牌标识，短屏和软键盘场景只滚动整页。
  * @param props 登录、注册、验证或重置密码等既有认证内容。
- * @returns 桌面分栏、移动端单卡片的认证布局。
+ * @returns 桌面和手机共用的居中单栏认证页。
  */
 export function AuthShell({ children }: PropsWithChildren): ReactElement {
+  const shellRef = useRef<HTMLElement>(null);
+  const mobile = useIsMobile();
+
+  useEffect(() => {
+    const shell = shellRef.current;
+    const viewport = window.visualViewport;
+    if (!mobile || !shell || !viewport) return;
+    let frame = 0;
+
+    /**
+     * 延后一帧读取可视区域，兼顾键盘弹起和键盘已展开时的字段切换。
+     * @returns 无返回值。
+     */
+    const revealInput = (): void => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const input = document.activeElement;
+        if (viewport.scale !== 1 || !(input instanceof HTMLInputElement) || !shell.contains(input)) {
+          return;
+        }
+        const rect = input.getBoundingClientRect();
+        const top = viewport.offsetTop + 12;
+        const bottom = viewport.offsetTop + viewport.height - Math.min(96, viewport.height / 4);
+        if (rect.top < top || rect.bottom > bottom) {
+          input.scrollIntoView({ block: "center", inline: "nearest" });
+        }
+      });
+    };
+
+    shell.addEventListener("focusin", revealInput);
+    viewport.addEventListener("resize", revealInput);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      shell.removeEventListener("focusin", revealInput);
+      viewport.removeEventListener("resize", revealInput);
+    };
+  }, [mobile]);
+
   return (
-    <div className="auth-shell relative w-full bg-surface-subtle text-text-primary">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0">
-        <img
-          alt=""
-          className="h-full w-full object-cover object-[38%_center] sm:object-center"
-          decoding="async"
-          fetchPriority="high"
-          height={941}
-          loading="eager"
-          src="/brand/auth-workspace-hq.webp"
-          width={1672}
-        />
-        <div className="absolute inset-0 bg-canvas/15" />
+    <main ref={shellRef} className="auth-shell">
+      <div className="auth-shell-content">
+        <NubbiBrand size={48} showWordmark={false} className="auth-brand" />
+        {children}
       </div>
-
-      <div className="auth-shell-layout relative z-10 mx-auto grid w-full max-w-[1480px] grid-cols-1 items-center gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-12 xl:gap-16">
-        <AuthBrandPanel />
-
-        <main className="auth-shell-main flex w-full min-w-0 justify-center lg:justify-end">
-          <section className="auth-shell-card w-full max-w-[440px]">
-            <div className="auth-shell-content">{children}</div>
-          </section>
-        </main>
-      </div>
-    </div>
-  );
-}
-
-/**
- * 渲染桌面认证页的品牌叙事层；移动端隐藏该层，把单屏空间优先留给认证表单。
- * @returns 与整页工作台背景融合的 Nubbi 品牌内容。
- */
-function AuthBrandPanel(): ReactElement {
-  return (
-    <aside className="auth-brand-panel hidden h-full min-h-0 w-full items-center justify-center lg:flex">
-      <div className="auth-brand-story">
-        <NubbiBrand
-          markClassName="!size-10"
-          size="md"
-          wordmarkClassName="!text-[20px] !font-semibold !tracking-[0.04em]"
-        />
-
-        <div className="mt-8">
-          <p className="auth-brand-title whitespace-pre-line">
-            {authText.brand.tagline}
-          </p>
-          <p className="mt-5 text-[15px] leading-7 text-text-muted">
-            {authText.brand.description}
-          </p>
-        </div>
-
-        <p className="mt-7 flex items-center gap-3 text-[12px] tracking-[0.12em] text-text-muted">
-          {authText.brand.keywords.map((keyword, index) => (
-            <Fragment key={keyword}>
-              {index > 0 && <span aria-hidden="true">·</span>}
-              <span>{keyword}</span>
-            </Fragment>
-          ))}
-        </p>
-      </div>
-    </aside>
+    </main>
   );
 }
