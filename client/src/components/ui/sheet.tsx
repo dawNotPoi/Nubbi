@@ -54,7 +54,7 @@ const SheetContent = React.forwardRef<
   return (
     <Drawer.Portal container={portalContainer ?? undefined}>
       <Drawer.Backdrop
-        className="nubbi-sheet-backdrop fixed inset-0 bg-black/30"
+        className="nubbi-sheet-backdrop fixed inset-0 bg-[var(--modal-backdrop)]"
         style={{ zIndex: zIndexBase ?? "var(--z-sheet)" }}
         onClick={(event) => event.stopPropagation()}
       />
@@ -67,20 +67,23 @@ const SheetContent = React.forwardRef<
           {...props}
           ref={ref}
           className={cn(
-            "nubbi-sheet-popup relative flex max-h-[calc(100dvh-32px)] w-full max-w-[640px] flex-col overflow-hidden rounded-t-sheet border border-b-0 border-border-row bg-surface shadow-[0_-12px_40px_rgba(55,53,47,0.12)] outline-none",
+            "nubbi-sheet-popup relative flex max-h-[calc(100dvh-32px)] w-full max-w-[640px] flex-col overflow-hidden rounded-t-sheet border border-b-0 border-border-row bg-surface shadow-[var(--shadow-sheet)] outline-none",
+            showClose && !header && "[--sheet-close-space:3rem]",
             className,
           )}
         >
           <div
             aria-hidden="true"
-            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border-button"
+            className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-border-button"
           />
           {showClose ? (
             <Drawer.Close
               aria-label="关闭"
-              className="absolute right-2 top-2 grid size-11 place-items-center rounded-control text-text-subtle transition-colors tool-feedback hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="group absolute top-4 right-2 grid size-11 place-items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring motion-safe:transition-transform motion-safe:active:scale-[var(--press-scale-icon)]"
             >
-              <X aria-hidden="true" className="size-5" />
+              <span className="grid size-7 place-items-center rounded-full bg-bg-hover text-text-muted group-hover:text-text-primary">
+                <X aria-hidden="true" className="size-4" />
+              </span>
             </Drawer.Close>
           ) : null}
           {header ? (
@@ -95,6 +98,7 @@ const SheetContent = React.forwardRef<
           >
             {children}
           </Drawer.Content>
+          {!showClose && <Drawer.Close className="sr-only">关闭</Drawer.Close>}
         </Drawer.Popup>
       </Drawer.Viewport>
     </Drawer.Portal>
@@ -112,7 +116,10 @@ const SheetHeader = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>): React.ReactElement => (
   <div
-    className={cn("mb-3 flex min-h-10 flex-col justify-center gap-1 pr-12", className)}
+    className={cn(
+      "mb-3 flex min-h-10 flex-col justify-center gap-1 pr-[var(--sheet-close-space,0px)]",
+      className,
+    )}
     {...props}
   />
 );
@@ -183,6 +190,23 @@ const SheetRow = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<
 SheetRow.displayName = "SheetRow";
 
 /**
+ * 将相关抽屉操作收在同一张分组卡内，行焦点环向内绘制以免被圆角裁切。
+ * @param props 同一组内的操作行与可选无障碍属性。
+ * @returns 带细边框和行间分隔的操作组。
+ */
+function SheetGroup({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): React.ReactElement {
+  return (
+    <div
+      className={cn(
+        "divide-y divide-border-row overflow-hidden rounded-panel border border-border-row bg-surface [&_button]:rounded-none [&_button]:focus-visible:ring-inset",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
  * 划分面板中语义独立的操作组。
  * @param props 分隔元素的样式及原生属性。
  * @returns 面板分隔线。
@@ -199,6 +223,7 @@ export {
   SheetClose,
   SheetContent,
   SheetDescription,
+  SheetGroup,
   SheetHeader,
   SheetRow,
   SheetSeparator,

@@ -6,14 +6,20 @@ import { useGlobalUpload } from "@/hooks/upload/useGlobalUpload";
 import { authClient } from "@/lib/auth/auth-client";
 import { isCurrentSession } from "@/lib/auth/auth-navigation";
 import { formatFileSize } from "@/lib/file/presentation";
+import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactElement } from "react";
+import type { ReactElement, RefObject } from "react";
 
 /**
  * 文件和用量独立加载，任一查询失败时仍可将文件加入根目录上传队列。
+ * @param props 供手机快捷操作打开同一多选文件输入框的可选引用。
  * @returns 两端共用的空间摘要与上传入口。
  */
-export default function FileStorageBar(): ReactElement {
+export default function FileStorageBar({
+  inputRef,
+}: {
+  inputRef?: RefObject<HTMLInputElement | null>;
+}): ReactElement {
   const { data: session } = authClient.useSession();
   const owner = session?.user.id ?? "";
   const { createUploadTasks } = useGlobalUpload();
@@ -62,8 +68,13 @@ export default function FileStorageBar(): ReactElement {
         <span>存储空间</span>
       )}
       <FileUploadButton
+        inputRef={inputRef}
         variant="outline"
-        className="h-7 shrink-0 gap-1.5 px-2.5 text-xs max-md:min-h-11 pointer-coarse:min-h-11"
+        className={cn(
+          "h-7 shrink-0 gap-1.5 px-2.5 text-xs max-md:min-h-11 pointer-coarse:min-h-11",
+          "max-md:relative max-md:isolate max-md:border-0 max-md:bg-transparent",
+          "max-md:before:absolute max-md:before:inset-x-0 max-md:before:-z-10 max-md:before:h-7 max-md:before:rounded-full max-md:before:border max-md:before:border-border-button max-md:before:bg-surface",
+        )}
         disabled={!owner}
         onSelect={(files) => void upload(files)}
       />

@@ -6,13 +6,22 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetGroup,
   SheetHeader,
   SheetRow,
-  SheetSeparator,
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useConfirmation } from "@/hooks/useConfirmation";
-import { Camera, KeyRound, LogOut, Presentation, Trash2, UserRoundX } from "lucide-react";
+import {
+  Camera,
+  ChevronRight,
+  KeyRound,
+  LogOut,
+  Presentation,
+  Trash2,
+  UserRoundX,
+  type LucideIcon,
+} from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import AccountDeletionModal from "@/components/account/AccountDeletionModal";
@@ -20,11 +29,37 @@ import ApiTokenModal from "@/components/account/ApiTokenModal";
 import ChangeAvatarModal from "@/components/account/ChangeAvatarModal";
 import Image from "@/components/ui/image";
 import MobileAppearanceSection from "./MobileAppearanceSection";
+import MobileIconSlot from "./MobileIconSlot";
 
 type MobileMoreSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
+
+/**
+ * 导向二级页面或弹窗的行使用箭头，直接执行的账户操作不带箭头。
+ * @param props 入口图标、名称与打开动作。
+ * @returns 带去向提示的面板入口。
+ */
+function MoreLinkRow({
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  onClick: () => void;
+}): ReactElement {
+  return (
+    <SheetRow className="[&>svg]:size-4 [&>svg]:text-text-placeholder" onClick={onClick}>
+      <MobileIconSlot>
+        <Icon />
+      </MobileIconSlot>
+      <span className="flex-1">{label}</span>
+      <ChevronRight aria-hidden="true" />
+    </SheetRow>
+  );
+}
 
 /**
  * 承载现有更多面板中的低频全局入口。
@@ -97,70 +132,71 @@ export default function MobileMoreSheet({
             </SheetHeader>
           }
         >
-          <div className="space-y-0.5">
-            <SheetRow onClick={() => go(routes.meetings)}>
-              <span className="grid size-8 shrink-0 place-items-center rounded-control bg-[var(--entity-meeting-soft)] text-[var(--entity-meeting)]">
-                <Presentation aria-hidden="true" className="size-5" />
-              </span>
-              <span className="flex-1">会议</span>
-            </SheetRow>
-            <SheetRow onClick={() => go(routes.noteTrash)}>
-              <span className="grid size-8 shrink-0 place-items-center rounded-control bg-[var(--danger-bg)] text-[var(--danger-text)]">
-                <Trash2 aria-hidden="true" className="size-5" />
-              </span>
-              <span className="flex-1">回收站</span>
-            </SheetRow>
-          </div>
-
-          <SheetSeparator />
-          <MobileAppearanceSection />
-          <SheetSeparator />
-
-          <div className="flex min-h-14 items-center gap-3 px-2.5 py-1">
-            <Image
-              alt={user?.name || "用户头像"}
-              className="size-9 rounded-full object-cover"
-              defaultLink="/default.jpg"
-              src={user?.image || ""}
-            />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[15px] font-medium text-text-primary">
-                {user?.name || "Nubbi 用户"}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 rounded-panel border border-border-row bg-surface-subtle px-3 py-2.5">
+              <Image
+                key={user?.image}
+                alt=""
+                className="size-10 shrink-0 rounded-full object-cover"
+                defaultLink="/default.jpg"
+                src={user?.image || ""}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[15px] font-semibold text-text-primary">
+                  {user?.name || "Nubbi 用户"}
+                </div>
+                <div className="truncate text-xs text-text-subtle">{user?.email}</div>
               </div>
-              <div className="truncate text-[12px] text-text-muted">{user?.email}</div>
             </div>
-          </div>
 
-          <div className="mt-1 space-y-0.5">
-            <SheetRow
-              onClick={() => {
-                onOpenChange(false);
-                setAvatarModalOpen(true);
-              }}
-            >
-              <Camera />
-              <span>更换头像</span>
-            </SheetRow>
-            <SheetRow
-              onClick={() => {
-                onOpenChange(false);
-                setApiTokenModalOpen(true);
-              }}
-            >
-              <KeyRound />
-              <span>密钥管理</span>
-            </SheetRow>
-            <SheetRow onClick={handleLogout}>
-              <LogOut />
-              <span>退出登录</span>
-            </SheetRow>
-            <SheetRow
-              className="text-[var(--danger-text)] [&>svg]:text-[var(--danger-text)] active:bg-[var(--danger-bg)] hover:bg-[var(--danger-bg)]"
-              onClick={requestAccountDeletion}
-            >
-              <UserRoundX />
-              <span>注销账号</span>
-            </SheetRow>
+            <section>
+              <h3 className="mb-1.5 px-1 text-[11.5px] font-medium text-text-subtle">工作区</h3>
+              <SheetGroup>
+                <MoreLinkRow icon={Presentation} label="会议" onClick={() => go(routes.meetings)} />
+                <MoreLinkRow icon={Trash2} label="回收站" onClick={() => go(routes.noteTrash)} />
+              </SheetGroup>
+            </section>
+
+            <section>
+              <h3 className="mb-1.5 px-1 text-[11.5px] font-medium text-text-subtle">偏好与账户</h3>
+              <SheetGroup>
+                <MobileAppearanceSection />
+                <MoreLinkRow
+                  icon={Camera}
+                  label="更换头像"
+                  onClick={() => {
+                    onOpenChange(false);
+                    setAvatarModalOpen(true);
+                  }}
+                />
+                <MoreLinkRow
+                  icon={KeyRound}
+                  label="密钥管理"
+                  onClick={() => {
+                    onOpenChange(false);
+                    setApiTokenModalOpen(true);
+                  }}
+                />
+              </SheetGroup>
+            </section>
+
+            <SheetGroup role="group" aria-label="账户安全">
+              <SheetRow onClick={handleLogout}>
+                <MobileIconSlot>
+                  <LogOut />
+                </MobileIconSlot>
+                退出登录
+              </SheetRow>
+              <SheetRow
+                className="text-[var(--danger-text)] hover:bg-[var(--danger-bg)]"
+                onClick={requestAccountDeletion}
+              >
+                <MobileIconSlot danger>
+                  <UserRoundX />
+                </MobileIconSlot>
+                注销账号
+              </SheetRow>
+            </SheetGroup>
           </div>
         </SheetContent>
       </Sheet>

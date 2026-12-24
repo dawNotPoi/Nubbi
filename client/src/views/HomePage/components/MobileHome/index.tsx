@@ -2,6 +2,7 @@ import { newNote } from "@/api/note";
 import { NubbiBrand } from "@/components/brand/NubbiBrand";
 import { Header } from "@/components/layout/Header";
 import MobileHeaderActionButton from "@/components/layout/mobile/MobileHeaderActionButton";
+import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth/auth-client";
 import { isCurrentSession } from "@/lib/auth/auth-navigation";
@@ -10,8 +11,8 @@ import { recentNoteAtom } from "@/store/atom/note/noteAtom";
 import { createNoteAtom } from "@/store/atom/note/noteMutationAtom";
 import { routes } from "@/utils/routes";
 import { useAtomValue } from "jotai";
-import { Plus, Search } from "lucide-react";
-import { useState, type ReactElement } from "react";
+import { FilePenLine, Plus, Search, Upload, Video } from "lucide-react";
+import { useRef, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { useRecentFiles } from "../../hooks/useRecentFiles";
 import FileStorageBar from "../FileStorageBar";
@@ -22,8 +23,11 @@ import RecentFileRow from "./RecentFileRow";
 import RecentNoteRow from "./RecentNoteRow";
 import { useHomeAgenda } from "./hooks/useHomeAgenda";
 
+const QUICK_ACTION_CLASS =
+  "min-h-11 min-w-0 gap-1 rounded-panel border border-border-row bg-surface-subtle px-2 text-[13px] font-medium text-text-primary hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-focus-ring";
+
 /**
- * 手机工作台把笔记和会议创建动作收进同一面板，会议表单由两端共用的页面持有。
+ * 快捷操作复用新建面板的创建动作和存储栏的文件选择器，会议表单由两端共用的页面持有。
  * @param props 打开共享会议表单的回调。
  * @returns 手机首页、最近内容和新建面板。
  */
@@ -43,6 +47,7 @@ export default function MobileHome({
   const createMutation = useAtomValue(createNoteAtom);
   const canCreate = Boolean(owner) && !createMutation.isPending;
   const [createOpen, setCreateOpen] = useState(false);
+  const uploadInput = useRef<HTMLInputElement>(null);
 
   /**
    * 新建与打开已有笔记共用同一个返回来源。
@@ -86,7 +91,7 @@ export default function MobileHome({
           <MobileHeaderActionButton
             label="新建"
             icon={Plus}
-            tone="primary"
+            tone="soft"
             aria-haspopup="dialog"
             aria-expanded={createOpen}
             onClick={() => setCreateOpen(true)}
@@ -99,6 +104,36 @@ export default function MobileHome({
           {greeting}
           {name && `，${name}`}
         </h1>
+        <div role="group" aria-label="快捷操作" className="grid grid-cols-3 gap-2">
+          <Button
+            variant="outline"
+            className={QUICK_ACTION_CLASS}
+            icon={<FilePenLine aria-hidden="true" className="text-text-muted" />}
+            disabled={!canCreate}
+            aria-busy={createMutation.isPending}
+            onClick={createNote}
+          >
+            <span className="truncate">新建笔记</span>
+          </Button>
+          <Button
+            variant="outline"
+            className={QUICK_ACTION_CLASS}
+            icon={<Video aria-hidden="true" className="text-text-muted" />}
+            aria-haspopup="dialog"
+            onClick={onCreateMeeting}
+          >
+            <span className="truncate">创建会议</span>
+          </Button>
+          <Button
+            variant="outline"
+            className={QUICK_ACTION_CLASS}
+            icon={<Upload aria-hidden="true" className="text-text-muted" />}
+            disabled={!owner}
+            onClick={() => uploadInput.current?.click()}
+          >
+            <span className="truncate">上传文件</span>
+          </Button>
+        </div>
         <HomeSection
           title="最近笔记"
           to={routes.noteLib}
@@ -107,7 +142,13 @@ export default function MobileHome({
           emptyText="暂无笔记"
         >
           {(notes.data ?? []).slice(0, 5).map((note) => (
-            <RecentNoteRow key={note._id} note={note} owner={owner} onOpen={openNote} />
+            <RecentNoteRow
+              key={note._id}
+              note={note}
+              owner={owner}
+              avatar={session?.user.image}
+              onOpen={openNote}
+            />
           ))}
         </HomeSection>
 
@@ -129,7 +170,7 @@ export default function MobileHome({
           loading={files.isPending || files.isFetching}
           onRetry={files.isError ? () => void files.refetch() : undefined}
           emptyText="暂无文件"
-          footer={<FileStorageBar />}
+          footer={<FileStorageBar inputRef={uploadInput} />}
         >
           {(files.data?.items ?? []).slice(0, 4).map((file) => (
             <RecentFileRow key={file._id} file={file} />
