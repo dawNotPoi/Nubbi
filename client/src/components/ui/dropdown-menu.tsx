@@ -130,3 +130,36 @@ export const DropdownMenuRadioItem = React.forwardRef<
   );
 });
 DropdownMenuRadioItem.displayName = "DropdownMenuRadioItem";
+
+/**
+ * 在同一菜单中划分视图选择与独立开关等操作组。
+ * @param props 分隔线属性。
+ * @returns 使用共享细边色的菜单分隔线。
+ */
+export function DropdownMenuSeparator(
+  props: React.ComponentPropsWithRef<typeof Menu.Separator>,
+): React.ReactElement {
+  return <Menu.Separator {...props} className={cn("my-1 h-px bg-border-row", props.className)} />;
+}
+
+/**
+ * 复用菜单的键盘导航和共享复选框外观，避免在菜单项内嵌套第二个交互控件。
+ * @param props 复选状态、标签与菜单行为。
+ * @returns 带常驻复选框的菜单项。
+ */
+export function DropdownMenuCheckboxItem({
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentPropsWithRef<typeof Menu.CheckboxItem>, "className"> & {
+  className?: string;
+}): React.ReactElement {
+  return (
+    <Menu.CheckboxItem {...props} className={cn("nubbi-menu-item", className)}>
+      <Menu.CheckboxItemIndicator keepMounted className="nubbi-checkbox group">
+        <Check aria-hidden="true" className="hidden size-3 group-data-[checked]:block" strokeWidth={2.5} />
+      </Menu.CheckboxItemIndicator>
+      {children}
+    </Menu.CheckboxItem>
+  );
+}

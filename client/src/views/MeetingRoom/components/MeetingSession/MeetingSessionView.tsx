@@ -1,5 +1,4 @@
-import { useIsMobile } from "@/hooks/useIsMobile";
-import { useCallback, useState, type ComponentProps, type ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import type { StageParticipant } from "../../types";
 import type { MeetingPanels } from "./hooks/useMeetingPanels";
 import type { MeetingStage } from "./hooks/useMeetingStage";
@@ -8,12 +7,13 @@ import { CommentFeedback } from "./CommentFeedback";
 import MainVideoStage from "./MainVideoStage";
 import MeetingSidePanel from "./MeetingSidePanel";
 import MeetingTopBar from "./MeetingTopBar";
-import { ParticipantSpeakingMonitor } from "./ParticipantSpeakingMonitor";
 import { RemoteAudio } from "./RemoteAudio";
 import VideoControls from "./VideoControls";
 import "./style.css";
 
 type MeetingSessionViewProps = {
+  isMobile: boolean;
+  speakingIds: ReadonlySet<string>;
   invitation: ComponentProps<typeof MeetingTopBar>["invitation"];
   connection: ConnectionPhaseControl;
   participants: StageParticipant[];
@@ -29,6 +29,8 @@ type MeetingSessionViewProps = {
  * @returns 会中页面，移动端复用同一套业务数据与操作。
  */
 export function MeetingSessionView({
+  isMobile,
+  speakingIds,
   invitation,
   connection,
   participants,
@@ -37,20 +39,7 @@ export function MeetingSessionView({
   conversation,
   controls,
 }: MeetingSessionViewProps): ReactElement {
-  const isMobile = useIsMobile();
-  const [speakingIds, setSpeakingIds] = useState<ReadonlySet<string>>(() => new Set());
-
-  const updateSpeaking = useCallback((participantId: string, speaking: boolean): void => {
-    setSpeakingIds((previous) => {
-      if (previous.has(participantId) === speaking) return previous;
-      const next = new Set(previous);
-      if (speaking) next.add(participantId);
-      else next.delete(participantId);
-      return next;
-    });
-  }, []);
-
-  const canFocusParticipant = !stage.isAudioOnly && participants.length > 1;
+  const canFocusParticipant = participants.length > 1;
   const focusedParticipantId = canFocusParticipant
     ? stage.layout === "grid"
       ? stage.expandedParticipantId
@@ -73,15 +62,9 @@ export function MeetingSessionView({
     <div className="meeting-room">
       <MeetingTopBar invitation={invitation} connection={connection} stage={stage} />
       <RemoteAudio participants={participants} />
-      {participants.map((participant) => (
-        <ParticipantSpeakingMonitor
-          key={participant.id}
-          participant={participant}
-          onSpeakingChange={updateSpeaking}
-        />
-      ))}
       <main className="meeting-room__body">
         <MainVideoStage
+          isMobile={isMobile}
           stage={stage}
           speakingIds={speakingIds}
           connectionCapsule={connectionCapsule}

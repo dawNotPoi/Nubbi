@@ -1,5 +1,6 @@
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { authClient } from "@/lib/auth/auth-client";
-import type { ReactElement } from "react";
+import { useCallback, useState, type ReactElement } from "react";
 import { useParams } from "react-router-dom";
 import type { LocalMedia } from "../../hooks/useLocalMedia";
 import type { MeetingRoomProps } from "../../types";
@@ -12,6 +13,7 @@ import { useMeetingStage } from "./hooks/useMeetingStage";
 import { useRoomActions } from "./hooks/useRoomActions";
 import { MeetingExitDialog } from "./MeetingExitDialog";
 import { MeetingSessionView } from "./MeetingSessionView";
+import { ParticipantSpeakingMonitor } from "./ParticipantSpeakingMonitor";
 
 /**
  * 聚合并导出会中主组件：仅持有低频会话、媒体和聊天状态，高频 RTT 由顶栏与成员徽章叶子通过 Jotai 独立订阅。
@@ -46,7 +48,18 @@ export default function MeetingSession({
     screenSharing: media.sharing,
   });
   const panels = useMeetingPanels(session.meetingComments.length);
-  const stage = useMeetingStage(participants);
+  const isMobile = useIsMobile();
+  const [speakingIds, setSpeakingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const updateSpeaking = useCallback((participantId: string, speaking: boolean): void => {
+    setSpeakingIds((previous) => {
+      if (previous.has(participantId) === speaking) return previous;
+      const next = new Set(previous);
+      if (speaking) next.add(participantId);
+      else next.delete(participantId);
+      return next;
+    });
+  }, []);
+  const stage = useMeetingStage(participants, speakingIds, { isMobile });
   const isHost = Boolean(user?.id && user.id === meetingHostId);
   const actions = useRoomActions({ roomId, media, session, isHost });
   const chat = useMeetingChat(actions.sendComment);
@@ -62,7 +75,16 @@ export default function MeetingSession({
 
   return (
     <>
+      {participants.map((participant) => (
+        <ParticipantSpeakingMonitor
+          key={participant.id}
+          participant={participant}
+          onSpeakingChange={updateSpeaking}
+        />
+      ))}
       <MeetingSessionView
+        isMobile={isMobile}
+        speakingIds={speakingIds}
         invitation={{
           id: roomId,
           title: meetingTitle,

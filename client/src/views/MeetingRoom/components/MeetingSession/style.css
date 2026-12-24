@@ -134,11 +134,13 @@
   rotate: 180deg;
 }
 
-.meeting-room__layout-menu { min-inline-size: 144px; }
+.meeting-room__layout-menu { min-inline-size: 186px; }
 .meeting-room__layout-menu-item { font-size: 12.5px; }
-.meeting-room__layout-menu-item svg { flex: none; color: var(--text-muted); }
+.meeting-room__layout-menu-item > svg { flex: none; color: var(--text-muted); }
 .meeting-room__layout-menu-item[data-checked] { color: var(--text-primary); font-weight: 500; }
-.meeting-room__layout-menu-item[data-checked] > span:last-child svg { color: var(--primary); }
+.meeting-room__layout-menu-item[role="menuitemradio"][data-checked] > span:last-child svg {
+  color: var(--primary);
+}
 
 /* 极简连接浮卡挂载在 Portal 内，颜色仅消费全局语义变量。 */
 .meeting-room__diagnostics {

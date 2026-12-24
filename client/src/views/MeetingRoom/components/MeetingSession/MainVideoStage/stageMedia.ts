@@ -10,7 +10,7 @@ export type ParticipantMediaMode = "placeholder" | "video" | "share";
  */
 export function getParticipantMediaMode(participant: StageParticipant): ParticipantMediaMode {
   const hasVideo =
-    participant.isVideoEnabled &&
+    (participant.isVideoEnabled || participant.isScreenSharing) &&
     Boolean(participant.stream?.getVideoTracks().some((track) => track.readyState !== "ended"));
   if (!hasVideo) return "placeholder";
   return participant.isScreenSharing ? "share" : "video";
