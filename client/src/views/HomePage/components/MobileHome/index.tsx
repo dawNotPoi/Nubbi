@@ -24,7 +24,7 @@ import RecentNoteRow from "./RecentNoteRow";
 import { useHomeAgenda } from "./hooks/useHomeAgenda";
 
 const QUICK_ACTION_CLASS =
-  "min-h-11 min-w-0 gap-1 rounded-panel border border-border-row bg-surface-subtle px-2 text-[13px] font-medium text-text-primary hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-focus-ring";
+  "min-h-11 min-w-0 gap-1 rounded-panel border border-border-row bg-surface-subtle px-2 text-[13px] font-medium text-text-primary hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-focus-ring max-[360px]:px-1 max-[360px]:text-xs max-[360px]:[&_svg]:size-3.5";
 
 /**
  * 快捷操作复用新建面板的创建动作和存储栏的文件选择器，会议表单由两端共用的页面持有。
@@ -104,7 +104,7 @@ export default function MobileHome({
           {greeting}
           {name && `，${name}`}
         </h1>
-        <div role="group" aria-label="快捷操作" className="grid grid-cols-3 gap-2">
+        <div role="group" aria-label="快捷操作" className="grid grid-cols-3 gap-2 max-[360px]:gap-1.5">
           <Button
             variant="outline"
             className={QUICK_ACTION_CLASS}
