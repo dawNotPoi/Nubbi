@@ -1,37 +1,93 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# 只在 GitHub 运行器准备连接工具，服务器端只读核对发布条件。
+# 在 GitHub 运行器建立可复用的 OpenSSH 长连接并只读核对发布条件，避免重复握手与安装 sshpass。
 test -n "${DEPLOY_HOST:?缺少部署主机}"
 test -n "${DEPLOY_USER:?缺少部署账号}"
 test -n "${DEPLOY_PORT:?缺少部署端口}"
+
 mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+
+ctl="$RUNNER_TEMP/ssh-ctl"
+askpass="$RUNNER_TEMP/ssh-askpass"
+
 if [ -n "${DEPLOY_SSH_KEY:-}" ]; then
   printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
   chmod 600 ~/.ssh/deploy_key
-elif [ -z "${DEPLOY_PASSWORD:-}" ]; then
+elif [ -n "${DEPLOY_PASSWORD:-}" ]; then
+  cat > "$askpass" <<'ASK'
+#!/usr/bin/env sh
+printf '%s\n' "$DEPLOY_PASSWORD"
+ASK
+  chmod 700 "$askpass"
+else
   printf '[deploy] missing DEPLOY_SSH_KEY or DEPLOY_PASSWORD\n' >&2
   exit 1
 fi
-if ! ssh-keyscan -T 15 -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts; then
+
+# 优先扫描主流密钥类型以加速握手，若主机使用其他算法则回退默认全算法扫描。
+scanned="$(ssh-keyscan -T 15 -t ed25519,rsa -p "$DEPLOY_PORT" "$DEPLOY_HOST" 2>/dev/null || true)"
+if [ -z "$scanned" ]; then
+  scanned="$(ssh-keyscan -T 15 -p "$DEPLOY_PORT" "$DEPLOY_HOST" 2>/dev/null || true)"
+fi
+if [ -z "$scanned" ]; then
   printf '[deploy] 无法获取 SSH 主机密钥，请检查部署端口和访问范围。\n' >&2
   exit 1
 fi
+printf '%s\n' "$scanned" >> ~/.ssh/known_hosts
 
-if [ ! -f "$HOME/.ssh/deploy_key" ] && ! command -v sshpass >/dev/null; then
-  sudo apt-get update
-  sudo apt-get install -y sshpass
+cat > "$RUNNER_TEMP/ssh-close" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+ctl="$RUNNER_TEMP/ssh-ctl"
+if [ -S "$ctl" ]; then
+  ssh -S "$ctl" -O exit -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" >/dev/null 2>&1 || true
 fi
+rm -f "$ctl" "$RUNNER_TEMP/ssh-askpass"
+SH
+chmod +x "$RUNNER_TEMP/ssh-close"
+
+if [ "${DEPLOY_KEEP_SSH_MASTER:-0}" != "1" ]; then
+  trap '"$RUNNER_TEMP/ssh-close" 2>/dev/null || true' EXIT
+fi
+
+rm -f "$ctl"
+master_err="$(mktemp "$RUNNER_TEMP/ssh-master-err.XXXXXXXX")"
+master_opts=(
+  -o ConnectTimeout=15
+  -o ServerAliveInterval=30
+  -o ServerAliveCountMax=3
+  -o StrictHostKeyChecking=yes
+  -o ControlMaster=yes
+  -o ControlPath="$ctl"
+  -o ControlPersist=120
+  -fN
+  -p "$DEPLOY_PORT"
+)
+
+if [ -f "$HOME/.ssh/deploy_key" ]; then
+  if ! ssh -o BatchMode=yes "${master_opts[@]}" -i "$HOME/.ssh/deploy_key" \
+    "$DEPLOY_USER@$DEPLOY_HOST" </dev/null >/dev/null 2>"$master_err"; then
+    cat "$master_err" >&2
+    rm -f "$master_err"
+    exit 1
+  fi
+else
+  if ! SSH_ASKPASS="$askpass" SSH_ASKPASS_REQUIRE=force DISPLAY=none \
+    ssh "${master_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" </dev/null >/dev/null 2>"$master_err"; then
+    cat "$master_err" >&2
+    rm -f "$master_err"
+    exit 1
+  fi
+fi
+rm -f "$master_err"
 
 cat > "$RUNNER_TEMP/ssh-run" <<'SH'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-options=(-o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -p "$DEPLOY_PORT")
-if [ -f "$HOME/.ssh/deploy_key" ]; then
-  exec ssh "${options[@]}" -i "$HOME/.ssh/deploy_key" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
-fi
-export SSHPASS="$DEPLOY_PASSWORD"
-exec sshpass -e ssh "${options[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
+exec ssh -S "$RUNNER_TEMP/ssh-ctl" -o ControlMaster=no -o ConnectTimeout=15 \
+  -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "$@"
 SH
 
 cat > "$RUNNER_TEMP/scp-run" <<'SH'
@@ -39,15 +95,21 @@ cat > "$RUNNER_TEMP/scp-run" <<'SH'
 set -Eeuo pipefail
 source_path="$1"
 target_path="$2"
-options=(-o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -P "$DEPLOY_PORT")
-if [ -f "$HOME/.ssh/deploy_key" ]; then
-  exec scp "${options[@]}" -i "$HOME/.ssh/deploy_key" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
-fi
-export SSHPASS="$DEPLOY_PASSWORD"
-exec sshpass -e scp "${options[@]}" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
+exec scp -o "ControlPath=$RUNNER_TEMP/ssh-ctl" -o ControlMaster=no -o ConnectTimeout=15 \
+  -P "$DEPLOY_PORT" "$source_path" "$DEPLOY_USER@$DEPLOY_HOST:$target_path"
 SH
 
-chmod +x "$RUNNER_TEMP/ssh-run" "$RUNNER_TEMP/scp-run"
+cat > "$RUNNER_TEMP/rsync-run" <<'SH'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+source_dir="$1"
+target_dir="$2"
+exec rsync -rlptzc --chmod=Du+rwx,Dgo+rx,Fu+rw,Fgo+r --delay-updates --delete-after \
+  -e "ssh -S \"$RUNNER_TEMP/ssh-ctl\" -o ControlMaster=no -o ConnectTimeout=15 -p \"$DEPLOY_PORT\"" \
+  "$source_dir" "$DEPLOY_USER@$DEPLOY_HOST:$target_dir"
+SH
+
+chmod +x "$RUNNER_TEMP/ssh-run" "$RUNNER_TEMP/scp-run" "$RUNNER_TEMP/rsync-run"
 
 "$RUNNER_TEMP/ssh-run" 'bash -s' <<'HOST'
 set -Eeuo pipefail

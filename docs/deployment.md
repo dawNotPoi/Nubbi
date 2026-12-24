@@ -76,8 +76,13 @@ GitHub Actions variables/secrets. Set a port explicitly when you want to change
 the public mapping.
 
 The frontend is built before it is uploaded to the server. The frontend Nginx
-container only serves the already-built `client/dist` files. API and Socket.IO
-requests are made directly to the backend URLs configured at build time.
+container only serves the already-built `client/dist` files with `gzip`
+compression enabled for text/JS/CSS/JSON/SVG responses (disabled on `/nubbi-files/files/`),
+long-lived immutable caching (`max-age=31536000, immutable`, `=404` on missing
+files) for Vite content-hashed `/assets/`, and `Cache-Control: no-cache` on
+`index.html` and SPA fallback routes so fresh releases take effect on a normal
+refresh without manual hard reload. API and Socket.IO requests are made directly
+to the backend URLs configured at build time.
 
 Set `VITE_API_URL` to the public backend HTTP origin, for example
 `http://your-domain-or-ip:4000`. Leave `VITE_AUTH_URL` empty when auth uses the
@@ -118,9 +123,9 @@ gh workflow run deploy.yml --ref dev/out -f branch=dev/out -f build_only=true
 gh workflow run deploy.yml --ref deploy -f check_host_only=true
 ```
 
-正式发布与仅构建共用打包校验步骤。GitHub 把选中的网页成品、镜像归档和校验信息，与运行所需的 Compose 文件、Nginx 配置、RustFS 初始化和部署脚本打成 `nubbi-release.tgz`。在独立目录解包验证，使用 Compose 创建但不启动应用容器，核对镜像后清理。禁止临时构建或拉取应用镜像。临时制品保留一天，过期后在 GitHub 重新构建。
+正式发布与仅构建共用复合构建校验流程（`.github/actions/build-and-verify`）：正式发布在同一 Runner 内完成变更检测、缓存并行校验（前端并行运行带 `.eslintcache` 的 ESLint、增量 `tsc` 与 `vite build`，后端/MCP 启用 Docker Buildx 层缓存并由 `actions/cache` 持久化）、打包校验与部署，省去多 Job 排队、重复检出和运行内制品往返；`pull_request` 与 `build_only` 使用不绑定生产环境的独立验证作业，`build_only` 仍上传 `nubbi-release` 供核验。GitHub 把选中的网页成品、镜像归档和校验信息，与运行所需的 Compose 文件、Nginx 配置、RustFS 初始化和部署脚本打成 `nubbi-release.tgz`。在独立目录解包验证，使用 Compose 创建但不启动应用容器，核对镜像后清理。禁止临时构建或拉取应用镜像。临时制品保留一天，过期后在 GitHub 重新构建。
 
-项目名固定为 `nubbi-deploy`。正式发布只下载同一次运行验证过的发布包，上传前后核对 SHA-256，再在 `~/nubbi-deploy.next` 预检并顺序导入镜像。缺少制品或校验失败时停止。应用镜像仅从发布包导入，RustFS、初始化工具与 Nginx 使用现成镜像。工作区自动加载的 `docker-compose.override.yml` 仅用于本地开发，不随包分发。
+项目名固定为 `nubbi-deploy`。部署阶段复用单条 OpenSSH `ControlMaster` 连接（优先使用 `DEPLOY_SSH_KEY`，密码认证使用 OpenSSH 原生 `SSH_ASKPASS`，不在 Runner 安装 `sshpass`）。当且仅当本次只更新前端、且线上 `docker-compose.yml`、`client/nginx.conf` 与 `WEB_PORT` 未变、`client` 容器已在运行且主机具备 `rsync` 时，走前端快速通道：先以硬链接备份当前 `client/dist` 至 `~/nubbi-deploy.prev/client/dist`，再通过 `rsync --checksum --delay-updates --delete-after` 增量同步静态文件到原挂载目录（保持挂载 inode 不变、无需重建 Nginx 容器），最后校验 `index.html` SHA-256 与 HTTP 健康检查。涉及后端/MCP、配置变更或条件不满足时，自动回退全量发布：上传已校验的 `nubbi-release.tgz` 并核对上传前后 SHA-256，在 `~/nubbi-deploy.next` 预检并顺序导入镜像，切换目录并重建受影响容器。缺少制品或校验失败时停止。应用镜像仅从发布包导入，RustFS、初始化工具与 Nginx 使用现成镜像。工作区自动加载的 `docker-compose.override.yml` 仅用于本地开发，不随包分发。
 
 后端和自托管 TURN 先就绪，再发布 MCP，最后更新前端。每次只重建选中的应用容器，健康检查失败会阻止后续步骤。已更新的服务不会自动回滚，前一次目录保存在 `~/nubbi-deploy.prev`。生产发布不会因新的推送自动中断正在执行的切换。
 

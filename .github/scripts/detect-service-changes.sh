@@ -54,7 +54,7 @@ else
       .dockerignore|docker-compose.yml|package.json|pnpm-workspace.yaml)
         mark_all
         ;;
-      .github/workflows/deploy.yml|.github/scripts/*|scripts/deploy-docker*.sh)
+      .github/workflows/deploy.yml|.github/actions/*|.github/scripts/*|scripts/deploy-docker*.sh)
         mark_all
         ;;
     esac
