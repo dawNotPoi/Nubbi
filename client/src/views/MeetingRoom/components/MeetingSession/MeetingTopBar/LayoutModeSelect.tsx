@@ -1,19 +1,21 @@
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { ChevronDown, Grid2X2, PanelRight } from "lucide-react";
+import { ChevronDown, Grid2X2, PanelTop } from "lucide-react";
 import type { ReactElement } from "react";
-import type { MeetingLayout } from "../hooks/useMeetingStage";
+import type { MeetingLayout, MeetingStage } from "../hooks/useMeetingStage";
 
 const LAYOUT_OPTIONS = [
-  { value: "grid", label: "宫格布局", icon: Grid2X2 },
-  { value: "list", label: "列表布局", icon: PanelRight },
+  { value: "grid", label: "宫格视图", icon: Grid2X2 },
+  { value: "list", label: "演讲者视图", icon: PanelTop },
 ] satisfies {
   value: MeetingLayout;
   label: string;
@@ -21,17 +23,17 @@ const LAYOUT_OPTIONS = [
 }[];
 
 type LayoutModeSelectProps = {
-  layout: MeetingLayout;
-  onChange: (layout: MeetingLayout) => void;
+  stage: MeetingStage;
 };
 
 /**
- * 切换会中舞台「宫格布局 / 列表布局」的顶栏下拉选择器。
- * @param props 当前生效的布局模式与切换回调。
- * @returns 带当前图标、文案与单选勾选菜单的布局下拉按钮。
+ * 多人会议始终提供视图切换，同时有开关镜头成员时可过滤画面。
+ * @param props 当前会话的舞台状态与切换操作。
+ * @returns 具有单选视图和独立复选开关的菜单。
  */
-export function LayoutModeSelect({ layout, onChange }: LayoutModeSelectProps): ReactElement {
+export function LayoutModeSelect({ stage }: LayoutModeSelectProps): ReactElement {
   const mobile = useIsMobile();
+  const { layout, setLayout, canHideNonVideo, hideNonVideo, setHideNonVideo } = stage;
   const currentOption =
     LAYOUT_OPTIONS.find((option) => option.value === layout) ?? LAYOUT_OPTIONS[0];
   const CurrentIcon = currentOption.icon;
@@ -63,14 +65,14 @@ export function LayoutModeSelect({ layout, onChange }: LayoutModeSelectProps): R
         <DropdownMenuRadioGroup
           value={layout}
           onValueChange={(value) => {
-            if (value === "grid" || value === "list") onChange(value);
+            if (value === "grid" || value === "list") setLayout(value);
           }}
         >
           {LAYOUT_OPTIONS.map(({ value, label, icon: Icon }) => (
             <DropdownMenuRadioItem
               key={value}
               value={value}
-              closeOnClick={mobile || undefined}
+              closeOnClick
               className="meeting-room__layout-menu-item"
             >
               <Icon size={14} aria-hidden="true" />
@@ -78,6 +80,16 @@ export function LayoutModeSelect({ layout, onChange }: LayoutModeSelectProps): R
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem
+          className="meeting-room__layout-menu-item"
+          checked={hideNonVideo}
+          disabled={!canHideNonVideo}
+          onCheckedChange={setHideNonVideo}
+          closeOnClick={mobile}
+        >
+          隐藏未开视频成员
+        </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

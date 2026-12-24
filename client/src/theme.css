@@ -598,8 +598,10 @@
 :root {
   --meeting-tile-bg-top: #F6F7FA;
   --meeting-tile-bg-bottom: #ECEFF4;
-  --meeting-tile-border: rgba(var(--clarity-ink-rgb), 0.06);
-  --meeting-tile-hover-border: rgba(var(--clarity-ink-rgb), 0.14);
+  --meeting-tile-surface: color-mix(in srgb, var(--clarity-gray-2) 72%, var(--clarity-gray-3));
+  --meeting-tile-border: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  --meeting-tile-hover-border: color-mix(in srgb, var(--text-primary) 15%, transparent);
+  --meeting-tile-halo: color-mix(in srgb, var(--primary) 16%, transparent);
   --meeting-tile-video-bg: #E2E7F0;
   --meeting-share-matte: #1C1F26;
   --meeting-lobby-stage-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.03);
@@ -665,7 +667,7 @@
   --meeting-avatar-violet-text: var(--entity-meeting);
 }
 
-/* 准备页的冷灰取景框向下渐暗，会中成员卡片沿用面板底色。 */
+/* 准备页的冷灰取景框向下渐暗，会中画格使用随主题变化的单色表面。 */
 :root[data-scheme="dark"] .meeting-lobby-preview {
   --meeting-tile-bg-bottom: var(--surface-subtle);
 }
