@@ -31,6 +31,7 @@ server/storage
 dist/
 .next/
 *.tsbuildinfo
+.eslintcache
 
 # Vite 加载配置时生成的临时模块
 *.timestamp-*.mjs

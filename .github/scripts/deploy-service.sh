@@ -39,7 +39,97 @@ for name in "${required_vars[@]}"; do
 done
 
 node .github/scripts/render-deploy-env.cjs
+export DEPLOY_KEEP_SSH_MASTER=1
+trap '"$RUNNER_TEMP/ssh-close" 2>/dev/null || true' EXIT
 bash .github/scripts/check-deploy-host.sh
+
+# 仅更新前端且线上容器与配置一致时，走 rsync 增量同步 + 原挂载目录更新，免传整包且免重建 Nginx 容器。
+if [ "${#services[@]}" -eq 1 ] && [ "${services[0]}" = client ] && command -v rsync >/dev/null 2>&1; then
+  compose_sha="$(sha256sum docker-compose.yml | cut -d' ' -f1)"
+  nginx_sha="$(sha256sum client/nginx.conf | cut -d' ' -f1)"
+  index_sha="$(sha256sum client/dist/index.html | cut -d' ' -f1)"
+  probe="$("$RUNNER_TEMP/ssh-run" \
+    "bash -s -- '$compose_sha' '$nginx_sha' '${WEB_PORT:-}'" <<'PROBE'
+set -Eeuo pipefail
+expected_compose="$1"
+expected_nginx="$2"
+expected_web_port="$3"
+
+if ! command -v rsync >/dev/null 2>&1; then
+  printf 'FALLBACK:服务器未安装 rsync\n'
+  exit 0
+fi
+if [ ! -d ~/nubbi-deploy/client/dist ] || [ ! -f ~/nubbi-deploy/docker-compose.yml ] || [ ! -f ~/nubbi-deploy/client/nginx.conf ]; then
+  printf 'FALLBACK:首次部署或目录不完整\n'
+  exit 0
+fi
+if [ "$(sha256sum ~/nubbi-deploy/docker-compose.yml | cut -d' ' -f1)" != "$expected_compose" ]; then
+  printf 'FALLBACK:docker-compose.yml 有变更\n'
+  exit 0
+fi
+if [ "$(sha256sum ~/nubbi-deploy/client/nginx.conf | cut -d' ' -f1)" != "$expected_nginx" ]; then
+  printf 'FALLBACK:client/nginx.conf 有变更\n'
+  exit 0
+fi
+if [ -n "$expected_web_port" ]; then
+  current_web_port=""
+  if [ -f ~/nubbi-deploy/.env ]; then
+    current_web_port="$(awk -F= '$1 == "WEB_PORT" { value = substr($0, index($0, "=") + 1); gsub(/^[[:space:]]+|[[:space:]]+$/, "", value); gsub(/^"|"$/, "", value); print value; exit }' ~/nubbi-deploy/.env)"
+  fi
+  if [ "$current_web_port" != "$expected_web_port" ]; then
+    printf 'FALLBACK:WEB_PORT 有变更\n'
+    exit 0
+  fi
+fi
+
+cd ~/nubbi-deploy
+export COMPOSE_PROJECT_NAME=nubbi-deploy
+export COMPOSE_FILE=docker-compose.yml
+if ! docker compose ps --status running --services 2>/dev/null | grep -qx client; then
+  printf 'FALLBACK:client 容器未在运行\n'
+  exit 0
+fi
+
+# 使用硬链接留存上一版静态资源快照，rsync 默认临时文件重命名不会破坏旧快照。
+rm -rf ~/nubbi-deploy.prev/client/dist
+mkdir -p ~/nubbi-deploy.prev/client
+cp -al ~/nubbi-deploy/client/dist ~/nubbi-deploy.prev/client/dist
+printf 'FAST_PATH_READY\n'
+PROBE
+)"
+  if [ "$probe" = "FAST_PATH_READY" ]; then
+    printf '[deploy] 命中纯前端快速通道，增量同步 client/dist（提交 %s）\n' "$DEPLOY_REVISION"
+    "$RUNNER_TEMP/rsync-run" "client/dist/" "nubbi-deploy/client/dist/"
+    "$RUNNER_TEMP/ssh-run" "bash -s -- '$index_sha'" <<'VERIFY'
+set -Eeuo pipefail
+expected_index="$1"
+actual_index="$(sha256sum ~/nubbi-deploy/client/dist/index.html | cut -d' ' -f1)"
+if [ "$actual_index" != "$expected_index" ]; then
+  printf '[deploy] 同步后的 index.html 摘要不匹配\n' >&2
+  exit 1
+fi
+cd ~/nubbi-deploy
+export COMPOSE_PROJECT_NAME=nubbi-deploy
+export COMPOSE_FILE=docker-compose.yml
+mapped="$(docker compose port client 80 2>/dev/null | tail -n 1 || true)"
+port="${mapped##*:}"
+port="${port:-80}"
+url="http://127.0.0.1:${port}/"
+printf '[deploy] 健康检查：%s\n' "$url"
+for attempt in 1 2 3; do
+  if curl -fsS --connect-timeout 3 --max-time 6 "$url" >/dev/null; then
+    printf '[deploy] 前端快速通道发布完成\n'
+    exit 0
+  fi
+  sleep 1
+done
+printf '[deploy] 前端快速通道健康检查失败\n' >&2
+exit 1
+VERIFY
+    exit 0
+  fi
+  printf '[deploy] 走全量发布路径（%s）\n' "${probe#FALLBACK:}"
+fi
 
 "$RUNNER_TEMP/ssh-run" \
   "umask 077 && rm -rf ~/nubbi-deploy.next && mkdir -p ~/nubbi-deploy.next/server"

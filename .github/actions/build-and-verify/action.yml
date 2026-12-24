@@ -1,0 +1,155 @@
+name: Build and Verify Selected Services
+description: 在单一 Runner 内完成变更检测、缓存并行校验、构建与独立解包验证，避免跨 Job 排队与制品往返
+
+inputs:
+  event_name:
+    description: GitHub event name
+    required: true
+  base_sha:
+    description: Diff base SHA
+    required: false
+    default: ''
+  head_sha:
+    description: Diff head SHA
+    required: false
+    default: ''
+  force_all:
+    description: Force building all services ('1' or '0')
+    required: false
+    default: '0'
+  run_package:
+    description: Whether to package and verify nubbi-release.tgz ('true' or 'false')
+    required: false
+    default: 'true'
+  vite_api_url:
+    description: Client VITE_API_URL
+    required: false
+    default: ''
+  vite_auth_url:
+    description: Client VITE_AUTH_URL
+    required: false
+    default: ''
+  vite_socket_url:
+    description: Client VITE_SOCKET_URL
+    required: false
+    default: ''
+  gh_token:
+    description: GitHub token for querying last successful deploy run
+    required: true
+
+outputs:
+  revision:
+    description: Verified HEAD commit SHA
+    value: ${{ steps.detect.outputs.revision }}
+  client:
+    description: Whether client changed
+    value: ${{ steps.detect.outputs.client }}
+  server:
+    description: Whether server changed
+    value: ${{ steps.detect.outputs.server }}
+  mcp:
+    description: Whether mcp changed
+    value: ${{ steps.detect.outputs.mcp }}
+  any:
+    description: Whether any deployable service changed
+    value: ${{ steps.detect.outputs.any }}
+  digest:
+    description: Verified nubbi-release.tgz SHA-256 digest
+    value: ${{ steps.package.outputs.digest }}
+
+runs:
+  using: composite
+  steps:
+    - name: Detect changes
+      id: detect
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.gh_token }}
+        EVENT_NAME: ${{ inputs.event_name }}
+        BASE_SHA: ${{ inputs.base_sha }}
+        HEAD_SHA: ${{ inputs.head_sha }}
+        FORCE_ALL: ${{ inputs.force_all }}
+      run: bash .github/scripts/detect-service-changes.sh
+
+    - name: Setup pnpm
+      if: steps.detect.outputs.any == 'true'
+      uses: pnpm/action-setup@v6
+      with:
+        version: 10.12.4
+
+    - name: Setup Node.js
+      if: steps.detect.outputs.any == 'true'
+      uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        cache: pnpm
+        cache-dependency-path: pnpm-lock.yaml
+
+    - name: Install dependencies
+      if: steps.detect.outputs.any == 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Cache client lint and typecheck
+      if: steps.detect.outputs.client == 'true'
+      uses: actions/cache@v4
+      with:
+        path: |
+          client/.eslintcache
+          client/.tsbuildinfo
+        key: client-check-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'client/eslint.config.js', 'client/tsconfig.app.json') }}-${{ github.sha }}
+        restore-keys: |
+          client-check-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'client/eslint.config.js', 'client/tsconfig.app.json') }}-
+          client-check-${{ runner.os }}-
+
+    - name: Verify and build client in parallel
+      if: steps.detect.outputs.client == 'true'
+      shell: bash
+      env:
+        VITE_API_URL: ${{ inputs.vite_api_url }}
+        VITE_AUTH_URL: ${{ inputs.vite_auth_url }}
+        VITE_SOCKET_URL: ${{ inputs.vite_socket_url }}
+      run: bash .github/scripts/verify-client.sh
+
+    - name: Setup Docker Buildx
+      if: steps.detect.outputs.server == 'true' || steps.detect.outputs.mcp == 'true'
+      uses: docker/setup-buildx-action@v3
+
+    - name: Cache Docker Buildx layers
+      if: steps.detect.outputs.server == 'true' || steps.detect.outputs.mcp == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/buildx-cache
+        key: buildx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'server/Dockerfile', 'mcp/Dockerfile', 'turn/Dockerfile') }}-${{ github.sha }}
+        restore-keys: |
+          buildx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'server/Dockerfile', 'mcp/Dockerfile', 'turn/Dockerfile') }}-
+          buildx-${{ runner.os }}-
+
+    - name: Typecheck and build server runtime
+      if: steps.detect.outputs.server == 'true'
+      shell: bash
+      env:
+        BUILDX_CACHE_DIR: ${{ runner.temp }}/buildx-cache
+      run: |
+        pnpm --filter nubbi-server typecheck
+        bash .github/scripts/build-runtime.sh server turn
+
+    - name: Test and build MCP runtime
+      if: steps.detect.outputs.mcp == 'true'
+      shell: bash
+      env:
+        BUILDX_CACHE_DIR: ${{ runner.temp }}/buildx-cache
+      run: |
+        pnpm --filter nubbi-mcp-server test
+        bash .github/scripts/build-runtime.sh mcp
+
+    - name: Package and verify selected services
+      id: package
+      if: inputs.run_package == 'true' && steps.detect.outputs.any == 'true'
+      shell: bash
+      env:
+        DEPLOY_REVISION: ${{ steps.detect.outputs.revision }}
+        DEPLOY_WITH_SERVER: ${{ steps.detect.outputs.server }}
+        DEPLOY_WITH_MCP: ${{ steps.detect.outputs.mcp }}
+        DEPLOY_WITH_CLIENT: ${{ steps.detect.outputs.client }}
+      run: bash .github/scripts/package-release.sh
