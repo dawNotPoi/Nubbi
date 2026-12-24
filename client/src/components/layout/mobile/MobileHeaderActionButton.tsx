@@ -8,7 +8,7 @@ interface MobileHeaderActionButtonProps
   extends Omit<ComponentPropsWithRef<"button">, "aria-label" | "children" | "className"> {
   label: string;
   icon: LucideIcon;
-  tone?: "default" | "primary";
+  tone?: "default" | "primary" | "soft";
   badge?: number;
 }
 
@@ -29,14 +29,22 @@ export default function MobileHeaderActionButton({
       {...buttonProps}
       aria-label={badge > 0 ? `${label}（${badge}）` : label}
       className={cn(
-        "relative size-11 shrink-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring [&_svg]:size-5",
-        tone === "primary" ? "text-brand" : "text-text-subtle",
+        "relative size-11 shrink-0 bg-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring [&_svg]:size-5",
+        tone === "default" && "text-text-muted hover:text-text-primary",
       )}
       pressable
       size="icon"
       variant="ghost"
     >
-      <Icon aria-hidden="true" />
+      <span
+        className={cn(
+          "grid size-8 place-items-center rounded-control",
+          tone === "primary" && "bg-brand text-primary-foreground",
+          tone === "soft" && "bg-bg-hover text-text-primary",
+        )}
+      >
+        <Icon aria-hidden="true" />
+      </span>
       {badge > 0 ? (
         <span
           aria-hidden="true"

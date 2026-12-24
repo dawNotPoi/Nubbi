@@ -1,7 +1,9 @@
+import MobileIconSlot from "@/components/layout/mobile/MobileIconSlot";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetGroup,
   SheetHeader,
   SheetRow,
   SheetTitle,
@@ -18,7 +20,7 @@ interface CreateSheetProps {
 }
 
 /**
- * 手机首页只提供笔记与会议入口，打开会议表单前先收起面板。
+ * 新建面板只提供笔记与会议入口，打开会议表单前先收起面板。
  * @param props 面板状态、可用性与创建回调。
  * @returns 新建动作面板。
  */
@@ -31,16 +33,16 @@ export default function CreateSheet({
 }: CreateSheetProps): ReactElement {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent showClose>
+      <SheetContent>
         <SheetHeader>
           <SheetTitle>新建</SheetTitle>
           <SheetDescription className="sr-only">新建笔记或创建会议</SheetDescription>
         </SheetHeader>
-        <div className="space-y-1">
+        <SheetGroup>
           <SheetRow disabled={!canCreateNote} onClick={onCreateNote}>
-            <span className="grid size-8 shrink-0 place-items-center rounded-control bg-[var(--entity-note-soft)] text-[var(--entity-note)]">
-              <FilePenLine aria-hidden="true" className="size-5" />
-            </span>
+            <MobileIconSlot>
+              <FilePenLine />
+            </MobileIconSlot>
             新建笔记
           </SheetRow>
           <SheetRow
@@ -49,12 +51,12 @@ export default function CreateSheet({
               onCreateMeeting();
             }}
           >
-            <span className="grid size-8 shrink-0 place-items-center rounded-control bg-[var(--entity-meeting-soft)] text-[var(--entity-meeting)]">
-              <Video aria-hidden="true" className="size-5" />
-            </span>
+            <MobileIconSlot>
+              <Video />
+            </MobileIconSlot>
             创建会议
           </SheetRow>
-        </div>
+        </SheetGroup>
       </SheetContent>
     </Sheet>
   );

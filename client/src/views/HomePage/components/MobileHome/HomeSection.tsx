@@ -33,7 +33,7 @@ export default function HomeSection({
   const hasRows = children.length > 0;
   const showStatus = !hasRows && !onRetry;
   const content = showStatus ? (
-    <HomeSectionStatus className={footer ? "bg-surface" : undefined}>
+    <HomeSectionStatus className={footer ? "min-h-[68px] rounded-none border-0 bg-surface" : undefined}>
       {loading ? (
         <>
           <span className="sr-only">正在加载{title}…</span>
@@ -80,7 +80,7 @@ export default function HomeSection({
       {showStatus && !footer ? (
         content
       ) : (
-        <div className="overflow-hidden rounded-panel border border-border-row bg-surface [&>[role=status]]:rounded-none">
+        <div className="overflow-hidden rounded-panel border border-border-row bg-surface">
           {content}
           {footer}
         </div>

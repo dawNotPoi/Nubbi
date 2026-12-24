@@ -278,23 +278,29 @@ export default function MobileNoteLibrary({
       </Header>
 
       <div className="px-3 pb-4 pt-2">
-        <div className="mb-2 grid grid-cols-2 rounded-control bg-bg-panel p-1">
-          {(["recent", "directory"] as const).map((value) => (
-            <button
-              key={value}
-              aria-pressed={tab === value}
-              className={clsx(
-                "tool-feedback min-h-11 rounded-compact text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                tab === value
-                  ? "bg-surface font-medium text-text-primary shadow-[var(--shadow-xs)]"
-                  : "font-normal text-text-muted",
-              )}
-              onClick={() => setTab(value)}
-              type="button"
-            >
-              {value === "recent" ? "最近" : "目录"}
-            </button>
-          ))}
+        <div className="mb-2 grid h-11 items-center">
+          <div className="grid h-9 grid-cols-2 grid-rows-1 items-center rounded-control bg-bg-panel p-0.5">
+            {(["recent", "directory"] as const).map((value) => (
+              <button
+                key={value}
+                aria-pressed={tab === value}
+                className="group grid h-11 items-center rounded-control text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring motion-safe:transition-transform motion-safe:active:scale-[var(--press-scale)]"
+                onClick={() => setTab(value)}
+                type="button"
+              >
+                <span
+                  className={clsx(
+                    "grid h-8 place-items-center rounded-compact transition-colors",
+                    tab === value
+                      ? "bg-surface font-medium text-text-primary shadow-[var(--shadow-xs)]"
+                      : "font-normal text-text-muted group-hover:text-text-primary",
+                  )}
+                >
+                  {value === "recent" ? "最近" : "目录"}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {renderNotes()}

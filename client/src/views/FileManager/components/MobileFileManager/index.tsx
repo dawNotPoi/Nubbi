@@ -2,6 +2,7 @@ import type { FileListItem } from "@shared/contracts/file";
 import { Header } from "@/components/layout/Header";
 import MobileBatchActionBar from "@/components/layout/mobile/MobileBatchActionBar";
 import MobileHeaderActionButton from "@/components/layout/mobile/MobileHeaderActionButton";
+import MobileIconSlot from "@/components/layout/mobile/MobileIconSlot";
 import MobileListState from "@/components/layout/mobile/MobileListState";
 import MobileSearchHeader from "@/components/layout/mobile/MobileSearchHeader";
 import MobileSelectionHeader from "@/components/layout/mobile/MobileSelectionHeader";
@@ -11,6 +12,7 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetGroup,
   SheetHeader,
   SheetRow,
   SheetTitle,
@@ -276,6 +278,8 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
             label="新建或上传"
             icon={Plus}
             tone="primary"
+            aria-haspopup="dialog"
+            aria-expanded={createOpen}
             onClick={() => setCreateOpen(true)}
           />
         </div>
@@ -306,21 +310,21 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
       </div>
 
       <Sheet open={createOpen} onOpenChange={setCreateOpen}>
-        <SheetContent showClose>
+        <SheetContent>
           <SheetHeader>
-            <SheetTitle>新建</SheetTitle>
+            <SheetTitle>新建或上传</SheetTitle>
             <SheetDescription className="sr-only">{directory.currentFolderName}</SheetDescription>
           </SheetHeader>
-          <div className="space-y-0.5">
+          <SheetGroup>
             <SheetRow
               onClick={() => {
                 setCreateOpen(false);
                 uploadInputRef.current?.click();
               }}
             >
-              <span className="grid size-8 shrink-0 place-items-center rounded-control bg-[var(--entity-file-soft)] text-[var(--entity-file)]">
-                <Upload className="size-[18px]" />
-              </span>
+              <MobileIconSlot>
+                <Upload />
+              </MobileIconSlot>
               上传文件
             </SheetRow>
             <SheetRow
@@ -329,12 +333,12 @@ export default function MobileFileManager({ manager }: MobileFileManagerProps): 
                 void actions.createFolder();
               }}
             >
-              <span className="grid size-8 shrink-0 place-items-center rounded-control bg-[var(--entity-folder-soft)] text-[var(--entity-folder)]">
-                <FolderPlus className="size-[18px]" />
-              </span>
+              <MobileIconSlot>
+                <FolderPlus />
+              </MobileIconSlot>
               新建文件夹
             </SheetRow>
-          </div>
+          </SheetGroup>
         </SheetContent>
       </Sheet>
     </div>

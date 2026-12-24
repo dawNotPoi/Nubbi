@@ -1,9 +1,11 @@
 import { useDraftValue } from "@/hooks/useDraftValue";
 import type { FileListItem } from "@shared/contracts/file";
+import FileGlyph from "@/components/file/FileGlyph";
+import MobileIconSlot from "@/components/layout/mobile/MobileIconSlot";
 import { Input } from "@/components/ui/input";
 import { getFileMobileMeta } from "../../model/file";
 import { useLongPress } from "@/hooks/useLongPress";
-import { Check, FileText, Folder, MoreHorizontal } from "lucide-react";
+import { Check, MoreHorizontal } from "lucide-react";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { MobileFileActionsSheet } from "./MobileFileActionsSheet";
@@ -95,12 +97,6 @@ export function MobileFileRow({
     }
   };
 
-  const LeadingIcon = item.kind === "folder" ? Folder : FileText;
-  const iconTone =
-    item.kind === "folder"
-      ? "bg-[var(--entity-folder-soft)] text-[var(--entity-folder)]"
-      : "bg-[var(--entity-file-soft)] text-[var(--entity-file)]";
-
   return (
     <>
       <li
@@ -130,9 +126,9 @@ export function MobileFileRow({
               </span>
             </button>
           ) : (
-            <span className={clsx("grid size-8 place-items-center rounded-control", iconTone)}>
-              <LeadingIcon className="size-[19px]" strokeWidth={1.9} />
-            </span>
+            <MobileIconSlot>
+              <FileGlyph item={item} />
+            </MobileIconSlot>
           )}
         </div>
 

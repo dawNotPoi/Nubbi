@@ -375,8 +375,8 @@
   }
 
   .nubbi-sheet-backdrop {
-    --backdrop-opacity: 0.3;
-    opacity: calc(var(--backdrop-opacity) * (1 - var(--drawer-swipe-progress, 0)));
+    /* 遮罩颜色已包含明暗主题的透明度，仅随下滑进度渐隐。 */
+    opacity: calc(1 - var(--drawer-swipe-progress, 0));
     transition: opacity 220ms ease;
   }
   .nubbi-sheet-backdrop[data-starting-style],
