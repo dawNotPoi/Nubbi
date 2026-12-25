@@ -1,22 +1,25 @@
-import { Button } from "@/components/ui/button";
 import { routes } from "@/utils/routes";
-import clsx from "clsx";
+import { Upload } from "lucide-react";
 import type { ReactElement } from "react";
-import { useRecentFiles } from "../../hooks/useRecentFiles";
-import FileStorageBar from "../FileStorageBar";
+import type { HomeController } from "../../hooks/useHomeController";
+import type { HomeDropZone } from "../../hooks/useHomeFileUpload";
+import HomeDropOverlay from "../HomeDropOverlay";
+import HomeEmptyTile from "../HomeEmptyTile";
+import HomeRefreshAlert from "../HomeRefreshAlert";
 import HomeSectionHeader from "../HomeSectionHeader";
 import FileRow from "./FileRow";
 
-/**
- * @returns 首次加载时与三条文件行等高的占位内容。
- */
+interface RecentFilesProps extends Pick<HomeController, "files"> {
+  dropZone: HomeDropZone;
+}
+
 function FileListSkeleton(): ReactElement {
   return (
     <div role="status" className="divide-y divide-border-row motion-safe:animate-pulse">
       <span className="sr-only">正在加载最近文件…</span>
-      {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} aria-hidden="true" className="flex items-center gap-3 px-4 py-2.5">
-          <span className="size-8 shrink-0 rounded-control bg-skeleton" />
+      {Array.from({ length: 4 }, (_, index) => (
+        <div key={index} aria-hidden="true" className="flex h-12 items-center gap-3 px-3.5">
+          <span className="size-[30px] shrink-0 rounded-control bg-skeleton" />
           <span className="h-3.5 w-2/5 rounded-compact bg-skeleton" />
           <span className="ml-auto h-3 w-16 rounded-compact bg-skeleton" />
         </div>
@@ -26,44 +29,47 @@ function FileListSkeleton(): ReactElement {
 }
 
 /**
- * 最近文件与空间摘要独立呈现，刷新失败时保留上次成功的内容。
- * @returns 桌面首页的最近文件分区。
+ * 整张卡片与空态都能接收文件拖放，并在双栏布局下与左侧会议卡片保持等高对齐。
+ * @param props 最近文件状态与文件投放事件。
+ * @returns 带投放反馈与独立重试入口的最近文件分区。
  */
-export default function RecentFiles(): ReactElement {
-  const { data, isPending, isError, isFetching, refetch } = useRecentFiles();
+export default function RecentFiles({ files, dropZone }: RecentFilesProps): ReactElement {
+  const { items, loading, retry, retrying } = files;
+  const panel = loading || items.length > 0;
   return (
-    <section aria-labelledby="recent-files-title" className="min-w-0">
-      <HomeSectionHeader id="recent-files-title" title="最近文件" href={routes.file} />
-      <div className="overflow-hidden rounded-panel border border-border-button bg-surface">
-        {isError && (
-          <div
-            role="status"
-            className={clsx(
-              "flex items-center gap-3 px-4 py-2 text-sm text-text-muted",
-              data ? "justify-between border-b border-border-row" : "min-h-[180px] justify-center",
+    <section aria-labelledby="recent-files-title" className="flex min-w-0 flex-col">
+      <HomeSectionHeader
+        id="recent-files-title"
+        title="最近文件"
+        href={items.length ? routes.file : undefined}
+      />
+      <div className="relative flex flex-1 flex-col" {...dropZone.dragProps}>
+        {panel ? (
+          <div className="flex flex-1 flex-col overflow-hidden rounded-panel border border-border-button bg-surface shadow-[var(--shadow-card)]">
+            {loading ? (
+              <FileListSkeleton />
+            ) : (
+              <div className="-mb-px divide-y divide-border-row border-b border-border-row">
+                <HomeRefreshAlert title="最近文件" retry={retry} retrying={retrying} />
+                {items.map((file) => (
+                  <FileRow key={file._id} file={file} />
+                ))}
+              </div>
             )}
-          >
-            <span>{data ? "刷新失败，仍显示上次内容" : "最近文件加载失败"}</span>
-            <Button variant="ghost" loading={isFetching} onClick={() => void refetch()}>
-              重试
-            </Button>
           </div>
+        ) : (
+          <HomeEmptyTile
+            icon={Upload}
+            title="最近文件"
+            emptyText="暂无最近文件"
+            description="把文件拖到这里即可上传。"
+            retry={retry}
+            retrying={retrying}
+            className="flex-1"
+            centered
+          />
         )}
-        {isPending && <FileListSkeleton />}
-        {data && (
-          data.items.length ? (
-            <div className="divide-y divide-border-row">
-              {data.items.slice(0, 5).map((file) => (
-                <FileRow key={file._id} file={file} />
-              ))}
-            </div>
-          ) : (
-            <div role="status" className="grid min-h-[180px] place-items-center text-sm text-text-muted">
-              暂无文件
-            </div>
-          )
-        )}
-        <FileStorageBar />
+        {dropZone.isDraggingOver && <HomeDropOverlay />}
       </div>
     </section>
   );

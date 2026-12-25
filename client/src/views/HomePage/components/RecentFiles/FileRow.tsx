@@ -3,6 +3,7 @@ import type { FileEntryItem } from "@shared/contracts/file";
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import { getRecentFileInfo } from "../../model/recentFile";
+import HomeFileName from "../HomeFileName";
 
 /**
  * @param props 账号最近更新的单条文件。
@@ -13,15 +14,16 @@ export default function FileRow({ file }: { file: FileEntryItem }): ReactElement
   return (
     <Link
       to={href}
-      className="flex min-h-[52px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-row-hover focus-visible:bg-control-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring motion-reduce:transition-none"
+      className="row-feedback flex h-12 items-center gap-3 px-3.5 text-[13px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-border motion-safe:transition-colors"
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-control bg-surface-subtle text-text-muted [&_svg]:size-[18px]">
+      <span
+        data-pdf={/\.pdf$/i.test(file.name)}
+        className="grid size-[30px] shrink-0 place-items-center rounded-control border border-border-row bg-surface-subtle [&_svg]:size-4"
+      >
         <FileGlyph item={file} />
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary" title={file.name}>
-        {file.name}
-      </span>
-      <span className="shrink-0 text-xs text-text-subtle">{metadata}</span>
+      <HomeFileName name={file.name} />
+      <span className="shrink-0 text-xs text-text-muted tabular-nums">{metadata}</span>
     </Link>
   );
 }

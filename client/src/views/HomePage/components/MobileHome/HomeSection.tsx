@@ -1,89 +1,78 @@
-import { Button } from "@/components/ui/button";
-import { routes } from "@/utils/routes";
-import { ChevronRight } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useId, type ReactElement } from "react";
-import { Link } from "react-router-dom";
-import HomeSectionStatus from "../HomeSectionStatus";
+import type { HomeSectionState } from "../../hooks/useHomeController";
+import HomeEmptyTile from "../HomeEmptyTile";
+import HomeRefreshAlert from "../HomeRefreshAlert";
+import HomeSectionHeader from "../HomeSectionHeader";
 
 interface HomeSectionProps {
   title: string;
   to: string;
-  loading: boolean;
-  onRetry?: () => void;
+  icon: LucideIcon;
+  state: HomeSectionState<unknown>;
   emptyText: string;
-  footer?: ReactElement;
+  skeletonCount: number;
   children: ReactElement[];
 }
 
 /**
- * 各分区独立加载和重试，后台刷新时保留已有列表，底栏操作常驻。
- * @param props 标题、完整列表路径、查询状态、空态文字、可选底栏和当前可见行。
- * @returns 带可访问标题和紧凑反馈的首页分区。
+ * 使用去重前的可见数量决定是否保留列表入口，去重后为空时仍可查看全部会议。
+ * @param props 标题、图标、分区状态、完整列表路径、骨架数量和列表内容。
+ * @returns 带独立加载、重试和空态的手机首页分区。
  */
 export default function HomeSection({
   title,
   to,
-  loading,
-  onRetry,
+  icon,
+  state,
   emptyText,
-  footer,
+  skeletonCount,
   children,
 }: HomeSectionProps): ReactElement {
   const titleId = useId();
-  const hasRows = children.length > 0;
-  const showStatus = !hasRows && !onRetry;
-  const content = showStatus ? (
-    <HomeSectionStatus className={footer ? "min-h-[68px] rounded-none border-0 bg-surface" : undefined}>
-      {loading ? (
+  const { items, loading, retry, retrying } = state;
+  const hasContent = items.length > 0;
+  const panel = loading || children.length > 0;
+  return (
+    <section aria-labelledby={titleId} className="mt-3.5">
+      <HomeSectionHeader id={titleId} title={title} href={hasContent ? to : undefined} mobile />
+      {loading && (
+        <span role="status" className="sr-only">
+          正在加载{title}…
+        </span>
+      )}
+      {panel ? (
+        <div className="overflow-hidden rounded-panel border border-border-button bg-surface shadow-[var(--shadow-card)]">
+          <div className="divide-y divide-border-row">
+            <HomeRefreshAlert title={title} retry={retry} retrying={retrying} />
+            {loading
+              ? Array.from({ length: skeletonCount }, (_, index) => (
+                  <div
+                    key={index}
+                    aria-hidden="true"
+                    className="flex h-[60px] items-center gap-3 px-3 motion-safe:animate-pulse"
+                  >
+                    <span className="size-8 rounded-control bg-skeleton" />
+                    <span className="flex flex-1 flex-col gap-1.5">
+                      <span className="h-3.5 w-2/3 rounded-compact bg-skeleton" />
+                      <span className="h-3 w-2/5 rounded-compact bg-skeleton" />
+                    </span>
+                  </div>
+                ))
+              : children}
+          </div>
+        </div>
+      ) : (
         <>
-          <span className="sr-only">正在加载{title}…</span>
-          <span
-            aria-hidden="true"
-            className="h-3.5 w-24 rounded-compact bg-skeleton motion-safe:animate-pulse"
+          {hasContent && <HomeRefreshAlert title={title} retry={retry} retrying={retrying} />}
+          <HomeEmptyTile
+            icon={icon}
+            title={title}
+            emptyText={emptyText}
+            retry={hasContent ? undefined : retry}
+            retrying={retrying}
           />
         </>
-      ) : (
-        emptyText
-      )}
-    </HomeSectionStatus>
-  ) : (
-    <div className="divide-y divide-border-row">
-      {onRetry && (
-        <div className="flex min-h-16 items-center justify-between gap-2 px-3">
-          <span role="status" className="text-sm text-text-muted">
-            {hasRows ? "刷新失败，仍显示上次内容" : `${title}加载失败`}
-          </span>
-          <Button variant="ghost" className="text-brand" loading={loading} onClick={onRetry}>
-            重试
-          </Button>
-        </div>
-      )}
-      {children}
-    </div>
-  );
-  return (
-    <section aria-labelledby={titleId}>
-      <div className="mb-1 flex items-center justify-between">
-        <h2 id={titleId} className="text-base font-semibold">
-          {title}
-        </h2>
-        <Link
-          aria-label={`查看全部${title}`}
-          className="tool-feedback flex min-h-11 items-center gap-1 rounded-control px-1.5 text-[13px] text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          to={to}
-          state={{ mobileReturnTo: routes.home }}
-        >
-          查看全部
-          <ChevronRight aria-hidden="true" className="size-4" />
-        </Link>
-      </div>
-      {showStatus && !footer ? (
-        content
-      ) : (
-        <div className="overflow-hidden rounded-panel border border-border-row bg-surface">
-          {content}
-          {footer}
-        </div>
       )}
     </section>
   );

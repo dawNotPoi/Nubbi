@@ -78,7 +78,7 @@ export default function MobileAppearanceSection(): ReactElement {
             );
           })}
         </div>
-        <div role="radiogroup" aria-label="主题配色" className="grid grid-cols-3 gap-1.5">
+        <div role="radiogroup" aria-label="主题配色" className="grid grid-cols-2 gap-1.5">
           {PRESETS.map((value) => (
             <label key={value} className="relative min-w-0 cursor-pointer">
               <input

@@ -3,7 +3,12 @@ import { MOBILE_QUERY } from "@/hooks/useIsMobile";
 import { isPalette, prefersLightInk, type Palette } from "@/lib/appearance/colors";
 
 /** 内置配色仍然是自定义主题未覆盖部分的基准。 */
-export const PRESET_LABELS = { clarity: "澄明", soft: "柔白", paper: "暖纸" } as const;
+export const PRESET_LABELS = {
+  clarity: "澄明",
+  soft: "柔白",
+  forest: "墨绿",
+  paper: "暖纸",
+} as const;
 /** 跟随系统只决定使用哪一套配色。 */
 export const MODE_LABELS = { light: "浅色", dark: "深色", system: "跟随系统" } as const;
 

@@ -8,6 +8,7 @@ import MobileSelectionHeader from "@/components/layout/mobile/MobileSelectionHea
 import { useMobileListMode } from "@/components/layout/mobile/useMobileListMode";
 import { Button } from "@/components/ui/button";
 import { filterLibraryNotes, sortLibraryNotes } from "@/lib/note/library";
+import { routes } from "@/utils/routes";
 import clsx from "clsx";
 import { FileText, FolderInput, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
@@ -34,7 +35,7 @@ export default function MobileNoteLibrary({
   const { filterText, publishedFilter } = filters.values;
   const location = useLocation();
   const navigate = useNavigate();
-  const routeState: { openSearch?: boolean } | null = location.state;
+  const routeState: { openSearch?: boolean; mobileReturnTo?: string } | null = location.state;
   const [tab, setTab] = useState<"recent" | "directory">(
     publishedFilter === "all" ? "recent" : "directory",
   );
@@ -243,6 +244,10 @@ export default function MobileNoteLibrary({
           onChange={(value) => filters.update({ filterText: value })}
           onBack={() => {
             filters.update({ filterText: "" });
+            if (routeState?.mobileReturnTo === routes.home) {
+              void navigate(routes.home, { replace: true });
+              return;
+            }
             list.exitSearch();
           }}
         />

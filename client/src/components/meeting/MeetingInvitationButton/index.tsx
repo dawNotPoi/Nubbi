@@ -1,7 +1,7 @@
 import { Modal } from "@/components/ui/dialog";
 import { getMeetingInvitation } from "@/api/meeting";
 import type { MeetingInviteResult } from "@shared/contracts/meeting";
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -13,19 +13,33 @@ import "../meeting-dialog.css";
 
 type InvitationProps = MeetingInvitation & { hasPassword?: boolean; accessToken?: string };
 
+interface InvitationButtonProps extends InvitationProps {
+  initiallyOpen?: boolean;
+  hideTrigger?: boolean;
+  onClose?: () => void;
+  trigger?: Pick<ButtonProps, "variant" | "size" | "aria-label"> & { label: string };
+}
+
 /**
  * @param props 会议信息、当前参会者的凭证及弹窗控制。
  * @returns 邀请入口与分享弹窗。
  */
 export default function MeetingInvitationButton(
-  props: InvitationProps & { initiallyOpen?: boolean; hideTrigger?: boolean; onClose?: () => void },
+  props: InvitationButtonProps,
 ): ReactElement {
   const [open, setOpen] = useState(props.initiallyOpen ?? false);
+  const { trigger } = props;
   return (
     <>
       {!props.hideTrigger && (
-        <Button variant="outline" onClick={() => setOpen(true)}>
-          邀请参会
+        <Button
+          variant={trigger?.variant ?? "outline"}
+          size={trigger?.size}
+          aria-label={trigger?.["aria-label"]}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          {trigger?.label ?? "邀请参会"}
         </Button>
       )}
       {open && (

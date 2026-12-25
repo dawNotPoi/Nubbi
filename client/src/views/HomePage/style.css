@@ -1,0 +1,20 @@
+/* 以真实工作区宽度决定分栏，侧栏展开、折叠与调宽都不依赖视口猜测。 */
+.home-stage.workspace-page__content {
+  container: home-main / inline-size;
+  padding-top: 22px;
+}
+
+.home-stage.home-stage--launchpad {
+  padding-top: clamp(28px, 6vh, 54px);
+}
+
+.home-stage .fileGlyph { color: var(--entity-file); }
+.home-stage .fileGlyph[data-kind="图片"] { color: var(--file-image); }
+.home-stage .fileGlyph[data-kind="视频"] { color: var(--file-video); }
+.home-stage .fileGlyph[data-kind="音频"] { color: var(--file-audio); }
+.home-stage .fileGlyph[data-kind="压缩包"] { color: var(--entity-folder); }
+.home-stage .fileGlyph[data-kind="其他"] { color: var(--text-muted); }
+.home-stage .fileGlyph[data-glyph="code"] { color: var(--button-primary-outline-text); }
+.home-stage .fileGlyph[data-glyph="sheet"] { color: var(--file-image); }
+.home-stage .fileGlyph[data-glyph="document"] { color: var(--button-primary-outline-text); }
+.home-stage [data-pdf="true"] .fileGlyph { color: var(--danger-soft-text); }

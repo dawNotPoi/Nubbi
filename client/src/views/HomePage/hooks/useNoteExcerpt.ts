@@ -27,9 +27,7 @@ export function useNoteExcerpt(owner: string, note: Note): NoteExcerpt {
     () => noteExcerpt(data?.content ?? "", note.title),
     [data?.content, note.title],
   );
-  if (isPending) return { kind: "loading", text: "加载中…" };
+  if (isPending) return { kind: "loading", text: "" };
   if (isError && !data) return { kind: "error", text: "内容加载失败" };
-  return excerpt
-    ? { kind: "content", text: excerpt }
-    : { kind: "empty", text: "暂无内容" };
+  return excerpt ? { kind: "content", text: excerpt } : { kind: "empty", text: "暂无内容" };
 }

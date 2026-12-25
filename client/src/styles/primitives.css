@@ -138,7 +138,7 @@
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
   }
 
-  /* 全站按钮按下统一用轻缩放动效反馈，不额外切更深背景色避免闪现。 */
+  /* 按压反馈遵循减少动态效果偏好，内置深色主按钮另有独立的按下色。 */
   @media (prefers-reduced-motion: no-preference) {
     .nubbi-button {
       transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease, scale var(--press-duration) var(--press-ease);
@@ -171,13 +171,38 @@
   .nubbi-button-primary-outline {
     border: 1px solid var(--button-primary-outline-border);
     background: var(--button-primary-outline-bg);
-    color: var(--primary);
+    color: var(--button-primary-outline-text, var(--primary));
   }
   @media (hover: hover) {
     .nubbi-button-primary-outline:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
       border-color: var(--button-primary-bg);
       background: var(--button-primary-bg);
       color: var(--button-primary-text);
+    }
+  }
+  @media (not (prefers-contrast: more)) and (forced-colors: none) {
+    :root[data-scheme="dark"]:not([data-preset="custom"]) {
+      .nubbi-button-primary {
+        background: var(--button-solid-bg);
+        color: var(--button-solid-text);
+        box-shadow: var(--button-solid-shadow);
+      }
+      .nubbi-button-primary:focus-visible {
+        box-shadow: 0 0 0 3px var(--focus-ring), var(--button-solid-shadow);
+      }
+      .nubbi-button-primary:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+        background: var(--button-solid-hover);
+      }
+      .nubbi-button-primary:active:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+        background: var(--button-solid-active);
+      }
+      @media (hover: hover) {
+        .nubbi-button-primary-outline:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-busy="true"]) {
+          border-color: var(--button-solid-bg);
+          background: var(--button-solid-bg);
+          color: var(--button-solid-text);
+        }
+      }
     }
   }
   .nubbi-button-outline { border: 1px solid var(--border-button); background: var(--surface); color: var(--text-primary); }

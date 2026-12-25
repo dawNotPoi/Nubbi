@@ -1,7 +1,7 @@
 import type { FileListItem } from "@shared/contracts/file";
 import { toast } from "@/components/ui/toast";
+import { readDroppedFiles } from "@/lib/file/dropFiles";
 import { useState, type DragEvent, type HTMLAttributes } from "react";
-import { readDroppedFiles } from "../model/dropFiles";
 
 interface FileDragOptions {
   parentId?: string;

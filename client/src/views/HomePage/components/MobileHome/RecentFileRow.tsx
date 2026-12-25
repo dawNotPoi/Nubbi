@@ -5,6 +5,7 @@ import type { FileEntryItem } from "@shared/contracts/file";
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import { getRecentFileInfo } from "../../model/recentFile";
+import HomeFileName from "../HomeFileName";
 
 /**
  * @param props 首页展示的文件记录。
@@ -16,16 +17,17 @@ export default function RecentFileRow({ file }: { file: FileEntryItem }): ReactE
     <Link
       to={href}
       state={{ mobileReturnTo: routes.home }}
-      className="row-feedback flex min-h-[68px] items-center gap-3 px-3 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring motion-reduce:transition-none"
+      data-pdf={/\.pdf$/i.test(file.name)}
+      className="row-feedback flex min-h-[60px] items-center gap-2.5 px-3 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-border motion-safe:transition-colors"
     >
       <MobileIconSlot>
         <FileGlyph item={file} />
       </MobileIconSlot>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-medium leading-5" title={file.name}>
-          {file.name}
+      <span className="min-w-0 flex-1 text-sm leading-5">
+        <HomeFileName name={file.name} />
+        <span className="mt-0.5 block truncate text-[12.5px] leading-[18px] text-text-muted tabular-nums">
+          {metadata}
         </span>
-        <span className="mt-1 block truncate text-[13px] leading-5 text-text-muted">{metadata}</span>
       </span>
     </Link>
   );
