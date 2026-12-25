@@ -245,6 +245,7 @@
 
   --brand: var(--clarity-blue-600);
   --brand-soft: var(--clarity-blue-50);
+  --brand-border: var(--accent-border);
   --primary: var(--clarity-blue-600);
   --primary-hover: var(--clarity-blue-700);
   --primary-active: var(--clarity-blue-800);
@@ -254,6 +255,7 @@
   --button-primary-hover: var(--primary-hover);
   --button-primary-active: var(--primary-active);
   --button-primary-text: var(--primary-foreground);
+  --button-primary-outline-text: var(--clarity-blue-700);
   --button-primary-outline-bg: var(--clarity-blue-50);
   --button-primary-outline-hover: var(--clarity-blue-100);
   --button-primary-outline-active: var(--clarity-blue-200);
@@ -318,6 +320,9 @@
   --modal-backdrop: rgb(15 23 42 / 0.22);
   --shadow-sheet: 0 -10px 30px rgba(15, 23, 42, 0.14);
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.045);
+  --progress-track-bg: var(--clarity-gray-4);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card-hover: 0 6px 18px -6px rgba(15, 23, 42, 0.09);
   --shadow-popover: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
   --shadow-toast: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
 
@@ -365,6 +370,29 @@
   --border-default: #E4DED4;
   --mobile-dock-bg: linear-gradient(180deg, rgba(252, 250, 246, 0.80) 0%, rgba(245, 242, 236, 0.70) 100%);
   --mobile-dock-thumb-bg: linear-gradient(180deg, rgba(255, 254, 252, 0.98) 0%, rgba(252, 250, 246, 0.94) 100%);
+}
+
+/* 墨绿与暖纸预设共用森林墨绿强调色，默认澄明与柔白继续保持澄明蓝。 */
+:is([data-preset="forest"], [data-preset="paper"]) {
+  --clarity-blue-50: #EEF6F2;
+  --clarity-blue-100: #DCECE4;
+  --clarity-blue-200: #B9DACA;
+  --clarity-blue-500: #2A7D65;
+  --clarity-blue-600: #1B5E4B;
+  --clarity-blue-700: #144D3D;
+  --clarity-blue-800: #0E3D30;
+  --focus-ring: rgba(27, 94, 75, 0.22);
+  --editor-blue-line: #4EA388;
+  --editor-blue-ink: #155240;
+  --editor-inline-code-bg: #EEF6F2;
+  --editor-cell-selection: rgba(27, 94, 75, 0.10);
+  --editor-node-bg: #EEF6F2;
+  --editor-node-border-soft: #96C9B6;
+}
+
+[data-preset="paper"] {
+  --clarity-blue-50: #ECF4EF;
+  --clarity-blue-200: #BDD8C9;
 }
 
 /* 新的浅色画布上加深警告文字，较淡的代码底色避免长段源码看起来像选中区域。 */
@@ -420,6 +448,8 @@
   --mobile-dock-thumb-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   --mobile-dock-veil: linear-gradient(to top, color-mix(in srgb, var(--canvas) 78%, transparent) 0%, transparent 100%);
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-card-hover: 0 8px 22px -6px rgba(0, 0, 0, 0.52);
   --shadow-editor-image: 0 1px 3px rgba(0, 0, 0, 0.25);
   --shadow-popover: 0 8px 24px -4px rgba(0, 0, 0, 0.38), 0 1px 4px rgba(0, 0, 0, 0.2);
   --shadow-toast: var(--shadow-popover);
@@ -460,6 +490,13 @@
   --clarity-blue-700: #A5CDFF;
   --clarity-blue-800: #BDDBFF;
   --primary-foreground: #0D1B30;
+  --button-primary-outline-text: var(--brand);
+  /* 实蓝仅供内置深色按钮使用，会议徽章仍使用浅蓝底与深色前景。 */
+  --button-solid-bg: #1570EF;
+  --button-solid-hover: #0E5FD8;
+  --button-solid-active: #0A4EB8;
+  --button-solid-text: #FFFFFF;
+  --button-solid-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.28);
   --focus-ring: rgba(140, 191, 255, 0.45);
   --clarity-success-bg: #173D31;
   --clarity-success-fg: #85DFB5;
@@ -561,6 +598,30 @@
   --clarity-ink-rgb: 255, 243, 223;
 }
 
+/* 深色下墨绿与暖纸同步切换深墨绿实心主按钮和浅青绿文字/次强调，保持 AA/AAA 对比度与会议徽章隔离。 */
+:is(:root, .nubbi-appearance-sample)[data-scheme="dark"]:is([data-preset="forest"], [data-preset="paper"]) {
+  --clarity-blue-50: #18382F;
+  --clarity-blue-100: #1F473C;
+  --clarity-blue-200: #295C4E;
+  --clarity-blue-500: #52C49E;
+  --clarity-blue-600: #73D6B3;
+  --clarity-blue-700: #90E2C5;
+  --clarity-blue-800: #B0EDD7;
+  --primary-foreground: #09241C;
+  --button-solid-bg: #1D735A;
+  --button-solid-hover: #17604B;
+  --button-solid-active: #124D3C;
+  --button-solid-text: #FFFFFF;
+  --focus-ring: rgba(115, 214, 179, 0.38);
+  --editor-blue-line: #52C49E;
+  --editor-blue-ink: #90E2C5;
+  --editor-inline-code-bg: #17342C;
+  --editor-inline-code-border: #285649;
+  --editor-cell-selection: rgba(115, 214, 179, 0.16);
+  --editor-node-bg: #17342C;
+  --editor-node-border-soft: #3D8B74;
+}
+
 /* 桌面菜单与手机外观面板共享缩略图，独立展示对应主题的侧栏、选中行、画布与卡片。 */
 .nubbi-appearance-sample {
   display: grid;
@@ -589,6 +650,7 @@
   border: 1px solid var(--border-default);
   border-radius: 2px;
   background:
+    linear-gradient(var(--button-solid-bg, var(--primary)) 0 0) right 3px top 3px / 7px 3px no-repeat,
     linear-gradient(var(--text-subtle) 0 0) 3px 4px / 9px 2px no-repeat,
     linear-gradient(var(--border-strong) 0 0) 3px 9px / 14px 2px no-repeat,
     var(--surface);
@@ -608,7 +670,7 @@
   --meeting-lobby-speaking-ring: color-mix(in srgb, var(--primary) 20%, transparent);
   --meeting-lobby-dock-bg: rgba(255, 255, 255, 0.92);
   --meeting-lobby-dock-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06);
-  --meeting-lobby-join-shadow: 0 4px 12px -2px rgba(21, 112, 239, 0.24);
+  --meeting-lobby-join-shadow: 0 4px 12px -2px color-mix(in srgb, var(--primary) 24%, transparent);
   /* 实时画面明暗不可预测，两种主题共用同一组视频浮层色。 */
   --meeting-lobby-dock-live-bg: rgba(17, 24, 39, 0.72);
   --meeting-lobby-dock-live-border: rgba(255, 255, 255, 0.16);
@@ -719,6 +781,7 @@
   --clarity-blue-800: color-mix(in srgb, var(--custom-page-link) 70%, var(--custom-page-ink));
   --focus-ring: color-mix(in srgb, var(--custom-page-link) 35%, transparent);
   --button-primary-bg: var(--custom-accent);
+  --button-primary-outline-text: var(--primary);
   --button-primary-hover: color-mix(in srgb, var(--custom-accent) 88%, var(--custom-button-edge));
   --button-primary-active: color-mix(in srgb, var(--custom-accent) 77%, var(--custom-button-edge));
 }

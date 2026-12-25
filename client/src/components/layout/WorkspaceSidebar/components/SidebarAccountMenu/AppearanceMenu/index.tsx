@@ -133,7 +133,8 @@ export default function AppearanceMenu(): ReactElement {
                   {
                     "--sidebar": saved.sidebar,
                     "--canvas": saved.page,
-                    "--bg-selected": saved.accent,
+                    "--primary": saved.accent,
+                    "--button-solid-bg": saved.accent,
                   } as CSSProperties
                 }
               />

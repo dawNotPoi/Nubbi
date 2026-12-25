@@ -20,25 +20,33 @@ import { fileCategory, type FileIdentity } from "@/lib/file/presentation";
  */
 export default function FileGlyph({ item }: { item: FileIdentity }): ReactElement {
   const category = fileCategory(item);
-  const Icon =
+  const [Icon, glyph] =
     category === "文件夹"
-      ? Folder
+      ? ([Folder, "folder"] as const)
       : category === "图片"
-        ? FileImage
+        ? ([FileImage, "image"] as const)
         : category === "视频"
-          ? FileVideo
+          ? ([FileVideo, "video"] as const)
           : category === "音频"
-            ? FileAudio
+            ? ([FileAudio, "audio"] as const)
             : category === "压缩包"
-              ? FileArchive
+              ? ([FileArchive, "archive"] as const)
               : /\.(csv|xlsx?)$/i.test(item.name)
-                ? FileSpreadsheet
+                ? ([FileSpreadsheet, "sheet"] as const)
                 : /\.(json|js|ts|html)$/i.test(item.name)
-                  ? FileCode2
+                  ? ([FileCode2, "code"] as const)
                   : /\.md$/i.test(item.name)
-                    ? FileType2
+                    ? ([FileType2, "markdown"] as const)
                     : category === "文档"
-                      ? FileText
-                      : File;
-  return <Icon className="fileGlyph" data-kind={category} aria-hidden="true" strokeWidth={1.7} />;
+                      ? ([FileText, "document"] as const)
+                      : ([File, "file"] as const);
+  return (
+    <Icon
+      className="fileGlyph"
+      data-kind={category}
+      data-glyph={glyph}
+      aria-hidden="true"
+      strokeWidth={1.7}
+    />
+  );
 }

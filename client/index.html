@@ -23,7 +23,7 @@
       // 主包下载期间先让浏览器使用对应的底色，完整偏好和后续变化由外观状态管理。
       try {
         const saved = JSON.parse(localStorage.getItem("nubbi.appearance.v1") || "null");
-        if (saved && ["clarity", "soft", "paper"].includes(saved.preset)
+        if (saved && ["clarity", "soft", "forest", "paper"].includes(saved.preset)
           && ["light", "dark", "system"].includes(saved.mode)) {
           const root = document.documentElement;
           root.dataset.preset = saved.preset;

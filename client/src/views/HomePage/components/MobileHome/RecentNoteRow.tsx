@@ -1,69 +1,57 @@
 import type { Note } from "@/api/note";
 import MobileIconSlot from "@/components/layout/mobile/MobileIconSlot";
-import Image from "@/components/ui/image";
 import { normalizeNoteTitle } from "@/lib/note/hierarchy";
-import { formatNoteEditedTime, getNoteListStatusLabel } from "@/lib/note/library";
-import clsx from "clsx";
-import { FileText } from "lucide-react";
+import { formatNoteEditedTime } from "@/lib/note/library";
+import { routes } from "@/utils/routes";
+import { SquarePen } from "lucide-react";
 import type { ReactElement } from "react";
+import { Link } from "react-router-dom";
 import { useNoteExcerpt } from "../../hooks/useNoteExcerpt";
-
-interface RecentNoteRowProps {
-  note: Note;
-  owner: string;
-  avatar?: string | null;
-  onOpen: (id: string) => void;
-}
+import HomeNoteStatus from "../HomeNoteStatus";
 
 /**
- * 标题与正文分别截断，常规笔记的摘录可占满整行。
- * @param props 当前笔记、所属账号、作者头像和打开笔记的回调。
- * @returns 可整行打开的最近笔记。
+ * @param props 当前笔记与所属账号。
+ * @returns 保留编辑时间、状态与正文预览的手机笔记行。
  */
 export default function RecentNoteRow({
   note,
   owner,
-  avatar,
-  onOpen,
-}: RecentNoteRowProps): ReactElement {
+}: {
+  note: Note;
+  owner: string;
+}): ReactElement {
   const excerpt = useNoteExcerpt(owner, note);
-  const statusLabel = getNoteListStatusLabel(note.status);
+  const title = normalizeNoteTitle(note.title);
   return (
-    <button
-      type="button"
-      className="row-feedback flex min-h-[68px] w-full items-center gap-3 px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
-      onClick={() => onOpen(note._id)}
+    <Link
+      to={routes.note(note._id)}
+      state={{ mobileReturnTo: routes.home }}
+      className="row-feedback flex min-h-[60px] items-center gap-2.5 px-3 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-border motion-safe:transition-colors"
     >
       <MobileIconSlot>
-        <FileText />
+        <SquarePen className="text-[var(--button-primary-outline-text)]" />
       </MobileIconSlot>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className="flex-1 truncate text-[15px] font-medium leading-5">
-            {normalizeNoteTitle(note.title)}
+          <span className="flex-1 truncate text-sm font-medium leading-5" title={title}>
+            {title}
           </span>
-          <span className="shrink-0 text-xs text-text-muted">{formatNoteEditedTime(note)}</span>
+          <span className="shrink-0 text-xs text-text-muted tabular-nums">
+            {formatNoteEditedTime(note)}
+          </span>
         </span>
-        <span className="mt-1 flex items-center gap-2 text-[13px] leading-5 text-text-muted">
-          <span
-            className={clsx(
-              "min-w-0 flex-1 truncate font-normal",
-              excerpt.kind !== "content" && "text-text-subtle",
-            )}
-          >
-            {excerpt.text}
-          </span>
-          {statusLabel && <span className="shrink-0 text-xs">{statusLabel}</span>}
+        <span className="mt-0.5 flex min-h-[18px] items-center gap-2 text-[12.5px] leading-[18px] text-text-muted">
+          {excerpt.kind === "loading" ? (
+            <span
+              aria-hidden="true"
+              className="mr-auto h-3 w-2/3 rounded-compact bg-skeleton motion-safe:animate-pulse"
+            />
+          ) : (
+            <span className="min-w-0 flex-1 truncate">{excerpt.text}</span>
+          )}
+          <HomeNoteStatus status={note.status} />
         </span>
       </span>
-      <Image
-        key={avatar}
-        src={avatar || ""}
-        defaultLink="/default.jpg"
-        alt=""
-        aria-hidden="true"
-        className="size-5 shrink-0 rounded-full object-cover ring-1 ring-border-row"
-      />
-    </button>
+    </Link>
   );
 }
