@@ -1,7 +1,7 @@
 import type { Editor, EditorEvents } from "@tiptap/core";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useEditorMode } from "../../editorModeContext";
-import { caretLink, findLink, openLink } from "./link";
+import { articleAddress, caretLink, findLink, openLink } from "./link";
 import { useLinkPosition } from "./useLinkPosition";
 
 const HOVER_DELAY = 150;
@@ -21,7 +21,7 @@ interface LinkTarget {
  * @returns 当前锚点、浮条引用和跨越浮条间隙时使用的延迟操作。
  */
 export function useLinkTarget(editor: Editor): LinkTarget {
-  const { mode, editable } = useEditorMode();
+  const { mode, editable, articles } = useEditorMode();
   const hover = mode === "desktop" && editable;
   const [anchor, setAnchor] = useState<HTMLAnchorElement | null>(null);
   const timer = useRef(0);
@@ -130,7 +130,7 @@ export function useLinkTarget(editor: Editor): LinkTarget {
         if (event.button !== 0) return;
         if (mode === "desktop" && (event.ctrlKey || event.metaKey)) {
           dismiss();
-          openLink(link.getAttribute("href") ?? "");
+          openLink(articleAddress(link.getAttribute("href") ?? "", articles?.origin));
           return;
         }
         if (link.textContent?.trim() && !hasSelection()) show(link);
@@ -143,7 +143,7 @@ export function useLinkTarget(editor: Editor): LinkTarget {
         const link = findLink(root, event.target, true);
         if (!link || event.button !== 1) return;
         event.preventDefault();
-        openLink(link.getAttribute("href") ?? "");
+        openLink(articleAddress(link.getAttribute("href") ?? "", articles?.origin));
       },
       { signal },
     );
@@ -206,7 +206,7 @@ export function useLinkTarget(editor: Editor): LinkTarget {
       editor.off("transaction", onTransaction);
       editor.off("focus", followCaret);
     };
-  }, [editor, editable, hover, mode, dismiss, hold, leave, panel, show]);
+  }, [editor, editable, hover, mode, dismiss, hold, leave, panel, show, articles]);
 
   return { anchor, panel, dismiss, hold, leave };
 }

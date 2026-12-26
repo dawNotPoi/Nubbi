@@ -17,6 +17,7 @@ import {
 import { deleteNote, purgeNote, restoreNote } from "@/controller/note/delete";
 import {
   publishNote,
+  updateNoteSeries,
   updateNoteContent,
 } from "@/controller/note/update";
 import {
@@ -36,6 +37,7 @@ import {
   searchNotesBodySchema,
   updateNoteContentBodySchema,
   updateNotePropertiesBodySchema,
+  updateNoteSeriesBodySchema,
 } from "@/routes/note/schemas";
 import express from "express";
 
@@ -78,6 +80,12 @@ noteRoutes.put("/properties", {
       properties,
     });
   },
+});
+
+noteRoutes.put("/series", {
+  action: "update",
+  body: updateNoteSeriesBodySchema,
+  handler: ({ actor, body }) => updateNoteSeries(actor.id, body),
 });
 
 noteRoutes.put("/publish", {

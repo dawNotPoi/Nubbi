@@ -80,8 +80,10 @@ nav a[aria-current]::after {
 [data-theme="dark"] .sun { display: block; }
 @media (hover: hover) {
   nav a:hover { color: var(--accent); }
-  .brand:hover img { transform: rotate(-10deg); }
-  .theme:hover svg { transform: rotate(12deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .brand:hover img { transform: rotate(-10deg); }
+    .theme:hover svg { transform: rotate(12deg); }
+  }
 }
 @media (max-width: 620px) {
   .bar { width: calc(100% - 28px); grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; }

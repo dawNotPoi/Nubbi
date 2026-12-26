@@ -49,6 +49,8 @@ app.get(/^\/sitemap(?:-([1-9]\d*))?\.xml$/, async (req, res) => {
   }
 });
 app.get("/api/search", async (req, res) => {
+  // 只有已公开的搜索提示允许跨站匿名读取，不启用凭据，也不转发调用方的请求头。
+  res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
   try {

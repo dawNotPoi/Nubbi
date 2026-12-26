@@ -2,6 +2,7 @@ import type {
   CreateNoteBody,
   UpdateNoteContentBody,
   UpdateNotePropertiesBody,
+  UpdateNoteSeriesBody,
 } from "@shared/contracts/note";
 import { z } from "zod/v3";
 import { paginationQuerySchema } from "@/common/pagination";
@@ -80,6 +81,15 @@ export const updateNotePropertiesBodySchema = z.object({
   date: z.coerce.date().optional(),
   expiresAt: z.coerce.date().nullable().optional(),
 }) satisfies z.ZodType<UpdateNotePropertiesBody<Date>, z.ZodTypeDef, unknown>;
+
+/** 系列名称与顺序必须一起写入，避免产生没有位置的成员。 */
+export const updateNoteSeriesBodySchema = z.object({
+  noteId: noteObjectIdSchema,
+  series: z.object({
+    name: z.string().trim().min(1).max(80).regex(/^[^\r\n]+$/),
+    order: z.number().int().min(1).max(9999),
+  }).strict().nullable(),
+}).strict() satisfies z.ZodType<UpdateNoteSeriesBody>;
 
 export const publishNoteBodySchema = z.object({
   noteId: noteObjectIdSchema,

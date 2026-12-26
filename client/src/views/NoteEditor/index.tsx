@@ -23,6 +23,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useWritingFocus } from "./hooks/useWritingFocus";
 import NoteLoadError from "./components/NoteLoadError";
 import NoteMoreMenu from "./components/NoteMoreMenu";
+import NoteSeriesEditor from "./components/NoteSeriesEditor";
 import clsx from "clsx";
 import { useCallback, useState, type ReactElement } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -109,9 +110,14 @@ function EditorPage({ noteId, ownerId }: { noteId?: string; ownerId: string }): 
   );
   const [coverEditorOpen, setCoverEditorOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
+  const [seriesOpen, setSeriesOpen] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
 
-  const { focused, toggle } = useWritingFocus(editor, isMobile, tagsOpen || coverEditorOpen);
+  const { focused, toggle } = useWritingFocus(
+    editor,
+    isMobile,
+    tagsOpen || coverEditorOpen || seriesOpen,
+  );
   if (isLoading) return <NoteSkeleton />;
   if (!noteId || !data || noteId !== data._id) {
     return <NoteLoadError failed={failed} retry={retry} />;
@@ -177,6 +183,7 @@ function EditorPage({ noteId, ownerId }: { noteId?: string; ownerId: string }): 
                 onUpdate={updateProperties}
                 onEditCover={() => setCoverEditorOpen(true)}
                 onManageTags={() => setTagsOpen(true)}
+                onEditSeries={() => setSeriesOpen(true)}
                 onRecycle={confirmRecycle}
               />
             </div>
@@ -210,6 +217,7 @@ function EditorPage({ noteId, ownerId }: { noteId?: string; ownerId: string }): 
                   disabled={saving}
                   onStatus={(status) => updateProperties({ status })}
                   onManageTags={() => setTagsOpen(true)}
+                  onEditSeries={() => setSeriesOpen(true)}
                   onEditCover={() => setCoverEditorOpen(true)}
                   onRecycle={confirmRecycle}
                 />
@@ -218,6 +226,7 @@ function EditorPage({ noteId, ownerId }: { noteId?: string; ownerId: string }): 
           </div>
         )}
       </Header>
+      {seriesOpen && <NoteSeriesEditor note={note} onClose={() => setSeriesOpen(false)} />}
       {saveStatus === "conflict" && (
         <SaveConflictNotice content={content} loadRemoteAfterBackup={loadRemoteAfterBackup} />
       )}

@@ -82,9 +82,9 @@ watch([open, query], ([visible, text], _, cleanup) => {
   <dialog ref="dialog" aria-label="搜索文章" @close="open = false" @click.self="dialog?.close()" @keydown="moveFocus">
     <div class="box">
       <form action="/blog" role="search">
-        <Search :size="21" aria-hidden="true" />
+        <Search :size="19" aria-hidden="true" />
         <input
-          ref="input" v-model="query" name="q" aria-label="搜标题或标签"
+          ref="input" v-model="query" name="q" aria-label="搜标题或标签" autofocus
           placeholder="搜标题或标签" maxlength="100" enterkeyhint="search" autocomplete="off"
         >
         <button type="button" class="icon-link" aria-label="关闭搜索" @click="dialog?.close()">
@@ -116,8 +116,8 @@ dialog {
   max-width: none;
   max-height: 76dvh;
   margin: min(13dvh, 104px) auto auto;
-  border: none;
-  border-radius: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
   padding: 0;
   background: var(--surface);
   color: var(--ink);
@@ -125,20 +125,30 @@ dialog {
   overscroll-behavior: contain;
 }
 dialog::backdrop { background: var(--overlay); }
-.box { padding: 4px 18px 10px; }
+.box { padding: 14px 14px 8px; }
 form {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-left: 8px;
+  gap: 10px;
+  padding: 2px 2px 2px 14px;
   color: var(--secondary);
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--muted);
+  transition: background-color .16s, box-shadow .16s, border-color .16s;
 }
-input { padding: 14px 0; flex: 1; outline: none; background: none; border: none; color: var(--ink); }
-form:focus-within { border-color: var(--sky); }
+input { flex: 1; min-height: 44px; outline: none; background: none; border: none; color: var(--ink); }
+form:focus-within {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  color: var(--accent);
+}
+.icon-link { border-radius: 9px; }
 .matches { padding-block: 6px 12px; border-bottom: 1px solid var(--line); }
 .matches p, time { font-size: 13px; color: var(--subtle); }
-.matches p { padding: 10px; }
+.matches p { padding: 12px 10px 6px; }
+.matches p:only-child { padding-block: 24px 18px; text-align: center; }
 .matches a {
   display: flex;
   align-items: center;
@@ -152,7 +162,8 @@ form:focus-within { border-color: var(--sky); }
 }
 .matches a:hover, .matches a:focus-visible { background: var(--accent-soft); color: var(--accent); }
 time { white-space: nowrap; }
-.box > a { margin-top: 6px; padding-left: 10px; color: var(--accent); }
+.box > a { margin-top: 6px; padding-inline: 10px; border-radius: 8px; color: var(--accent); }
+.box > a:is(:hover, :focus-visible) { background: var(--muted); }
 @media (max-width: 500px) {
   dialog { margin-top: 6dvh; max-height: 86dvh; }
   time { display: none; }

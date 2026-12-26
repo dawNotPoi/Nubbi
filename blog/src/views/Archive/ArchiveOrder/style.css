@@ -1,0 +1,51 @@
+.archive-order {
+  position: relative;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.archive-order summary, .archive-order a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-inline: 12px;
+  min-height: 44px;
+  border-radius: 9px;
+}
+.archive-order summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--control-shadow);
+}
+.archive-order summary::-webkit-details-marker { display: none; }
+.archive-order summary:is(:hover, :focus-visible), .archive-order[open] summary {
+  border-color: var(--stroke);
+  color: var(--ink);
+}
+.archive-order[open] summary svg { transform: rotate(180deg); }
+.archive-order nav {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 3;
+  width: 156px;
+  max-height: min(60dvh, 210px);
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--popup-shadow);
+}
+.archive-order a[aria-current] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.archive-order a:is(:hover, :focus-visible) { color: var(--ink); background: var(--muted); }
+.archive-order a:focus-visible { outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .archive-order summary svg { transition: transform .16s var(--ease); }
+}

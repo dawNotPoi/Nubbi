@@ -35,6 +35,7 @@ concurrency:
 
 env:
   DEPLOY_SERVICE_SCOPE: ${{ inputs.service || 'all' }}
+  VITE_BLOG_SITE_URL: ${{ vars.BLOG_SITE_URL || 'https://blog.dawnpoi.site' }}
 
 permissions:
   contents: read

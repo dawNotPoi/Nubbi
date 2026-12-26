@@ -11,7 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { ImageMinus, ImagePlus, MoreHorizontal, Tag, Trash2 } from "lucide-react";
+import { ImageMinus, ImagePlus, Library, MoreHorizontal, Tag, Trash2 } from "lucide-react";
 import { useRef, useState, type ReactElement } from "react";
 import type { NotePublication } from "../../hooks/useNotePublication";
 import NotePublishControl from "../NotePublishControl";
@@ -25,6 +25,7 @@ interface MobileNoteDetailSheetProps {
   onUpdate: (properties: Pick<UpdateNotePropertiesInput, "cover" | "status">) => void;
   onEditCover: () => void;
   onManageTags: () => void;
+  onEditSeries: () => void;
   onRecycle: () => void;
 }
 
@@ -41,6 +42,7 @@ export default function MobileNoteDetailSheet({
   onUpdate,
   onEditCover,
   onManageTags,
+  onEditSeries,
   onRecycle,
 }: MobileNoteDetailSheetProps): ReactElement {
   const [open, setOpen] = useState(false);
@@ -127,6 +129,10 @@ export default function MobileNoteDetailSheet({
             {note.tags.length > 0 && (
               <span className="text-sm tabular-nums text-text-muted">{note.tags.length} 个</span>
             )}
+          </SheetRow>
+          <SheetRow disabled={saving} onClick={() => openAfterClose(onEditSeries)}>
+            <Library aria-hidden="true" />
+            文章系列
           </SheetRow>
           <SheetSeparator />
           <SheetRow

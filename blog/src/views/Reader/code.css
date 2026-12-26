@@ -46,10 +46,14 @@
   min-height: 44px;
   min-width: 44px;
   color: inherit;
+  border-radius: 8px;
 }
 
 .reader-prose .code-toolbar [data-copy] { min-width: 68px; }
-.reader-prose .code-toolbar button:is(:hover, :focus-visible) { color: var(--accent); }
+.reader-prose .code-toolbar button:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
 .reader-prose .code-block :focus-visible { outline-offset: -2px; }
 
 .reader-prose pre {

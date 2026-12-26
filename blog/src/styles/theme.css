@@ -7,6 +7,9 @@
   --secondary: #4e6175;
   --subtle: #657587;
   --line: #e8edf2;
+  --scroll-thumb: #a0afbf;
+  --control-shadow: 0 1px 3px rgb(22 46 82 / 6%);
+  --popup-shadow: 0 6px 24px rgb(22 46 82 / 12%);
   --accent: #1776ab;
   --accent-soft: #edf7fe;
   --sky: #348fca;
@@ -30,6 +33,9 @@
   --secondary: #c1ccdc;
   --subtle: #9eafc6;
   --line: #233248;
+  --scroll-thumb: #526882;
+  --control-shadow: 0 1px 3px rgb(0 5 11 / 20%);
+  --popup-shadow: 0 8px 28px rgb(0 5 11 / 40%);
   --accent: #8aceff;
   --accent-soft: #182e48;
   --sky: #8aceff;

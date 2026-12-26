@@ -31,7 +31,9 @@ function prepareLinks(tokens: Token[]): void {
     for (const child of block.children ?? []) {
       if (child.type === "link_open") {
         inLink = true;
-        if (/^(?:https?:)?\/\//i.test(child.attrGet("href") ?? "")) {
+        const href = child.attrGet("href") ?? "";
+        // 只匹配阅读页，不改变文集筛选、页内锚点和脚注的导航方式。
+        if (/^(?:https?:)?\/\//i.test(href) || /^\/blog\/[a-zA-Z0-9-]+\/?(?:[?#]|$)/.test(href)) {
           child.attrSet("target", "_blank");
           child.attrSet("rel", "noopener noreferrer");
         }

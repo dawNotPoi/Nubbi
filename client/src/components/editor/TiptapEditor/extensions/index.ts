@@ -10,7 +10,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { CodeBlock } from "./codeBlock";
 import EditorImage from "./image";
 import { ListIndentExtension } from "./listIndent";
-import { SlashCommandExtension } from "./slashCommand";
+import { SuggestionsExtension } from "./suggestions";
 import { SmartSelectAllExtension } from "./smartSelectAll";
 import { BlockMarqueeExtension } from "./blockMarquee/selection";
 import { PasteMarkdownExtension } from "./pasteMarkdown";
@@ -74,7 +74,7 @@ export function createExtensions(initialServices: EditorServices): {
       },
     }),
     EditorImage.configure({ getServices: () => services }),
-    SlashCommandExtension,
+    SuggestionsExtension.configure({ getServices: () => services }),
     ListIndentExtension,
     SmartSelectAllExtension,
     BlockMarqueeExtension,

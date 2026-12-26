@@ -13,10 +13,23 @@ export type PublishedNoteSummary = PublishedNoteIndexEntry & {
   cover: string;
   author: string | null;
   date: string;
+  series?: string;
+  seriesOrder?: number;
 };
 
+/** 同一授权范围内的系列导航只需要公开标题、标识和作者填写的位置。 */
+export interface PublishedSeriesItem {
+  id: string;
+  published: true;
+  title: string;
+  seriesOrder: number;
+}
+
 /** 已经过公开条件检查的笔记正文。 */
-export type PublishedNote = PublishedNoteSummary & { content: string };
+export type PublishedNote = PublishedNoteSummary & {
+  content: string;
+  seriesItems?: PublishedSeriesItem[];
+};
 
 /** 轻量索引与摘要列表共用的授权校验和分页参数。 */
 export type PublishedNotePageInput = PaginationInput & PublicationScopeInput;

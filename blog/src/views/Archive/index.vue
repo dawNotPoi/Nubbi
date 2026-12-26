@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, ChevronDown, X } from "@lucide/vue";
+import { ArrowLeft, ArrowRight, X } from "@lucide/vue";
+import ArchiveOrder from "./ArchiveOrder/index.vue";
 import { type Filters, type PostPage, PAGE_SIZE } from "../../contracts";
 import { archiveHref, MAX_PAGE, postHref } from "../../navigation";
 import { formatDate } from "../../format";
@@ -7,29 +8,13 @@ import "./style.css";
 
 const { posts, filters } = defineProps<{ posts: PostPage; filters: Filters }>();
 const pages = Math.min(MAX_PAGE, Math.ceil(posts.total / PAGE_SIZE));
-
-/** 切换排序时保留当前关键词和标签，回到首屏。 */
-function reorder(event: Event): void {
-  if (!(event.target instanceof HTMLSelectElement)) return;
-  const order = event.target.value;
-  if (order === "newest" || order === "oldest" || order === "updated") {
-    location.assign(archiveHref({ ...filters, page: 1, order }));
-  }
-}
 </script>
 
 <template>
   <div class="archive wrap">
     <div class="collection-head">
       <h1>文集 <span>{{ posts.total }} 篇</span></h1>
-      <label v-if="posts.total" class="sort">
-        <select aria-label="文章排序" :value="filters.order" @change="reorder">
-          <option value="newest">最新发布</option>
-          <option value="oldest">最早发布</option>
-          <option value="updated">最近更新</option>
-        </select>
-        <ChevronDown :size="15" aria-hidden="true" />
-      </label>
+      <ArchiveOrder v-if="posts.total" :filters="filters" />
     </div>
     <div v-if="filters.q || filters.tag" class="conditions">
       <a
