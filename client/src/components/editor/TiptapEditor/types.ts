@@ -63,6 +63,11 @@ export interface EditorComponents {
 
 /** 编辑器和非 React 扩展共享的宿主能力。 */
 export interface EditorServices {
+  /** 可选的公开文章来源。独立使用时不主动访问任何站点。 */
+  articles?: {
+    origin: string;
+    search: (query: string, signal: AbortSignal) => Promise<{ id: string; title: string }[]>;
+  };
   /**
    * 上传一张正文图片。未提供时仅保留外链。
    * @param file 用户选择、粘贴或拖入的文件。

@@ -10,11 +10,15 @@ import Suggestion, {
 import type { SuggestionListRef } from "./SuggestionList";
 import SuggestionPopover from "./SuggestionPopover";
 import { getSuggestions, type SuggestionItem } from "./suggestions";
+import { articleSuggestions } from "./articleSuggestions";
+import type { EditorServices } from "../../types";
 
 const slashCommandPluginKey = new PluginKey<{ active: boolean }>("slashCommand");
-type SlashSuggestionProps = SuggestionProps<SuggestionItem>;
+const articlePluginKey = new PluginKey<{ active: boolean }>("articleReference");
+type MenuProps = SuggestionProps<SuggestionItem>;
+type MenuOptions = Omit<SuggestionOptions<SuggestionItem>, "editor">;
 
-const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
+const suggestion: MenuOptions = {
   char: "/",
   pluginKey: slashCommandPluginKey,
   allowedPrefixes: ["\\s"],
@@ -38,14 +42,28 @@ const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
   decorationEmptyClass: "dn-editor__slash-command-match--empty",
   initialItems: getSuggestions({ query: "" }),
   items: getSuggestions,
-  render: () => {
+};
+
+/**
+ * 两类候选分别维护匹配范围，共用弹层定位、输入法保护和键盘操作。
+ * @param key 本次建议所属的插件。
+ * @param message 没有可选文章时展示的状态。
+ * @returns 为当前编辑器独立创建的建议渲染器。
+ */
+function renderMenu(
+  key: PluginKey<{ active: boolean }>,
+  message?: (props: MenuProps) => string,
+): NonNullable<MenuOptions["render"]> {
+  return () => {
     let component: ReactRenderer<SuggestionListRef> | null = null;
 
     /** 补充外部点击退出建议的行为，让命令状态与弹层同步。 */
-    const withPopoverProps = (props: SlashSuggestionProps) => ({
+    const withPopoverProps = (props: MenuProps) => ({
       ...props,
+      label: key === articlePluginKey ? "引用公开文章" : "斜杠命令",
+      message: message?.(props),
       onClickOutside: () => {
-        exitSuggestion(props.editor.view, slashCommandPluginKey);
+        if (!props.editor.isDestroyed) exitSuggestion(props.editor.view, key);
       },
     });
 
@@ -61,7 +79,7 @@ const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
      * @param props 当前光标位置和命令候选。
      * @returns 无返回值。
      */
-    const ensureComponent = (props: SlashSuggestionProps) => {
+    const ensureComponent = (props: MenuProps): void => {
       if (component) {
         component.updateProps(withPopoverProps(props));
         return;
@@ -75,13 +93,8 @@ const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
     };
 
     return {
-      onStart: (props: SlashSuggestionProps) => {
-        ensureComponent(props);
-      },
-
-      onUpdate: (props: SlashSuggestionProps) => {
-        ensureComponent(props);
-      },
+      onStart: ensureComponent,
+      onUpdate: ensureComponent,
 
       onKeyDown: (props: SuggestionKeyDownProps) => {
         if (props.event.isComposing || props.view.composing || props.event.keyCode === 229)
@@ -97,30 +110,45 @@ const suggestion: Omit<SuggestionOptions<SuggestionItem>, "editor"> = {
 
       onExit: ({ editor }) => {
         // 切换模式时 ProseMirror 重建插件视图，也会调用退出回调，此时建议状态仍有效。
-        if (!editor.isDestroyed && slashCommandPluginKey.getState(editor.state)?.active) return;
+        if (!editor.isDestroyed && key.getState(editor.state)?.active) return;
         destroyComponent();
       },
     };
-  },
-};
+  };
+}
 
-/** 在可用的光标位置识别斜杠输入并驱动命令候选。 */
-export const SlashCommandExtension = Extension.create({
+/** 复用编辑器实例，在可编辑文本中提供斜杠命令与可选文章引用。 */
+export const SuggestionsExtension = Extension.create<{ getServices: () => EditorServices }>({
   name: "slashCommand",
 
   /** 通过软键盘收起、焦点跳转等方式离开编辑器时同步退出建议。 */
   onBlur({ editor }) {
-    if (!editor.isDestroyed && slashCommandPluginKey.getState(editor.state)?.active) {
-      exitSuggestion(editor.view, slashCommandPluginKey);
+    if (editor.isDestroyed) return;
+    for (const key of [slashCommandPluginKey, articlePluginKey]) {
+      if (key.getState(editor.state)?.active) exitSuggestion(editor.view, key);
     }
   },
 
   /** 将命令候选规则绑定到当前编辑器实例。 */
   addProseMirrorPlugins() {
+    const articles = articleSuggestions(this.options.getServices);
     return [
       Suggestion({
         editor: this.editor,
         ...suggestion,
+        render: renderMenu(slashCommandPluginKey),
+      }),
+      Suggestion({
+        editor: this.editor,
+        ...articles.options,
+        pluginKey: articlePluginKey,
+        // 仅新输入的 @ 能启动请求。工具栏定位等无正文变更的事务要保留已有查询。
+        shouldShow: ({ editor, range, transaction }) => {
+          if (transaction.getMeta("paste") || transaction.getMeta("preventUpdate")) return false;
+          if (articlePluginKey.getState(editor.state)?.active) return true;
+          return transaction.docChanged && transaction.mapping.invert().mapResult(range.from).deleted;
+        },
+        render: renderMenu(articlePluginKey, articles.message),
       }),
     ];
   },

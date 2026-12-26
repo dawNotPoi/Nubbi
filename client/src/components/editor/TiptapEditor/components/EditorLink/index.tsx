@@ -4,7 +4,7 @@ import type { Editor } from "@tiptap/core";
 import { useEditorMode } from "../../editorModeContext";
 import { editorOverlayHost } from "../../model/viewport";
 import LinkPopover from "../LinkPopover";
-import { canOpenLink, changeLink, openLink } from "./link";
+import { articleAddress, canOpenLink, changeLink, openLink } from "./link";
 import { useLinkTarget } from "./useLinkTarget";
 import "./style.css";
 
@@ -19,13 +19,14 @@ interface EditorLinkProps {
  * @returns 当前链接的操作条，没有目标时不生成节点。
  */
 export default function EditorLink({ editor, onOpenChange }: EditorLinkProps): ReactElement | null {
-  const { editable, onNotify } = useEditorMode();
+  const { editable, onNotify, articles } = useEditorMode();
   const { anchor, panel, dismiss, hold, leave } = useLinkTarget(editor);
   const open = !!anchor && !editor.isDestroyed;
   // 保留表格菜单插件及其滚动监听，浮条关闭后仍可沿用原选区。
   useLayoutEffect(() => onOpenChange(open), [open, onOpenChange]);
   if (!anchor || editor.isDestroyed) return null;
   const href = anchor.getAttribute("href") ?? "";
+  const address = articleAddress(href, articles?.origin);
 
   const apply = (value: string | null): void => {
     if (changeLink(editor, anchor, value)) dismiss();
@@ -44,7 +45,7 @@ export default function EditorLink({ editor, onOpenChange }: EditorLinkProps): R
         ref={panel}
         owner={editor.instanceId}
         href={href}
-        onOpen={canOpenLink(href) ? () => openLink(href) : undefined}
+        onOpen={canOpenLink(address) ? () => openLink(address) : undefined}
         onApply={editable ? apply : undefined}
         onDismiss={returnToLink}
         onPointerEnter={hold}

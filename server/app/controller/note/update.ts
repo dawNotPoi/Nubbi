@@ -1,4 +1,9 @@
-import type { NoteContentOptions, UpdateNoteContentResult } from "@shared/contracts/note";
+import type {
+  NoteContentOptions,
+  NoteMetaEntry,
+  UpdateNoteContentResult,
+  UpdateNoteSeriesBody,
+} from "@shared/contracts/note";
 import { httpError } from "@/common/http-error";
 import note, {
   type NoteDocument,
@@ -173,5 +178,36 @@ export const publishNote = async (
   }
   throw httpError(404, "Note not found");
 };
+
+/**
+ * 在同一次写入中保留其他属性，避免作者编辑系列时覆盖另一端刚保存的摘要。
+ * @param userId 当前账号。
+ * @param input 已校验的笔记及系列信息，空值表示移出系列。
+ * @returns 更新后的属性列表，供编辑器同步缓存。
+ */
+export async function updateNoteSeries(
+  userId: string,
+  { noteId, series }: UpdateNoteSeriesBody,
+): Promise<NoteMetaEntry[]> {
+  const entries = series ? [
+    { key: "series", type: "text", value: series.name },
+    { key: "seriesOrder", type: "number", value: series.order },
+  ] : [];
+  const retained = {
+    $filter: {
+      input: { $ifNull: ["$meta", []] },
+      as: "entry",
+      cond: { $not: [{ $in: ["$$entry.key", ["series", "seriesOrder"]] }] },
+    },
+  };
+  // 名称以美元符号开头时也只按字符串保存。
+  const saved = await note.findOneAndUpdate(
+    { _id: noteId, userId, deletedAt: null },
+    [{ $set: { meta: { $concatArrays: [retained, { $literal: entries }] } } }],
+    { new: true },
+  ).select("meta").lean();
+  if (!saved) throw httpError(404, "笔记不存在或已删除");
+  return saved.meta;
+}
 
 export { recalculateHasChildren } from "./structure-update";

@@ -8,13 +8,15 @@ const responseSchema = z.object({ code: z.literal(1), data: z.unknown() });
 const missingSchema = z.object({ code: z.literal(0), errorCode: z.literal("PUBLISHED_NOTE_NOT_FOUND") });
 
 // 单篇、列表和轻量索引都必须显式证明公开。额外的内部字段不会进入站点快照。
-const visibleSchema = z.object({
+const publishedSchema = z.object({
   id: z.string().regex(NOTE_ID),
   published: z.literal(true),
-  updatedAt: z.iso.datetime(),
   deletedAt: z.null().optional(),
   password: z.union([z.null(), z.literal("")]).optional(),
 });
+const visibleSchema = publishedSchema.extend({ updatedAt: z.iso.datetime() });
+const orderSchema = z.int().min(1).max(9999);
+const memberSchema = publishedSchema.extend({ title: z.string(), seriesOrder: orderSchema });
 const summarySchema = visibleSchema.extend({
   title: z.string(),
   parentTitle: z.string().nullable(),
@@ -23,8 +25,13 @@ const summarySchema = visibleSchema.extend({
   author: z.string().nullable(),
   excerpt: z.string(),
   date: z.iso.datetime(),
+  series: z.string().trim().min(1).max(80).regex(/^[^\r\n]+$/).optional().catch(undefined),
+  seriesOrder: orderSchema.optional().catch(undefined),
 });
-const detailSchema = summarySchema.extend({ content: z.string() });
+const detailSchema = summarySchema.extend({
+  content: z.string(),
+  seriesItems: z.array(memberSchema).optional().catch(undefined),
+});
 const pageSchema = z.object({
   items: z.array(summarySchema).max(PAGE_SIZE),
   total: z.int().nonnegative(),
@@ -92,7 +99,11 @@ function summary(note: z.infer<typeof summarySchema>): PostSummary {
   const { id, title, tags, cover, author, excerpt, date, updatedAt, parentTitle } = note;
   const requiredTag = process.env.NUBBI_TAG?.trim();
   if (requiredTag && !tags.includes(requiredTag)) throw new Error("文章不在指定标签范围。");
-  return { id, title, tags, cover, author, excerpt, date, updatedAt, category: parentTitle?.trim() || null };
+  const { series, seriesOrder } = note;
+  return {
+    id, title, tags, cover, author, excerpt, date, updatedAt, category: parentTitle?.trim() || null,
+    ...(series && seriesOrder && { series, seriesOrder }),
+  };
 }
 
 /** 可见性、站点标签与访客筛选必须先于分页生效。 */
@@ -120,7 +131,14 @@ async function get(id: string): Promise<Post | null> {
   const note = parse(detailSchema, record);
   if (note.id.toLowerCase() !== id.toLowerCase()) throw new Error("文章标识不匹配。");
   const post = summary(note);
-  return { ...post, content: note.content, excerpt: post.excerpt || summarizeMarkdown(note.content) };
+  const members = note.seriesItems ?? [];
+  // 详情和成员查询之间可能发生撤回或调序。缺失当前篇时不猜测其位置。
+  const valid = post.series && members.some(item => item.id === post.id && item.seriesOrder === post.seriesOrder)
+    && new Set(members.map(item => item.id)).size === members.length;
+  const seriesItems = valid ? members
+    .map(({ id, title, seriesOrder }) => ({ id, title, seriesOrder }))
+    .sort((a, b) => a.seriesOrder - b.seriesOrder || a.id.localeCompare(b.id)) : undefined;
+  return { ...post, seriesItems, content: note.content, excerpt: post.excerpt || summarizeMarkdown(note.content) };
 }
 
 /** 地图只保留通过公开校验的标识和更新时间。 */

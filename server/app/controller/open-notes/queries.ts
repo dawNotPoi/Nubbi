@@ -8,16 +8,17 @@ import {
   type PublicationScopeInput,
 } from "@/services/note/publication-scope";
 import type { FilterQuery } from "mongoose";
-import { presentPublishedNote, type PublishedRecord } from "./presentation";
+import { presentPublishedNote, readPublishedSeries, type PublishedRecord } from "./presentation";
 import type {
   PublishedNote,
   PublishedNoteIndexEntry,
   PublishedNoteListInput,
   PublishedNotePageInput,
   PublishedNoteSummary,
+  PublishedSeriesItem,
 } from "./types";
 
-// 父标识仅供本页的标题批查使用。元数据仅投影摘要，绝不返回完整对象。
+// 父标识仅供本页的标题批查使用。元数据仅投影公开白名单，绝不返回完整对象。
 const DISPLAY_FIELDS = {
   parentId: 1,
   title: 1,
@@ -31,7 +32,7 @@ const DISPLAY_FIELDS = {
     $filter: {
       input: { $cond: [{ $isArray: "$meta" }, "$meta", []] },
       as: "entry",
-      cond: { $eq: ["$$entry.key", "excerpt"] },
+      cond: { $in: ["$$entry.key", ["excerpt", "series", "seriesOrder"]] },
     },
   },
 };
@@ -99,6 +100,37 @@ export async function listPublishedNotes(
 }
 
 /**
+ * 组内导航复用详情的完整授权范围，不依赖当前文集分页或访客筛选。
+ * @param scope 已限定账号、目录、公开状态与必需标签的查询条件。
+ * @param series 当前篇的有效系列名。
+ * @returns 不含正文、私有属性或目录标识的成员。
+ */
+async function readSeriesItems(
+  scope: FilterQuery<NoteEntity>,
+  series: string,
+): Promise<PublishedSeriesItem[]> {
+  const records = await Note.find({
+    ...scope,
+    meta: { $elemMatch: { key: "series", value: series } },
+  })
+    .select({ title: 1, meta: DISPLAY_FIELDS.meta })
+    .maxTimeMS(PUBLICATION_QUERY_TIMEOUT)
+    .lean();
+  const items: PublishedSeriesItem[] = [];
+  for (const record of records) {
+    const member = readPublishedSeries(record.meta);
+    if (member?.series !== series) continue;
+    items.push({
+      id: String(record._id),
+      published: true,
+      title: record.title || "未命名笔记",
+      seriesOrder: member.seriesOrder,
+    });
+  }
+  return items;
+}
+
+/**
  * 撤回、移出目录、未公开或不存在的笔记统一返回相同错误。
  * @param grant 认证后的目录授权。
  * @param id 待查看的笔记标识。
@@ -120,8 +152,16 @@ export async function getPublishedNote(
       errorCode: "PUBLISHED_NOTE_NOT_FOUND",
     });
   }
-  const parentTitles = await readParentTitles(scope, [record]);
-  return { ...presentPublishedNote(record, parentTitles, "explicit"), content: record.content || "" };
+  const series = readPublishedSeries(record.meta);
+  const [parentTitles, seriesItems] = await Promise.all([
+    readParentTitles(scope, [record]),
+    series && readSeriesItems(scope, series.series),
+  ]);
+  return {
+    ...presentPublishedNote(record, parentTitles, "explicit"),
+    content: record.content || "",
+    ...(seriesItems && { seriesItems }),
+  };
 }
 
 /**

@@ -27,7 +27,7 @@ const SuggestionPopover = forwardRef<SuggestionListRef, SuggestionPopoverProps>(
   const viewport = useVisualViewport();
   const { clientRect, onClickOutside, ...listProps } = props;
   const { editor, items, query } = listProps;
-  const hasContent = items.length > 0 || Boolean(query?.trim());
+  const hasContent = items.length > 0 || Boolean(listProps.message || query?.trim());
   const host = editorOverlayHost(editor.view.dom);
 
   useLayoutEffect(() => {

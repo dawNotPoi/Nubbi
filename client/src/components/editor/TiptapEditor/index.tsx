@@ -54,6 +54,7 @@ export default function TiptapEditor({
   onEditorReady,
   interactionMode = "auto",
   editable = true,
+  articles,
   onNotify,
   onUploadImage,
   imageUploadTypes,
@@ -63,8 +64,8 @@ export default function TiptapEditor({
   const mode = useEditorInteractionMode(interactionMode);
   const [linkOpen, setLinkOpen] = useState(false);
   const context = useMemo(
-    () => ({ mode, editable, onNotify, onUploadImage, imageUploadTypes, components }),
-    [mode, editable, onNotify, onUploadImage, imageUploadTypes, components],
+    () => ({ mode, editable, articles, onNotify, onUploadImage, imageUploadTypes, components }),
+    [mode, editable, articles, onNotify, onUploadImage, imageUploadTypes, components],
   );
   const [configuration] = useState(() => createExtensions(context));
   useLayoutEffect(() => {

@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 
 /** 一项编辑命令的显示信息、匹配文本和执行动作。 */
 export interface SuggestionItem {
+  id?: string;
   title: string;
   group: string;
   keywords: string;

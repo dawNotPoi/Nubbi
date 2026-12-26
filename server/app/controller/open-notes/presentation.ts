@@ -39,6 +39,35 @@ function readExcerpt(meta: unknown): string {
 }
 
 /**
+ * 忽略不完整、重复或格式异常的系列属性，不把私有属性或任意对象转成展示文本。
+ * @param meta 经过字段投影的笔记属性。
+ * @returns 一对有效的公开字段，普通文章没有系列。
+ */
+export function readPublishedSeries(meta: unknown): { series: string; seriesOrder: number } | undefined {
+  if (!Array.isArray(meta)) return;
+  const fields = new Map<string, unknown>();
+  const entries: unknown[] = meta;
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object" || !("key" in entry)) continue;
+    const key = entry.key;
+    if (key !== "series" && key !== "seriesOrder") continue;
+    if (fields.has(key)) return;
+    fields.set(key, "value" in entry ? entry.value : undefined);
+  }
+  const series = fields.get("series");
+  const seriesOrder = fields.get("seriesOrder");
+  if (
+    typeof series !== "string" || !series || series !== series.trim() ||
+    series.length > 80 || /[\r\n]/.test(series)
+  ) return;
+  if (
+    typeof seriesOrder !== "number" || !Number.isInteger(seriesOrder) ||
+    seriesOrder < 1 || seriesOrder > 9999
+  ) return;
+  return { series, seriesOrder };
+}
+
+/**
  * 将短 Markdown 片段转为列表纯文本，避免传输整篇正文。
  * @param content 已截断的正文片段。
  * @returns 最多 180 字的可读摘要。
@@ -73,6 +102,7 @@ export function presentPublishedNote(
     published: true,
     parentTitle: parentTitles.get(String(item.parentId)) ?? null,
     title: item.title || "未命名笔记",
+    ...readPublishedSeries(item.meta),
     excerpt: readExcerpt(item.meta) ||
       (excerptMode === "automatic" ? summarize((item.content || "").slice(0, 800)) : ""),
     tags: [...new Set(item.tags)].filter(Boolean),

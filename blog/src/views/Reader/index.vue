@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from "vue";
-import { ArrowLeft, ArrowUp, Link2, X } from "@lucide/vue";
-import type { Heading, PostSummary } from "../../contracts";
+import { ArrowLeft, ArrowRight, ArrowUp, Link2, X } from "@lucide/vue";
+import type { Heading, ReaderPost } from "../../contracts";
 import { formatDate } from "../../format";
 import { archiveHref } from "../../navigation";
 import ReaderContents from "./ReaderContents.vue";
+import SeriesContents from "./SeriesContents/index.vue";
+import { seriesNavigation } from "./series";
 import { useClipboard } from "./useClipboard";
 import { useDiagrams } from "./useDiagrams";
 import { useReadingPosition } from "./useReadingPosition";
 import "./colors.css";
 import "./layout.css";
+import "./pager.css";
 import "./prose.css";
 import "./code.css";
 
 const props = defineProps<{
-  post: PostSummary;
+  post: ReaderPost;
   html: string;
   headings: Heading[];
   back: string;
@@ -29,6 +32,7 @@ const { copyLink, linkLabel, copyCode } = useClipboard();
 useDiagrams(body);
 
 const returnLabel = computed(() => props.back.startsWith("/blog") ? "返回文集" : "返回首页");
+const series = computed(() => seriesNavigation(props.post, props.back));
 const cover = computed(() => /^(?:https?:\/\/|\/(?![\\/]))/i.test(props.post.cover) ? props.post.cover : "");
 
 /**
@@ -75,10 +79,21 @@ function handleAction(event: MouseEvent): void {
         </a>
       </div>
       <img v-if="cover" class="reader-cover" :src="cover" alt="" referrerpolicy="no-referrer">
+      <SeriesContents v-if="series" :series="series" />
     </header>
     <ReaderContents :headings="headings" :active-id="activeId" :progress="progress" />
     <!-- 仅接受服务端 Markdown 渲染器输出，原始笔记和 HTML 不直接进入模板。 -->
     <div ref="body" class="reader-prose" @click="handleAction" v-html="html" />
+    <nav v-if="series && (series.prev || series.next)" class="series-pager" aria-label="系列翻篇">
+      <a v-if="series.prev" :href="series.prev.href" rel="prev">
+        <span><ArrowLeft :size="17" aria-hidden="true" />上一篇</span>
+        {{ series.prev.title }}
+      </a>
+      <a v-if="series.next" :href="series.next.href" rel="next">
+        <span>下一篇<ArrowRight :size="17" aria-hidden="true" /></span>
+        {{ series.next.title }}
+      </a>
+    </nav>
     <footer class="reader-links">
       <a :href="back"><ArrowLeft :size="16" aria-hidden="true" />{{ returnLabel }}</a>
       <a href="#reader-start">回到顶部<ArrowUp :size="16" aria-hidden="true" /></a>
@@ -87,7 +102,7 @@ function handleAction(event: MouseEvent): void {
       ref="dialog" aria-label="图片预览" class="reader-lightbox"
       @click.self="dialog?.close()" @close="image = undefined"
     >
-      <button type="button" aria-label="关闭预览" @click="dialog?.close()">
+      <button type="button" aria-label="关闭预览" autofocus @click="dialog?.close()">
         <X :size="22" aria-hidden="true" />
       </button>
       <figure v-if="image">

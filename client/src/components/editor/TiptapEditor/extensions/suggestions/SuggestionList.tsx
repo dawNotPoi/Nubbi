@@ -1,11 +1,21 @@
 import type { Editor, Range } from "@tiptap/core";
 import type { SuggestionKeyDownProps } from "@tiptap/suggestion";
 import clsx from "clsx";
-import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import {
+  Fragment,
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { SuggestionItem } from "./suggestions";
 
-/** 斜杠菜单的候选命令和选中命令后的执行入口。 */
+/** 命令和文章共用候选列表，异步查询没有结果时仅展示状态。 */
 export interface SuggestionListProps {
+  label: string;
+  message?: string;
   items: SuggestionItem[];
   editor: Editor;
   range: Range;
@@ -17,12 +27,17 @@ export interface SuggestionListRef {
   onKeyDown: (props: SuggestionKeyDownProps) => boolean;
 }
 
-/** 展示过滤后的命令，并将方向键和回车处理交给当前列表。 */
+/**
+ * 展示命令或文章，将方向键和回车交给当前列表。
+ * @param props 候选内容、匹配范围和加载反馈。
+ * @param ref 供编辑器转发键盘事件的引用。
+ * @returns 可选择的候选列表或查询状态。
+ */
 const SuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>((props, ref) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const selectedItemRef = useRef<HTMLDivElement | null>(null);
-  // 当建议列表更新时（例如用户输入了更多字符），重置选中项到第一个
-  useEffect(() => {
+  // 在绘制新结果前重置位置，避免快速确认时沿用上一批的下标。
+  useLayoutEffect(() => {
     setSelectedIndex(0);
   }, [props.items]);
 
@@ -85,22 +100,25 @@ const SuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>((props
     },
   }));
 
-  if (!props.items || props.items.length === 0) {
-    if (!props.query?.trim()) return null;
-
-    return <div className="bg-surface px-3 py-2 text-sm text-text-muted">没有匹配的命令</div>;
+  if (!props.items.length) {
+    if (!props.message && !props.query?.trim()) return null;
+    return (
+      <div role="status" className="bg-surface px-3 py-2 text-sm text-text-muted">
+        {props.message ?? "没有匹配的命令"}
+      </div>
+    );
   }
 
   return (
     <div
       className="dn-editor__slash-command-menu flex flex-col gap-1 bg-surface p-1"
       role="listbox"
-      aria-label="斜杠命令"
+      aria-label={props.label}
       onPointerDown={(event) => event.preventDefault()}
       onMouseDown={(event) => event.preventDefault()}
     >
       {props.items.map((item, index: number) => (
-        <Fragment key={item.title}>
+        <Fragment key={item.id ?? item.title}>
           {item.group !== props.items[index - 1]?.group && (
             <div className="px-2 pt-1.5 text-xs text-text-subtle" role="presentation">
               {item.group}
@@ -108,8 +126,12 @@ const SuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>((props
           )}
           <div
             role="option"
+            title={item.title}
             aria-selected={selectedIndex === index}
-            onMouseEnter={() => setSelectedIndex(index)}
+            onPointerMove={(event) => {
+              // 弹层在静止指针下出现时不改变键盘首选项，触屏滚动也不改变高亮。
+              if (event.pointerType === "mouse") setSelectedIndex(index);
+            }}
             ref={selectedIndex === index ? selectedItemRef : undefined}
             className={clsx(
               "row-feedback flex h-10 shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-compact px-2 transition-colors",

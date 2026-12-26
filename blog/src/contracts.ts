@@ -12,10 +12,18 @@ export interface PostSummary {
   author: string | null;
   date: string;
   updatedAt: string;
+  series?: string;
+  seriesOrder?: number;
 }
 
+/** 经公开范围过滤、按作者指定顺序排列的系列成员。 */
+export type SeriesItem = Pick<PostSummary, "id" | "title"> & { seriesOrder: number };
+
+/** 系列目录仅随详情返回，列表和首页无需携带其他文章。 */
+export type ReaderPost = PostSummary & { seriesItems?: SeriesItem[] };
+
 /** 仅在渲染阶段使用正文原文。 */
-export type Post = PostSummary & { content: string };
+export type Post = ReaderPost & { content: string };
 
 /** 搜索提示只需要公开标识、标题和日期。 */
 export type SearchMatch = Pick<PostSummary, "id" | "title" | "date">;
@@ -45,7 +53,7 @@ export interface Heading {
 export type Page =
   | { kind: "home"; items: PostSummary[]; profile: string }
   | { kind: "archive"; posts: PostPage; filters: Filters }
-  | { kind: "reader"; post: PostSummary; html: string; headings: Heading[]; back: string }
+  | { kind: "reader"; post: ReaderPost; html: string; headings: Heading[]; back: string }
   | { kind: "missing" | "unavailable" };
 
 /** 两端渲染时接收相同的页面快照。 */

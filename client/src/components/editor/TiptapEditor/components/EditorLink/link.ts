@@ -36,6 +36,16 @@ export function caretLink(editor: Editor): HTMLAnchorElement | null {
 }
 
 /**
+ * 仅补全公开文章路径，普通相对路径仍交给原有打开策略拒绝。
+ * @param href 文本标记中保存的原始地址。
+ * @param origin 宿主已校验的博客根地址。
+ * @returns 文章的完整网址或原始链接。
+ */
+export function articleAddress(href: string, origin?: string): string {
+  return origin && /^\/blog\/[a-zA-Z0-9-]+\/?(?:[?#]|$)/.test(href) ? origin + href : href;
+}
+
+/**
  * 以原始地址判断能否打开，避免浏览器把相对地址解析成当前工作区的绝对地址。
  * @param href 链接标记保存的地址。
  * @returns 仅允许显式网页和邮件协议。

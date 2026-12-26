@@ -9,7 +9,7 @@ import {
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { STATUS_LABELS } from "@/lib/note/library";
-import { Check, CircleDot, Ellipsis, ImagePlus, Tag, Trash2 } from "lucide-react";
+import { Check, CircleDot, Ellipsis, ImagePlus, Library, Tag, Trash2 } from "lucide-react";
 import { useRef, type ReactElement } from "react";
 
 interface Props {
@@ -17,6 +17,7 @@ interface Props {
   disabled: boolean;
   onStatus: (status: Note["status"]) => void;
   onManageTags: () => void;
+  onEditSeries: () => void;
   onEditCover: () => void;
   onRecycle: () => void;
 }
@@ -30,6 +31,7 @@ export default function NoteMoreMenu({
   disabled,
   onStatus,
   onManageTags,
+  onEditSeries,
   onEditCover,
   onRecycle,
 }: Props): ReactElement {
@@ -80,6 +82,15 @@ export default function NoteMoreMenu({
         >
           <Tag />
           管理标签
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={disabled}
+          onClick={() => {
+            next.current = onEditSeries;
+          }}
+        >
+          <Library />
+          文章系列
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={disabled}

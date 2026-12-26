@@ -17,6 +17,12 @@ export interface NoteMetaEntry {
   type: string;
 }
 
+/** 仅替换系列属性，传入 null 时退出系列。 */
+export interface UpdateNoteSeriesBody {
+  noteId: string;
+  series: { name: string; order: number } | null;
+}
+
 /** 属性请求只提交改动的字段。父级为 null 表示移回根目录。 */
 export interface NotePropertyChanges<TDate = string> {
   title?: string;

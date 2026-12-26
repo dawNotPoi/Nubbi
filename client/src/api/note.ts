@@ -7,6 +7,7 @@ import type {
   NoteStatus,
   UpdateNoteContentBody,
   UpdateNoteContentResult,
+  UpdateNoteSeriesBody,
 } from "@shared/contracts/note";
 import { ObjectId } from "bson";
 import { collectPages, collectUniquePages } from "./collectPages";
@@ -146,6 +147,15 @@ export function updateNoteProperties(
   properties: UpdateNotePropertiesInput,
 ): Promise<Note> {
   return request("note/properties", { noteId, ...properties }, "put");
+}
+
+/**
+ * 仅修改本篇系列，不把编辑器缓存中的其他元数据写回。
+ * @param body 笔记标识和新的系列设置。
+ * @returns 服务端确认的笔记元数据。
+ */
+export function updateNoteSeries(body: UpdateNoteSeriesBody): Promise<NoteMetaEntry[]> {
+  return request("note/series", body, "put");
 }
 
 /**
