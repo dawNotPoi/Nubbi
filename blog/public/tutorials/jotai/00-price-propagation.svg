@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="748" viewBox="0 0 1080 748" role="img" aria-labelledby="title desc" stroke-linejoin="round" stroke-linecap="round" xml:lang="zh-CN">
+  <title id="title">买的还是那支铅笔，刷卡后该听哪张价签？</title>
+  <desc id="desc">会员开关从关闭变成开启，单价的第二条依赖从原价换成会员价。两者都是 3 元。接着改原价，默认版检查一项，索引版检查零项，都不通知。再把会员价降为 1 元，两个版本都通知一次。</desc>
+  <defs>
+    <style>
+      .hand { font-family: 'LXGW WenKai Screen', 'LXGW WenKai', KaiTi, STKaiti, 'Kaiti SC', 'Noto Serif CJK SC', 'Microsoft YaHei', sans-serif; }
+      .mono { font-family: Consolas, 'Cascadia Code', 'JetBrains Mono', Menlo, 'DejaVu Sans Mono', KaiTi, STKaiti, monospace; }
+    </style>
+    <filter id="sketch" x="-5%" y="-12%" width="110%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency=".023" numOctaves="2" seed="29" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="blue" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#2B6CB0" stroke-width="2.1"/>
+    </marker>
+    <marker id="green" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#2F855A" stroke-width="2.1"/>
+    </marker>
+    <marker id="purple" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#6B46C1" stroke-width="2.1"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="748" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1048" height="716" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+  <text x="44" y="59" class="hand" font-size="29" font-weight="700" fill="#1F2937" text-anchor="start">买的还是那支铅笔，刷卡后该听哪张价签？</text>
+  <text x="46" y="101" class="hand" font-size="21" fill="#536174" text-anchor="start">只有价签文字 label 被订阅。刷卡前后都是 3 元，先看 unitAtom 读了谁。</text>
+  <text x="50" y="170" class="hand" font-size="22" font-weight="700" fill="#1E4788" text-anchor="start">刷卡前</text>
+  <rect x="147" y="129" width="164" height="68" rx="12" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="229" y="158" class="mono" font-size="21" font-weight="700" fill="#52318F" text-anchor="middle">label</text>
+  <text x="229" y="184" class="hand" font-size="20" font-weight="700" fill="#52318F" text-anchor="middle">「3 元」</text>
+  <path d="M318 163 q30 -4 58 0" fill="none" stroke="#6B46C1" stroke-width="2.5" marker-end="url(#purple)"/>
+  <rect x="384" y="129" width="189" height="68" rx="12" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="478" y="158" class="mono" font-size="21" font-weight="700" fill="#1E4788" text-anchor="middle">unitAtom</text>
+  <text x="478" y="184" class="hand" font-size="20" font-weight="700" fill="#1E4788" text-anchor="middle">单价 3 元</text>
+  <path d="M581 163 q26 -3 52 0" fill="none" stroke="#2B6CB0" stroke-width="2.5" marker-end="url(#blue)"/>
+  <rect x="641" y="129" width="180" height="68" rx="12" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="731" y="158" class="mono" font-size="20" font-weight="700" fill="#52318F" text-anchor="middle">memberAtom</text>
+  <text x="731" y="184" class="mono" font-size="19" fill="#52318F" text-anchor="middle">false</text>
+  <text x="842" y="171" class="hand" font-size="18" font-weight="700" fill="#1E4788" text-anchor="middle">和</text>
+  <rect x="865" y="129" width="164" height="68" rx="12" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="947" y="158" class="mono" font-size="21" font-weight="700" fill="#1E4788" text-anchor="middle">priceAtom</text>
+  <text x="947" y="184" class="hand" font-size="19" font-weight="700" fill="#1E4788" text-anchor="middle">原价 3 元</text>
+  <text x="50" y="267" class="hand" font-size="22" font-weight="700" fill="#215C43" text-anchor="start">刷卡后</text>
+  <rect x="147" y="226" width="164" height="68" rx="12" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="229" y="255" class="mono" font-size="21" font-weight="700" fill="#52318F" text-anchor="middle">label</text>
+  <text x="229" y="281" class="hand" font-size="20" font-weight="700" fill="#52318F" text-anchor="middle">「3 元」</text>
+  <path d="M318 260 q30 -4 58 0" fill="none" stroke="#6B46C1" stroke-width="2.5" marker-end="url(#purple)"/>
+  <rect x="384" y="226" width="189" height="68" rx="12" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="478" y="255" class="mono" font-size="21" font-weight="700" fill="#215C43" text-anchor="middle">unitAtom</text>
+  <text x="478" y="281" class="hand" font-size="20" font-weight="700" fill="#215C43" text-anchor="middle">单价 3 元</text>
+  <path d="M581 260 q26 -3 52 0" fill="none" stroke="#2F855A" stroke-width="2.5" marker-end="url(#green)"/>
+  <rect x="641" y="226" width="180" height="68" rx="12" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="731" y="255" class="mono" font-size="20" font-weight="700" fill="#52318F" text-anchor="middle">memberAtom</text>
+  <text x="731" y="281" class="mono" font-size="19" fill="#52318F" text-anchor="middle">true</text>
+  <text x="842" y="268" class="hand" font-size="18" font-weight="700" fill="#215C43" text-anchor="middle">和</text>
+  <rect x="865" y="226" width="164" height="68" rx="12" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="947" y="255" class="mono" font-size="21" font-weight="700" fill="#215C43" text-anchor="middle">saleAtom</text>
+  <text x="947" y="281" class="hand" font-size="19" font-weight="700" fill="#215C43" text-anchor="middle">会员价 3 元</text>
+  <text x="539" y="339" class="hand" font-size="21" font-weight="700" fill="#52318F" text-anchor="middle">刷卡触发单价重算，替换旧依赖。单价版本没变，价签沿用旧文字，不通知。</text>
+  <path d="M44 364 h992" stroke="#DDD6CB" stroke-width="1.6"/>
+  <text x="46" y="410" class="hand" font-size="24" font-weight="700" fill="#1F2937" text-anchor="start">原价变成 4 元，谁还会检查这块牌子？</text>
+  <text x="1032" y="408" class="hand" font-size="20" fill="#536174" text-anchor="end">这时仍是会员</text>
+  <rect x="47" y="480" width="180" height="100" rx="12" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="137" y="521" class="mono" font-size="22" font-weight="700" fill="#984513" text-anchor="middle">priceAtom</text>
+  <text x="137" y="558" class="hand" font-size="24" font-weight="700" fill="#984513" text-anchor="middle">3 → 4 元</text>
+  <path d="M234 530 Q272 530 272 492 T314 454" fill="none" stroke="#2B6CB0" stroke-width="2.5" marker-end="url(#blue)"/>
+  <path d="M234 530 Q272 530 272 568 T314 606" fill="none" stroke="#2F855A" stroke-width="2.5" marker-end="url(#green)"/>
+  <rect x="324" y="430" width="275" height="87" rx="12" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="461" y="464" class="hand" font-size="20" font-weight="700" fill="#1E4788" text-anchor="middle">默认版 · 扫描所有订阅</text>
+  <text x="461" y="496" class="hand" font-size="20" fill="#1E4788" text-anchor="middle">候选 1 项　label</text>
+  <rect x="324" y="544" width="275" height="87" rx="12" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="461" y="578" class="hand" font-size="20" font-weight="700" fill="#215C43" text-anchor="middle">索引版 · 从原价反查</text>
+  <text x="461" y="610" class="hand" font-size="20" fill="#215C43" text-anchor="middle">候选 0 项</text>
+  <path d="M607 473 q35 -4 70 0" fill="none" stroke="#2B6CB0" stroke-width="2.5" marker-end="url(#blue)"/>
+  <path d="M607 587 q35 -4 70 0" fill="none" stroke="#2F855A" stroke-width="2.5" marker-end="url(#green)"/>
+  <rect x="686" y="430" width="344" height="87" rx="12" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="858" y="464" class="hand" font-size="20" font-weight="700" fill="#1E4788" text-anchor="middle">开关、会员价的版本都没变</text>
+  <text x="858" y="496" class="hand" font-size="20" fill="#1E4788" text-anchor="middle">查过价签，跳过重算和通知</text>
+  <rect x="686" y="544" width="344" height="87" rx="12" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="858" y="578" class="hand" font-size="20" font-weight="700" fill="#215C43" text-anchor="middle">刷卡时已经更新反向索引</text>
+  <text x="858" y="610" class="hand" font-size="20" fill="#215C43" text-anchor="middle">原价的名单里没有这块牌子</text>
+  <path d="M44 662 h992" stroke="#DDD6CB" stroke-width="1.6"/>
+  <text x="46" y="706" class="hand" font-size="20" font-weight="700" fill="#1F2937" text-anchor="start">接下来，把会员价从 3 元降到 1 元。两版都应重算单价、更新文字，通知一次「1 元」。</text>
+</svg>

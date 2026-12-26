@@ -36,6 +36,8 @@ Caddy 系统服务 `nubbi-gateway` 按子域名分发请求。主配置 `/opt/nu
 
 将 `blog.dawnpoi.site` 指向上述网关。在 `sites/blog.caddy` 沿用站点的 HTTPS 和跳转规则，反向代理至 `127.0.0.1:3002`，保留应用的状态码与 `no-store`。如保留筹备页，只在网关连接失败产生 502 时返回 503。确认同一 Compose 项目中的 server 已提供公开笔记接口。博客不启动依赖，也不对公网开放 3002。
 
+在 `sites/blog.caddy` 的 HTTPS 站点块内，用请求匹配器将 `encode zstd gzip` 限定为不带 `Range` 的 `GET` 和 `HEAD`，避免压缩分段响应。网关配置单独维护，发布博客镜像不会更新该文件。
+
 在 GitHub 的 `production` 环境设置以下值。首次发布博客、手动全量发布或推送涉及公共部署脚本前，先配置好目录密钥。
 
 | 类型 | 名称 | 取值 |

@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" width="1180" height="560">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.024" numOctaves="2" seed="11" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.45" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrAmber" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#C26A18" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2B6CB0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- 微暖纸面背景 -->
+  <rect x="0" y="0" width="1180" height="560" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1148" height="528" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+
+  <!-- 顶部主标题 -->
+  <text x="46" y="58" class="hand" font-size="25" font-weight="700" fill="#1F2937">v0.1 编译周期（React 19 最新标准）：JSX → 纯 JS → ReactElement</text>
+  <text x="46" y="86" class="hand" font-size="14.5" fill="#6B7280">这一步走完，浏览器里还没有任何 HTML —— 得到的是一棵描述 UI 意图的纯 JS 对象树</text>
+
+  <!-- ==================== 主链路（100% React 19 最新标准） ==================== -->
+  <!-- 阶段 1：TSX 源码 -->
+  <g transform="translate(46, 122)">
+    <text x="6" y="-10" class="hand" font-size="15.5" font-weight="700" fill="#B45309">① 开发者写的 TSX</text>
+    <rect x="0" y="0" width="286" height="248" rx="16" fill="#FEF5E4" stroke="#C26A18" stroke-width="2" filter="url(#sketch)"/>
+    <text x="16" y="30" class="hand" font-size="13.5" fill="#92400E">声明式语法，浏览器无法直接执行</text>
+
+    <rect x="14" y="46" width="258" height="184" rx="10" fill="#1E293B"/>
+    <text x="26" y="76" class="mono" font-size="12.5" fill="#7DD3FC">&lt;div</text>
+    <text x="42" y="100" class="mono" font-size="12.5" fill="#FDE68A">id="app"</text>
+    <text x="42" y="124" class="mono" font-size="12.5" fill="#F472B6">key="hero"</text>
+    <text x="42" y="148" class="mono" font-size="12.5" fill="#6EE7B7">ref={boxRef}</text>
+    <text x="26" y="172" class="mono" font-size="12.5" fill="#7DD3FC">&gt;</text>
+    <text x="42" y="196" class="mono" font-size="12.5" fill="#E2E8F0">&lt;Badge text="v0.1" /&gt;</text>
+    <text x="26" y="218" class="mono" font-size="12.5" fill="#7DD3FC">&lt;/div&gt;</text>
+  </g>
+
+  <!-- 箭头 1：编译器 -->
+  <g transform="translate(336, 230)">
+    <path d="M 4 20 Q 34 8 66 20" fill="none" stroke="#C26A18" stroke-width="2.4" marker-end="url(#arrAmber)" filter="url(#sketch)"/>
+    <text x="35" y="-2" class="hand" font-size="13.5" font-weight="700" fill="#B45309" text-anchor="middle">编译转换</text>
+    <text x="35" y="42" class="mono" font-size="11.5" fill="#78716C" text-anchor="middle">esbuild / tsc</text>
+  </g>
+
+  <!-- 阶段 2：编译后的纯 JS（React 19 jsx-runtime） -->
+  <g transform="translate(410, 122)">
+    <text x="6" y="-10" class="hand" font-size="15.5" font-weight="700" fill="#2B6CB0">② 编译产物（自动运行时 JS）</text>
+    <rect x="0" y="0" width="338" height="248" rx="16" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="2" filter="url(#sketch)"/>
+    <text x="16" y="30" class="hand" font-size="13.5" fill="#1E40AF">自动注入 jsx-runtime，无需 import React</text>
+
+    <rect x="14" y="46" width="310" height="184" rx="10" fill="#1E293B"/>
+    <text x="24" y="74" class="mono" font-size="11.2" fill="#C4B5FD">import { jsx } from 'mini-react/jsx-runtime';</text>
+    <text x="24" y="102" class="mono" font-size="12.5" fill="#7DD3FC">jsx('div', {</text>
+    <text x="40" y="126" class="mono" font-size="12.5" fill="#FDE68A">id: 'app',</text>
+    <text x="40" y="150" class="mono" font-size="12.5" fill="#6EE7B7">ref: boxRef,</text>
+    <text x="40" y="174" class="mono" font-size="12" fill="#E2E8F0">children: jsx(Badge, { text: 'v0.1' })</text>
+    <text x="24" y="198" class="mono" font-size="12.5" fill="#7DD3FC">}, <tspan fill="#F472B6">'hero'</tspan>);</text>
+    <text x="24" y="220" class="mono" font-size="11" fill="#94A3B8">// key 独立为第 3 参数，ref 直接留在 props</text>
+  </g>
+
+  <!-- 箭头 2：JS 执行 -->
+  <g transform="translate(752, 230)">
+    <path d="M 4 20 Q 34 8 66 20" fill="none" stroke="#2B6CB0" stroke-width="2.4" marker-end="url(#arrBlue)" filter="url(#sketch)"/>
+    <text x="35" y="-2" class="hand" font-size="13.5" font-weight="700" fill="#2B6CB0" text-anchor="middle">函数执行</text>
+    <text x="35" y="42" class="mono" font-size="11.5" fill="#78716C" text-anchor="middle">jsx(...)</text>
+  </g>
+
+  <!-- 阶段 3：内存中的 React 19 ReactElement -->
+  <g transform="translate(826, 122)">
+    <text x="6" y="-10" class="hand" font-size="15.5" font-weight="700" fill="#6B46C1">③ React 19 ReactElement 对象</text>
+    <rect x="0" y="0" width="308" height="248" rx="16" fill="#F3EEFC" stroke="#6B46C1" stroke-width="2" filter="url(#sketch)"/>
+    <text x="16" y="30" class="hand" font-size="13.5" fill="#5B21B6">内存中的轻量描述对象（虚拟 DOM）</text>
+
+    <rect x="14" y="46" width="280" height="184" rx="10" fill="#FFFFFF" stroke="#D8B4FE" stroke-width="1.5"/>
+    <text x="26" y="74" class="mono" font-size="12.5" fill="#6B46C1">{</text>
+    <text x="38" y="96" class="mono" font-size="11" fill="#1F2937">$$typeof:</text>
+    <text x="48" y="116" class="mono" font-size="10.8" fill="#6B46C1">Symbol.for('react.transitional.element'),</text>
+    <text x="38" y="140" class="mono" font-size="12" fill="#1F2937">type: <tspan fill="#2F855A">'div'</tspan>,</text>
+    <text x="38" y="164" class="mono" font-size="12" fill="#1F2937">key: <tspan fill="#BE185D">'hero'</tspan>,</text>
+    <text x="38" y="188" class="mono" font-size="12" fill="#1F2937">props: { id, <tspan fill="#2F855A">ref</tspan>, children: {...} }</text>
+    <text x="26" y="212" class="mono" font-size="12.5" fill="#6B46C1">}</text>
+  </g>
+
+  <!-- ==================== 底部补充：版本演进对照（旧版 React 16~18 → React 19） ==================== -->
+  <g transform="translate(46, 396)">
+    <rect x="0" y="0" width="1088" height="128" rx="14" fill="#FFFDF9" stroke="#D6CFC2" stroke-width="1.6" stroke-dasharray="6 4" filter="url(#sketch)"/>
+    <rect x="16" y="-12" width="290" height="24" rx="12" fill="#475569"/>
+    <text x="161" y="4" class="hand" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">演进补充：从旧版 React 到 React 19 改了什么？</text>
+
+    <!-- 对比列 1：JSX 运行时 -->
+    <g transform="translate(20, 24)">
+      <text x="0" y="18" class="hand" font-size="13.5" font-weight="700" fill="#334155">1. JSX 转换方式</text>
+      <text x="0" y="44" class="mono" font-size="11.2" fill="#94A3B8">旧 (16): React.createElement(type, props, ...)</text>
+      <text x="0" y="68" class="mono" font-size="11.2" font-weight="700" fill="#2B6CB0">新 (19): jsx / jsxs(type, config, key)</text>
+      <text x="0" y="90" class="hand" font-size="12" fill="#64748B">无需手写 import React，key 提参免拷贝</text>
+    </g>
+
+    <line x1="366" y1="22" x2="366" y2="112" stroke="#E5E0D5" stroke-width="1.3"/>
+
+    <!-- 对比列 2：$$typeof 标识 -->
+    <g transform="translate(386, 24)">
+      <text x="0" y="18" class="hand" font-size="13.5" font-weight="700" fill="#334155">2. Element 身份 Symbol</text>
+      <text x="0" y="44" class="mono" font-size="11.2" fill="#94A3B8">旧 (16~18): Symbol.for('react.element')</text>
+      <text x="0" y="68" class="mono" font-size="11.2" font-weight="700" fill="#6B46C1">新 (19): Symbol.for('react.transitional.element')</text>
+      <text x="0" y="90" class="hand" font-size="12" fill="#64748B">防 JSON 注入伪造，配合 19 新元素演进</text>
+    </g>
+
+    <line x1="752" y1="22" x2="752" y2="112" stroke="#E5E0D5" stroke-width="1.3"/>
+
+    <!-- 对比列 3：ref 存放位置 -->
+    <g transform="translate(772, 24)">
+      <text x="0" y="18" class="hand" font-size="13.5" font-weight="700" fill="#334155">3. ref 的存放位置</text>
+      <text x="0" y="44" class="mono" font-size="11.2" fill="#94A3B8">旧 (16~18): element.ref + 必须 forwardRef</text>
+      <text x="0" y="68" class="mono" font-size="11.2" font-weight="700" fill="#2F855A">新 (19): element.props.ref（普通 prop）</text>
+      <text x="0" y="90" class="hand" font-size="12" fill="#64748B">彻底告别 forwardRef，支持返回 cleanup</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="587" viewBox="0 0 1080 587" role="img" aria-labelledby="title desc" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">v0.8　慢请求最后才回来，为什么结果仍是钢笔？</title>
+  <desc id="desc">铅笔请求 A 先发出，紧接着钢笔请求 B 让 A 收到中止信号。B 约 100 毫秒后写入钢笔，清除 active。A 忽略中止信号，约 1200 毫秒后返回时身份检查失败。手动取消也会清除 active，并把结果写回 idle。</desc>
+  <defs>
+    <style>
+      .hand { font-family: 'LXGW WenKai Screen', 'LXGW WenKai', KaiTi, STKaiti, 'Kaiti SC', 'Noto Serif CJK SC', 'Microsoft YaHei', sans-serif; }
+      .mono { font-family: Consolas, 'Cascadia Code', 'JetBrains Mono', Menlo, 'DejaVu Sans Mono', KaiTi, STKaiti, monospace; }
+    </style>
+    <filter id="sketch" x="-5%" y="-12%" width="110%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency=".023" numOctaves="2" seed="80" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="blue" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#2B6CB0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="green" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#2F855A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="purple" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#6B46C1" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="rose" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#BE185D" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="gray" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#536174" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="1080" height="587" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1048" height="555" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+  <text x="44" y="57" class="hand" font-size="28" font-weight="700" fill="#1F2937">v0.8　慢请求最后才回来，为什么结果仍是钢笔？</text>
+  <text x="46" y="91" class="hand" font-size="20" fill="#536174">A、B 分别代表两次搜索的 AbortController。这里的 slowLookup 故意忽略取消信号。</text>
+  
+  <!-- 请求先后发出，返回次序相反。横向位置按事件顺序排布。 -->
+  <path d="M170 163 Q564 161 1025 163" fill="none" stroke="#536174" stroke-width="1.8" marker-end="url(#gray)"/>
+  <text x="45" y="169" class="hand" font-size="20" font-weight="700" fill="#536174">事件顺序</text>
+  <text x="207" y="142" class="hand" font-size="20" font-weight="700" fill="#52318F" text-anchor="middle">先搜铅笔</text>
+  <path d="M207 168 v163" fill="none" stroke="#D7D2C7" stroke-width="1.4" stroke-dasharray="4 5"/>
+  <circle cx="207" cy="163" r="4" fill="#6B46C1" stroke="#6B46C1" stroke-width="0"/>
+  <text x="404" y="142" class="hand" font-size="20" font-weight="700" fill="#1E4788" text-anchor="middle">紧接着搜钢笔</text>
+  <path d="M404 168 v163" fill="none" stroke="#D7D2C7" stroke-width="1.4" stroke-dasharray="4 5"/>
+  <circle cx="404" cy="163" r="4" fill="#2B6CB0" stroke="#2B6CB0" stroke-width="0"/>
+  <text x="660" y="142" class="hand" font-size="20" font-weight="700" fill="#1C5C42" text-anchor="middle">约 100 ms</text>
+  <path d="M660 168 v163" fill="none" stroke="#D7D2C7" stroke-width="1.4" stroke-dasharray="4 5"/>
+  <circle cx="660" cy="163" r="4" fill="#2F855A" stroke="#2F855A" stroke-width="0"/>
+  <text x="921" y="142" class="hand" font-size="20" font-weight="700" fill="#9F164C" text-anchor="middle">约 1200 ms</text>
+  <path d="M921 168 v163" fill="none" stroke="#D7D2C7" stroke-width="1.4" stroke-dasharray="4 5"/>
+  <circle cx="921" cy="163" r="4" fill="#BE185D" stroke="#BE185D" stroke-width="0"/>
+  <text x="46" y="236" class="hand" font-size="22" font-weight="700" fill="#52318F">铅笔 · A</text>
+  <text x="46" y="307" class="hand" font-size="22" font-weight="700" fill="#1E4788">钢笔 · B</text>
+  <circle cx="207" cy="230" r="6" fill="#6B46C1" stroke="#6B46C1" stroke-width="0"/>
+  <path d="M207 230 q96 3 197 0" fill="none" stroke="#6B46C1" stroke-width="3"/>
+  <text x="302" y="214" class="mono" font-size="18" font-weight="700" fill="#52318F" text-anchor="middle">active = A</text>
+  <path d="M395 221 l18 18 M413 221 l-18 18" fill="none" stroke="#BE185D" stroke-width="2.8"/>
+  <text x="468" y="209" class="mono" font-size="18" font-weight="700" fill="#9F164C" text-anchor="middle">A.abort()</text>
+  <path d="M422 230 Q690 226 919 230" fill="none" stroke="#BE185D" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#rose)"/>
+  <text x="783" y="213" class="hand" font-size="19" font-weight="700" fill="#9F164C" text-anchor="middle">旧请求仍在等待</text>
+  <circle cx="404" cy="301" r="6" fill="#2B6CB0" stroke="#2B6CB0" stroke-width="0"/>
+  <path d="M404 301 Q524 303 660 301" fill="none" stroke="#2B6CB0" stroke-width="3" marker-end="url(#blue)"/>
+  <text x="531" y="283" class="mono" font-size="19" font-weight="700" fill="#1E4788" text-anchor="middle">active = B</text>
+  <path d="M660 313 q-2 22 -26 36" fill="none" stroke="#2F855A" stroke-width="2.3" marker-end="url(#green)"/>
+  <path d="M921 241 Q954 294 884 349" fill="none" stroke="#BE185D" stroke-width="2.3" marker-end="url(#rose)"/>
+  
+  <!-- 新请求的 finally 已经把 active 清空 -->
+  <rect x="45" y="357" width="283" height="114" rx="12" fill="#FFFFFF" stroke="#536174" stroke-width="1.6" filter="url(#sketch)"/>
+  <text x="186" y="390" class="mono" font-size="21" font-weight="700" fill="#1F2937" text-anchor="middle">resultAtom</text>
+  <text x="186" y="424" class="hand" font-size="19" fill="#536174" text-anchor="middle">两次发起时都写入</text>
+  <text x="186" y="454" class="mono" font-size="20" font-weight="700" fill="#536174" text-anchor="middle">loading · []</text>
+  <path d="M336 413 q17 -3 39 0" fill="none" stroke="#2F855A" stroke-width="2.3" marker-end="url(#green)"/>
+  <rect x="385" y="357" width="302" height="114" rx="12" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="536" y="390" class="mono" font-size="20" font-weight="700" fill="#1C5C42" text-anchor="middle">active === B</text>
+  <text x="536" y="424" class="hand" font-size="19" font-weight="700" fill="#1C5C42" text-anchor="middle">写入钢笔，状态为 success</text>
+  <text x="536" y="454" class="hand" font-size="19" fill="#1C5C42" text-anchor="middle">随后清空 active</text>
+  <path d="M695 413 q14 -3 35 0" fill="none" stroke="#BE185D" stroke-width="2.3" marker-end="url(#rose)"/>
+  <rect x="740" y="357" width="296" height="114" rx="12" fill="#FFF1F2" stroke="#BE185D" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="888" y="390" class="mono" font-size="20" font-weight="700" fill="#9F164C" text-anchor="middle">active !== A</text>
+  <text x="888" y="424" class="hand" font-size="20" font-weight="700" fill="#9F164C" text-anchor="middle">铅笔迟到，跳过写入</text>
+  <text x="888" y="454" class="hand" font-size="19" fill="#9F164C" text-anchor="middle">结果仍是钢笔</text>
+  <path d="M45 495 Q485 491 1034 495" fill="none" stroke="#D7D2C7" stroke-width="1.5"/>
+  <text x="48" y="544" class="hand" font-size="21" font-weight="700" fill="#52318F">手动取消</text>
+  <text x="161" y="544" class="mono" font-size="20" font-weight="700" fill="#52318F">cancel()</text>
+  <path d="M271 536 q23 -4 46 0" fill="none" stroke="#6B46C1" stroke-width="2.2" marker-end="url(#purple)"/>
+  <text x="505" y="544" class="hand" font-size="20" font-weight="700" fill="#1F2937" text-anchor="middle">发出中止信号，清空 active</text>
+  <path d="M684 536 q23 -4 46 0" fill="none" stroke="#6B46C1" stroke-width="2.2" marker-end="url(#purple)"/>
+  <text x="885" y="544" class="hand" font-size="20" font-weight="700" fill="#52318F" text-anchor="middle">写回 idle，清空结果</text>
+</svg>

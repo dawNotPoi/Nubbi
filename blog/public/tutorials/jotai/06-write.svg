@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="576" viewBox="0 0 1080 576" role="img" aria-labelledby="title desc" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">v0.6　结账写到一半抛错，数量会退回去吗？</title>
+  <desc id="desc">在同一购物车里先把双倍值写成 8，数量变成 4，合计 12 元。结账让数量和单价各加 1，通知 20 元。再次结账在写入数量后抛错，单价不变，合计 24 元。批处理没有回滚。</desc>
+  <defs>
+    <style>
+      .hand { font-family: 'LXGW WenKai Screen', 'LXGW WenKai', KaiTi, STKaiti, 'Kaiti SC', 'Noto Serif CJK SC', 'Microsoft YaHei', sans-serif; }
+      .mono { font-family: Consolas, 'Cascadia Code', 'JetBrains Mono', Menlo, 'DejaVu Sans Mono', KaiTi, STKaiti, monospace; }
+    </style>
+    <filter id="sketch" x="-5%" y="-12%" width="110%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency=".023" numOctaves="2" seed="62" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="blue" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#2B6CB0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="green" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#2F855A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="purple" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#6B46C1" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="rose" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#BE185D" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="1080" height="576" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1048" height="544" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+  <text x="44" y="57" class="hand" font-size="28" font-weight="700" fill="#1F2937">v0.6　结账写到一半抛错，数量会退回去吗？</text>
+  <text x="46" y="91" class="hand" font-size="20" fill="#536174">初始是 2 支铅笔，每支 3 元。按顺序做下面三次操作，一直订阅 totalAtom。</text>
+  
+  <!-- 双倍值的写入和读取方向相反 -->
+  <circle cx="62" cy="141" r="15" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.7"/>
+  <text x="62" y="147" class="mono" font-size="18" font-weight="700" fill="#1E4788" text-anchor="middle">1</text>
+  <text x="91" y="148" class="hand" font-size="22" font-weight="700" fill="#1E4788">双倍值设为 8</text>
+  <rect x="46" y="175" width="209" height="76" rx="12" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="150" y="207" class="mono" font-size="21" font-weight="700" fill="#1E4788" text-anchor="middle">doubleAtom</text>
+  <text x="150" y="235" class="hand" font-size="20" fill="#1E4788" text-anchor="middle">目标值 8</text>
+  <rect x="509" y="175" width="200" height="76" rx="12" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="609" y="207" class="mono" font-size="21" font-weight="700" fill="#52318F" text-anchor="middle">qtyAtom</text>
+  <text x="609" y="235" class="hand" font-size="20" fill="#52318F" text-anchor="middle">数量 2 → 4</text>
+  <path d="M265 191 q112 -21 234 0" fill="none" stroke="#2B6CB0" stroke-width="2.5" marker-end="url(#blue)"/>
+  <text x="382" y="164" class="hand" font-size="19" font-weight="700" fill="#1E4788" text-anchor="middle">写入时，8 ÷ 2 = 4</text>
+  <path d="M499 235 q-118 19 -234 0" fill="none" stroke="#6B46C1" stroke-width="2.5" marker-end="url(#purple)"/>
+  <text x="382" y="273" class="hand" font-size="19" font-weight="700" fill="#52318F" text-anchor="middle">读回时，4 × 2 = 8</text>
+  
+  <!-- 把三次通知排在小票的同一列 -->
+  <path d="M765 127 L778 119 L791 127 L804 119 L817 127 L830 119 L843 127 L856 119 L869 127 L882 119 L895 127 L908 119 L921 127 L934 119 L947 127 L960 119 L973 127 L986 119 L999 127 L1012 119 L1025 127 L1025 493 H765 Z" fill="#F3FBF6" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="895" y="162" class="hand" font-size="20" font-weight="700" fill="#1C5C42" text-anchor="middle">每次回调读到的合计</text>
+  <path d="M782 177 h226 M782 260 h226 M782 384 h226" fill="none" stroke="#2F855A" stroke-width="1.25" stroke-dasharray="4 5"/>
+  <path d="M717 213 q19 -1 39 0" fill="none" stroke="#2F855A" stroke-width="2.1" marker-end="url(#green)"/>
+  <text x="895" y="225" class="mono" font-size="25" font-weight="700" fill="#1C5C42" text-anchor="middle">4 × 3 = 12</text>
+  
+  <!-- 同一个只写动作，第二次在两次写入之间抛错 -->
+  <path d="M46 291 q335 -2 676 0" fill="none" stroke="#D7D2C7" stroke-width="1.4"/>
+  <circle cx="62" cy="322" r="15" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.7"/>
+  <text x="62" y="328" class="mono" font-size="18" font-weight="700" fill="#1C5C42" text-anchor="middle">2</text>
+  <text x="91" y="329" class="hand" font-size="21" font-weight="700" fill="#1C5C42">正常结账</text>
+  <text x="46" y="367" class="mono" font-size="18" fill="#1C5C42">a.set(checkoutAtom, false)</text>
+  <rect x="329" y="313" width="162" height="63" rx="12" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="410" y="352" class="hand" font-size="21" font-weight="700" fill="#1E4788" text-anchor="middle">数量 4 → 5</text>
+  <path d="M501 344 q19 -4 38 0" fill="none" stroke="#2F855A" stroke-width="2.5" marker-end="url(#green)"/>
+  <rect x="550" y="313" width="159" height="63" rx="12" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="629" y="352" class="hand" font-size="21" font-weight="700" fill="#1C5C42" text-anchor="middle">单价 3 → 4</text>
+  <path d="M717 344 q18 -2 39 0" fill="none" stroke="#2F855A" stroke-width="2.1" marker-end="url(#green)"/>
+  <text x="895" y="352" class="mono" font-size="25" font-weight="700" fill="#1C5C42" text-anchor="middle">5 × 4 = 20</text>
+  <circle cx="62" cy="425" r="15" fill="#FFF1F2" stroke="#BE185D" stroke-width="1.7"/>
+  <text x="62" y="431" class="mono" font-size="18" font-weight="700" fill="#9F164C" text-anchor="middle">3</text>
+  <text x="91" y="432" class="hand" font-size="21" font-weight="700" fill="#9F164C">模拟失败</text>
+  <text x="46" y="470" class="mono" font-size="18" fill="#9F164C">a.set(checkoutAtom, true)</text>
+  <rect x="329" y="416" width="162" height="63" rx="12" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="410" y="455" class="hand" font-size="21" font-weight="700" fill="#1E4788" text-anchor="middle">数量 5 → 6</text>
+  <path d="M501 447 h37" fill="none" stroke="#BE185D" stroke-width="2.1" stroke-dasharray="4 4"/>
+  <path d="M511 439 l16 16 M527 439 l-16 16" fill="none" stroke="#BE185D" stroke-width="2.8"/>
+  <text x="519" y="410" class="hand" font-size="18" font-weight="700" fill="#9F164C" text-anchor="middle">抛错</text>
+  <rect x="550" y="416" width="159" height="63" rx="11" fill="#FFF1F2" stroke="#BE185D" stroke-width="1.7" stroke-dasharray="6 4" filter="url(#sketch)"/>
+  <text x="629" y="455" class="hand" font-size="21" font-weight="700" fill="#9F164C" text-anchor="middle">单价仍为 4</text>
+  <path d="M717 447 q17 -2 39 0" fill="none" stroke="#BE185D" stroke-width="2.1" marker-end="url(#rose)"/>
+  <text x="895" y="455" class="mono" font-size="25" font-weight="700" fill="#9F164C" text-anchor="middle">6 × 4 = 24</text>
+  <text x="48" y="533" class="hand" font-size="21" font-weight="700" fill="#1F2937">最外层写入结束时才统一通知。即使抛错，已经写入的数量也会保留。</text>
+  <text x="895" y="534" class="mono" font-size="23" font-weight="700" fill="#1C5C42" text-anchor="middle">[12, 20, 24]</text>
+</svg>

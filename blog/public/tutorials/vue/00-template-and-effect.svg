@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="687" viewBox="0 0 1080 687" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">模板编译一次，怎么画出两种数量？</title>
+  <desc id="desc">开店时把模板编译成 view.render。绘制任务读取数量，调用这个函数得到 VNode，渲染器负责更新 DOM。第 3 章接入 effect 后，按钮修改数量会让任务再运行一次。</desc>
+  <defs>
+    <style>
+      text { font-family: "LXGW WenKai Screen", "LXGW WenKai", "KaiTi", "STKaiti", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif }
+      .mono { font-family: "Consolas", "Cascadia Mono", "Menlo", "KaiTi", "STKaiti", "Microsoft YaHei", monospace }
+      path { stroke-linecap: round; stroke-linejoin: round }
+    </style>
+    <marker id="blue" viewBox="0 0 17 17" refX="15" refY="8.5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M3 2.5 Q9 7 15 8.5 Q10 10 3 14.5" fill="none" stroke-width="2.6" stroke="#225e9d"/>
+    </marker>
+    <marker id="green" viewBox="0 0 17 17" refX="15" refY="8.5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M3 2.5 Q9 7 15 8.5 Q10 10 3 14.5" fill="none" stroke-width="2.6" stroke="#156c49"/>
+    </marker>
+    <marker id="amber" viewBox="0 0 17 17" refX="15" refY="8.5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M3 2.5 Q9 7 15 8.5 Q10 10 3 14.5" fill="none" stroke-width="2.6" stroke="#a65017"/>
+    </marker>
+    <marker id="purple" viewBox="0 0 17 17" refX="15" refY="8.5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M3 2.5 Q9 7 15 8.5 Q10 10 3 14.5" fill="none" stroke-width="2.6" stroke="#6941a2"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="687" rx="18" fill="#faf8f5"/>
+  <rect x="14" y="14" width="1052" height="659" rx="14" fill="none" stroke="#eae4da" stroke-width="1.5"/>
+  <text x="44" y="57" text-anchor="start" font-size="31" fill="#25334a" font-weight="700">模板编译一次，怎么画出两种数量？</text>
+  <text x="1033" y="55" text-anchor="end" font-size="19" fill="#4d5d73" font-weight="700">序章  /  01</text>
+  <text x="46" y="91" text-anchor="start" font-size="21" fill="#4d5d73">从开店到第二次绘制，只跟着清单上方那行摘要走。</text>
+  <text x="46" y="141" text-anchor="start" font-size="23" fill="#225e9d" font-weight="700">编译链路</text>
+  <text x="46" y="174" text-anchor="start" font-size="19" fill="#4d5d73">每次开店执行一次</text>
+  <path d="M232 113 q163 -1.6 326 0 q14.5 0 14 14 q1 29 0 58 q0 14 -14 14 q-163 1.1 -326 0 q-14 0 -14 -14 q-1 -29 0 -58 Q218 113 232 113 Z" stroke="#225e9d" fill="#eaf4ff" stroke-width="1.7"/>
+  <text x="395" y="147" text-anchor="middle" font-size="18" fill="#225e9d" font-weight="700" class="mono">&lt;p&gt;{{ name }} × {{ count }}&lt;/p&gt;</text>
+  <text x="395" y="181" text-anchor="middle" font-size="19" fill="#25334a">拆出标签、固定文字和字段名</text>
+  <path d="M577 156 q64 -4 130 0" fill="none" stroke="#225e9d" stroke-width="2.3" marker-end="url(#blue)"/>
+  <text x="628" y="141" text-anchor="middle" font-size="20" fill="#225e9d" font-weight="700" class="mono">compile</text>
+  <path d="M729 113 q145.5 -1.6 291 0 q14.5 0 14 14 q1 29 0 58 q0 14 -14 14 q-145.5 1.1 -291 0 q-14 0 -14 -14 q-1 -29 0 -58 Q715 113 729 113 Z" stroke="#225e9d" fill="#eaf4ff" stroke-width="1.7"/>
+  <text x="874" y="148" text-anchor="middle" font-size="25" fill="#225e9d" font-weight="700" class="mono">view.render</text>
+  <text x="874" y="181" text-anchor="middle" font-size="21" fill="#25334a">留住渲染函数</text>
+  <path d="M875 201 L875 227 Q875 240 861 240 H554 Q540 240 540 254 L540 281" fill="none" stroke="#225e9d" stroke-width="2.3" marker-end="url(#blue)"/>
+  <text x="720" y="230" text-anchor="middle" font-size="19" fill="#225e9d">每轮用同一个函数</text>
+  <text x="46" y="258" text-anchor="start" font-size="23" fill="#6941a2" font-weight="700">绘制任务  draw()</text>
+  <path d="M60 288 q128 -1.6 256 0 q14.5 0 14 14 q1 46 0 92 q0 14 -14 14 q-128 1.1 -256 0 q-14 0 -14 -14 q-1 -46 0 -92 Q46 288 60 288 Z" stroke="#6941a2" fill="#f4eefb" stroke-width="1.7"/>
+  <text x="188" y="322" text-anchor="middle" font-size="23" fill="#6941a2" font-weight="700">①  先读数量</text>
+  <text x="188" y="357" text-anchor="middle" font-size="24" fill="#25334a" font-weight="700" class="mono">state.count</text>
+  <text x="188" y="388" text-anchor="middle" font-size="19" fill="#4d5d73">响应式系统在这里记下任务</text>
+  <path d="M335 348 q29 -3 57 0" fill="none" stroke="#6941a2" stroke-width="2.3" marker-end="url(#purple)"/>
+  <path d="M412 288 q128 -1.6 256 0 q14.5 0 14 14 q1 46 0 92 q0 14 -14 14 q-128 1.1 -256 0 q-14 0 -14 -14 q-1 -46 0 -92 Q398 288 412 288 Z" stroke="#6941a2" fill="#f4eefb" stroke-width="1.7"/>
+  <text x="540" y="322" text-anchor="middle" font-size="23" fill="#6941a2" font-weight="700">②  再填入摘要</text>
+  <text x="540" y="357" text-anchor="middle" font-size="23" fill="#25334a" font-weight="700" class="mono">view.render(ctx)</text>
+  <text x="540" y="388" text-anchor="middle" font-size="19" fill="#4d5d73">ctx.count 已是普通数字</text>
+  <path d="M687 348 q29 -3 57 0" fill="none" stroke="#6941a2" stroke-width="2.3" marker-end="url(#purple)"/>
+  <path d="M764 288 q128 -1.6 256 0 q14.5 0 14 14 q1 46 0 92 q0 14 -14 14 q-128 1.1 -256 0 q-14 0 -14 -14 q-1 -46 0 -92 Q750 288 764 288 Z" stroke="#6941a2" fill="#f4eefb" stroke-width="1.7"/>
+  <text x="892" y="322" text-anchor="middle" font-size="22" fill="#6941a2" font-weight="700">③  得到段落 VNode</text>
+  <text x="892" y="357" text-anchor="middle" font-size="20" fill="#25334a" font-weight="700">铅笔 × 1   或   铅笔 × 2</text>
+  <text x="892" y="388" text-anchor="middle" font-size="19" fill="#4d5d73">和其他行一起组成新树</text>
+  <path d="M891 412 q2 29 0 57" fill="none" stroke="#156c49" stroke-width="2.3" marker-end="url(#green)"/>
+  <path d="M764 475 q128 -1.6 256 0 q14.5 0 14 14 q1 39 0 78 q0 14 -14 14 q-128 1.1 -256 0 q-14 0 -14 -14 q-1 -39 0 -78 Q750 475 764 475 Z" stroke="#156c49" fill="#e5f6eb" stroke-width="1.7"/>
+  <text x="892" y="510" text-anchor="middle" font-size="23" fill="#156c49" font-weight="700" class="mono">renderer.render</text>
+  <text x="892" y="543" text-anchor="middle" font-size="20" fill="#25334a">patch 找到旧段落</text>
+  <text x="892" y="568" text-anchor="middle" font-size="19" fill="#25334a">把文字更新到 DOM</text>
+  <path d="M60 475 q128 -1.6 256 0 q14.5 0 14 14 q1 39 0 78 q0 14 -14 14 q-128 1.1 -256 0 q-14 0 -14 -14 q-1 -39 0 -78 Q46 475 60 475 Z" stroke="#a65017" fill="#fef4df" stroke-width="1.7"/>
+  <text x="188" y="511" text-anchor="middle" font-size="22" fill="#a65017" font-weight="700">按钮里写入新值</text>
+  <text x="188" y="544" text-anchor="middle" font-size="23" fill="#25334a" font-weight="700" class="mono">state.count++</text>
+  <text x="188" y="568" text-anchor="middle" font-size="20" fill="#4d5d73" font-weight="700" class="mono">1 → 2</text>
+  <path d="M187 471 q-2 -29 0 -56" fill="none" stroke="#a65017" stroke-width="2.3" stroke-dasharray="7 7" marker-end="url(#amber)"/>
+  <text x="209" y="448" text-anchor="start" font-size="18" fill="#a65017" font-weight="700">触发</text>
+  <text x="540" y="499" text-anchor="middle" font-size="22" fill="#a65017" font-weight="700">哪一版会再跑 draw？</text>
+  <text x="540" y="534" text-anchor="middle" font-size="20" fill="#25334a">v0.2   只挂载，点击后停在 1</text>
+  <text x="540" y="567" text-anchor="middle" font-size="20" fill="#25334a">v0.3   effect 收到通知，读到 2</text>
+  <path d="M48 610 Q559 613 1030 610" fill="none" stroke="#4d5d73" stroke-width="1.4" stroke-dasharray="7 7"/>
+  <text x="540" y="651" text-anchor="middle" font-size="21" fill="#156c49" font-weight="700">数量可见时，第二次绘制复用编译结果。模板里的双大括号早已拆完。</text>
+</svg>

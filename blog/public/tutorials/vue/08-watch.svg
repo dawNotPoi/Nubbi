@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 617" width="1080" height="617" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">v0.8 · 两次询价，只收到一份报价</title>
+  <desc id="desc">点「快速询价」，两次写入同步触发 watch。第二次回调前，先执行上一次用 onCleanup 登记的清理函数。</desc>
+  <defs>
+    <style>
+      .hand { font-family: "LXGW WenKai Screen", "LXGW WenKai", "KaiTi", "STKaiti", "Kaiti SC", "FZKai-Z03", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: "Consolas", "Cascadia Mono", "JetBrains Mono", "Menlo", "KaiTi", "STKaiti", "Noto Sans Mono CJK SC", monospace; }
+    </style>
+    <marker id="arrow-slate" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#475569" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-purple" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#6B46C1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-blue" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#2B6CB0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1080" height="617" rx="18" fill="#FAF8F5"/>
+  <rect x="15" y="15" width="1050" height="587" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.35"/>
+  <text x="44" y="59" class="mono" font-size="26" fill="#166345" font-weight="700">v0.8</text>
+  <text x="126" y="59" class="hand" font-size="28" fill="#1F2937" font-weight="700">两次询价，只收到一份报价</text>
+  <text x="45" y="91" class="hand" font-size="19" fill="#475569">点「快速询价」，两次写入同步触发 watch。第二次回调前，先执行上一次用 onCleanup 登记的清理函数。</text>
+
+  <!-- 为看清同步操作的顺序，横轴不按比例绘制 -->
+  <text x="45" y="145" class="hand" font-size="21" fill="#1F2937" font-weight="700">数量变化</text>
+  <text x="277" y="146" class="mono" font-size="22" fill="#205590" font-weight="700" text-anchor="middle">1 → 2</text>
+  <text x="504" y="146" class="mono" font-size="22" fill="#205590" font-weight="700" text-anchor="middle">2 → 3</text>
+  <text x="892" y="146" class="hand" font-size="20" fill="#475569" font-weight="700" text-anchor="middle">约 300 ms 后</text>
+  <path d="M192 169 Q590 166 1024 169" fill="none" stroke="#475569" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-slate)"/>
+  <path d="M277 178 L277 253" fill="none" stroke="#C4CDD6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+  <circle cx="277" cy="168" r="6" stroke="#2B6CB0" stroke-width="3" fill="#FFFDF9"/>
+  <path d="M504 178 L504 370" fill="none" stroke="#C4CDD6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+  <circle cx="504" cy="168" r="6" stroke="#2B6CB0" stroke-width="3" fill="#FFFDF9"/>
+  <path d="M892 178 L892 370" fill="none" stroke="#C4CDD6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+  <circle cx="892" cy="168" r="6" stroke="#2B6CB0" stroke-width="3" fill="#FFFDF9"/>
+  <text x="390" y="201" class="hand" font-size="17" fill="#205590" text-anchor="middle">同一轮同步写入</text>
+  <text x="45" y="245" class="hand" font-size="21" fill="#BE185D" font-weight="700">询价 2 支</text>
+  <text x="46" y="276" class="hand" font-size="18" fill="#475569">预计 4 元</text>
+  <path d="M286 223 Q390.5 221.7 495 223 Q504.5 223 504 232 Q504.8 246.5 504 261 Q504 270 495 270 Q390.5 271 286 270 Q277 270 277 261 Q276 246.5 277 232 Q277 223.5 286 223 Z" fill="#FFF1F5" stroke="#BE185D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="390" y="254" class="hand" font-size="19" fill="#BE185D" text-anchor="middle">等待计时器</text>
+  <circle cx="277" cy="247" r="5" stroke="#BE185D" stroke-width="1.6" fill="#BE185D"/>
+  <path d="M516 247 L890 247" fill="none" stroke="#CE829F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+  <path d="M494 236 q12 9 22 22 M516 236 q-9 11 -22 22" fill="none" stroke="#BE185D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="578" y="228" width="230" height="39" rx="5" fill="#FAF8F5"/>
+  <text x="693" y="254" class="mono" font-size="19" fill="#BE185D" font-weight="700" text-anchor="middle">clearTimeout(timer)</text>
+  <text x="953" y="254" class="hand" font-size="20" fill="#BE185D" font-weight="700" text-anchor="middle">取消</text>
+  <path d="M504 268 q3 19 0 39" fill="none" stroke="#6B46C1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-purple)"/>
+  <text x="529" y="299" class="hand" font-size="18" fill="#5B36A8">清理完才发起下一次询价</text>
+  <text x="45" y="343" class="hand" font-size="21" fill="#166345" font-weight="700">询价 3 支</text>
+  <text x="46" y="374" class="hand" font-size="18" fill="#475569">单价 2 元</text>
+  <path d="M513 318 Q698 316.7 883 318 Q892.5 318 892 327 Q892.8 341.5 892 356 Q892 365 883 365 Q698 366 513 365 Q504 365 504 356 Q503 341.5 504 327 Q504 318.5 513 318 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="698" y="349" class="hand" font-size="20" fill="#166345" font-weight="700" text-anchor="middle">等待 300 ms</text>
+  <circle cx="504" cy="342" r="5" stroke="#2F855A" stroke-width="1.6" fill="#2F855A"/>
+  <circle cx="892" cy="342" r="6" stroke="#2F855A" stroke-width="3" fill="#FFFDF9"/>
+  <text x="912" y="350" class="hand" font-size="21" fill="#166345" font-weight="700">收到 ¥6</text>
+
+  <!-- 另一种可复现实验：在第二个计时器到期前卸载 -->
+  <path d="M57 410 Q540 408.7 1023 410 Q1036.5 410 1036 423 Q1036.8 492.5 1036 562 Q1036 575 1023 575 Q540 576 57 575 Q44 575 44 562 Q43 492.5 44 423 Q44 410.5 57 410 Z" fill="#FFFDF9" stroke="#D9D3C9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+  <text x="64" y="450" class="hand" font-size="21" fill="#1F2937" font-weight="700">点「重置」后再试，在报价前点「卸载」</text>
+  <text x="66" y="500" class="mono" font-size="20" fill="#205590" font-weight="700">runner.stop()</text>
+  <text x="65" y="541" class="hand" font-size="18" fill="#475569">停止绘制</text>
+  <path d="M235 493 Q272 487 303 493" fill="none" stroke="#2B6CB0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <text x="324" y="500" class="mono" font-size="20" fill="#5B36A8" font-weight="700">stopWatch()</text>
+  <text x="323" y="541" class="hand" font-size="18" fill="#475569">退订并取消剩下的计时器</text>
+  <path d="M555 493 Q596 487 641 493" fill="none" stroke="#6B46C1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-purple)"/>
+  <text x="664" y="500" class="mono" font-size="20" fill="#BE185D" font-weight="700">renderer.render(null)</text>
+  <text x="664" y="541" class="hand" font-size="18" fill="#475569">卸载铅笔行，容器清空，不会再收到报价</text>
+</svg>

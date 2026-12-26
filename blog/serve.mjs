@@ -62,8 +62,9 @@ app.get("/api/search", async (req, res) => {
 if (vite) {
   app.use(vite.middlewares);
 } else {
-  // 哈希资源可长期缓存。未带版本号的头像与插画每次向服务端确认是否更新。
+  // 哈希资源长期缓存，教程原图缓存一周，头像和首页插画每次向服务端确认是否更新。
   app.use("/assets", express.static("dist/client/assets", { immutable: true, maxAge: "1y" }));
+  app.use("/tutorials", express.static("dist/client/tutorials", { index: false, redirect: false, maxAge: "7d" }));
   app.use(express.static("dist/client", { index: false, redirect: false, maxAge: 0 }));
 }
 

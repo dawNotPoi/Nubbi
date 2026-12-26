@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" width="1100" height="620">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="5" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrAmber" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#C26A18" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2B6CB0" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrPurple" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#6B46C1" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2F855A" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrSlate" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#475569" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- 微暖纸面背景 -->
+  <rect x="0" y="0" width="1100" height="620" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1068" height="588" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+
+  <!-- 极简标题 -->
+  <text x="48" y="60" class="hand" font-size="27" font-weight="700" fill="#1F2937">3 秒看懂 React 19：外圈公转 × 内圈自转</text>
+  <text x="48" y="88" class="hand" font-size="15" fill="#6B7280">外圈是「代码 ↔ 屏幕」的生命闭环，内圈是「State 与队列」的驱动引擎</text>
+
+  <!-- ==================== 左侧入口：JSX 编译 ==================== -->
+  <g transform="translate(46, 250)">
+    <rect x="0" y="0" width="128" height="84" rx="16" fill="#FEF5E4" stroke="#C26A18" stroke-width="2.1" filter="url(#sketch)"/>
+    <text x="64" y="36" class="hand" font-size="18" font-weight="700" fill="#7C2D12" text-anchor="middle">JSX 编译</text>
+    <text x="64" y="62" class="mono" font-size="12" fill="#B45309" text-anchor="middle">TSX → JS</text>
+  </g>
+  <path d="M 178 292 Q 204 292 224 272" fill="none" stroke="#C26A18" stroke-width="2.3" marker-end="url(#arrAmber)" filter="url(#sketch)"/>
+
+  <!-- ==================== 外圈：公转大周期（椭圆轨道感） ==================== -->
+  <rect x="228" y="124" width="816" height="422" rx="168" fill="#F1F7FE" stroke="#63A4E5" stroke-width="2.4" stroke-dasharray="11 8" filter="url(#sketch)"/>
+  <rect x="526" y="108" width="220" height="32" rx="16" fill="#2B6CB0" filter="url(#sketch)"/>
+  <text x="636" y="129" class="hand" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">外转 · 宏观大周期</text>
+
+  <!-- 外圈 4 大站点（大字、极简） -->
+  <!-- 站点 1：挂载（左上） -->
+  <g transform="translate(274, 152)">
+    <rect x="0" y="0" width="166" height="66" rx="14" fill="#FFFFFF" stroke="#2B6CB0" stroke-width="2" filter="url(#sketch)"/>
+    <text x="83" y="30" class="hand" font-size="17" font-weight="700" fill="#1E3A8A" text-anchor="middle">① 启动挂载</text>
+    <text x="83" y="52" class="hand" font-size="13" fill="#475569" text-anchor="middle">JS 对象 → DOM</text>
+  </g>
+
+  <!-- 箭头 ① → ② -->
+  <path d="M 446 184 Q 586 168 724 184" fill="none" stroke="#2B6CB0" stroke-width="2.3" marker-end="url(#arrBlue)" filter="url(#sketch)"/>
+
+  <!-- 站点 2：浏览器出帧（右上） -->
+  <g transform="translate(734, 152)">
+    <rect x="0" y="0" width="186" height="66" rx="14" fill="#E3F6EC" stroke="#2F855A" stroke-width="2.1" filter="url(#sketch)"/>
+    <text x="93" y="30" class="hand" font-size="17" font-weight="700" fill="#1C4532" text-anchor="middle">② 浏览器出帧</text>
+    <text x="93" y="52" class="hand" font-size="13" fill="#276749" text-anchor="middle">16.6ms 渲染画面</text>
+  </g>
+
+  <!-- 箭头 ② → ③（沿右侧弧线向下） -->
+  <path d="M 926 218 Q 988 308 928 456" fill="none" stroke="#2F855A" stroke-width="2.3" marker-end="url(#arrGreen)" filter="url(#sketch)"/>
+  <text x="966" y="340" class="hand" font-size="13.5" font-weight="700" fill="#2F855A">等待交互</text>
+
+  <!-- 站点 3：触发变化（右下） -->
+  <g transform="translate(744, 456)">
+    <rect x="0" y="0" width="176" height="66" rx="14" fill="#FFFFFF" stroke="#2B6CB0" stroke-width="2" filter="url(#sketch)"/>
+    <text x="88" y="30" class="hand" font-size="17" font-weight="700" fill="#1E3A8A" text-anchor="middle">③ 触发变化</text>
+    <text x="88" y="52" class="hand" font-size="13" fill="#475569" text-anchor="middle">点击 / 异步 / 状态</text>
+  </g>
+
+  <!-- 站点 4：精准改 HTML（左下） -->
+  <g transform="translate(274, 456)">
+    <rect x="0" y="0" width="176" height="66" rx="14" fill="#E3F6EC" stroke="#2F855A" stroke-width="2.1" filter="url(#sketch)"/>
+    <text x="88" y="30" class="hand" font-size="17" font-weight="700" fill="#1C4532" text-anchor="middle">④ 局部改 DOM</text>
+    <text x="88" y="52" class="hand" font-size="13" fill="#276749" text-anchor="middle">切换画面，重绘下一帧</text>
+  </g>
+
+  <!-- 箭头 ④ → ②（沿左侧弧线回到画面） -->
+  <path d="M 272 486 Q 214 358 272 224" fill="none" stroke="#2F855A" stroke-width="2.3" marker-end="url(#arrGreen)" filter="url(#sketch)"/>
+  <text x="200" y="366" class="hand" font-size="13.5" font-weight="700" fill="#2F855A">刷新画面</text>
+
+  <!-- ==================== 内圈：自转核心引擎 ==================== -->
+  <g transform="translate(296, 246)">
+    <rect x="0" y="0" width="668" height="178" rx="34" fill="#F3EEFC" stroke="#7C5AC2" stroke-width="2.3" filter="url(#sketch)"/>
+    <rect x="214" y="-15" width="240" height="29" rx="14.5" fill="#6B46C1" filter="url(#sketch)"/>
+    <text x="334" y="4" class="hand" font-size="14.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">自转 · State 与队列引擎</text>
+
+    <!-- 红虚线：Render | Commit 分界 -->
+    <line x1="472" y1="22" x2="472" y2="162" stroke="#BE185D" stroke-width="2.2" stroke-dasharray="7 5"/>
+    <text x="236" y="34" class="hand" font-size="13" font-weight="700" fill="#6B46C1" text-anchor="middle">Render（纯 JS · 可中断）</text>
+    <text x="568" y="34" class="hand" font-size="13" font-weight="700" fill="#2F855A" text-anchor="middle">Commit（同步）</text>
+
+    <!-- 齿轮 1：State 队列 -->
+    <g transform="translate(22, 52)">
+      <rect x="0" y="0" width="128" height="72" rx="14" fill="#FFFFFF" stroke="#8B6CD9" stroke-width="1.9" filter="url(#sketch)"/>
+      <text x="64" y="32" class="hand" font-size="16" font-weight="700" fill="#3B0764" text-anchor="middle">State 队列</text>
+      <text x="64" y="54" class="mono" font-size="11.5" fill="#6B46C1" text-anchor="middle">UpdateQueue</text>
+    </g>
+
+    <path d="M 154 88 L 172 88" stroke="#6B46C1" stroke-width="2.2" marker-end="url(#arrPurple)"/>
+
+    <!-- 齿轮 2：优先级调度 -->
+    <g transform="translate(178, 52)">
+      <rect x="0" y="0" width="120" height="72" rx="14" fill="#FFFFFF" stroke="#8B6CD9" stroke-width="1.9" filter="url(#sketch)"/>
+      <text x="60" y="32" class="hand" font-size="16" font-weight="700" fill="#3B0764" text-anchor="middle">调度排队</text>
+      <text x="60" y="54" class="mono" font-size="11.5" fill="#6B46C1" text-anchor="middle">Lanes / 切片</text>
+    </g>
+
+    <path d="M 302 88 L 320 88" stroke="#6B46C1" stroke-width="2.2" marker-end="url(#arrPurple)"/>
+
+    <!-- 齿轮 3：双缓存 Diff -->
+    <g transform="translate(326, 52)">
+      <rect x="0" y="0" width="128" height="72" rx="14" fill="#FFFFFF" stroke="#8B6CD9" stroke-width="1.9" filter="url(#sketch)"/>
+      <text x="64" y="32" class="hand" font-size="16" font-weight="700" fill="#3B0764" text-anchor="middle">双缓存 Diff</text>
+      <text x="64" y="54" class="mono" font-size="11.5" fill="#6B46C1" text-anchor="middle">Fiber + 剪枝</text>
+    </g>
+
+    <path d="M 458 88 L 490 88" stroke="#2F855A" stroke-width="2.4" marker-end="url(#arrGreen)"/>
+
+    <!-- 齿轮 4：提交 DOM + Effect -->
+    <g transform="translate(496, 52)">
+      <rect x="0" y="0" width="150" height="72" rx="14" fill="#E3F6EC" stroke="#2F855A" stroke-width="2" filter="url(#sketch)"/>
+      <text x="75" y="32" class="hand" font-size="16" font-weight="700" fill="#1C4532" text-anchor="middle">改 DOM / Effect</text>
+      <text x="75" y="54" class="mono" font-size="11.5" fill="#276749" text-anchor="middle">Layout / Passive</text>
+    </g>
+
+    <!-- 内圈自转回环 -->
+    <path d="M 570 128 Q 570 158 518 158 L 130 158 Q 86 158 86 130" fill="none" stroke="#7C5AC2" stroke-width="1.9" stroke-dasharray="6 4" marker-end="url(#arrPurple)" filter="url(#sketch)"/>
+    <text x="334" y="152" class="hand" font-size="12.5" font-weight="700" fill="#6B46C1" text-anchor="middle">打断重试 / Effect 再触发 setState</text>
+  </g>
+
+  <!-- 连接外圈 ③ 触发变化 → 内圈 State 队列 -->
+  <path d="M 744 488 Q 560 488 380 426" fill="none" stroke="#6B46C1" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arrPurple)" filter="url(#sketch)"/>
+
+  <!-- 连接内圈 Commit → 外圈 ④ 局部改 DOM -->
+  <path d="M 868 424 Q 820 448 456 480" fill="none" stroke="#2F855A" stroke-width="2.2" marker-end="url(#arrGreen)" filter="url(#sketch)"/>
+
+  <!-- ==================== 左侧底部出口：卸载与回收 ==================== -->
+  <g transform="translate(46, 468)">
+    <rect x="0" y="0" width="128" height="76" rx="16" fill="#F1F5F9" stroke="#475569" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="64" y="34" class="hand" font-size="16.5" font-weight="700" fill="#334155" text-anchor="middle">卸载回收</text>
+    <text x="64" y="56" class="hand" font-size="12.5" fill="#64748B" text-anchor="middle">清理 &amp; GC</text>
+  </g>
+  <path d="M 272 504 Q 222 508 180 506" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrSlate)" filter="url(#sketch)"/>
+</svg>

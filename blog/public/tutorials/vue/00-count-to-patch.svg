@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="699" viewBox="0 0 1080 699" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">连加三次，绘制任务为何收到四次通知？</title>
+  <desc id="desc">三次同步写入分别触发绘制任务。第一次写入使合计过期，额外触发一次。四次请求经 Set 去重，只重新绘制一次。微任务中重读数量和合计，最终显示 4 支、8 元。</desc>
+  <defs>
+    <style>
+      text { font-family: "LXGW WenKai Screen", "LXGW WenKai", "KaiTi", "STKaiti", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif }
+      .mono { font-family: "Consolas", "Cascadia Mono", "Menlo", "KaiTi", "STKaiti", "Microsoft YaHei", monospace }
+      path { stroke-linecap: round; stroke-linejoin: round }
+    </style>
+    <marker id="blue" viewBox="0 0 17 17" refX="15" refY="8.5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M3 2.5 Q9 7 15 8.5 Q10 10 3 14.5" fill="none" stroke-width="2.6" stroke="#225e9d"/>
+    </marker>
+    <marker id="green" viewBox="0 0 17 17" refX="15" refY="8.5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M3 2.5 Q9 7 15 8.5 Q10 10 3 14.5" fill="none" stroke-width="2.6" stroke="#156c49"/>
+    </marker>
+    <marker id="purple" viewBox="0 0 17 17" refX="15" refY="8.5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M3 2.5 Q9 7 15 8.5 Q10 10 3 14.5" fill="none" stroke-width="2.6" stroke="#6941a2"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="699" rx="18" fill="#faf8f5"/>
+  <rect x="14" y="14" width="1052" height="671" rx="14" fill="none" stroke="#eae4da" stroke-width="1.5"/>
+  <text x="44" y="58" text-anchor="start" font-size="30" fill="#25334a" font-weight="700">连加三次，绘制任务为何收到四次通知？</text>
+  <text x="1034" y="55" text-anchor="end" font-size="19" fill="#4d5d73" font-weight="700">序章  /  02</text>
+  <text x="46" y="94" text-anchor="start" font-size="20" fill="#4d5d73">v0.5  保持数量可见。首屏读过 state.count 和 total.value，合计也读过 state.count。</text>
+  <text x="46" y="141" text-anchor="start" font-size="22" fill="#a65017" font-weight="700">一个点击回调</text>
+  <text x="1034" y="141" text-anchor="end" font-size="19" fill="#4d5d73">三次写入之间不读取合计</text>
+  <path d="M60 219 q95.5 -1.6 191 0 q14.5 0 14 14 q1 54.5 0 109 q0 14 -14 14 q-95.5 1.1 -191 0 q-14 0 -14 -14 q-1 -54.5 0 -109 Q46 219 60 219 Z" stroke="#a65017" fill="#fef4df" stroke-width="1.7"/>
+  <text x="155" y="255" text-anchor="middle" font-size="22" fill="#a65017" font-weight="700">连续执行 3 次</text>
+  <text x="155" y="292" text-anchor="middle" font-size="23" fill="#25334a" font-weight="700" class="mono">state.count++</text>
+  <text x="155" y="330" text-anchor="middle" font-size="21" fill="#a65017" font-weight="700" class="mono">1 → 2 → 3 → 4</text>
+  <path d="M269 284 H293 Q307 284 307 267 V229 Q307 215 322 215 H352" fill="none" stroke="#225e9d" stroke-width="2.3" marker-end="url(#blue)"/>
+  <path d="M269 293 H293 Q307 293 307 310 V351 Q307 365 322 365 H352" fill="none" stroke="#6941a2" stroke-width="2.3" marker-end="url(#purple)"/>
+  <path d="M373 164 q158.5 -1.6 317 0 q14.5 0 14 14 q1 39 0 78 q0 14 -14 14 q-158.5 1.1 -317 0 q-14 0 -14 -14 q-1 -39 0 -78 Q359 164 373 164 Z" stroke="#225e9d" fill="#eaf4ff" stroke-width="1.7"/>
+  <text x="531" y="198" text-anchor="middle" font-size="22" fill="#225e9d" font-weight="700">直接读数量的绘制任务</text>
+  <text x="531" y="230" text-anchor="middle" font-size="20" fill="#25334a">每次写入都会收到一次通知</text>
+  <text x="531" y="255" text-anchor="middle" font-size="20" fill="#225e9d" font-weight="700" class="mono">1 + 1 + 1 = 3</text>
+  <path d="M373 312 q158.5 -1.6 317 0 q14.5 0 14 14 q1 39 0 78 q0 14 -14 14 q-158.5 1.1 -317 0 q-14 0 -14 -14 q-1 -39 0 -78 Q359 312 373 312 Z" stroke="#6941a2" fill="#f4eefb" stroke-width="1.7"/>
+  <text x="531" y="346" text-anchor="middle" font-size="22" fill="#6941a2" font-weight="700">通过合计再通知绘制任务</text>
+  <text x="531" y="378" text-anchor="middle" font-size="19" fill="#25334a">缓存仅在第一次写入时变为过期</text>
+  <text x="531" y="403" text-anchor="middle" font-size="20" fill="#6941a2" font-weight="700" class="mono">1 + 0 + 0 = 1</text>
+  <path d="M708 215 H744 Q758 215 758 228 V250 Q758 265 772 265 H793" fill="none" stroke="#225e9d" stroke-width="2.3" marker-end="url(#blue)"/>
+  <path d="M708 365 H744 Q758 365 758 352 V331 Q758 317 772 317 H793" fill="none" stroke="#6941a2" stroke-width="2.3" marker-end="url(#purple)"/>
+  <path d="M814 213 q103 -1.6 206 0 q14.5 0 14 14 q1 64 0 128 q0 14 -14 14 q-103 1.1 -206 0 q-14 0 -14 -14 q-1 -64 0 -128 Q800 213 814 213 Z" stroke="#156c49" fill="#e5f6eb" stroke-width="1.7"/>
+  <text x="917" y="248" text-anchor="middle" font-size="25" fill="#156c49" font-weight="700" class="mono">queueJob</text>
+  <text x="917" y="282" text-anchor="middle" font-size="22" fill="#25334a" font-weight="700">4 次入队请求</text>
+  <text x="917" y="315" text-anchor="middle" font-size="19" fill="#4d5d73">同一函数引用</text>
+  <text x="917" y="347" text-anchor="middle" font-size="21" fill="#156c49" font-weight="700">Set 内只留 1 份</text>
+  <path d="M44 450 H1034" fill="none" stroke="#ac2859" stroke-width="1.4" stroke-dasharray="7 7"/>
+  <path d="M917 373 V493" fill="none" stroke="#156c49" stroke-width="2.3" marker-end="url(#green)"/>
+  <text x="937" y="424" text-anchor="start" font-size="18" fill="#156c49" font-weight="700">微任务</text>
+  <text x="46" y="485" text-anchor="start" font-size="20" fill="#156c49" font-weight="700">执行队列，沿箭头从右往左读</text>
+  <path d="M814 501 q103 -1.6 206 0 q14.5 0 14 14 q1 42 0 84 q0 14 -14 14 q-103 1.1 -206 0 q-14 0 -14 -14 q-1 -42 0 -84 Q800 501 814 501 Z" stroke="#156c49" fill="#e5f6eb" stroke-width="1.7"/>
+  <text x="917" y="537" text-anchor="middle" font-size="22" fill="#156c49" font-weight="700">重跑 draw</text>
+  <text x="917" y="571" text-anchor="middle" font-size="20" fill="#25334a">重新读取数量</text>
+  <text x="917" y="598" text-anchor="middle" font-size="20" fill="#156c49" font-weight="700" class="mono">count = 4</text>
+  <path d="M796 557 q-45 -3 -86 0" fill="none" stroke="#156c49" stroke-width="2.3" marker-end="url(#green)"/>
+  <path d="M373 501 q158.5 -1.6 317 0 q14.5 0 14 14 q1 42 0 84 q0 14 -14 14 q-158.5 1.1 -317 0 q-14 0 -14 -14 q-1 -42 0 -84 Q359 501 373 501 Z" stroke="#225e9d" fill="#eaf4ff" stroke-width="1.7"/>
+  <text x="531" y="537" text-anchor="middle" font-size="22" fill="#225e9d" font-weight="700">生成新树</text>
+  <text x="531" y="571" text-anchor="middle" font-size="20" fill="#25334a">view.render 生成摘要</text>
+  <text x="531" y="598" text-anchor="middle" font-size="20" fill="#25334a">读 total.value 才算 4 × 2</text>
+  <path d="M354 557 q-40 -3 -84 0" fill="none" stroke="#225e9d" stroke-width="2.3" marker-end="url(#blue)"/>
+  <path d="M60 501 q95.5 -1.6 191 0 q14.5 0 14 14 q1 42 0 84 q0 14 -14 14 q-95.5 1.1 -191 0 q-14 0 -14 -14 q-1 -42 0 -84 Q46 501 60 501 Z" stroke="#25334a" fill="#fffdfa" stroke-width="1.7"/>
+  <text x="155" y="537" text-anchor="middle" font-size="21" fill="#25334a" font-weight="700">patch 更新 DOM</text>
+  <text x="155" y="571" text-anchor="middle" font-size="22" fill="#156c49" font-weight="700">铅笔 × 4</text>
+  <text x="155" y="598" text-anchor="middle" font-size="21" fill="#156c49" font-weight="700">铅笔合计 ¥8</text>
+  <text x="540" y="660" text-anchor="middle" font-size="21" fill="#4d5d73" font-weight="700">等本轮 nextTick 完成，能读到新 DOM。日志里的「绘制」从 #1 走到 #2。</text>
+</svg>

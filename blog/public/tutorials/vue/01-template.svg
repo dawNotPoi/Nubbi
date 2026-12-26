@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 563" width="1080" height="563" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">v0.1 · 一份模板，为什么能画出两个数量？</title>
+  <desc id="desc">点「重新渲染」后，count 从 1 变成 2。店铺复用同一个 render 闭包，每次都拿到一个新的 VNode。</desc>
+  <defs>
+    <style>
+      .hand { font-family: "LXGW WenKai Screen", "LXGW WenKai", "KaiTi", "STKaiti", "Kaiti SC", "FZKai-Z03", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: "Consolas", "Cascadia Mono", "JetBrains Mono", "Menlo", "KaiTi", "STKaiti", "Noto Sans Mono CJK SC", monospace; }
+    </style>
+    <marker id="arrow-green" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#2F855A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-blue" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#2B6CB0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-rose" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#BE185D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1080" height="563" rx="18" fill="#FAF8F5"/>
+  <rect x="15" y="15" width="1050" height="533" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.35"/>
+  <text x="44" y="59" class="mono" font-size="26" fill="#166345" font-weight="700">v0.1</text>
+  <text x="126" y="59" class="hand" font-size="28" fill="#1F2937" font-weight="700">一份模板，为什么能画出两个数量？</text>
+  <text x="45" y="91" class="hand" font-size="19" fill="#475569">点「重新渲染」后，count 从 1 变成 2。店铺复用同一个 render 闭包，每次都拿到一个新的 VNode。</text>
+
+  <!-- 先匹配标签和正文，带捕获组的 split 保留标识符与两端空串 -->
+  <rect x="44" y="114" width="992" height="62" rx="12" fill="#1E293B"/>
+  <text x="67" y="153" class="mono" font-size="21" fill="#93C5FD" font-weight="700">template</text>
+  <text x="590" y="154" class="mono" font-size="26" fill="#F8FAFC" font-weight="700" text-anchor="middle">&lt;p&gt;{{ name }} × {{ count }}&lt;/p&gt;</text>
+  <text x="1011" y="153" class="mono" font-size="20" fill="#86EFAC" text-anchor="end">tag = "p"</text>
+  <text x="46" y="228" class="hand" font-size="21" fill="#1F2937" font-weight="700">拆开正文</text>
+  <text x="46" y="259" class="mono" font-size="19" fill="#59677A">parts</text>
+  <path d="M538 180 C538 197 258 189 258 216" fill="none" stroke="#2F855A" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-green)"/>
+  <path d="M195 226 Q258 224.7 321 226 Q331.5 226 331 236 Q331.8 248 331 260 Q331 270 321 270 Q258 271 195 270 Q185 270 185 260 Q184 248 185 236 Q185 226.5 195 226 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="258" y="255.48" class="mono" font-size="22" fill="#166345" font-weight="700" text-anchor="middle">""</text>
+  <text x="258" y="299" class="hand" font-size="18" fill="#166345" text-anchor="middle">0 · 原样保留</text>
+  <path d="M570 180 C570 197 434 189 434 216" fill="none" stroke="#2B6CB0" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M371 226 Q434 224.7 497 226 Q507.5 226 507 236 Q507.8 248 507 260 Q507 270 497 270 Q434 271 371 270 Q361 270 361 260 Q360 248 361 236 Q361 226.5 371 226 Z" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="434" y="255.48" class="mono" font-size="22" fill="#2B6CB0" font-weight="700" text-anchor="middle">name</text>
+  <text x="434" y="299" class="hand" font-size="18" fill="#205590" text-anchor="middle">1 · 读上下文</text>
+  <path d="M602 180 C602 197 609 189 609 216" fill="none" stroke="#2F855A" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-green)"/>
+  <path d="M546 226 Q609 224.7 672 226 Q682.5 226 682 236 Q682.8 248 682 260 Q682 270 672 270 Q609 271 546 270 Q536 270 536 260 Q535 248 536 236 Q536 226.5 546 226 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="609" y="255.48" class="mono" font-size="22" fill="#166345" font-weight="700" text-anchor="middle">" × "</text>
+  <text x="609" y="299" class="hand" font-size="18" fill="#166345" text-anchor="middle">2 · 原样保留</text>
+  <path d="M634 180 C634 197 784 189 784 216" fill="none" stroke="#2B6CB0" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M721 226 Q784 224.7 847 226 Q857.5 226 857 236 Q857.8 248 857 260 Q857 270 847 270 Q784 271 721 270 Q711 270 711 260 Q710 248 711 236 Q711 226.5 721 226 Z" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="784" y="255.48" class="mono" font-size="22" fill="#2B6CB0" font-weight="700" text-anchor="middle">count</text>
+  <text x="784" y="299" class="hand" font-size="18" fill="#205590" text-anchor="middle">3 · 读上下文</text>
+  <path d="M666 180 C666 197 960 189 960 216" fill="none" stroke="#2F855A" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-green)"/>
+  <path d="M897 226 Q960 224.7 1023 226 Q1033.5 226 1033 236 Q1033.8 248 1033 260 Q1033 270 1023 270 Q960 271 897 270 Q887 270 887 260 Q886 248 887 236 Q887 226.5 897 226 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="960" y="255.48" class="mono" font-size="22" fill="#166345" font-weight="700" text-anchor="middle">""</text>
+  <text x="960" y="299" class="hand" font-size="18" fill="#166345" text-anchor="middle">4 · 原样保留</text>
+
+  <!-- code 展示等价表达式，render 直接使用捕获的 tag 和 parts -->
+  <path d="M44 321 L1036 321" fill="none" stroke="#D9D3C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="46" y="357" class="hand" font-size="22" fill="#5B36A8" font-weight="700" xml:space="preserve">code  ·  供检查的表达式</text>
+  <text x="562" y="357" class="hand" font-size="22" fill="#205590" font-weight="700" xml:space="preserve">render(ctx)  ·  执行闭包，构造 VNode</text>
+  <rect x="44" y="376" width="473" height="143" rx="12" fill="#1E293B"/>
+  <text x="66" y="409" class="mono" font-size="20" fill="#BAE6FD">ctx =&gt; h("p", {},</text>
+  <text x="89" y="439" class="mono" font-size="20" fill="#F1F5F9">"" + String(ctx.name ?? "") +</text>
+  <text x="89" y="469" class="mono" font-size="20" fill="#F1F5F9">" × " + String(ctx.count ?? "") +</text>
+  <text x="89" y="499" class="mono" font-size="20" fill="#F1F5F9">"")</text>
+  <text x="562" y="407" class="mono" font-size="19" fill="#59677A">ctx.count</text>
+  <text x="820" y="407" class="mono" font-size="19" fill="#59677A">VNode.children</text>
+  <text x="610" y="446" class="mono" font-size="24" fill="#2B6CB0" font-weight="700" text-anchor="middle">1</text>
+  <path d="M674 439 q49 -6 103 0" fill="none" stroke="#2B6CB0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M806 418 Q914 416.7 1022 418 Q1032.5 418 1032 428 Q1032.8 439.5 1032 451 Q1032 461 1022 461 Q914 462 806 461 Q796 461 796 451 Q795 439.5 796 428 Q796 418.5 806 418 Z" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="914" y="446.64" class="mono" font-size="21" fill="#2B6CB0" font-weight="700" text-anchor="middle">"铅笔 × 1"</text>
+  <text x="610" y="501" class="mono" font-size="24" fill="#BE185D" font-weight="700" text-anchor="middle">2</text>
+  <path d="M674 494 q49 -6 103 0" fill="none" stroke="#BE185D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-rose)"/>
+  <path d="M806 473 Q914 471.7 1022 473 Q1032.5 473 1032 483 Q1032.8 494.5 1032 506 Q1032 516 1022 516 Q914 517 806 516 Q796 516 796 506 Q795 494.5 796 483 Q796 473.5 806 473 Z" fill="#FFF1F5" stroke="#BE185D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="914" y="501.64" class="mono" font-size="21" fill="#BE185D" font-weight="700" text-anchor="middle">"铅笔 × 2"</text>
+</svg>

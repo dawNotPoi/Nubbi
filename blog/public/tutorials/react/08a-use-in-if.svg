@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 280" width="1040" height="280">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.024" numOctaves="2" seed="93" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.35" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="280" rx="16" fill="#FAF8F5"/>
+  <rect x="14" y="14" width="1012" height="252" rx="12" fill="none" stroke="#EAE4DA" stroke-width="1.2"/>
+
+  <text x="38" y="48" class="hand" font-size="20" font-weight="700" fill="#1F2937">机制小图 ①：为什么所有 Hook 都不能写进 if，唯独 React 19 的 use() 可以？</text>
+
+  <g transform="translate(38, 74)">
+    <rect x="0" y="0" width="464" height="168" rx="14" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.8" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="14.5" font-weight="700" fill="#BE185D">普通 Hooks（useState / useEffect / useRef）</text>
+    <text x="16" y="58" class="hand" font-size="13" fill="#881337">• 会在 <tspan class="mono" font-size="12">Fiber.memoizedState</tspan> 链表上占用节点</text>
+    <text x="16" y="86" class="hand" font-size="13" fill="#881337">• 更新时靠严格调用顺序 <tspan class="mono" font-size="12">currentHook.next</tspan> 盲摸</text>
+    <text x="16" y="114" class="hand" font-size="13" font-weight="700" fill="#BE185D">→ 放进 if 少调用一次，整条链表立刻错位崩溃！</text>
+    <text x="16" y="146" class="mono" font-size="11.5" fill="#9F1239">// 必须始终在组件顶层无条件调用</text>
+  </g>
+
+  <g transform="translate(526, 74)">
+    <rect x="0" y="0" width="476" height="168" rx="14" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="14.5" font-weight="700" fill="#1C4532">React 19 的 use(promise | context)</text>
+    <text x="16" y="58" class="hand" font-size="13" fill="#1C4532">• <tspan font-weight="700">完全不往 Hooks 链表里挂节点！</tspan></text>
+    <text x="16" y="86" class="hand" font-size="13" fill="#1C4532">• 传 Context → 直接读 <tspan class="mono" font-size="12">ctx._currentValue</tspan> + 记 Set</text>
+    <text x="16" y="114" class="hand" font-size="13" fill="#1C4532">• 传 Promise → 直接读 <tspan class="mono" font-size="12">promise.status</tspan>（存在 Promise 自身）</text>
+    <text x="16" y="146" class="hand" font-size="13" font-weight="700" fill="#2F855A">→ 无顺序依赖，可以自由写在 if / early return 之后！</text>
+  </g>
+</svg>

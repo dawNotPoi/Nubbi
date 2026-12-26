@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 605" width="1080" height="605" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">v0.4 · 合计何时重算？看缓存上的 dirty 标记</title>
+  <desc id="desc">铅笔单价 2 元，首屏已读 total.value。点「切换数量」隐藏合计后再点「加一」，观察缓存何时失效。</desc>
+  <defs>
+    <style>
+      .hand { font-family: "LXGW WenKai Screen", "LXGW WenKai", "KaiTi", "STKaiti", "Kaiti SC", "FZKai-Z03", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: "Consolas", "Cascadia Mono", "JetBrains Mono", "Menlo", "KaiTi", "STKaiti", "Noto Sans Mono CJK SC", monospace; }
+    </style>
+    <marker id="arrow-rose" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#BE185D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-purple" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#6B46C1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-green" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#2F855A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1080" height="605" rx="18" fill="#FAF8F5"/>
+  <rect x="15" y="15" width="1050" height="575" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.35"/>
+  <text x="44" y="59" class="mono" font-size="26" fill="#166345" font-weight="700">v0.4</text>
+  <text x="126" y="59" class="hand" font-size="28" fill="#1F2937" font-weight="700">合计何时重算？看缓存上的 dirty 标记</text>
+  <text x="45" y="91" class="hand" font-size="19" fill="#475569">铅笔单价 2 元，首屏已读 total.value。点「切换数量」隐藏合计后再点「加一」，观察缓存何时失效。</text>
+
+  <!-- 只读 computed 的状态转换与命中时的自环 -->
+  <text x="46" y="146" class="hand" font-size="22" fill="#1F2937" font-weight="700">同一份缓存的两种状态</text>
+  <path d="M538 124 L538 487" fill="none" stroke="#D9D3C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+  <path d="M75 264 Q150.5 262.7 226 264 Q248.5 264 248 286 Q248.8 315.5 248 345 Q248 367 226 367 Q150.5 368 75 367 Q53 367 53 345 Q52 315.5 53 286 Q53 264.5 75 264 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M351 264 Q421 262.7 491 264 Q513.5 264 513 286 Q513.8 315.5 513 345 Q513 367 491 367 Q421 368 351 367 Q329 367 329 345 Q328 315.5 329 286 Q329 264.5 351 264 Z" fill="#FFF1F5" stroke="#BE185D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="150" y="304" class="mono" font-size="21" fill="#166345" font-weight="700" text-anchor="middle">dirty = false</text>
+  <text x="150" y="339" class="hand" font-size="19" fill="#166345" text-anchor="middle">缓存可以直接用</text>
+  <text x="421" y="304" class="mono" font-size="21" fill="#BE185D" font-weight="700" text-anchor="middle">dirty = true</text>
+  <text x="421" y="339" class="hand" font-size="19" fill="#BE185D" text-anchor="middle">下次读时再算</text>
+  <path d="M157 253 C164 177 408 179 418 253" fill="none" stroke="#BE185D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-rose)"/>
+  <text x="290" y="185" class="hand" font-size="19" fill="#BE185D" font-weight="700" text-anchor="middle">数量改变，旧值失效</text>
+  <text x="290" y="235" class="hand" font-size="18" fill="#BE185D" text-anchor="middle">先不算</text>
+  <path d="M420 378 C408 457 155 456 150 378" fill="none" stroke="#6B46C1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-purple)"/>
+  <text x="288" y="406" class="hand" font-size="19" fill="#5B36A8" font-weight="700" text-anchor="middle">读 .value</text>
+  <text x="290" y="469" class="hand" font-size="19" fill="#5B36A8" font-weight="700" text-anchor="middle">执行 getter，写入新合计</text>
+  <path d="M90 378 C89 432 41 422 57 369" fill="none" stroke="#2F855A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-green)"/>
+  <text x="79" y="440" class="hand" font-size="18" fill="#166345" font-weight="700" text-anchor="middle">再读命中</text>
+
+  <!-- 同一轮操作中，演示实际求值次数和旧缓存 -->
+  <text x="566" y="146" class="hand" font-size="22" fill="#1F2937" font-weight="700">按操作顺序看合计</text>
+  <text x="566" y="190" class="hand" font-size="18" fill="#59677A" font-weight="700">操作</text>
+  <text x="792" y="190" class="hand" font-size="18" fill="#59677A" font-weight="700" text-anchor="middle">缓存</text>
+  <text x="872" y="190" class="hand" font-size="18" fill="#59677A" font-weight="700" text-anchor="middle">dirty</text>
+  <text x="978" y="190" class="hand" font-size="18" fill="#59677A" font-weight="700" text-anchor="middle">新增计算</text>
+  <path d="M562 204 L1031 204" fill="none" stroke="#D9D3C9" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="566" y="234" class="hand" font-size="18" fill="#1F2937">首屏读合计</text>
+  <text x="792" y="234" class="mono" font-size="20" fill="#166345" text-anchor="middle">2</text>
+  <text x="872" y="234" class="mono" font-size="20" fill="#166345" text-anchor="middle">false</text>
+  <text x="978" y="234" class="mono" font-size="20" fill="#166345" font-weight="700" text-anchor="middle">1</text>
+  <rect x="554" y="257" width="485" height="47" rx="7" fill="#FFF1F5"/>
+  <text x="566" y="288" class="hand" font-size="18" fill="#1F2937">隐藏后点「加一」</text>
+  <text x="792" y="288" class="mono" font-size="20" fill="#BE185D" text-anchor="middle">2</text>
+  <text x="872" y="288" class="mono" font-size="20" fill="#BE185D" text-anchor="middle">true</text>
+  <text x="978" y="288" class="mono" font-size="20" fill="#BE185D" font-weight="700" text-anchor="middle">0</text>
+  <rect x="554" y="311" width="485" height="47" rx="7" fill="#F3EEFC"/>
+  <text x="566" y="342" class="hand" font-size="18" fill="#1F2937">连读两次 · 第 1 读</text>
+  <text x="792" y="342" class="mono" font-size="20" fill="#6B46C1" text-anchor="middle">4</text>
+  <text x="872" y="342" class="mono" font-size="20" fill="#6B46C1" text-anchor="middle">false</text>
+  <text x="978" y="342" class="mono" font-size="20" fill="#6B46C1" font-weight="700" text-anchor="middle">1</text>
+  <path d="M562 366 L1031 366" fill="none" stroke="#D9D3C9" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="566" y="396" class="hand" font-size="18" fill="#1F2937">连读两次 · 第 2 读</text>
+  <text x="792" y="396" class="mono" font-size="20" fill="#166345" text-anchor="middle">4</text>
+  <text x="872" y="396" class="mono" font-size="20" fill="#166345" text-anchor="middle">false</text>
+  <text x="978" y="396" class="mono" font-size="20" fill="#166345" font-weight="700" text-anchor="middle">0</text>
+  <path d="M562 420 L1031 420" fill="none" stroke="#D9D3C9" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="566" y="450" class="hand" font-size="18" fill="#1F2937">再点「连读两次」</text>
+  <text x="792" y="450" class="mono" font-size="20" fill="#166345" text-anchor="middle">4</text>
+  <text x="872" y="450" class="mono" font-size="20" fill="#166345" text-anchor="middle">false</text>
+  <text x="978" y="450" class="mono" font-size="20" fill="#166345" font-weight="700" text-anchor="middle">0</text>
+  <path d="M56 500 Q540 498.7 1024 500 Q1036.5 500 1036 512 Q1036.8 533 1036 554 Q1036 566 1024 566 Q540 567 56 566 Q44 566 44 554 Q43 533 44 512 Q44 500.5 56 500 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="65" y="541" class="hand" font-size="21" fill="#166345" font-weight="700">缓存命中</text>
+  <text x="194" y="541" class="hand" font-size="20" fill="#166345">第 1 次连读得到 4、4，只算了 1 次。再连读仍得到 4、4，新增计算为 0。</text>
+</svg>

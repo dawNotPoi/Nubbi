@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 593" width="1080" height="593" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">v0.6 · 从铅笔行点「加一」，数量怎样传回来？</title>
+  <desc id="desc">子组件用 emit 调用父级传入的函数。父级更新后，子组件从同一份 props 对象里读到新数量。</desc>
+  <defs>
+    <style>
+      .hand { font-family: "LXGW WenKai Screen", "LXGW WenKai", "KaiTi", "STKaiti", "Kaiti SC", "FZKai-Z03", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: "Consolas", "Cascadia Mono", "JetBrains Mono", "Menlo", "KaiTi", "STKaiti", "Noto Sans Mono CJK SC", monospace; }
+    </style>
+    <marker id="arrow-rose" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#BE185D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-green" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#2F855A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-purple" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#6B46C1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1080" height="593" rx="18" fill="#FAF8F5"/>
+  <rect x="15" y="15" width="1050" height="563" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.35"/>
+  <text x="44" y="59" class="mono" font-size="26" fill="#166345" font-weight="700">v0.6</text>
+  <text x="126" y="59" class="hand" font-size="28" fill="#1F2937" font-weight="700">从铅笔行点「加一」，数量怎样传回来？</text>
+  <text x="45" y="91" class="hand" font-size="19" fill="#475569">子组件用 emit 调用父级传入的函数。父级更新后，子组件从同一份 props 对象里读到新数量。</text>
+
+  <!-- 组件事件同步调用回调，父级调度绘制后才更新子组件的 props -->
+  <path d="M61 138 Q197.5 136.7 334 138 Q350.5 138 350 154 Q350.8 264.5 350 375 Q350 391 334 391 Q197.5 392 61 391 Q45 391 45 375 Q44 264.5 45 154 Q45 138.5 61 138 Z" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M745 138 Q881.5 136.7 1018 138 Q1034.5 138 1034 154 Q1034.8 264.5 1034 375 Q1034 391 1018 391 Q881.5 392 745 391 Q729 391 729 375 Q728 264.5 729 154 Q729 138.5 745 138 Z" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="67" y="178" class="hand" font-size="23" fill="#205590" font-weight="700" xml:space="preserve">父级  ·  店铺</text>
+  <text x="67" y="219" class="mono" font-size="21" fill="#205590" font-weight="700">onAdd: add</text>
+  <path d="M67 241 L327 241" fill="none" stroke="#BCD6EF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="67" y="276" class="hand" font-size="20" fill="#1F2937" font-weight="700" xml:space="preserve">②  写入数量</text>
+  <text x="67" y="312" class="mono" font-size="21" fill="#205590" font-weight="700" xml:space="preserve">state.count  1 → 2</text>
+  <text x="67" y="357" class="hand" font-size="18" fill="#475569">把父级绘制任务放进队列</text>
+  <text x="751" y="178" class="hand" font-size="23" fill="#5B36A8" font-weight="700" xml:space="preserve">子组件  ·  铅笔行</text>
+  <text x="751" y="219" class="mono" font-size="21" fill="#5B36A8" font-weight="700" xml:space="preserve">Pencil  key="A"</text>
+  <path d="M751 241 L1012 241" fill="none" stroke="#D7C7EE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="751" y="276" class="hand" font-size="20" fill="#1F2937" font-weight="700" xml:space="preserve">④  原地更新 props</text>
+  <text x="751" y="312" class="mono" font-size="21" fill="#5B36A8" font-weight="700" xml:space="preserve">props.count  1 → 2</text>
+  <text x="751" y="357" class="hand" font-size="18" fill="#475569">复用实例，行内显示「× 2」</text>
+  <path d="M712 204 C617 162 468 162 366 204" fill="none" stroke="#BE185D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-rose)"/>
+  <text x="540" y="151" class="hand" font-size="20" fill="#BE185D" font-weight="700" text-anchor="middle" xml:space="preserve">①  点按钮，发出事件</text>
+  <text x="540" y="218" class="mono" font-size="22" fill="#BE185D" font-weight="700" text-anchor="middle">emit('add')</text>
+  <text x="540" y="254" class="hand" font-size="18" fill="#475569" text-anchor="middle">查找并调用 props.onAdd</text>
+  <path d="M367 327 C485 375 601 375 712 327" fill="none" stroke="#2F855A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-green)"/>
+  <text x="540" y="298" class="hand" font-size="20" fill="#166345" font-weight="700" text-anchor="middle" xml:space="preserve">③  父级重新绘制</text>
+  <text x="540" y="331" class="mono" font-size="20" fill="#166345" font-weight="700" text-anchor="middle">count = 2</text>
+
+  <!-- 组件实例的创建、更新与释放 -->
+  <path d="M45 421 L1034 421" fill="none" stroke="#D9D3C9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="46" y="462" class="hand" font-size="21" fill="#1F2937" font-weight="700">同一个实例</text>
+  <text x="292" y="463" class="mono" font-size="22" fill="#166345" font-weight="700" text-anchor="middle">mounted</text>
+  <text x="292" y="504" class="hand" font-size="19" fill="#1F2937" font-weight="700" text-anchor="middle">setup 执行一次</text>
+  <text x="292" y="538" class="hand" font-size="18" fill="#475569" text-anchor="middle">首次 patch 后调用</text>
+  <text x="586" y="463" class="mono" font-size="22" fill="#5B36A8" font-weight="700" text-anchor="middle">updated</text>
+  <text x="586" y="504" class="hand" font-size="19" fill="#1F2937" font-weight="700" text-anchor="middle">沿用原来的渲染函数</text>
+  <text x="586" y="538" class="hand" font-size="18" fill="#475569" text-anchor="middle">本次 patch 后调用</text>
+  <text x="891" y="463" class="mono" font-size="22" fill="#BE185D" font-weight="700" text-anchor="middle">unmounted</text>
+  <text x="891" y="504" class="hand" font-size="19" fill="#1F2937" font-weight="700" text-anchor="middle">停止任务并移除子树</text>
+  <text x="891" y="538" class="hand" font-size="18" fill="#475569" text-anchor="middle">卸载时调用</text>
+  <path d="M372 456 Q434 448 503 456" fill="none" stroke="#6B46C1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-purple)"/>
+  <path d="M665 456 Q730 448 798 456" fill="none" stroke="#BE185D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-rose)"/>
+</svg>
