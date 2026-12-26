@@ -25,7 +25,8 @@
 ## Task 1: 依赖与认证插件兼容适配
 
 **Files:**
-- Modify: `client/package.json`, `server/package.json`, `pnpm-lock.yaml`, `server/Dockerfile`, `.github/workflows/deploy.yml`, `.github/workflows/preview-deploy.yml`, `.github/workflows/ui-review.yml`。
+- Modify: `client/package.json`, `server/package.json`, `pnpm-lock.yaml`, `server/Dockerfile`, `.github/workflows/deploy.yml`, `.github/workflows/ui-review.yml`。
+- 历史说明：升级当时还涉及 `.github/workflows/preview-deploy.yml`，该工作流现已[停用](../deployment.md#测试站-https)。
 - Modify: `server/app/lib/auth.ts`, `server/app/lib/auth-database-hooks.ts`, `server/app/lib/trusted-origins.ts`, `server/app/lib/apiKeyRequestGuard.ts`, `server/app/middleware/authentication.ts`, `server/app/services/auth/account-deletion.ts`, `server/app/controller/auth/api-key.ts`（有实际 API 变化时）。
 - Modify: `client/src/utils/auth.ts`, `client/src/features/api-token/model.ts`, `client/src/features/api-token/hooks/useApiTokenManager.ts`（有实际响应变化时）。
 - Add if needed: `server/app/services/auth/api-key-ownership.ts`（集中处理新旧归属规则，不包含数据库连接副作用）。
