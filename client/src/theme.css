@@ -136,7 +136,10 @@
   --app-scrollbar-thumb-hover: rgba(18, 22, 33, 0.22);
   --app-scrollbar-thumb-active: rgba(18, 22, 33, 0.32);
 
-  /* 认证输入框使用独立的中性焦点与高对比度提示，避免跟随工作区强调色。 */
+  /* 认证页的品牌柔光与主操作色独立于工作区预设。 */
+  --auth-aurora-blue: #0E5FD8;
+  --auth-aurora-sky: #3B82F6;
+  --auth-aurora-green: #027A48;
   --auth-text-secondary: var(--text-muted);
   --auth-surface: #FFFFFF;
   --auth-action-bg: #111827;

@@ -4,18 +4,33 @@
 
 ## 测试站 HTTPS
 
-测试站使用独立的 Caddy 服务 `nubbi-gateway`。保留现有代理的 443 和 8443，网站监听 TCP 9443，TCP 80 用于 Let's Encrypt 的 HTTP-01 验证和续期。旧 HTTP 链接以 307 跳转并保留路径及查询参数。网站链接显式携带 `:9443`，直接使用不带端口的 HTTPS 链接会进入原有代理。
+测试站入口为 [https://nubbi.dawnpoi.site](https://nubbi.dawnpoi.site)，使用标准 HTTPS 端口，无需显式指定端口。旧的 `:8088` 预览站和 Preview Deploy 工作流已停用，推送到 `preview` 分支不再发布独立站点。
 
-网关配置位于主机的 `/opt/nubbi-gateway/Caddyfile`，由系统服务管理，独立于每次替换的部署目录。证书私钥留在主机受限状态目录内。以下设置适用于当前测试站，其他环境按各自域名和监听地址配置。
+Caddy 系统服务 `nubbi-gateway` 按子域名分发请求。主配置 `/opt/nubbi-gateway/Caddyfile` 通过 `import sites/*.caddy` 加载站点配置。新增子域名时，将 DNS 指向网关，在 `/opt/nubbi-gateway/sites/` 下添加对应的 `.caddy` 文件，校验主配置后重载服务。网关配置独立于应用部署目录，证书私钥留在主机受限状态目录内。
+
+| 端口 | 用途 |
+| --- | --- |
+| TCP 80 | Caddy 处理 ACME HTTP-01 验证与续期，其他 HTTP 请求以 307 跳转到同域 HTTPS，保留路径和查询参数 |
+| TCP 443 | Caddy 使用 `protocols h1 h2`，关闭 HTTP/3，避免占用 UDP 443 |
+| UDP 443 | Hysteria |
+| TCP 9443 | Xray VLESS Reality 已迁至此端口 |
+| 8443 | Shadowsocks 保持原端口 |
+
+在 GitHub Actions 的 Variables 中配置以下测试站取值。更换域名后同步更新 OAuth 回调白名单，并通过发布工作流重新构建前端，使 `VITE_*` 变量生效。
 
 | GitHub Actions 变量 | 测试站取值 |
 | --- | --- |
-| `WEB_PORT` | `127.0.0.1:18080`，仅供网关访问网页容器 |
-| `CLIENT_URL`、`BETTER_AUTH_URL`、`S3_PUBLIC_ENDPOINT` | 网站 HTTPS 来源，含端口，不含路径 |
-| `VITE_AUTH_URL`、`VITE_SOCKET_URL` | 同一 HTTPS 来源，认证走 `/api/auth/`，会议握手走 `/socket.io/` |
-| `VITE_API_URL` | 同一 HTTPS 来源加 `/backend`，网关转给业务接口时去掉该前缀 |
+| `WEB_PORT` | `127.0.0.1:18080` |
+| `CLIENT_URL`、`BETTER_AUTH_URL`、`S3_PUBLIC_ENDPOINT` | `https://nubbi.dawnpoi.site` |
+| `VITE_AUTH_URL`、`VITE_SOCKET_URL` | `https://nubbi.dawnpoi.site` |
+| `VITE_API_URL` | `https://nubbi.dawnpoi.site/backend` |
 
-网页路由 `/meeting/<会议编号>` 交给客户端处理。文件传输路径 `/nubbi-files/` 交给客户端 Nginx，保留原始 Host、端口和签名查询参数。更换网站来源时同步核对第三方登录的 `/api/auth/callback/github` 和 `/api/auth/callback/google` 回调白名单，并在 GitHub 重新构建网页。
+网关将 `/api/auth/` 转给认证服务，`/socket.io/` 转给会议服务，转发业务接口时去掉 `/backend` 前缀。网页容器仅绑定本机回环地址。`/meeting/<会议编号>` 由前端路由处理，`/nubbi-files/` 由客户端 Nginx 转发，保留原始 Host 和签名查询参数。
+
+| OAuth 提供方 | 允许的回调地址 |
+| --- | --- |
+| GitHub | `https://nubbi.dawnpoi.site/api/auth/callback/github` |
+| Google | `https://nubbi.dawnpoi.site/api/auth/callback/google` |
 
 ## RustFS 文件存储
 
@@ -41,7 +56,7 @@
 
 将业务配置保存在 GitHub Actions 的 Secrets 和 Variables。工作流单独生成并传输 `server/.env` 与根配置，不把它们放入制品。已配置的存储、端口、TURN 和证书按上文保留。
 
-Configure a MongoDB endpoint reachable from the backend container. For example, when a MongoDB service named `mongo` is available on the same network:
+确保后端容器可以连接 MongoDB。以下示例假设 MongoDB 在同一网络内以 `mongo` 为服务名，且应用直接对外提供 HTTP 服务。使用 Caddy 的测试站请按[测试站 HTTPS](#测试站-https) 配置端口和 URL，避免与网关争用 TCP 80。
 
 ```env
 MONGO_URI=mongodb://mongo:27017/nubbi

@@ -39,9 +39,9 @@ body:has(.auth-shell) {
   pointer-events: none;
   background: linear-gradient(
     90deg in oklch,
-    var(--clarity-blue-700) 24%,
-    var(--clarity-blue-500) 36%,
-    var(--clarity-success-fg) 76%
+    var(--auth-aurora-blue) 24%,
+    var(--auth-aurora-sky) 36%,
+    var(--auth-aurora-green) 76%
   );
   mask-image: radial-gradient(ellipse 50% 100% at 50% 0, currentColor, transparent);
   opacity: 0.07;
@@ -133,12 +133,22 @@ body:has(.auth-shell) {
   gap: 12px;
 }
 
-/* 自定义主题会直接设置按钮字色，认证页在按钮上成对应用深墨底色与反色文字。 */
+/* 内置深色预设和自定义主题使用不同的按钮变量，均需保留认证页的反色关系。 */
 :root .auth-shell .auth-form .nubbi-button-primary {
   --button-primary-bg: var(--auth-action-bg);
   --button-primary-hover: var(--auth-action-hover);
   --button-primary-text: var(--auth-action-text);
+  --button-solid-bg: var(--auth-action-bg);
+  --button-solid-hover: var(--auth-action-hover);
+  --button-solid-active: var(--auth-action-hover);
+  --button-solid-text: var(--auth-action-text);
+  --button-solid-shadow: none;
   font-size: 15px;
+}
+
+/* none 不能与焦点环并列为多重阴影，单独保留键盘焦点环。 */
+.auth-shell .auth-form .nubbi-button-primary:focus-visible {
+  box-shadow: var(--ring-accent);
 }
 
 .auth-social-buttons {
