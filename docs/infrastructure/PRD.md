@@ -225,6 +225,8 @@ RoutePending 样式使用 `min-h-dvh` 与已有语义类 `bg-brand`，避免为�
 `build:blog`、`start:blog`、`lint:blog`、`typecheck:blog` 是博客的构建、运行和检查入口。
 独立端可读取本地 Markdown，或使用绑定目录的只读密钥访问通用公开笔记接口。密钥只在服务端使用，所有站点功能由独立端维护。
 
+测试站为 Dawn 预留 `https://blog.dawnpoi.site`。独立站点配置 `sites/blog.caddy` 沿用[网关的 HTTP-01 验证与 307 跳转规则](../deployment.md#测试站-https)，将 HTTPS 请求转发至 `127.0.0.1:3002`。仅当网关代理出错并产生 502 时，返回 HTTP 503 中英文筹备页。博客启动后直接转发应用响应，无需重载网关。
+
 ### 添加新的 API 调用
 1. 在 `client/src/api/` 新建文件，参考 `request.ts` 的封装
 2. 定义请求/响应的 TypeScript 类型
