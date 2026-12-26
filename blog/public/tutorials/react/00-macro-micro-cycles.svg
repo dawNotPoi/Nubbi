@@ -1,0 +1,307 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 960" width="1320" height="960">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+
+    <!-- 手绘微粗糙滤镜：仅作用于图形与线条，保持文字锐利 -->
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="9" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.45" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+
+    <!-- 手绘开放式箭头 -->
+    <marker id="arrAmber" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#C26A18" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2B6CB0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrPurple" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#6B46C1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2F855A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrSlate" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#475569" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- 微暖纸面画布 -->
+  <rect x="0" y="0" width="1320" height="960" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1288" height="928" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+
+  <!-- 顶部主标题 -->
+  <text x="44" y="56" class="hand" font-size="27" font-weight="700" fill="#1F2937">React 19 全生命周期全景图：外转（大周期）× 自转（内引擎）</text>
+  <text x="44" y="84" class="hand" font-size="14.5" fill="#6B7280">外圈是「编译构建 → 浏览器渲染 16.6ms 帧 → 事件循环 → 卸载回收」的完整一生；内圈是以 State 与四条队列为核心的自转引擎</text>
+
+  <!-- 图例 -->
+  <g transform="translate(866, 36)" class="hand" font-size="13" fill="#4B5563">
+    <rect x="0" y="0" width="13" height="13" rx="3.5" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.5" filter="url(#sketch)"/>
+    <text x="19" y="11">编译期</text>
+    <rect x="70" y="0" width="13" height="13" rx="3.5" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.5" filter="url(#sketch)"/>
+    <text x="89" y="11">外转周期</text>
+    <rect x="156" y="0" width="13" height="13" rx="3.5" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.5" filter="url(#sketch)"/>
+    <text x="175" y="11">自转引擎</text>
+    <rect x="242" y="0" width="13" height="13" rx="3.5" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.5" filter="url(#sketch)"/>
+    <text x="261" y="11">浏览器渲染帧</text>
+    <rect x="352" y="0" width="13" height="13" rx="3.5" fill="#F1F5F9" stroke="#475569" stroke-width="1.5" filter="url(#sketch)"/>
+    <text x="371" y="11">卸载回收</text>
+  </g>
+
+  <!-- ==================== 顶部：外转前半程（阶段 1 构建编译 → 阶段 2 启动挂载 → 阶段 3 浏览器 16.6ms 渲染管线 → 阶段 4 Event Loop 多源触发） ==================== -->
+  <g transform="translate(40, 110)">
+    <rect x="0" y="0" width="1240" height="162" rx="22" fill="#F1F7FE" stroke="#7EB3EA" stroke-width="1.9" stroke-dasharray="9 6" filter="url(#sketch)"/>
+    <rect x="18" y="-14" width="388" height="27" rx="13.5" fill="#2B6CB0" filter="url(#sketch)"/>
+    <text x="212" y="4.5" class="hand" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">外转 · 宏观大周期（从源码编译到浏览器 16.6ms 出帧）</text>
+
+    <!-- 外转 1：开发编译与打包 -->
+    <g transform="translate(18, 22)">
+      <rect x="0" y="0" width="268" height="122" rx="13" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.9" filter="url(#sketch)"/>
+      <text x="14" y="23" class="hand" font-size="13" font-weight="700" fill="#B45309">外转 1 · 编译与构建 (v0.1)</text>
+      <text x="14" y="45" class="hand" font-size="14.5" font-weight="700" fill="#7C2D12">TSX → 纯 JS Bundle</text>
+      <rect x="12" y="54" width="244" height="32" rx="6" fill="#1E293B"/>
+      <text x="20" y="74" class="mono" font-size="11" fill="#FDE68A">&lt;App/&gt; → jsx(App, props, key)</text>
+      <text x="14" y="106" class="hand" font-size="12" fill="#92400E">+ React 19 Compiler 编译期自动记忆化</text>
+    </g>
+
+    <path d="M 289 82 Q 304 76 317 82" fill="none" stroke="#C26A18" stroke-width="2.1" marker-end="url(#arrAmber)"/>
+
+    <!-- 外转 2：浏览器加载与启动挂载 -->
+    <g transform="translate(322, 22)">
+      <rect x="0" y="0" width="256" height="122" rx="13" fill="#FFFFFF" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+      <text x="14" y="23" class="hand" font-size="13" font-weight="700" fill="#2B6CB0">外转 2 · 启动挂载 (v0.2 ~ v0.3)</text>
+      <text x="14" y="45" class="hand" font-size="14.5" font-weight="700" fill="#1E3A8A">JS 接管空 HTML 壳</text>
+      <text x="14" y="68" class="mono" font-size="11" fill="#475569">createRoot(#root).render(&lt;App/&gt;)</text>
+      <text x="14" y="89" class="hand" font-size="12" fill="#4B5563">• CSR：从空 div 建首棵 DOM 树</text>
+      <text x="14" y="109" class="hand" font-size="12" fill="#4B5563">• SSR：Hydration 水合绑定事件</text>
+    </g>
+
+    <path d="M 581 82 Q 596 76 609 82" fill="none" stroke="#2B6CB0" stroke-width="2.1" marker-end="url(#arrBlue)"/>
+
+    <!-- 外转 3：浏览器 16.6ms 渲染管线 -->
+    <g transform="translate(614, 22)">
+      <rect x="0" y="0" width="298" height="122" rx="13" fill="#E3F6EC" stroke="#2F855A" stroke-width="2" filter="url(#sketch)"/>
+      <text x="14" y="23" class="hand" font-size="13" font-weight="700" fill="#2F855A">外转 3 · 浏览器渲染管线（60Hz / 16.6ms）</text>
+      <text x="14" y="45" class="hand" font-size="14.5" font-weight="700" fill="#1C4532">DOM 树如何真正变成像素？</text>
+      <!-- 四步管线小药丸 -->
+      <g transform="translate(12, 56)">
+        <rect x="0" y="0" width="56" height="24" rx="6" fill="#FFFFFF" stroke="#68D391" stroke-width="1.2"/>
+        <text x="28" y="16" class="mono" font-size="10.5" font-weight="700" fill="#1C4532" text-anchor="middle">Style</text>
+        <text x="64" y="16" class="hand" font-size="12" fill="#2F855A">→</text>
+        <rect x="74" y="0" width="60" height="24" rx="6" fill="#FFFFFF" stroke="#68D391" stroke-width="1.2"/>
+        <text x="104" y="16" class="mono" font-size="10.5" font-weight="700" fill="#1C4532" text-anchor="middle">Layout</text>
+        <text x="142" y="16" class="hand" font-size="12" fill="#2F855A">→</text>
+        <rect x="152" y="0" width="54" height="24" rx="6" fill="#FFFFFF" stroke="#68D391" stroke-width="1.2"/>
+        <text x="179" y="16" class="mono" font-size="10.5" font-weight="700" fill="#1C4532" text-anchor="middle">Paint</text>
+        <text x="214" y="16" class="hand" font-size="12" fill="#2F855A">→</text>
+        <rect x="224" y="0" width="50" height="24" rx="6" fill="#2F855A"/>
+        <text x="249" y="16" class="mono" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">GPU</text>
+      </g>
+      <text x="14" y="106" class="hand" font-size="12" fill="#276749">与 JS 共用主线程 → 算太久会错过 VSync 掉帧！</text>
+    </g>
+
+    <path d="M 915 82 Q 930 76 943 82" fill="none" stroke="#2F855A" stroke-width="2.1" marker-end="url(#arrGreen)"/>
+
+    <!-- 外转 4：浏览器 Event Loop 与多源外部输入 -->
+    <g transform="translate(948, 22)">
+      <rect x="0" y="0" width="274" height="122" rx="13" fill="#FFFFFF" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+      <text x="14" y="23" class="hand" font-size="13" font-weight="700" fill="#2B6CB0">外转 4 · Event Loop &amp; 多源触发</text>
+      <text x="14" y="45" class="hand" font-size="14" font-weight="700" fill="#1E3A8A">变化从哪来？如何进 React？</text>
+      <text x="14" y="67" class="hand" font-size="12" fill="#374151">• DOM 交互：#root 委托 + 映射 Lane</text>
+      <text x="14" y="87" class="hand" font-size="12" fill="#374151">• 异步 I/O：fetch / Promise / Timer</text>
+      <text x="14" y="107" class="hand" font-size="12" fill="#6B46C1">• 外部源：路由 / Store / Context 变化</text>
+    </g>
+  </g>
+
+  <!-- 箭头：从 外转 4 向下注入自转引擎 ⑤ -->
+  <path d="M 1110 272 Q 1110 296 1070 304 L 222 304 Q 186 304 186 326" fill="none" stroke="#6B46C1" stroke-width="2.2" marker-end="url(#arrPurple)" filter="url(#sketch)"/>
+  <rect x="518" y="291" width="278" height="24" rx="12" fill="#F3EEFC" stroke="#C4B5FD" stroke-width="1.2"/>
+  <text x="657" y="307" class="hand" font-size="12.5" font-weight="700" fill="#6B46C1" text-anchor="middle">调用 setState / resolve Promise，唤醒自转引擎</text>
+
+  <!-- ==================== 核心主体：自转内部引擎（左：可中断 Render | 红线 | 右：不可中断 Commit） ==================== -->
+  <g transform="translate(40, 326)">
+    <rect x="0" y="0" width="1240" height="456" rx="24" fill="#F6F2FD" stroke="#8B6CD9" stroke-width="2" filter="url(#sketch)"/>
+    <rect x="20" y="-14" width="336" height="27" rx="13.5" fill="#6B46C1" filter="url(#sketch)"/>
+    <text x="188" y="4.5" class="hand" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">自转 · React 19 内部引擎（State + 四条队列）</text>
+
+    <!-- 阶段顶标 -->
+    <rect x="24" y="24" width="774" height="28" rx="8" fill="#EDE9FE"/>
+    <text x="411" y="43" class="hand" font-size="13.5" font-weight="700" fill="#5B21B6" text-anchor="middle">◀ Render 阶段（纯 JS 内存计算 · 可随时中断 / 丢弃 / 重来） ▶</text>
+
+    <rect x="836" y="24" width="380" height="28" rx="8" fill="#D9F2E4"/>
+    <text x="1026" y="43" class="hand" font-size="13.5" font-weight="700" fill="#1C4532" text-anchor="middle">◀ Commit 阶段（改真实 DOM · 同步不可中断） ▶</text>
+
+    <!-- 生死分界线 -->
+    <line x1="817" y1="22" x2="817" y2="438" stroke="#BE185D" stroke-width="2.4" stroke-dasharray="8 6"/>
+    <rect x="773" y="396" width="88" height="24" rx="12" fill="#FFF1F2" stroke="#BE185D" stroke-width="1.4"/>
+    <text x="817" y="412" class="hand" font-size="11.5" font-weight="700" fill="#BE185D" text-anchor="middle">Render|Commit</text>
+
+    <!-- ⑤ Fiber State + Hooks 链表 + UpdateQueue -->
+    <g transform="translate(24, 68)">
+      <rect x="0" y="0" width="242" height="296" rx="15" fill="#FFFFFF" stroke="#7C5AC2" stroke-width="1.9" filter="url(#sketch)"/>
+      <text x="14" y="25" class="hand" font-size="13.5" font-weight="700" fill="#6B46C1">⑤ State 存哪？队列入队 (v0.4)</text>
+
+      <rect x="14" y="38" width="214" height="44" rx="8" fill="#F3EEFC" stroke="#C4B5FD" stroke-width="1.3"/>
+      <text x="24" y="56" class="mono" font-size="11.5" font-weight="700" fill="#3B0764">Fiber.memoizedState</text>
+      <text x="24" y="73" class="hand" font-size="11.5" fill="#5B21B6">有序 Hooks 链表（所以不能放 if 里）</text>
+
+      <g transform="translate(14, 94)">
+        <rect x="0" y="0" width="60" height="32" rx="6" fill="#EDF5FD" stroke="#63A4E5" stroke-width="1.3"/>
+        <text x="30" y="20" class="mono" font-size="10.5" fill="#1E3A8A" text-anchor="middle">Hook 1</text>
+        <path d="M 62 16 L 74 16" stroke="#6B46C1" stroke-width="1.5" marker-end="url(#arrPurple)"/>
+        <rect x="77" y="0" width="60" height="32" rx="6" fill="#EDF5FD" stroke="#63A4E5" stroke-width="1.3"/>
+        <text x="107" y="20" class="mono" font-size="10.5" fill="#1E3A8A" text-anchor="middle">Hook 2</text>
+        <path d="M 139 16 L 151 16" stroke="#6B46C1" stroke-width="1.5" marker-end="url(#arrPurple)"/>
+        <rect x="154" y="0" width="60" height="32" rx="6" fill="#EDF5FD" stroke="#63A4E5" stroke-width="1.3"/>
+        <text x="184" y="20" class="mono" font-size="10.5" fill="#1E3A8A" text-anchor="middle">Hook 3</text>
+      </g>
+
+      <rect x="14" y="138" width="214" height="72" rx="8" fill="#1E293B"/>
+      <text x="24" y="158" class="mono" font-size="11" fill="#C4B5FD">hook.queue.pending（环状链表）</text>
+      <text x="24" y="178" class="mono" font-size="11" fill="#FDE68A">u1(c=&gt;c+1) → u2(c=&gt;c+1) ↩</text>
+      <text x="24" y="198" class="mono" font-size="10.5" fill="#94A3B8">// + baseQueue 防并发打断丢状态</text>
+
+      <rect x="14" y="222" width="214" height="60" rx="8" fill="#FEF5E4" stroke="#E2A03F" stroke-width="1.3"/>
+      <text x="24" y="242" class="hand" font-size="12.5" font-weight="700" fill="#92400E">↑ 沿 return 指针向上冒泡</text>
+      <text x="24" y="260" class="hand" font-size="11.5" fill="#78350F">一路标红 childLanes 直达 HostRoot，</text>
+      <text x="24" y="275" class="hand" font-size="11.5" fill="#78350F">未标红子树稍后直接 Bailout 剪枝</text>
+    </g>
+
+    <path d="M 268 200 Q 280 194 290 200" fill="none" stroke="#6B46C1" stroke-width="2.1" marker-end="url(#arrPurple)"/>
+
+    <!-- ⑥ Scheduler 最小堆调度器 -->
+    <g transform="translate(294, 68)">
+      <rect x="0" y="0" width="192" height="296" rx="15" fill="#FFFFFF" stroke="#7C5AC2" stroke-width="1.9" filter="url(#sketch)"/>
+      <text x="14" y="25" class="hand" font-size="13.5" font-weight="700" fill="#6B46C1">⑥ 调度排队 (v0.7)</text>
+      <text x="14" y="46" class="mono" font-size="12" font-weight="700" fill="#3B0764">SchedulerQueue</text>
+
+      <g transform="translate(20, 62)">
+        <rect x="40" y="0" width="72" height="26" rx="6" fill="#FFF1F2" stroke="#BE185D" stroke-width="1.4"/>
+        <text x="76" y="17" class="mono" font-size="10.5" font-weight="700" fill="#BE185D" text-anchor="middle">SyncLane</text>
+        <line x1="62" y1="26" x2="36" y2="44" stroke="#94A3B8" stroke-width="1.3"/>
+        <line x1="90" y1="26" x2="116" y2="44" stroke="#94A3B8" stroke-width="1.3"/>
+        <rect x="0" y="44" width="68" height="24" rx="6" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.2"/>
+        <text x="34" y="60" class="mono" font-size="10" fill="#1E3A8A" text-anchor="middle">Default</text>
+        <rect x="82" y="44" width="72" height="24" rx="6" fill="#F3EEFC" stroke="#8B6CD9" stroke-width="1.2"/>
+        <text x="118" y="60" class="mono" font-size="10" fill="#5B21B6" text-anchor="middle">Transition</text>
+      </g>
+
+      <line x1="14" y1="148" x2="178" y2="148" stroke="#EDE9FE" stroke-width="1.3"/>
+
+      <text x="14" y="172" class="hand" font-size="13" font-weight="700" fill="#1F2937">它决定三件事：</text>
+      <text x="14" y="196" class="hand" font-size="12.5" fill="#4B5563">1. 自动批处理合并</text>
+      <text x="24" y="214" class="hand" font-size="11.5" fill="#6B7280">多次 setState 合为一次</text>
+      <text x="14" y="238" class="hand" font-size="12.5" fill="#4B5563">2. 5ms 时间切片</text>
+      <text x="24" y="256" class="hand" font-size="11.5" fill="#6B7280">给外转 3 的渲染帧让路</text>
+      <text x="14" y="280" class="hand" font-size="12.5" fill="#BE185D">3. 高优随时抢占低优</text>
+    </g>
+
+    <path d="M 488 200 Q 500 194 510 200" fill="none" stroke="#6B46C1" stroke-width="2.1" marker-end="url(#arrPurple)"/>
+
+    <!-- ⑦ 双缓存 Fiber WorkLoop + Diff + Suspense -->
+    <g transform="translate(514, 68)">
+      <rect x="0" y="0" width="284" height="296" rx="15" fill="#FFFFFF" stroke="#7C5AC2" stroke-width="1.9" filter="url(#sketch)"/>
+      <text x="14" y="25" class="hand" font-size="13.5" font-weight="700" fill="#6B46C1">⑦ 双缓存协调 &amp; Diff (v0.3 / v0.5)</text>
+
+      <g transform="translate(16, 40)">
+        <rect x="0" y="0" width="114" height="96" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+        <text x="57" y="20" class="mono" font-size="11.5" font-weight="700" fill="#334155" text-anchor="middle">current 树</text>
+        <text x="57" y="37" class="hand" font-size="11" fill="#64748B" text-anchor="middle">（屏幕当前显示）</text>
+        <circle cx="57" cy="54" r="7" fill="#CBD5E1"/>
+        <line x1="53" y1="60" x2="35" y2="76" stroke="#94A3B8" stroke-width="1.5"/>
+        <line x1="61" y1="60" x2="79" y2="76" stroke="#94A3B8" stroke-width="1.5"/>
+        <circle cx="35" cy="80" r="6" fill="#CBD5E1"/>
+        <circle cx="79" cy="80" r="6" fill="#CBD5E1"/>
+
+        <text x="126" y="44" class="mono" font-size="9.5" fill="#6B46C1" text-anchor="middle">alt</text>
+        <path d="M 116 52 L 136 52" stroke="#6B46C1" stroke-width="1.6"/>
+        <text x="126" y="66" class="hand" font-size="11" fill="#6B46C1" text-anchor="middle">↔</text>
+
+        <rect x="138" y="0" width="114" height="96" rx="10" fill="#F3EEFC" stroke="#7C5AC2" stroke-width="1.7"/>
+        <text x="195" y="20" class="mono" font-size="11.5" font-weight="700" fill="#5B21B6" text-anchor="middle">wip 草稿树</text>
+        <text x="195" y="37" class="hand" font-size="11" fill="#6B46C1" text-anchor="middle">（后台边算边 Diff）</text>
+        <circle cx="195" cy="54" r="7" fill="#A78BFA"/>
+        <line x1="191" y1="60" x2="173" y2="76" stroke="#7C5AC2" stroke-width="1.5"/>
+        <line x1="199" y1="60" x2="217" y2="76" stroke="#7C5AC2" stroke-width="1.5"/>
+        <circle cx="173" cy="80" r="6" fill="#C4B5FD"/>
+        <circle cx="217" cy="80" r="6" fill="#F472B6"/>
+      </g>
+
+      <text x="16" y="158" class="hand" font-size="12.5" fill="#1F2937">• 消费 UpdateQueue 算出最新 State</text>
+      <text x="16" y="178" class="hand" font-size="12.5" fill="#1F2937">• 没变的子树触发 <tspan class="mono" font-size="11.5" fill="#2B6CB0">Bailout</tspan> 直接剪枝</text>
+      <text x="16" y="198" class="hand" font-size="12.5" fill="#1F2937">• 变化的节点打上 <tspan class="mono" font-size="11" fill="#BE185D">Placement/Update/Del</tspan></text>
+
+      <rect x="14" y="212" width="256" height="72" rx="10" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="24" y="232" class="hand" font-size="12.5" font-weight="700" fill="#BE185D">React 19 异步旁路：use() + Suspense (v0.8)</text>
+      <text x="24" y="251" class="hand" font-size="11.5" fill="#881337">读到未完成 Promise → 挂起当前分支，先渲染</text>
+      <text x="24" y="269" class="hand" font-size="11.5" fill="#881337">Fallback HTML；resolve 后重新入队唤醒 ⑤</text>
+    </g>
+
+    <path d="M 800 200 L 836 200" fill="none" stroke="#2F855A" stroke-width="2.5" marker-end="url(#arrGreen)"/>
+
+    <!-- ⑧ Commit 三拍 × 浏览器绘制时序 -->
+    <g transform="translate(842, 68)">
+      <rect x="0" y="0" width="374" height="358" rx="15" fill="#FFFFFF" stroke="#2F855A" stroke-width="2" filter="url(#sketch)"/>
+      <text x="14" y="25" class="hand" font-size="13.5" font-weight="700" fill="#2F855A">⑧ Commit 三拍 × 浏览器绘制时序 (v0.6)</text>
+
+      <rect x="14" y="38" width="346" height="58" rx="10" fill="#F0FDF4" stroke="#68D391" stroke-width="1.5"/>
+      <text x="24" y="57" class="hand" font-size="13" font-weight="700" fill="#1C4532">1. Mutation：精准改写真实 HTML</text>
+      <text x="24" y="76" class="hand" font-size="11.5" fill="#276749">增删 DOM / 更新属性文本 / 执行旧 ref cleanup</text>
+
+      <rect x="64" y="102" width="246" height="24" rx="12" fill="#FEF5E4" stroke="#E2A03F" stroke-width="1.3"/>
+      <text x="187" y="118" class="mono" font-size="11" font-weight="700" fill="#92400E" text-anchor="middle">瞬间切换双缓存：root.current = wip</text>
+
+      <rect x="14" y="132" width="346" height="58" rx="10" fill="#EDF5FD" stroke="#63A4E5" stroke-width="1.5"/>
+      <text x="24" y="151" class="hand" font-size="13" font-weight="700" fill="#1E3A8A">2. Layout：同步执行（阻塞绘制，防闪屏）</text>
+      <text x="24" y="170" class="hand" font-size="11.5" fill="#1E40AF">绑定新 ref / 同步跑完所有 useLayoutEffect</text>
+
+      <g transform="translate(10, 200)">
+        <rect x="0" y="0" width="354" height="44" rx="10" fill="#2F855A" filter="url(#sketch)"/>
+        <text x="177" y="19" class="hand" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">★ 交还主线程 → 浏览器 Style/Layout/Paint 出帧 ★</text>
+        <text x="177" y="36" class="hand" font-size="11.5" fill="#D1FAE5" text-anchor="middle">用户肉眼看到最新画面，回到外转 3 等待下次交互</text>
+      </g>
+
+      <rect x="14" y="254" width="346" height="88" rx="10" fill="#F3EEFC" stroke="#A78BFA" stroke-width="1.5"/>
+      <text x="24" y="274" class="hand" font-size="13" font-weight="700" fill="#5B21B6">3. Passive：绘制后异步冲刷 useEffect 队列</text>
+      <text x="24" y="294" class="hand" font-size="11.5" fill="#4C1D95">• 先跑完上一轮的 cleanup 清理函数</text>
+      <text x="24" y="312" class="hand" font-size="11.5" fill="#4C1D95">• 再执行本轮 effect（发请求 / 订阅事件）</text>
+      <text x="24" y="330" class="hand" font-size="11.5" fill="#BE185D">• 若内部再调 setState → 立即开启下一轮自转 ↩</text>
+    </g>
+
+    <!-- 自转回环虚线 -->
+    <path d="M 840 398 L 140 398 Q 112 398 112 372 L 112 368" fill="none" stroke="#7C5AC2" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrPurple)" filter="url(#sketch)"/>
+    <rect x="286" y="385" width="356" height="25" rx="12.5" fill="#FAF8F5" stroke="#D8B4FE" stroke-width="1.3"/>
+    <text x="464" y="402" class="hand" font-size="12.5" font-weight="700" fill="#6B46C1" text-anchor="middle">自转闭环：Effect 再 setState / Promise 就绪 / 高优重跑</text>
+  </g>
+
+  <!-- 外转闭合大箭头：从 ⑧ 出帧 沿右侧回到顶部 外转 3 浏览器渲染管线 -->
+  <path d="M 1256 548 L 1292 548 L 1292 100 L 802 100 L 802 128" fill="none" stroke="#2F855A" stroke-width="2.2" stroke-dasharray="7 4" marker-end="url(#arrGreen)" filter="url(#sketch)"/>
+
+  <!-- ==================== 底部：外转后半程（外转 5 卸载与回收 + 终章 Better-React 性能破局） ==================== -->
+  <g transform="translate(40, 804)">
+    <!-- 外转 5：卸载与清理（生命周期终点） -->
+    <rect x="0" y="0" width="596" height="118" rx="16" fill="#F1F5F9" stroke="#475569" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="18" y="27" class="hand" font-size="14" font-weight="700" fill="#334155">外转 5 · 卸载与内存回收（Unmount &amp; GC —— 生命周期终点）</text>
+    <text x="18" y="52" class="hand" font-size="13" fill="#475569">触发时机：路由离开 / 条件渲染隐藏 / 调用 <tspan class="mono" font-size="12" fill="#1E293B">root.unmount()</tspan></text>
+    <text x="18" y="76" class="hand" font-size="12.5" fill="#334155">① 移出真实 DOM 节点    ② 执行所有 <tspan class="mono" font-size="11.5">ref</tspan> cleanup（React 19 原生支持）</text>
+    <text x="18" y="99" class="hand" font-size="12.5" fill="#334155">③ 跑完 <tspan class="mono" font-size="11.5">useLayoutEffect</tspan> / <tspan class="mono" font-size="11.5">useEffect</tspan> 清理函数，断开订阅与定时器，交由 GC 回收</text>
+
+    <!-- 箭头：从 Commit 指向 卸载回收 -->
+    <path d="M 960 -22 L 960 -8 L 300 -8 L 300 -2" fill="none" stroke="#475569" stroke-width="1.9" stroke-dasharray="5 4" marker-end="url(#arrSlate)"/>
+
+    <!-- 右下：v0.9 Better-React 性能超越地图 -->
+    <rect x="616" y="0" width="624" height="118" rx="16" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="634" y="27" class="hand" font-size="14" font-weight="700" fill="#92400E">v0.9 终章剧透：看清内外两圈，就能精准超越原版 React 19</text>
+    <text x="634" y="53" class="hand" font-size="13" fill="#78350F">• 打破「外转 1 → ⑦」瓶颈：<tspan font-weight="700" fill="#B45309">编译期静态标记 / Block Tree</tspan>，直接跳过静态 HTML Diff</text>
+    <text x="634" y="77" class="hand" font-size="13" fill="#78350F">• 打破「外转 4 → ⑤~⑦」瓶颈：<tspan font-weight="700" fill="#2F855A">Signal 穿透直改 DOM</tspan>，跳过整圈组件重执行</text>
+    <text x="634" y="101" class="hand" font-size="13" fill="#78350F">• 打破「内转引擎」包袱：<tspan font-weight="700" fill="#2B6CB0">瘦身 Fiber 减 GC + 无并发时走微任务快路径</tspan></text>
+  </g>
+</svg>

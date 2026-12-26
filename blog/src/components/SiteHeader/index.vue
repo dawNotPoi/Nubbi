@@ -88,10 +88,18 @@ nav a[aria-current]::after {
   .brand { gap: 8px; font-size: 21px; }
   .brand img { width: 30px; height: 30px; }
   nav { gap: 2px; font-size: 14px; }
-  nav a { padding-inline: 9px; }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 9px;
+  }
   .actions { gap: 0; }
 }
 @media (max-width: 354px) {
+  .brand { min-width: 44px; justify-content: center; }
   .brand span { display: none; }
 }
 </style>

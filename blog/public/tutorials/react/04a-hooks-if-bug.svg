@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 330" width="1040" height="330">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.024" numOctaves="2" seed="41" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.35" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrPurple" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#6B46C1" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrRose" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#BE185D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="330" rx="16" fill="#FAF8F5"/>
+  <rect x="14" y="14" width="1012" height="302" rx="12" fill="none" stroke="#EAE4DA" stroke-width="1.2"/>
+
+  <text x="38" y="48" class="hand" font-size="20" font-weight="700" fill="#1F2937">机制小图 ①：为什么把 Hook 写进 if 里，整个链表会瞬间错位？</text>
+
+  <!-- 上排：第 1 次挂载（flag = true），存进 current.memoizedState -->
+  <text x="38" y="88" class="hand" font-size="14" font-weight="700" fill="#2F855A">第 1 次挂载（flag = true）：依次建好 3 个链表节点</text>
+
+  <g transform="translate(38, 102)">
+    <rect x="0" y="0" width="254" height="58" rx="11" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" filter="url(#sketch)"/>
+    <text x="14" y="24" class="mono" font-size="12" font-weight="700" fill="#1C4532">Node 1 · if (flag) useState('A')</text>
+    <text x="14" y="45" class="mono" font-size="11.5" fill="#276749">memoizedState = 'A'</text>
+
+    <path d="M 258 29 L 298 29" stroke="#6B46C1" stroke-width="2" marker-end="url(#arrPurple)"/>
+    <text x="278" y="20" class="mono" font-size="10.5" fill="#6B46C1" text-anchor="middle">next</text>
+
+    <rect x="304" y="0" width="254" height="58" rx="11" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.8" filter="url(#sketch)"/>
+    <text x="318" y="24" class="mono" font-size="12" font-weight="700" fill="#1E3A8A">Node 2 · useState(0)</text>
+    <text x="318" y="45" class="mono" font-size="11.5" fill="#1E40AF">memoizedState = 0</text>
+
+    <path d="M 562 29 L 602 29" stroke="#6B46C1" stroke-width="2" marker-end="url(#arrPurple)"/>
+    <text x="582" y="20" class="mono" font-size="10.5" fill="#6B46C1" text-anchor="middle">next</text>
+
+    <rect x="608" y="0" width="254" height="58" rx="11" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" filter="url(#sketch)"/>
+    <text x="622" y="24" class="mono" font-size="12" font-weight="700" fill="#3B0764">Node 3 · useRef(dom)</text>
+    <text x="622" y="45" class="mono" font-size="11.5" fill="#5B21B6">memoizedState = { current }</text>
+  </g>
+
+  <!-- 错位指针箭头 -->
+  <path d="M 164 162 L 164 214" stroke="#BE185D" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrRose)"/>
+  <path d="M 468 162 L 468 214" stroke="#BE185D" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrRose)"/>
+  <text x="176" y="196" class="hand" font-size="12.5" font-weight="700" fill="#BE185D">代码以为自己是第 1 次调 Hook → 错读了 'A'！</text>
+  <text x="480" y="196" class="hand" font-size="12.5" font-weight="700" fill="#BE185D">useRef 错读了数字 0 → 直接崩溃！</text>
+
+  <!-- 下排：第 2 次更新（flag = false） -->
+  <text x="38" y="208" class="hand" font-size="14" font-weight="700" fill="#BE185D">第 2 次更新（flag = false）：</text>
+  <g transform="translate(38, 220)">
+    <rect x="0" y="0" width="254" height="62" rx="11" fill="#FFF1F2" stroke="#BE185D" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="14" y="25" class="mono" font-size="12" font-weight="700" fill="#881337">调用 useState(0)（实际第 1 个）</text>
+    <text x="14" y="47" class="hand" font-size="12.5" fill="#BE185D">结果读到 Node 1 的 'A'（全乱套）</text>
+
+    <rect x="304" y="0" width="254" height="62" rx="11" fill="#FFF1F2" stroke="#BE185D" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="318" y="25" class="mono" font-size="12" font-weight="700" fill="#881337">调用 useRef(dom)（实际第 2 个）</text>
+    <text x="318" y="47" class="hand" font-size="12.5" fill="#BE185D">结果读到 Node 2 的 0（没有 .current）</text>
+
+    <rect x="608" y="0" width="254" height="62" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="622" y="26" class="hand" font-size="13" font-weight="700" fill="#475569">Node 3 被悬空遗弃</text>
+    <text x="622" y="48" class="hand" font-size="12" fill="#64748B">链表靠下标对齐，不靠变量名！</text>
+  </g>
+</svg>

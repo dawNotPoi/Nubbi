@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="61" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.45" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrBlue" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2B6CB0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrPurple" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#6B46C1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2F855A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#C26A18" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="600" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1168" height="568" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+
+  <text x="46" y="56" class="hand" font-size="25" font-weight="700" fill="#1F2937">v0.5 协调全景：Bailout 子树剪枝 × 多节点双轮 Diff × 原地精准改 DOM</text>
+  <text x="46" y="84" class="hand" font-size="14.5" fill="#6B7280">进入 beginWork 后先看能不能整棵剪枝跳过；必须更新时再走双轮 Diff，彻底告别 innerHTML = '' 全量重建</text>
+
+  <!-- ==================== 左侧：Bailout 决策流 ==================== -->
+  <g transform="translate(46, 118)">
+    <rect x="0" y="0" width="386" height="436" rx="18" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+    <rect x="16" y="-12" width="234" height="24" rx="12" fill="#2F855A"/>
+    <text x="133" y="4" class="hand" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">① Bailout 剪枝闸门（beginWork）</text>
+
+    <g transform="translate(20, 28)">
+      <rect x="0" y="0" width="346" height="68" rx="11" fill="#FFFFFF" stroke="#68D391" stroke-width="1.6"/>
+      <text x="14" y="25" class="hand" font-size="13.5" font-weight="700" fill="#1C4532">检查两件事：props 没变 &amp; 自身没更新？</text>
+      <text x="14" y="49" class="mono" font-size="11.2" fill="#276749">oldProps === newProps (或 memo 浅相等) &amp;&amp; !hasUpdate</text>
+
+      <path d="M 100 68 L 100 100" stroke="#2F855A" stroke-width="2" marker-end="url(#arrGreen)"/>
+      <text x="16" y="90" class="hand" font-size="12" font-weight="700" fill="#2F855A">全满足（进入剪枝）</text>
+
+      <path d="M 270 68 L 270 100" stroke="#C26A18" stroke-width="2" marker-end="url(#arrAmber)"/>
+      <text x="278" y="90" class="hand" font-size="12" font-weight="700" fill="#B45309">不满足</text>
+
+      <!-- 左分支：检查 childHasUpdate -->
+      <rect x="0" y="106" width="206" height="104" rx="11" fill="#F0FDF4" stroke="#2F855A" stroke-width="1.7"/>
+      <text x="12" y="130" class="hand" font-size="13" font-weight="700" fill="#1C4532">检查 childHasUpdate：</text>
+      <text x="12" y="154" class="hand" font-size="12" fill="#2F855A">• false → return null</text>
+      <text x="22" y="172" class="hand" font-size="11.5" fill="#1C4532">整棵子树 O(1) 彻底跳过！</text>
+      <text x="12" y="196" class="hand" font-size="12" fill="#2B6CB0">• true → cloneChildFibers</text>
+
+      <!-- 右分支：继续执行组件 -->
+      <rect x="220" y="106" width="126" height="104" rx="11" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.6"/>
+      <text x="232" y="136" class="hand" font-size="13" font-weight="700" fill="#7C2D12">重跑组件函数</text>
+      <text x="232" y="160" class="hand" font-size="12" fill="#92400E">拿到新子元素</text>
+      <text x="232" y="182" class="hand" font-size="12" fill="#92400E">送入右侧 Diff →</text>
+
+      <!-- 底部结论 -->
+      <rect x="0" y="232" width="346" height="154" rx="12" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.5"/>
+      <text x="14" y="258" class="hand" font-size="13.5" font-weight="700" fill="#1C4532">Commit 原地精准改 DOM（零重建）：</text>
+      <text x="14" y="286" class="mono" font-size="11.5" fill="#BE185D">• ChildDeletion → removeChild</text>
+      <text x="14" y="312" class="mono" font-size="11.5" fill="#2B6CB0">• Placement → insertBefore(锚点) / append</text>
+      <text x="14" y="338" class="mono" font-size="11.5" fill="#2F855A">• Update → 只改变化的 style/attr/text</text>
+      <text x="14" y="368" class="hand" font-size="12.5" fill="#475569">输入框焦点、光标位置、文字状态全部完整保留！</text>
+    </g>
+  </g>
+
+  <!-- 连接箭头：左 → 右 -->
+  <path d="M 434 276 L 462 276" stroke="#6B46C1" stroke-width="2.4" marker-end="url(#arrPurple)"/>
+
+  <!-- ==================== 右侧：React 经典多节点双轮遍历 Diff ==================== -->
+  <g transform="translate(468, 118)">
+    <rect x="0" y="0" width="686" height="436" rx="18" fill="#F3EEFC" stroke="#7C5AC2" stroke-width="1.9" filter="url(#sketch)"/>
+    <rect x="16" y="-12" width="318" height="24" rx="12" fill="#6B46C1"/>
+    <text x="175" y="4" class="hand" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">② 多节点数组 Diff（双轮遍历 + Map 复用）</text>
+
+    <!-- 第 1 轮遍历 -->
+    <g transform="translate(22, 28)">
+      <rect x="0" y="0" width="642" height="106" rx="13" fill="#FFFFFF" stroke="#8B6CD9" stroke-width="1.7" filter="url(#sketch)"/>
+      <text x="16" y="26" class="hand" font-size="14.5" font-weight="700" fill="#5B21B6">第 1 轮遍历：线性扫公共前缀（处理 90% 的原地更新）</text>
+      <text x="16" y="52" class="hand" font-size="13" fill="#374151">• 同时推进 <tspan class="mono" font-size="12" fill="#2B6CB0">newIdx</tspan> 与 <tspan class="mono" font-size="12" fill="#2B6CB0">oldFiber</tspan>：只要 <tspan class="mono" font-size="12" fill="#2F855A">key 相同</tspan> 就尝试复用（type 也相同则复用，不同则删旧建新）</text>
+      <text x="16" y="78" class="hand" font-size="13" fill="#BE185D">• 一旦遇到 <tspan class="mono" font-size="12" font-weight="700">key 不同</tspan> → 立刻 break 跳出第 1 轮！（绝不瞎猜）</text>
+    </g>
+
+    <path d="M 190 134 L 190 164" stroke="#2B6CB0" stroke-width="2.1" marker-end="url(#arrBlue)"/>
+    <path d="M 480 134 L 480 164" stroke="#6B46C1" stroke-width="2.1" marker-end="url(#arrPurple)"/>
+
+    <!-- 中排：快速收尾分支（左） vs 第 2 轮遍历（右） -->
+    <g transform="translate(22, 168)">
+      <rect x="0" y="0" width="276" height="114" rx="13" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.6" filter="url(#sketch)"/>
+      <text x="14" y="26" class="hand" font-size="13.5" font-weight="700" fill="#1E3A8A">快速收尾（任一侧先走完）</text>
+      <text x="14" y="54" class="hand" font-size="12.5" fill="#1E40AF">• 新列表走完 → 剩余旧节点全标</text>
+      <text x="26" y="72" class="mono" font-size="11.5" fill="#BE185D">ChildDeletion</text>
+      <text x="14" y="96" class="hand" font-size="12.5" fill="#1E40AF">• 旧列表走完 → 剩余新节点全标 <tspan class="mono" font-size="11.5" fill="#2F855A">Placement</tspan></text>
+
+      <rect x="296" y="0" width="346" height="114" rx="13" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.8" filter="url(#sketch)"/>
+      <text x="310" y="26" class="hand" font-size="13.5" font-weight="700" fill="#7C2D12">第 2 轮遍历（两侧都有剩余：乱序复用）</text>
+      <text x="310" y="52" class="hand" font-size="12.5" fill="#92400E">1. 剩余旧节点装进 <tspan class="mono" font-size="11.5" font-weight="700">Map&lt;key|index, Fiber&gt;</tspan></text>
+      <text x="310" y="76" class="hand" font-size="12.5" fill="#92400E">2. 遍历新节点，O(1) 查 Map 复用并从 Map 摘除</text>
+      <text x="310" y="100" class="hand" font-size="12.5" fill="#BE185D">3. 循环结束后 Map 里剩下的旧节点全删除！</text>
+    </g>
+
+    <!-- 底部：lastPlacedIndex 移动法则 -->
+    <g transform="translate(22, 304)">
+      <rect x="0" y="0" width="642" height="106" rx="13" fill="#1E293B"/>
+      <text x="18" y="28" class="hand" font-size="14" font-weight="700" fill="#FDE68A">核心移动判定法则（lastPlacedIndex：已复用旧节点中的最大旧下标）</text>
+      <text x="18" y="56" class="mono" font-size="12" fill="#6EE7B7">if (oldIndex &gt;= lastPlacedIndex)  →  相对顺序没逆转，不动！推进 lastPlacedIndex = oldIndex</text>
+      <text x="18" y="84" class="mono" font-size="12" fill="#F472B6">if (oldIndex &lt;  lastPlacedIndex)  →  原本在左边，现在要挪到右边 → 打上 Flags.Placement 移动！</text>
+    </g>
+  </g>
+</svg>

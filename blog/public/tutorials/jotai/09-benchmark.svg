@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 584" width="1080" height="584" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+<title id="title">Jotai · 改第一行，其他 99 行要做什么？</title>
+<desc id="desc">100 行各自订阅小计，连续修改首行 10,000 次。每组取 6 轮总耗时的中位数。Mini-Jotai 576.73ms，Better-Jotai 15.88ms，Jotai 2.15.1 325.38ms。每组均触发 10,000 次通知，首行最终小计 30,006 元。</desc>
+<defs>
+<style>
+text{font-family:"LXGW WenKai","KaiTi","STKaiti","Microsoft YaHei",sans-serif}
+.mono{font-family:Consolas,"Cascadia Mono","KaiTi","Microsoft YaHei",monospace}
+</style>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 1 9" fill="none" stroke="#245F9D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 1 9" fill="none" stroke="#247455" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 1 9" fill="none" stroke="#6B46A5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 1 9" fill="none" stroke="#AD275C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 1 9" fill="none" stroke="#AB5619" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 1 9" fill="none" stroke="#435166" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 1 9" fill="none" stroke="#26364B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect width="1080" height="584" rx="20" fill="#FAF8F5"/>
+<rect x="10" y="10" width="1060" height="564" rx="15" fill="none" stroke="#EAE4DA" stroke-width="2"/>
+<text x="43" y="56" text-anchor="start" font-size="31" font-weight="700" fill="#26364B">Jotai · 改第一行，其他 99 行要做什么？</text>
+<text x="1033" y="54" text-anchor="end" font-size="20" font-weight="700" fill="#6B46A5">v0.9   /   实测</text>
+<text x="45" y="98" text-anchor="start" font-size="21" font-weight="400" fill="#435166">100 行各自订阅小计，连续修改首行 10,000 次。每组取 6 轮总耗时的中位数。</text>
+<text x="46" y="150" text-anchor="start" font-size="20" font-weight="700" fill="#435166">耗时（ms）</text>
+<text x="238" y="150" text-anchor="middle" font-size="19" font-weight="400" fill="#435166" class="mono">0</text>
+<path d="M238 165 v240" stroke="#DBD8CF" stroke-width="1.6" />
+<text x="399" y="150" text-anchor="middle" font-size="19" font-weight="400" fill="#435166" class="mono">150</text>
+<path d="M399 165 v240" stroke="#DBD8CF" stroke-width="1.6" stroke-dasharray="5 5"/>
+<text x="560" y="150" text-anchor="middle" font-size="19" font-weight="400" fill="#435166" class="mono">300</text>
+<path d="M560 165 v240" stroke="#DBD8CF" stroke-width="1.6" stroke-dasharray="5 5"/>
+<text x="721" y="150" text-anchor="middle" font-size="19" font-weight="400" fill="#435166" class="mono">450</text>
+<path d="M721 165 v240" stroke="#DBD8CF" stroke-width="1.6" stroke-dasharray="5 5"/>
+<text x="882" y="150" text-anchor="middle" font-size="19" font-weight="400" fill="#435166" class="mono">600</text>
+<path d="M882 165 v240" stroke="#DBD8CF" stroke-width="1.6" stroke-dasharray="5 5"/>
+<text x="212" y="213" text-anchor="end" font-size="22" font-weight="700" fill="#245F9D" class="mono">Mini-Jotai</text>
+<rect x="238" y="189" width="619.0235333333334" height="34" rx="7" fill="#245F9D" opacity=".87"/>
+<text x="873.0235333333334" y="214" text-anchor="start" font-size="22" font-weight="700" fill="#245F9D" class="mono">576.73 ms</text>
+<text x="212" y="293" text-anchor="end" font-size="22" font-weight="700" fill="#247455" class="mono">Better-Jotai</text>
+<rect x="238" y="269" width="17.044533333333334" height="34" rx="7" fill="#247455" opacity=".87"/>
+<text x="271.04453333333333" y="294" text-anchor="start" font-size="22" font-weight="700" fill="#247455" class="mono">15.88 ms</text>
+<text x="212" y="373" text-anchor="end" font-size="22" font-weight="700" fill="#6B46A5" class="mono">Jotai 2.15.1</text>
+<rect x="238" y="349" width="349.2412" height="34" rx="7" fill="#6B46A5" opacity=".87"/>
+<text x="603.2411999999999" y="374" text-anchor="start" font-size="22" font-weight="700" fill="#6B46A5" class="mono">325.38 ms</text>
+<rect x="43" y="438" width="994" height="70" rx="15" fill="#E3F6EC" stroke="#247455" stroke-width="1.9"/>
+<text x="540" y="481" text-anchor="middle" font-size="21" font-weight="700" fill="#247455">每组均触发 10,000 次通知，首行最终小计 30,006 元。</text>
+<text x="45" y="550" text-anchor="start" font-size="18" font-weight="400" fill="#435166" class="mono">Node.js 24.14.0   /   vanilla store   /   CJS production</text>
+</svg>

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 350" width="1060" height="350">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.024" numOctaves="2" seed="73" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.35" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrRose" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#BE185D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrPurple" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#6B46C1" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1060" height="350" rx="16" fill="#FAF8F5"/>
+  <rect x="14" y="14" width="1032" height="322" rx="12" fill="none" stroke="#EAE4DA" stroke-width="1.2"/>
+
+  <text x="38" y="48" class="hand" font-size="20" font-weight="700" fill="#1F2937">机制小图 ①：React 19 &lt;ThemeContext value&gt; 如何穿透 memo() 精准唤醒深层消费者？</text>
+
+  <!-- 左侧：Value Stack 进出栈 -->
+  <g transform="translate(38, 76)">
+    <rect x="0" y="0" width="330" height="236" rx="14" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.8" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="14.5" font-weight="700" fill="#7C2D12">1. Value Stack（支持嵌套覆盖）</text>
+
+    <rect x="18" y="46" width="294" height="44" rx="8" fill="#FFFFFF" stroke="#E2A03F" stroke-width="1.4"/>
+    <text x="30" y="73" class="mono" font-size="11.5" fill="#92400E">beginWork → pushProvider('dark')</text>
+
+    <rect x="18" y="102" width="294" height="44" rx="8" fill="#FFFFFF" stroke="#E2A03F" stroke-width="1.4"/>
+    <text x="30" y="129" class="mono" font-size="11.5" fill="#92400E">completeWork → popProvider() 恢复旧值</text>
+
+    <text x="18" y="176" class="hand" font-size="13" fill="#78350F">进子树前压栈、离开子树时出栈，</text>
+    <text x="18" y="198" class="hand" font-size="13" fill="#78350F">保证深层 useContext 永远读到最近外层！</text>
+  </g>
+
+  <!-- 右侧：propagateContextChange 穿透 memo 树 -->
+  <g transform="translate(394, 76)">
+    <rect x="0" y="0" width="628" height="236" rx="14" fill="#F3EEFC" stroke="#7C5AC2" stroke-width="1.8" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="14.5" font-weight="700" fill="#5B21B6">2. propagateContextChange：向下搜订阅者 + 向上回标 childHasUpdate</text>
+
+    <!-- 节点 1：ThemeContext -->
+    <rect x="20" y="54" width="186" height="52" rx="10" fill="#FFFFFF" stroke="#6B46C1" stroke-width="1.8"/>
+    <text x="113" y="76" class="mono" font-size="11.5" font-weight="700" fill="#3B0764" text-anchor="middle">&lt;ThemeContext&gt;</text>
+    <text x="113" y="95" class="mono" font-size="11" fill="#BE185D" text-anchor="middle">value: light → dark</text>
+
+    <path d="M 210 80 L 246 80" stroke="#6B46C1" stroke-width="2" marker-end="url(#arrPurple)"/>
+
+    <!-- 节点 2：MemoBarrier（自己不重跑，但 childHasUpdate=true 放行！） -->
+    <rect x="252" y="54" width="166" height="52" rx="10" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.8" stroke-dasharray="5 3"/>
+    <text x="335" y="76" class="mono" font-size="11.5" font-weight="700" fill="#1E3A8A" text-anchor="middle">MemoBarrier</text>
+    <text x="335" y="95" class="mono" font-size="10.5" fill="#2B6CB0" text-anchor="middle">childHasUpdate = true</text>
+
+    <path d="M 422 80 L 456 80" stroke="#BE185D" stroke-width="2.2" marker-end="url(#arrRose)"/>
+
+    <!-- 节点 3：ThemedCard（订阅者，hasUpdate=true 唤醒！） -->
+    <rect x="462" y="54" width="146" height="52" rx="10" fill="#FFF1F2" stroke="#BE185D" stroke-width="2"/>
+    <text x="535" y="76" class="mono" font-size="11.5" font-weight="700" fill="#881337" text-anchor="middle">ThemedCard</text>
+    <text x="535" y="95" class="mono" font-size="10.5" font-weight="700" fill="#BE185D" text-anchor="middle">hasUpdate = true ★</text>
+
+    <!-- 回标箭头 -->
+    <path d="M 535 110 Q 435 148 335 112" fill="none" stroke="#BE185D" stroke-width="1.9" stroke-dasharray="5 3" marker-end="url(#arrRose)"/>
+    <text x="435" y="148" class="hand" font-size="12.5" font-weight="700" fill="#BE185D" text-anchor="middle">沿 return 向上把 MemoBarrier 标红放行！</text>
+
+    <rect x="20" y="168" width="588" height="50" rx="9" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.3"/>
+    <text x="34" y="198" class="hand" font-size="13" fill="#374151">结果：<tspan font-weight="700" fill="#2B6CB0">MemoBarrier 自己不重跑（保持 1 次）</tspan>，仅走 <tspan class="mono" font-size="11.5">cloneChildFibers</tspan> 把更新透传给 <tspan font-weight="700" fill="#BE185D">ThemedCard</tspan>！</text>
+  </g>
+</svg>

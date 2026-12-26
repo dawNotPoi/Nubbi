@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 320" width="1040" height="320">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.024" numOctaves="2" seed="47" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.35" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrAmber" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#C26A18" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2B6CB0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="320" rx="16" fill="#FAF8F5"/>
+  <rect x="14" y="14" width="1012" height="292" rx="12" fill="none" stroke="#EAE4DA" stroke-width="1.2"/>
+
+  <text x="38" y="48" class="hand" font-size="20" font-weight="700" fill="#1F2937">机制小图 ②：环状 UpdateQueue 如何用 1 个 pending 指针实现 O(1) 尾插与取头？</text>
+
+  <!-- Step 1：插入 u1 -->
+  <g transform="translate(38, 76)">
+    <rect x="0" y="0" width="276" height="206" rx="14" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.8" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="14" font-weight="700" fill="#92400E">第 1 次 setCount → 插入 u1</text>
+
+    <rect x="88" y="64" width="96" height="44" rx="10" fill="#FDECC8" stroke="#C26A18" stroke-width="2"/>
+    <text x="136" y="90" class="mono" font-size="13" font-weight="700" fill="#7C2D12" text-anchor="middle">u1</text>
+    <!-- 自成环 -->
+    <path d="M 184 82 C 224 62 224 128 164 112" fill="none" stroke="#C26A18" stroke-width="2" marker-end="url(#arrAmber)"/>
+    <text x="206" y="128" class="mono" font-size="10.5" fill="#B45309">u1.next = u1</text>
+
+    <text x="16" y="160" class="mono" font-size="11.5" font-weight="700" fill="#2B6CB0">pending ──▶ u1</text>
+    <text x="16" y="186" class="hand" font-size="12.5" fill="#78350F">只有一个节点时，自己指向自己</text>
+  </g>
+
+  <path d="M 320 178 L 348 178" stroke="#C26A18" stroke-width="2.2" marker-end="url(#arrAmber)"/>
+
+  <!-- Step 2：插入 u2 -->
+  <g transform="translate(354, 76)">
+    <rect x="0" y="0" width="302" height="206" rx="14" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.8" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="14" font-weight="700" fill="#92400E">第 2 次 setCount → 尾插 u2</text>
+
+    <rect x="28" y="64" width="88" height="44" rx="10" fill="#FFFFFF" stroke="#C26A18" stroke-width="1.7"/>
+    <text x="72" y="90" class="mono" font-size="13" font-weight="700" fill="#7C2D12" text-anchor="middle">u1 (头)</text>
+
+    <path d="M 118 86 L 166 86" stroke="#C26A18" stroke-width="2" marker-end="url(#arrAmber)"/>
+
+    <rect x="172" y="64" width="96" height="44" rx="10" fill="#FDECC8" stroke="#C26A18" stroke-width="2"/>
+    <text x="220" y="90" class="mono" font-size="13" font-weight="700" fill="#7C2D12" text-anchor="middle">u2 (尾)</text>
+
+    <path d="M 220 110 Q 146 144 72 112" fill="none" stroke="#C26A18" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrAmber)"/>
+
+    <text x="16" y="160" class="mono" font-size="11.5" font-weight="700" fill="#2B6CB0">pending ──▶ u2（pending.next = u1）</text>
+    <text x="16" y="186" class="hand" font-size="12.5" fill="#78350F">u2 接在 u1 后面，再指回环头 u1</text>
+  </g>
+
+  <path d="M 662 178 L 690 178" stroke="#C26A18" stroke-width="2.2" marker-end="url(#arrAmber)"/>
+
+  <!-- Step 3：插入 u3 -->
+  <g transform="translate(696, 76)">
+    <rect x="0" y="0" width="306" height="206" rx="14" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="14" font-weight="700" fill="#1E3A8A">第 3 次 setCount → 尾插 u3</text>
+
+    <rect x="18" y="64" width="70" height="44" rx="9" fill="#FFFFFF" stroke="#2B6CB0" stroke-width="1.6"/>
+    <text x="53" y="90" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A" text-anchor="middle">u1</text>
+
+    <path d="M 90 86 L 112 86" stroke="#2B6CB0" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+    <rect x="116" y="64" width="70" height="44" rx="9" fill="#FFFFFF" stroke="#2B6CB0" stroke-width="1.6"/>
+    <text x="151" y="90" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A" text-anchor="middle">u2</text>
+
+    <path d="M 188 86 L 210 86" stroke="#2B6CB0" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+    <rect x="214" y="64" width="74" height="44" rx="9" fill="#DBEAFE" stroke="#2B6CB0" stroke-width="2"/>
+    <text x="251" y="90" class="mono" font-size="12.5" font-weight="700" fill="#1E3A8A" text-anchor="middle">u3 ★</text>
+
+    <path d="M 251 110 Q 152 146 53 112" fill="none" stroke="#2B6CB0" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrBlue)"/>
+
+    <text x="16" y="160" class="mono" font-size="11.2" font-weight="700" fill="#1E3A8A">消费时：first = pending.next (u1)</text>
+    <text x="16" y="186" class="hand" font-size="12.5" fill="#1E40AF">依次跑完 u1 → u2 → u3，零遍历开销！</text>
+  </g>
+</svg>

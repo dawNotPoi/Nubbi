@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 604" width="1080" height="604" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">v0.5 · 连加三次，哪一刻能读到新的 DOM？</title>
+  <desc id="desc">数量可见时点「连加三次」。三次写入立即生效，queueJob 把同一个绘制函数放进 Set，里面只留一份。</desc>
+  <defs>
+    <style>
+      .hand { font-family: "LXGW WenKai Screen", "LXGW WenKai", "KaiTi", "STKaiti", "Kaiti SC", "FZKai-Z03", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: "Consolas", "Cascadia Mono", "JetBrains Mono", "Menlo", "KaiTi", "STKaiti", "Noto Sans Mono CJK SC", monospace; }
+    </style>
+    <marker id="arrow-blue" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#2B6CB0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1080" height="604" rx="18" fill="#FAF8F5"/>
+  <rect x="15" y="15" width="1050" height="574" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.35"/>
+  <text x="44" y="59" class="mono" font-size="26" fill="#166345" font-weight="700">v0.5</text>
+  <text x="126" y="59" class="hand" font-size="28" fill="#1F2937" font-weight="700">连加三次，哪一刻能读到新的 DOM？</text>
+  <text x="45" y="91" class="hand" font-size="19" fill="#475569">数量可见时点「连加三次」。三次写入立即生效，queueJob 把同一个绘制函数放进 Set，里面只留一份。</text>
+
+  <!-- 虚线是同步代码与更新微任务的交界 -->
+  <path d="M327 120 Q521.5 118.7 716 120 Q730.5 120 730 134 Q730.8 295.5 730 457 Q730 471 716 471 Q521.5 472 327 471 Q313 471 313 457 Q312 295.5 313 134 Q313 120.5 327 120 Z" fill="#FFFDF9" stroke="#D9D3C9" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M775 120 Q898 118.7 1021 120 Q1035.5 120 1035 134 Q1035.8 295.5 1035 457 Q1035 471 1021 471 Q898 472 775 471 Q761 471 761 457 Q760 295.5 761 134 Q761 120.5 775 120 Z" fill="#F1F9F4" stroke="#C6E2D4" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="520" y="151" class="hand" font-size="20" fill="#205590" font-weight="700" text-anchor="middle">同一段同步代码</text>
+  <text x="898" y="151" class="hand" font-size="20" fill="#166345" font-weight="700" text-anchor="middle">微任务执行队列</text>
+  <path d="M746 120 L746 484" fill="none" stroke="#BE185D" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+  <text x="240" y="185" class="hand" font-size="18" fill="#475569" font-weight="700" text-anchor="middle">初始</text>
+  <path d="M240 197 L240 459" fill="none" stroke="#C9D2DD" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 6"/>
+  <text x="385" y="185" class="hand" font-size="18" fill="#475569" font-weight="700" text-anchor="middle">加 1</text>
+  <path d="M385 197 L385 459" fill="none" stroke="#C9D2DD" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 6"/>
+  <text x="520" y="185" class="hand" font-size="18" fill="#475569" font-weight="700" text-anchor="middle">加 1</text>
+  <path d="M520 197 L520 459" fill="none" stroke="#C9D2DD" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 6"/>
+  <text x="655" y="185" class="hand" font-size="18" fill="#475569" font-weight="700" text-anchor="middle">加 1</text>
+  <path d="M655 197 L655 459" fill="none" stroke="#C9D2DD" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 6"/>
+  <text x="895" y="185" class="hand" font-size="18" fill="#475569" font-weight="700" text-anchor="middle">运行 draw</text>
+  <path d="M895 197 L895 459" fill="none" stroke="#C9D2DD" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 6"/>
+  <text x="47" y="250" class="mono" font-size="20" fill="#205590" font-weight="700">state.count</text>
+  <text x="48" y="282" class="hand" font-size="18" fill="#59677A">同步写入</text>
+  <path d="M209 299 H343 Q352 299 352 289 V278 Q352 269 362 269 H478 Q487 269 487 259 V248 Q487 239 497 239 H613 Q622 239 622 229 V218 Q622 209 632 209 H1006" fill="none" stroke="#2B6CB0" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="240" cy="299" r="6" stroke="#2B6CB0" stroke-width="3" fill="#FFFDF9"/>
+  <text x="240" y="329" class="mono" font-size="21" fill="#205590" font-weight="700" text-anchor="middle">1</text>
+  <circle cx="385" cy="269" r="6" stroke="#2B6CB0" stroke-width="3" fill="#FFFDF9"/>
+  <text x="385" y="299" class="mono" font-size="21" fill="#205590" font-weight="700" text-anchor="middle">2</text>
+  <circle cx="520" cy="239" r="6" stroke="#2B6CB0" stroke-width="3" fill="#FFFDF9"/>
+  <text x="520" y="269" class="mono" font-size="21" fill="#205590" font-weight="700" text-anchor="middle">3</text>
+  <circle cx="655" cy="209" r="6" stroke="#2B6CB0" stroke-width="3" fill="#FFFDF9"/>
+  <text x="655" y="239" class="mono" font-size="21" fill="#205590" font-weight="700" text-anchor="middle">4</text>
+  <circle cx="895" cy="209" r="6" stroke="#2B6CB0" stroke-width="3" fill="#FFFDF9"/>
+  <text x="895" y="239" class="mono" font-size="21" fill="#205590" font-weight="700" text-anchor="middle">4</text>
+  <path d="M44 342 L1035 342" fill="none" stroke="#D9D3C9" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="47" y="375" class="mono" font-size="20" fill="#5B36A8" font-weight="700">jobs.size</text>
+  <text x="48" y="404" class="hand" font-size="18" fill="#59677A">按函数引用去重</text>
+  <text x="240" y="383" class="mono" font-size="21" fill="#5B36A8" font-weight="700" text-anchor="middle">0</text>
+  <path d="M349 357 Q385 355.7 421 357 Q431.5 357 431 367 Q431.8 375.5 431 384 Q431 394 421 394 Q385 395 349 394 Q339 394 339 384 Q338 375.5 339 367 Q339 357.5 349 357 Z" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="385" y="382.3" class="mono" font-size="20" fill="#6B46C1" font-weight="700" text-anchor="middle">1</text>
+  <path d="M484 357 Q520 355.7 556 357 Q566.5 357 566 367 Q566.8 375.5 566 384 Q566 394 556 394 Q520 395 484 394 Q474 394 474 384 Q473 375.5 474 367 Q474 357.5 484 357 Z" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="520" y="382.3" class="mono" font-size="20" fill="#6B46C1" font-weight="700" text-anchor="middle">1</text>
+  <path d="M619 357 Q655 355.7 691 357 Q701.5 357 701 367 Q701.8 375.5 701 384 Q701 394 691 394 Q655 395 619 394 Q609 394 609 384 Q608 375.5 609 367 Q609 357.5 619 357 Z" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="655" y="382.3" class="mono" font-size="20" fill="#6B46C1" font-weight="700" text-anchor="middle">1</text>
+  <text x="895" y="383" class="mono" font-size="21" fill="#5B36A8" font-weight="700" text-anchor="middle">1 → 0</text>
+  <text x="895" y="408" class="hand" font-size="17" fill="#5B36A8" text-anchor="middle">执行后清空</text>
+  <path d="M44 416 L1035 416" fill="none" stroke="#D9D3C9" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="47" y="451" class="hand" font-size="20" fill="#166345" font-weight="700">页面上的合计</text>
+  <text x="240" y="453" class="mono" font-size="23" fill="#475569" font-weight="700" text-anchor="middle">¥2</text>
+  <text x="385" y="453" class="mono" font-size="23" fill="#475569" font-weight="700" text-anchor="middle">¥2</text>
+  <text x="520" y="453" class="mono" font-size="23" fill="#475569" font-weight="700" text-anchor="middle">¥2</text>
+  <text x="655" y="453" class="mono" font-size="23" fill="#475569" font-weight="700" text-anchor="middle">¥2</text>
+  <text x="895" y="453" class="mono" font-size="23" fill="#166345" font-weight="700" text-anchor="middle">¥8</text>
+
+  <!-- nextTick 等待本轮 pending Promise -->
+  <text x="47" y="518" class="hand" font-size="21" fill="#BE185D" font-weight="700">同步新增绘制 0 次</text>
+  <text x="47" y="554" class="hand" font-size="19" fill="#1F2937">数据已是 4，页面还是 2 元。</text>
+  <text x="519" y="514" class="mono" font-size="20" fill="#205590" font-weight="700" text-anchor="middle">await nextTick()</text>
+  <path d="M352 536 Q520 524 694 536" fill="none" stroke="#2B6CB0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <text x="733" y="518" class="hand" font-size="21" fill="#166345" font-weight="700">本轮新增绘制 1 次</text>
+  <text x="733" y="554" class="hand" font-size="19" fill="#1F2937">第 2 次绘制写入 4 × 2 = 8 元。</text>
+</svg>

@@ -230,6 +230,8 @@ RoutePending 样式使用 `min-h-dvh` 与已有语义类 `bg-brand`，避免为�
 
 测试站为 Dawn 预留 `https://blog.dawnpoi.site`。独立站点配置 `sites/blog.caddy` 沿用[网关的 HTTP-01 验证与 307 跳转规则](../deployment.md#测试站-https)，将 HTTPS 请求转发至 `127.0.0.1:3002`。仅当网关代理出错并产生 502 时，返回 HTTP 503 中英文筹备页。博客启动后直接转发应用响应，无需重载网关。
 
+在 `sites/blog.caddy` 中，仅对未携带 `Range` 请求头的 `GET` 和 `HEAD` 请求启用 `encode zstd gzip`，按客户端能力协商压缩。范围请求跳过压缩，保留应用返回的状态码和缓存策略。
+
 ### 添加新的 API 调用
 1. 在 `client/src/api/` 新建文件，参考 `request.ts` 的封装
 2. 定义请求/响应的 TypeScript 类型

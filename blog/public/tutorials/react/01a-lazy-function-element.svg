@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 310" width="1040" height="310">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.024" numOctaves="2" seed="51" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.35" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrGreen" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2F855A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrRose" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#BE185D" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="310" rx="16" fill="#FAF8F5"/>
+  <rect x="14" y="14" width="1012" height="282" rx="12" fill="none" stroke="#EAE4DA" stroke-width="1.2"/>
+
+  <text x="38" y="48" class="hand" font-size="20" font-weight="700" fill="#1F2937">机制小图：为什么 &lt;Badge /&gt; 只存函数引用，不立刻调用 Badge()？</text>
+
+  <!-- 左侧反例：直接调用 Badge() -->
+  <g transform="translate(38, 76)">
+    <rect x="0" y="0" width="456" height="196" rx="14" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.8" stroke-dasharray="6 4" filter="url(#sketch)"/>
+    <text x="18" y="30" class="hand" font-size="15" font-weight="700" fill="#BE185D">✕ 如果写成 Badge({ text: 'v0.1' })</text>
+
+    <rect x="18" y="46" width="166" height="44" rx="8" fill="#1E293B"/>
+    <text x="30" y="73" class="mono" font-size="12" fill="#F472B6">Badge({ text })</text>
+
+    <path d="M 188 68 L 222 68" stroke="#BE185D" stroke-width="2.1" marker-end="url(#arrRose)"/>
+
+    <rect x="228" y="46" width="208" height="44" rx="8" fill="#FFFFFF" stroke="#FDA4AF" stroke-width="1.5"/>
+    <text x="240" y="73" class="mono" font-size="11.5" fill="#881337">立刻同步跑完，只剩 &lt;span&gt;</text>
+
+    <text x="18" y="122" class="hand" font-size="13.5" fill="#881337">• 整棵组件树一口气全部展开，React 失去控制权</text>
+    <text x="18" y="148" class="hand" font-size="13.5" fill="#881337">• 没法给 Badge 单独挂 Hooks 链表</text>
+    <text x="18" y="174" class="hand" font-size="13.5" fill="#881337">• 没法跳过未变化子树（Bailout）或中途暂停</text>
+  </g>
+
+  <!-- 右侧正解：jsx(Badge, props) -->
+  <g transform="translate(526, 76)">
+    <rect x="0" y="0" width="476" height="196" rx="14" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="18" y="30" class="hand" font-size="15" font-weight="700" fill="#1C4532">✓ React 19：jsx(Badge, { text: 'v0.1' })</text>
+
+    <rect x="18" y="46" width="174" height="44" rx="8" fill="#1E293B"/>
+    <text x="28" y="73" class="mono" font-size="11.5" fill="#6EE7B7">jsx(Badge, { text })</text>
+
+    <path d="M 196 68 L 230 68" stroke="#2F855A" stroke-width="2.1" marker-end="url(#arrGreen)"/>
+
+    <rect x="236" y="46" width="222" height="44" rx="8" fill="#FFFFFF" stroke="#68D391" stroke-width="1.5"/>
+    <text x="248" y="73" class="mono" font-size="11.5" font-weight="700" fill="#1C4532">{ type: Badge, props }</text>
+
+    <text x="18" y="122" class="hand" font-size="13.5" fill="#1C4532">• 仅保存函数引用，把「何时执行」交给 Fiber 引擎</text>
+    <text x="18" y="148" class="hand" font-size="13.5" fill="#1C4532">• 引擎为 Badge 建独立 Fiber 节点，挂载专属 Hooks</text>
+    <text x="18" y="174" class="hand" font-size="13.5" fill="#1C4532">• props 没变时直接整棵剪枝跳过，连函数都不跑！</text>
+  </g>
+</svg>

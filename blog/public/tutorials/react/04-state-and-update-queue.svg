@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 680" width="1220" height="680">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="31" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.45" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrBlue" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2B6CB0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrPurple" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#6B46C1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#C26A18" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2F855A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- 微暖纸面画布 -->
+  <rect x="0" y="0" width="1220" height="680" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1188" height="648" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+
+  <!-- 主标题 -->
+  <text x="46" y="56" class="hand" font-size="25" font-weight="700" fill="#1F2937">v0.4 自转核心：#root 事件委托 × Hooks 单向链表 × 环状 UpdateQueue</text>
+  <text x="46" y="84" class="hand" font-size="14.5" fill="#6B7280">一次点击如何从真实 HTML 回到 React 组件，把三次 setState 装进环状队列，再经微任务批处理合成一次重渲染</text>
+
+  <!-- ==================== 顶部条带：#root 事件委托 ==================== -->
+  <g transform="translate(46, 112)">
+    <rect x="0" y="0" width="1128" height="106" rx="16" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+    <rect x="16" y="-12" width="268" height="24" rx="12" fill="#2B6CB0"/>
+    <text x="150" y="4" class="hand" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">① #root 事件委托（SyntheticEvent）</text>
+
+    <!-- 流程节点 -->
+    <g transform="translate(18, 24)">
+      <rect x="0" y="0" width="214" height="64" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+      <text x="14" y="25" class="hand" font-size="13.5" font-weight="700" fill="#1E3A8A">用户点击 &lt;button&gt;</text>
+      <text x="14" y="48" class="hand" font-size="12" fill="#475569">原生事件冒泡至 #root 唯一监听</text>
+
+      <path d="M 218 32 L 246 32" stroke="#2B6CB0" stroke-width="2.1" marker-end="url(#arrBlue)"/>
+
+      <rect x="252" y="0" width="290" height="64" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+      <text x="266" y="25" class="hand" font-size="13.5" font-weight="700" fill="#1E3A8A">沿 DOM 祖先链收集 __miniReactProps</text>
+      <text x="266" y="48" class="mono" font-size="11" fill="#475569">capture[] (unshift)  +  bubble[] (push)</text>
+
+      <path d="M 546 32 L 574 32" stroke="#2B6CB0" stroke-width="2.1" marker-end="url(#arrBlue)"/>
+
+      <rect x="580" y="0" width="248" height="64" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+      <text x="594" y="25" class="hand" font-size="13.5" font-weight="700" fill="#1E3A8A">先自顶向下捕获，再自底向上冒泡</text>
+      <text x="594" y="48" class="mono" font-size="11" fill="#BE185D">stopPropagation() 随时截停</text>
+
+      <path d="M 832 32 L 860 32" stroke="#6B46C1" stroke-width="2.1" marker-end="url(#arrPurple)"/>
+
+      <rect x="866" y="0" width="226" height="64" rx="10" fill="#F3EEFC" stroke="#7C5AC2" stroke-width="1.7"/>
+      <text x="880" y="25" class="hand" font-size="13.5" font-weight="700" fill="#5B21B6">执行你的 onClick 回调</text>
+      <text x="880" y="48" class="mono" font-size="11.5" fill="#6B46C1">连续调用 3 次 setCount(...)</text>
+    </g>
+  </g>
+
+  <!-- 箭头：顶部事件 → 下方环状队列 -->
+  <path d="M 1018 218 Q 1018 242 972 246 L 610 246 Q 584 246 584 268" fill="none" stroke="#6B46C1" stroke-width="2.2" marker-end="url(#arrPurple)" filter="url(#sketch)"/>
+
+  <!-- ==================== 底部三栏：Hooks 链表 | 环状 UpdateQueue | 冒泡唤醒与微任务批处理 ==================== -->
+  <!-- 左栏：Fiber.memoizedState Hooks 单向链表 -->
+  <g transform="translate(46, 268)">
+    <rect x="0" y="0" width="340" height="366" rx="18" fill="#F3EEFC" stroke="#7C5AC2" stroke-width="1.9" filter="url(#sketch)"/>
+    <rect x="16" y="-12" width="256" height="24" rx="12" fill="#6B46C1"/>
+    <text x="144" y="4" class="hand" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">② Fiber.memoizedState Hooks 链表</text>
+
+    <g transform="translate(18, 28)">
+      <rect x="0" y="0" width="304" height="58" rx="10" fill="#FFFFFF" stroke="#8B6CD9" stroke-width="1.6"/>
+      <text x="14" y="23" class="mono" font-size="12" font-weight="700" fill="#3B0764">Hook 1 · useState(0)</text>
+      <text x="14" y="44" class="mono" font-size="11" fill="#6B46C1">memoizedState: 0  |  queue: ──▶ 环状队列</text>
+
+      <path d="M 152 58 L 152 78" stroke="#6B46C1" stroke-width="2" marker-end="url(#arrPurple)"/>
+      <text x="162" y="73" class="mono" font-size="10.5" fill="#6B46C1">next</text>
+
+      <rect x="0" y="82" width="304" height="54" rx="10" fill="#FFFFFF" stroke="#8B6CD9" stroke-width="1.6"/>
+      <text x="14" y="105" class="mono" font-size="12" font-weight="700" fill="#3B0764">Hook 2 · useState('日志...')</text>
+      <text x="14" y="124" class="mono" font-size="11" fill="#6B46C1">memoizedState: string  |  queue</text>
+
+      <path d="M 152 136 L 152 156" stroke="#6B46C1" stroke-width="2" marker-end="url(#arrPurple)"/>
+      <text x="162" y="151" class="mono" font-size="10.5" fill="#6B46C1">next</text>
+
+      <rect x="0" y="160" width="304" height="52" rx="10" fill="#FFFFFF" stroke="#8B6CD9" stroke-width="1.6"/>
+      <text x="14" y="182" class="mono" font-size="12" font-weight="700" fill="#3B0764">Hook 3 · useRef(0)</text>
+      <text x="14" y="201" class="mono" font-size="11" fill="#6B46C1">memoizedState: { current: 1 }  |  next: null</text>
+
+      <!-- 警示条：为什么不能写进 if -->
+      <rect x="0" y="228" width="304" height="92" rx="10" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="14" y="250" class="hand" font-size="13" font-weight="700" fill="#BE185D">为什么 Hook 绝对不能放进 if 里？</text>
+      <text x="14" y="272" class="hand" font-size="12" fill="#881337">Update 阶段只按调用次序一步步顺着 next</text>
+      <text x="14" y="290" class="hand" font-size="12" fill="#881337">指针克隆旧 Hook。若 if 跳过 Hook 1，原本</text>
+      <text x="14" y="308" class="hand" font-size="12" fill="#881337">的 Hook 2 就会错位读到 Hook 1 的 state！</text>
+    </g>
+  </g>
+
+  <!-- 中栏：环状 UpdateQueue（O(1) 尾插 & 消费） -->
+  <g transform="translate(410, 268)">
+    <rect x="0" y="0" width="398" height="366" rx="18" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.9" filter="url(#sketch)"/>
+    <rect x="16" y="-12" width="284" height="24" rx="12" fill="#C26A18"/>
+    <text x="158" y="4" class="hand" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">③ 环状 UpdateQueue（O(1) 尾插法）</text>
+
+    <!-- 环状链表图解 -->
+    <g transform="translate(24, 34)">
+      <text x="175" y="14" class="mono" font-size="11.5" font-weight="700" fill="#92400E" text-anchor="middle">queue.pending 永远指向最后一个节点 (u3)</text>
+
+      <!-- u1 (环头) -->
+      <rect x="12" y="36" width="96" height="48" rx="10" fill="#FFFFFF" stroke="#C26A18" stroke-width="1.7" filter="url(#sketch)"/>
+      <text x="60" y="56" class="mono" font-size="11.5" font-weight="700" fill="#7C2D12" text-anchor="middle">u1 (环头)</text>
+      <text x="60" y="74" class="mono" font-size="10.5" fill="#B45309" text-anchor="middle">c =&gt; c + 1</text>
+
+      <path d="M 110 60 L 128 60" stroke="#C26A18" stroke-width="2" marker-end="url(#arrAmber)"/>
+
+      <!-- u2 -->
+      <rect x="132" y="36" width="96" height="48" rx="10" fill="#FFFFFF" stroke="#C26A18" stroke-width="1.7" filter="url(#sketch)"/>
+      <text x="180" y="56" class="mono" font-size="11.5" font-weight="700" fill="#7C2D12" text-anchor="middle">u2</text>
+      <text x="180" y="74" class="mono" font-size="10.5" fill="#B45309" text-anchor="middle">c =&gt; c + 1</text>
+
+      <path d="M 230 60 L 248 60" stroke="#C26A18" stroke-width="2" marker-end="url(#arrAmber)"/>
+
+      <!-- u3 (环尾 = pending) -->
+      <rect x="252" y="36" width="96" height="48" rx="10" fill="#FDECC8" stroke="#C26A18" stroke-width="2" filter="url(#sketch)"/>
+      <text x="300" y="56" class="mono" font-size="11.5" font-weight="700" fill="#7C2D12" text-anchor="middle">u3 (pending)</text>
+      <text x="300" y="74" class="mono" font-size="10.5" fill="#B45309" text-anchor="middle">c =&gt; c + 1</text>
+
+      <!-- 环回箭头：u3.next -> u1 -->
+      <path d="M 300 86 Q 300 124 180 124 Q 60 124 60 88" fill="none" stroke="#C26A18" stroke-width="2.1" stroke-dasharray="6 4" marker-end="url(#arrAmber)" filter="url(#sketch)"/>
+      <text x="180" y="116" class="mono" font-size="11" font-weight="700" fill="#B45309" text-anchor="middle">pending.next === u1（一秒拿到环头！）</text>
+    </g>
+
+    <!-- 代码证据：传值 vs 传函数对比 -->
+    <rect x="20" y="176" width="358" height="168" rx="12" fill="#1E293B"/>
+    <text x="34" y="202" class="hand" font-size="13" font-weight="700" fill="#FDE68A">为什么连写 3 次 setCount 结果不同？</text>
+    <text x="34" y="228" class="mono" font-size="11.2" fill="#94A3B8">// 情况 A：传值（count 闭包快照都是 0）</text>
+    <text x="34" y="248" class="mono" font-size="11.2" fill="#F472B6">0 → 1 → 1 → 1   // 覆盖三次，最终 = 1</text>
+    <text x="34" y="280" class="mono" font-size="11.2" fill="#94A3B8">// 情况 B：传函数（依次接收上一步 baseState）</text>
+    <text x="34" y="300" class="mono" font-size="11.2" fill="#6EE7B7">0 → (0+1)=1 → (1+1)=2 → (2+1)=3</text>
+    <text x="34" y="328" class="mono" font-size="11" fill="#7DD3FC">// updateState() 从 pending.next 绕环跑一圈</text>
+  </g>
+
+  <!-- 箭头：环状队列 → 冒泡唤醒 -->
+  <path d="M 810 450 L 828 450" stroke="#2F855A" stroke-width="2.3" marker-end="url(#arrGreen)"/>
+
+  <!-- 右栏：冒泡找 HostRoot + 微任务自动批处理 -->
+  <g transform="translate(832, 268)">
+    <rect x="0" y="0" width="342" height="366" rx="18" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+    <rect x="16" y="-12" width="268" height="24" rx="12" fill="#2F855A"/>
+    <text x="150" y="4" class="hand" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">④ 向上冒泡 &amp; 微任务自动批处理</text>
+
+    <g transform="translate(18, 28)">
+      <!-- 步骤 1 -->
+      <rect x="0" y="0" width="306" height="78" rx="11" fill="#FFFFFF" stroke="#68D391" stroke-width="1.6"/>
+      <text x="14" y="24" class="hand" font-size="13.5" font-weight="700" fill="#1C4532">1. 沿 fiber.return 一路冒泡到顶</text>
+      <text x="14" y="46" class="mono" font-size="11" fill="#276749">Counter → App → HostRoot</text>
+      <text x="14" y="66" class="hand" font-size="12" fill="#4B5563">拿到 FiberRootNode，准备启动重渲染</text>
+
+      <path d="M 153 78 L 153 98" stroke="#2F855A" stroke-width="2" marker-end="url(#arrGreen)"/>
+
+      <!-- 步骤 2 -->
+      <rect x="0" y="102" width="306" height="96" rx="11" fill="#FFFFFF" stroke="#68D391" stroke-width="1.6"/>
+      <text x="14" y="126" class="hand" font-size="13.5" font-weight="700" fill="#1C4532">2. queueMicrotask 自动批处理</text>
+      <text x="14" y="148" class="mono" font-size="11" fill="#2B6CB0">if (!isFlushScheduled) queueMicrotask(...)</text>
+      <text x="14" y="169" class="hand" font-size="12" fill="#374151">同步代码里连调 3 次 setState，只挂 1 个</text>
+      <text x="14" y="187" class="hand" font-size="12" fill="#374151">微任务，等当前事件结束后一次性渲染！</text>
+
+      <path d="M 153 198 L 153 218" stroke="#2F855A" stroke-width="2" marker-end="url(#arrGreen)"/>
+
+      <!-- 步骤 3 -->
+      <rect x="0" y="222" width="306" height="98" rx="11" fill="#2F855A" filter="url(#sketch)"/>
+      <text x="14" y="248" class="hand" font-size="14" font-weight="700" fill="#FFFFFF">3. 切换 Update Dispatcher 重跑组件</text>
+      <text x="14" y="272" class="hand" font-size="12.5" fill="#D1FAE5">• current !== null → 切到 Update 版本</text>
+      <text x="14" y="292" class="hand" font-size="12.5" fill="#D1FAE5">• 一次消费完环状队列，算出最新 count=3</text>
+      <text x="14" y="310" class="hand" font-size="12.5" fill="#D1FAE5">• Commit 落盘 HTML，仅渲染 1 次！</text>
+    </g>
+  </g>
+</svg>

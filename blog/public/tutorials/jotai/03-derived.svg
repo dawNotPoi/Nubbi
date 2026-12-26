@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="542" viewBox="0 0 1080 542" role="img" aria-labelledby="title desc" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">v0.3　读了三次合计，为什么只做两次乘法？</title>
+  <desc id="desc">首次读取合计得到 6，记录数量和单价版本均为 0。再次读取命中缓存。把数量改成 3 后，下一次读取发现数量版本升为 1，重新计算得到 9。三次读取，共两次计算。</desc>
+  <defs>
+    <style>
+      .hand { font-family: 'LXGW WenKai Screen', 'LXGW WenKai', KaiTi, STKaiti, 'Kaiti SC', 'Noto Serif CJK SC', 'Microsoft YaHei', sans-serif; }
+      .mono { font-family: Consolas, 'Cascadia Code', 'JetBrains Mono', Menlo, 'DejaVu Sans Mono', KaiTi, STKaiti, monospace; }
+    </style>
+    <filter id="sketch" x="-5%" y="-12%" width="110%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency=".023" numOctaves="2" seed="35" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="blue" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#2B6CB0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="green" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#2F855A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="1080" height="542" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1048" height="510" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+  <text x="44" y="57" class="hand" font-size="28" font-weight="700" fill="#1F2937">v0.3　读了三次合计，为什么只做两次乘法？</text>
+  <text x="46" y="91" class="hand" font-size="20" fill="#536174">从全新的 store 开始。暂时没人订阅合计，写入数量后，等下次读合计时再核对依赖。</text>
+  
+  <!-- 左：第一次实际读取的依赖 -->
+  <text x="48" y="141" class="hand" font-size="21" font-weight="700" fill="#52318F">第一次读，沿着 get 找到两项依赖</text>
+  <rect x="106" y="163" width="309" height="95" rx="12" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="260" y="198" class="mono" font-size="22" font-weight="700" fill="#52318F" text-anchor="middle">totalAtom</text>
+  <text x="260" y="236" class="mono" font-size="25" font-weight="700" fill="#52318F" text-anchor="middle">2 × 3 = 6</text>
+  <path d="M218 264 Q143 279 139 340" fill="none" stroke="#2B6CB0" stroke-width="2.5" marker-end="url(#blue)"/>
+  <path d="M302 264 Q381 279 383 340" fill="none" stroke="#2F855A" stroke-width="2.5" marker-end="url(#green)"/>
+  <text x="99" y="301" class="mono" font-size="19" font-weight="700" fill="#1E4788" text-anchor="middle">get</text>
+  <text x="422" y="301" class="mono" font-size="19" font-weight="700" fill="#1C5C42" text-anchor="middle">get</text>
+  <rect x="46" y="349" width="190" height="84" rx="12" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="141" y="382" class="mono" font-size="20" font-weight="700" fill="#1E4788" text-anchor="middle">qtyAtom = 2</text>
+  <text x="141" y="414" class="mono" font-size="18" fill="#1E4788" text-anchor="middle">version 0</text>
+  <rect x="284" y="349" width="190" height="84" rx="12" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="379" y="382" class="mono" font-size="20" font-weight="700" fill="#1C5C42" text-anchor="middle">priceAtom = 3</text>
+  <text x="379" y="414" class="mono" font-size="18" fill="#1C5C42" text-anchor="middle">version 0</text>
+  <path d="M73 445 q-1 17 20 16 h146 q20 0 21 13 q2 -13 21 -13 h146 q21 0 20 -16" fill="none" stroke="#6B46C1" stroke-width="1.8"/>
+  <text x="260" y="503" class="hand" font-size="20" font-weight="700" fill="#52318F" text-anchor="middle">把两个版本号记进 deps</text>
+  
+  <!-- 右：一次写入穿插在三次读取中 -->
+  <path d="M508 119 q-3 192 0 385" fill="none" stroke="#D7D2C7" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <text x="542" y="141" class="hand" font-size="21" font-weight="700" fill="#1E4788">再读时，先核对旧版本</text>
+  <text x="592" y="188" class="hand" font-size="19" font-weight="700" fill="#536174" text-anchor="middle">操作</text>
+  <text x="756" y="188" class="hand" font-size="19" font-weight="700" fill="#536174" text-anchor="middle">执行情况</text>
+  <text x="893" y="188" class="hand" font-size="19" font-weight="700" fill="#536174" text-anchor="middle">合计</text>
+  <text x="987" y="188" class="hand" font-size="19" font-weight="700" fill="#536174" text-anchor="middle">reads()</text>
+  <path d="M539 203 q260 -3 490 0 M539 269 h490 M539 334 h490 M539 399 h490 M539 464 h490" fill="none" stroke="#D7D2C7" stroke-width="1.3"/>
+  <rect x="539" y="338" width="490" height="57" rx="9" fill="#FFF1F2" stroke="#BE185D" stroke-width="0"/>
+  <text x="592" y="244" class="hand" font-size="19" fill="#1F2937" text-anchor="middle">读合计</text>
+  <text x="755" y="244" class="hand" font-size="19" font-weight="700" fill="#52318F" text-anchor="middle">计算 2 × 3</text>
+  <text x="893" y="244" class="mono" font-size="24" font-weight="700" fill="#52318F" text-anchor="middle">6</text>
+  <text x="987" y="244" class="mono" font-size="23" font-weight="700" fill="#52318F" text-anchor="middle">1</text>
+  <text x="592" y="309" class="hand" font-size="19" fill="#1F2937" text-anchor="middle">再读</text>
+  <text x="755" y="309" class="hand" font-size="19" font-weight="700" fill="#1C5C42" text-anchor="middle">版本都没变</text>
+  <text x="893" y="309" class="mono" font-size="24" font-weight="700" fill="#1C5C42" text-anchor="middle">6</text>
+  <text x="987" y="309" class="mono" font-size="23" font-weight="700" fill="#1C5C42" text-anchor="middle">1</text>
+  <text x="592" y="374" class="hand" font-size="19" fill="#1F2937" text-anchor="middle">数量改 3</text>
+  <text x="755" y="374" class="hand" font-size="19" font-weight="700" fill="#9F164C" text-anchor="middle">数量版本升到 1</text>
+  <text x="893" y="374" class="mono" font-size="24" font-weight="700" fill="#9F164C" text-anchor="middle">—</text>
+  <text x="987" y="374" class="mono" font-size="23" font-weight="700" fill="#9F164C" text-anchor="middle">1</text>
+  <text x="592" y="439" class="hand" font-size="19" fill="#1F2937" text-anchor="middle">再读</text>
+  <text x="755" y="439" class="hand" font-size="19" font-weight="700" fill="#1E4788" text-anchor="middle">重算 3 × 3</text>
+  <text x="893" y="439" class="mono" font-size="24" font-weight="700" fill="#1E4788" text-anchor="middle">9</text>
+  <text x="987" y="439" class="mono" font-size="23" font-weight="700" fill="#1E4788" text-anchor="middle">2</text>
+  <text x="783" y="503" class="hand" font-size="20" fill="#536174" text-anchor="middle">reads() 只数合计公式执行了几次。</text>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 430" width="980" height="430">
+  <defs>
+    <style>
+      .title { font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Mode B：极简编辑风数据图（纯白底、无阴影、1px 横网格、克制双色） -->
+  <rect x="0" y="0" width="980" height="430" fill="#FFFFFF"/>
+
+  <!-- 标题与副标题 -->
+  <text x="56" y="46" class="title" font-size="20" font-weight="700" fill="#0F172A">1,000 节点大树中单点状态更新 200 次耗时对比（越低越快）</text>
+  <text x="56" y="70" class="title" font-size="13" fill="#64748B">NODE_ENV=production · Node v24.14.0 + happy-dom · 3 轮均值 · DOM 输出校验全部为 200</text>
+
+  <!-- 水平网格线（Y 轴范围：0ms ~ 80ms，绘图区 y=108..332，高度 224px => 2.8px/ms） -->
+  <g stroke="#E5E7EB" stroke-width="1">
+    <line x1="88" y1="108" x2="928" y2="108"/>
+    <line x1="88" y1="164" x2="928" y2="164"/>
+    <line x1="88" y1="220" x2="928" y2="220"/>
+    <line x1="88" y1="276" x2="928" y2="276"/>
+  </g>
+  <!-- 底部基线 -->
+  <line x1="88" y1="332" x2="928" y2="332" stroke="#94A3B8" stroke-width="1.2"/>
+
+  <!-- Y 轴刻度 -->
+  <g class="mono" font-size="11.5" fill="#94A3B8" text-anchor="end">
+    <text x="78" y="112">80 ms</text>
+    <text x="78" y="168">60 ms</text>
+    <text x="78" y="224">40 ms</text>
+    <text x="78" y="280">20 ms</text>
+    <text x="78" y="336">0 ms</text>
+  </g>
+
+  <!-- 柱 1：Mini-React v0.8 (71.39 ms => h = 199.9px, y = 132.1) -->
+  <rect x="148" y="132" width="124" height="200" rx="6" fill="#CBD5E1"/>
+  <text x="210" y="122" class="mono" font-size="14" font-weight="700" fill="#475569" text-anchor="middle">71.39 ms</text>
+  <text x="210" y="358" class="title" font-size="13.5" font-weight="600" fill="#334155" text-anchor="middle">Mini-React v0.8</text>
+  <text x="210" y="378" class="title" font-size="12" fill="#64748B" text-anchor="middle">纯 VDOM Diff 复刻版</text>
+
+  <!-- 柱 2：官方 React 19.3.1 Prod (33.79 ms => h = 94.6px, y = 237.4) -->
+  <rect x="352" y="237" width="124" height="95" rx="6" fill="#94A3B8"/>
+  <text x="414" y="227" class="mono" font-size="14" font-weight="700" fill="#1E293B" text-anchor="middle">33.79 ms</text>
+  <text x="414" y="358" class="title" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="middle">官方 React 19.3.1</text>
+  <text x="414" y="378" class="title" font-size="12" fill="#64748B" text-anchor="middle">Production 基准线 (1x)</text>
+
+  <!-- 柱 3：Better-React v0.9 staticNode (1.86 ms => h = 6px 视觉可见底高度, y = 326) -->
+  <rect x="556" y="324" width="124" height="8" rx="4" fill="#FB7185"/>
+  <text x="618" y="302" class="mono" font-size="14.5" font-weight="700" fill="#E11D48" text-anchor="middle">1.86 ms</text>
+  <text x="618" y="318" class="mono" font-size="11.5" font-weight="700" fill="#BE185D" text-anchor="middle">快 18.1x</text>
+  <text x="618" y="358" class="title" font-size="13.5" font-weight="700" fill="#BE185D" text-anchor="middle">Better-React (静态冻结)</text>
+  <text x="618" y="378" class="title" font-size="12" fill="#64748B" text-anchor="middle">staticNode 跳过静态 Diff</text>
+
+  <!-- 柱 4：Better-React v0.9 Signal (0.10 ms => h = 4px 贴底极细红条, y = 328) -->
+  <rect x="760" y="328" width="124" height="4" rx="2" fill="#E11D48"/>
+  <text x="822" y="302" class="mono" font-size="15" font-weight="700" fill="#E11D48" text-anchor="middle">0.10 ms</text>
+  <text x="822" y="318" class="mono" font-size="11.5" font-weight="700" fill="#BE185D" text-anchor="middle">快 355x ★</text>
+  <text x="822" y="358" class="title" font-size="13.5" font-weight="700" fill="#E11D48" text-anchor="middle">Better-React (Signal)</text>
+  <text x="822" y="378" class="title" font-size="12" fill="#64748B" text-anchor="middle">细粒度穿透 O(1) 直改 DOM</text>
+
+  <!-- 底部数据来源脚注 -->
+  <text x="56" y="412" class="title" font-size="11.5" fill="#94A3B8">复现命令：NODE_ENV=production pnpm bench（源码见 scripts/benchmark.tsx）</text>
+</svg>

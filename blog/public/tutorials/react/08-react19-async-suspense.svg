@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="91" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.45" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrRose" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#BE185D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#C26A18" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2F855A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrPurple" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#6B46C1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="520" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1168" height="488" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+
+  <text x="46" y="56" class="hand" font-size="25" font-weight="700" fill="#1F2937">v0.8 React 19 异步渲染闭环：use(promise) 挂起 × Suspense 捕获 × 自动唤醒重跑</text>
+  <text x="46" y="84" class="hand" font-size="14.5" fill="#6B7280">不需要手写 useEffect + setLoading + setData：借助 throw 异常中断 + Promise.then 唤醒，把异步逻辑写成同步代码</text>
+
+  <!-- Step 1：组件调用 use(promise) -->
+  <g transform="translate(46, 124)">
+    <rect x="0" y="0" width="246" height="232" rx="16" fill="#F3EEFC" stroke="#7C5AC2" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="15" font-weight="700" fill="#5B21B6">① Render 执行 use(p)</text>
+
+    <rect x="14" y="44" width="218" height="62" rx="9" fill="#1E293B"/>
+    <text x="24" y="68" class="mono" font-size="11.5" fill="#7DD3FC">const user = use(promise);</text>
+    <text x="24" y="92" class="mono" font-size="11" fill="#F472B6">status === 'pending' → throw!</text>
+
+    <text x="16" y="136" class="hand" font-size="13" fill="#374151">Promise 还没完成：</text>
+    <text x="16" y="160" class="hand" font-size="12.5" fill="#6B46C1">1. 给 promise 挂上状态追踪</text>
+    <text x="16" y="182" class="hand" font-size="12.5" fill="#6B46C1">2. 暂存 suspendedThenable</text>
+    <text x="16" y="204" class="mono" font-size="11.5" font-weight="700" fill="#BE185D">3. throw SuspenseException</text>
+  </g>
+
+  <path d="M 296 240 L 328 240" stroke="#BE185D" stroke-width="2.3" marker-end="url(#arrRose)"/>
+
+  <!-- Step 2：handleThrow 捕获与回溯 -->
+  <g transform="translate(334, 124)">
+    <rect x="0" y="0" width="268" height="232" rx="16" fill="#FFF1F2" stroke="#BE185D" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="15" font-weight="700" fill="#BE185D">② workLoop 捕获并向上回溯</text>
+
+    <text x="16" y="60" class="hand" font-size="13" fill="#881337">1. 沿 <tspan class="mono" font-size="12">fiber.return</tspan> 找到最近</text>
+    <text x="28" y="82" class="mono" font-size="12" font-weight="700" fill="#BE185D">&lt;Suspense&gt; 边界节点</text>
+
+    <text x="16" y="114" class="hand" font-size="13" fill="#881337">2. 给它打上 <tspan class="mono" font-size="11.5" font-weight="700">Flags.DidCapture</tspan></text>
+
+    <text x="16" y="146" class="hand" font-size="13" fill="#881337">3. 挂载一次性的唤醒回调：</text>
+    <rect x="14" y="158" width="240" height="54" rx="8" fill="#1E293B"/>
+    <text x="24" y="180" class="mono" font-size="10.8" fill="#6EE7B7">promise.then(() =&gt;</text>
+    <text x="32" y="199" class="mono" font-size="10.8" fill="#FDE68A">scheduleUpdate(suspenseFiber))</text>
+  </g>
+
+  <path d="M 606 240 L 638 240" stroke="#C26A18" stroke-width="2.3" marker-end="url(#arrAmber)"/>
+
+  <!-- Step 3：渲染 Fallback -->
+  <g transform="translate(644, 124)">
+    <rect x="0" y="0" width="236" height="232" rx="16" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.9" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="15" font-weight="700" fill="#92400E">③ 立刻渲染 Fallback</text>
+
+    <text x="16" y="62" class="hand" font-size="13" fill="#78350F">把指针拨回 Suspense：</text>
+    <text x="16" y="86" class="mono" font-size="11.5" font-weight="700" fill="#B45309">wip = suspenseFiber</text>
+
+    <rect x="16" y="106" width="204" height="58" rx="9" fill="#FFFFFF" stroke="#E2A03F" stroke-width="1.5"/>
+    <text x="118" y="132" class="hand" font-size="13.5" font-weight="700" fill="#92400E" text-anchor="middle">⏳ 正在加载资料...</text>
+    <text x="118" y="152" class="hand" font-size="11.5" fill="#B45309" text-anchor="middle">Commit 到真实 HTML</text>
+
+    <text x="16" y="198" class="hand" font-size="12.5" fill="#78350F">主线程完全释放，页面不白屏！</text>
+  </g>
+
+  <path d="M 884 240 L 916 240" stroke="#2F855A" stroke-width="2.3" marker-end="url(#arrGreen)"/>
+
+  <!-- Step 4：Promise Resolve 唤醒重跑 -->
+  <g transform="translate(922, 124)">
+    <rect x="0" y="0" width="232" height="232" rx="16" fill="#E3F6EC" stroke="#2F855A" stroke-width="2" filter="url(#sketch)"/>
+    <text x="16" y="28" class="hand" font-size="15" font-weight="700" fill="#1C4532">④ Resolve 自动唤醒</text>
+
+    <text x="16" y="62" class="hand" font-size="13" fill="#1C4532">900ms 后数据到达：</text>
+    <text x="16" y="86" class="mono" font-size="11.5" font-weight="700" fill="#2F855A">status = 'fulfilled'</text>
+    <text x="16" y="108" class="mono" font-size="11.5" font-weight="700" fill="#2F855A">value = { name: '林同学' }</text>
+
+    <text x="16" y="142" class="hand" font-size="12.5" fill="#276749">Suspense 重新渲染 children，</text>
+    <text x="16" y="164" class="hand" font-size="12.5" fill="#276749">再次调用 use(p) 直接同步返回</text>
+    <text x="16" y="186" class="hand" font-size="12.5" font-weight="700" fill="#1C4532">真实资料卡片替换 Fallback！</text>
+  </g>
+
+  <!-- 底部唤醒回环弧线 -->
+  <path d="M 1038 358 Q 1038 424 596 424 Q 168 424 168 362" fill="none" stroke="#6B46C1" stroke-width="2.1" stroke-dasharray="6 4" marker-end="url(#arrPurple)" filter="url(#sketch)"/>
+  <rect x="406" y="408" width="380" height="30" rx="15" fill="#F3EEFC" stroke="#C4B5FD" stroke-width="1.3"/>
+  <text x="596" y="428" class="hand" font-size="13.5" font-weight="700" fill="#5B21B6" text-anchor="middle">唤醒闭环：再次进入组件执行 use(p)，这次直接同步拿到值！</text>
+</svg>

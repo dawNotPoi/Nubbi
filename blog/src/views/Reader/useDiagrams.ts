@@ -13,6 +13,7 @@ async function draw(source: string, id: number): Promise<HTMLImageElement> {
     startOnLoad: false,
     securityLevel: "strict",
     suppressErrorRendering: true,
+    layout: "dagre",
     theme: "neutral",
     fontFamily: getComputedStyle(document.body).fontFamily,
     htmlLabels: false,

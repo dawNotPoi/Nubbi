@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 560" width="1160" height="560">
+  <defs>
+    <style>
+      @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css');
+      .hand {
+        font-family: 'LXGW WenKai Screen', 'LXGW WenKai', 'Excalifont', 'Virgil', 'KaiTi', 'STKaiti', 'Segoe Print', cursive, sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+      }
+    </style>
+    <filter id="sketch" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.024" numOctaves="2" seed="17" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.45" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrPurple" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#6B46C1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 14 14" refX="10" refY="7" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 2 3 Q 7 6 11 7 Q 6 8.5 2.5 11.5" fill="none" stroke="#2F855A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- 微暖纸面画布 -->
+  <rect x="0" y="0" width="1160" height="560" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1128" height="528" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+
+  <!-- 主标题 -->
+  <text x="46" y="58" class="hand" font-size="25" font-weight="700" fill="#1F2937">v0.2 首次挂载：同步递归把 ReactElement 树翻译成真实 HTML</text>
+  <text x="46" y="86" class="hand" font-size="14.5" fill="#6B7280">函数组件与 Fragment 会在递归中被“展开消融”，最终只有原生宿主标签和文本真正落入浏览器的 DOM 树</text>
+
+  <!-- ==================== 左侧：内存中的 ReactElement 树 ==================== -->
+  <g transform="translate(46, 122)">
+    <text x="6" y="-10" class="hand" font-size="15.5" font-weight="700" fill="#6B46C1">① 内存中的 ReactElement 树</text>
+    <rect x="0" y="0" width="290" height="278" rx="16" fill="#F3EEFC" stroke="#7C5AC2" stroke-width="2" filter="url(#sketch)"/>
+
+    <!-- 树节点 -->
+    <g transform="translate(22, 24)">
+      <rect x="0" y="0" width="146" height="34" rx="8" fill="#FFFFFF" stroke="#8B6CD9" stroke-width="1.6"/>
+      <text x="12" y="22" class="mono" font-size="12" font-weight="700" fill="#5B21B6">App (Function)</text>
+
+      <line x1="24" y1="34" x2="24" y2="218" stroke="#A78BFA" stroke-width="1.6" stroke-dasharray="4 3"/>
+
+      <line x1="24" y1="62" x2="48" y2="62" stroke="#A78BFA" stroke-width="1.6"/>
+      <rect x="48" y="46" width="142" height="32" rx="8" fill="#FFFFFF" stroke="#8B6CD9" stroke-width="1.5"/>
+      <text x="60" y="66" class="mono" font-size="12" fill="#1E3A8A">'main' (Host)</text>
+
+      <line x1="24" y1="108" x2="48" y2="108" stroke="#A78BFA" stroke-width="1.6"/>
+      <rect x="48" y="92" width="184" height="32" rx="8" fill="#FEF5E4" stroke="#E2A03F" stroke-width="1.5"/>
+      <text x="60" y="112" class="mono" font-size="11.5" fill="#92400E">Fragment (空包装)</text>
+
+      <line x1="24" y1="154" x2="48" y2="154" stroke="#A78BFA" stroke-width="1.6"/>
+      <rect x="48" y="138" width="184" height="32" rx="8" fill="#FFFFFF" stroke="#8B6CD9" stroke-width="1.5"/>
+      <text x="60" y="158" class="mono" font-size="11.5" fill="#5B21B6">Badge[] (函数数组)</text>
+
+      <line x1="24" y1="200" x2="48" y2="200" stroke="#A78BFA" stroke-width="1.6"/>
+      <rect x="48" y="184" width="184" height="32" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/>
+      <text x="60" y="204" class="mono" font-size="11.5" fill="#64748B">false (布尔空值)</text>
+    </g>
+  </g>
+
+  <!-- 箭头 ① → ② -->
+  <path d="M 340 262 Q 362 252 384 262" fill="none" stroke="#6B46C1" stroke-width="2.4" marker-end="url(#arrPurple)" filter="url(#sketch)"/>
+
+  <!-- ==================== 中间：mount() 同步递归分发器 ==================== -->
+  <g transform="translate(390, 122)">
+    <text x="6" y="-10" class="hand" font-size="15.5" font-weight="700" fill="#2B6CB0">② mount(node, parentDom) 递归分发</text>
+    <rect x="0" y="0" width="380" height="278" rx="16" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="2" filter="url(#sketch)"/>
+
+    <g transform="translate(18, 20)">
+      <rect x="0" y="0" width="344" height="48" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.4"/>
+      <text x="14" y="20" class="mono" font-size="11.5" font-weight="700" fill="#64748B">null / undefined / boolean</text>
+      <text x="14" y="38" class="hand" font-size="12.5" fill="#475569">→ 直接 return，不生成任何 DOM</text>
+
+      <rect x="0" y="60" width="344" height="48" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.4"/>
+      <text x="14" y="80" class="mono" font-size="11.5" font-weight="700" fill="#2F855A">string / number</text>
+      <text x="14" y="98" class="mono" font-size="11.5" fill="#1C4532">→ document.createTextNode(node)</text>
+
+      <rect x="0" y="120" width="344" height="52" rx="10" fill="#FFFFFF" stroke="#A78BFA" stroke-width="1.5"/>
+      <text x="14" y="140" class="mono" font-size="11.5" font-weight="700" fill="#6B46C1">typeof type === 'function' / Fragment</text>
+      <text x="14" y="160" class="hand" font-size="12.5" fill="#5B21B6">→ 执行 type(props) 拿到子元素，继续递归 mount</text>
+
+      <rect x="0" y="184" width="344" height="54" rx="10" fill="#FFFFFF" stroke="#2F855A" stroke-width="1.6"/>
+      <text x="14" y="204" class="mono" font-size="11.5" font-weight="700" fill="#1E3A8A">typeof type === 'string' (原生标签)</text>
+      <text x="14" y="224" class="mono" font-size="11" fill="#1C4532">→ createElement → applyProps → appendChild</text>
+    </g>
+  </g>
+
+  <!-- 箭头 ② → ③ -->
+  <path d="M 774 262 Q 796 252 818 262" fill="none" stroke="#2F855A" stroke-width="2.4" marker-end="url(#arrGreen)" filter="url(#sketch)"/>
+
+  <!-- ==================== 右侧：浏览器真实 DOM 树 ==================== -->
+  <g transform="translate(824, 122)">
+    <text x="6" y="-10" class="hand" font-size="15.5" font-weight="700" fill="#2F855A">③ 浏览器真实 HTML / DOM</text>
+    <rect x="0" y="0" width="290" height="278" rx="16" fill="#E3F6EC" stroke="#2F855A" stroke-width="2" filter="url(#sketch)"/>
+
+    <rect x="16" y="20" width="258" height="196" rx="10" fill="#1E293B"/>
+    <text x="28" y="46" class="mono" font-size="12" fill="#94A3B8">&lt;div id="root"&gt;</text>
+    <text x="42" y="70" class="mono" font-size="12" fill="#7DD3FC">&lt;main&gt;</text>
+    <text x="56" y="94" class="mono" font-size="12" fill="#FDE68A">&lt;h1&gt;Mini-React v0.2&lt;/h1&gt;</text>
+    <text x="56" y="118" class="mono" font-size="12" fill="#6EE7B7">&lt;div&gt;</text>
+    <text x="70" y="140" class="mono" font-size="11.5" fill="#E2E8F0">&lt;span&gt;ReactElement 树&lt;/span&gt;</text>
+    <text x="70" y="160" class="mono" font-size="11.5" fill="#E2E8F0">&lt;span&gt;...&lt;/span&gt;</text>
+    <text x="56" y="182" class="mono" font-size="12" fill="#6EE7B7">&lt;/div&gt;</text>
+    <text x="42" y="204" class="mono" font-size="12" fill="#7DD3FC">&lt;/main&gt;</text>
+
+    <text x="18" y="242" class="hand" font-size="13" font-weight="700" fill="#1C4532">注意看：App、Badge、Fragment</text>
+    <text x="18" y="262" class="hand" font-size="12.5" fill="#276749">在真实 HTML 中都不留痕迹！</text>
+  </g>
+
+  <!-- ==================== 底部悬念框：为什么递归挂载必须升级为 Fiber？ ==================== -->
+  <g transform="translate(46, 424)">
+    <rect x="0" y="0" width="1068" height="98" rx="14" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.8" stroke-dasharray="6 4" filter="url(#sketch)"/>
+    <rect x="16" y="-12" width="336" height="24" rx="12" fill="#BE185D"/>
+    <text x="184" y="4" class="hand" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">v0.2 的两大致命硬伤（引出 v0.3 Fiber 架构）</text>
+
+    <text x="22" y="42" class="hand" font-size="14" fill="#881337"><tspan font-weight="700">1. 调用栈不可中断：</tspan>递归一旦开始就必须一口气跑完。如果有 5,000 个节点耗时 80ms，主线程直接卡死，浏览器错过 16.6ms 出帧！</text>
+    <text x="22" y="74" class="hand" font-size="14" fill="#881337"><tspan font-weight="700">2. 边算边改真实 DOM：</tspan>计算（Render）和修改 HTML（Commit）混在一起，无法做局部 Diff，且中途一旦打断就会露出半成品残缺页面。</text>
+  </g>
+</svg>

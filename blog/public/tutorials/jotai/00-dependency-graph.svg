@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="647" viewBox="0 0 1080 647" role="img" aria-labelledby="title desc" stroke-linejoin="round" stroke-linecap="round" xml:lang="zh-CN">
+  <title id="title">一张小票，两种方向　·　读合计时找来源，写数量时看影响</title>
+  <desc id="desc">蓝色箭头从 totalAtom 指向实际读取的 qtyAtom 和 priceAtom。收银台订阅合计时，数量从 2 改成 3，重算得到 9，通知一次。未订阅时等下次读才重算。</desc>
+  <defs>
+    <style>
+      .hand { font-family: 'LXGW WenKai Screen', 'LXGW WenKai', KaiTi, STKaiti, 'Kaiti SC', 'Noto Serif CJK SC', 'Microsoft YaHei', sans-serif; }
+      .mono { font-family: Consolas, 'Cascadia Code', 'JetBrains Mono', Menlo, 'DejaVu Sans Mono', KaiTi, STKaiti, monospace; }
+    </style>
+    <filter id="sketch" x="-5%" y="-12%" width="110%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency=".023" numOctaves="2" seed="29" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="blue" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#2B6CB0" stroke-width="2.1"/>
+    </marker>
+    <marker id="green" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#2F855A" stroke-width="2.1"/>
+    </marker>
+    <marker id="mute" viewBox="0 0 16 16" refX="13" refY="8" markerWidth="8.5" markerHeight="8.5" orient="auto">
+      <path d="M2 2.8 Q7 6.4 13 8 Q7.8 9.4 2.5 13.2" fill="none" stroke="#8A95A4" stroke-width="2.1"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="647" rx="18" fill="#FAF8F5"/>
+  <rect x="16" y="16" width="1048" height="615" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.3"/>
+  <text x="44" y="59" class="hand" font-size="29" font-weight="700" fill="#1F2937" text-anchor="start">一张小票，两种方向　·　读合计时找来源，写数量时看影响</text>
+  <text x="46" y="104" class="hand" font-size="23" font-weight="700" fill="#1E4788" text-anchor="start">①　第一次查账，从左向右读</text>
+  <text x="1033" y="104" class="hand" font-size="20" fill="#536174" text-anchor="end">实线表示公式读到的依赖</text>
+  <rect x="49" y="169" width="210" height="94" rx="12" fill="#F4F4F2" stroke="#8A95A4" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="154" y="206" class="hand" font-size="24" font-weight="700" fill="#1F2937" text-anchor="middle">收银台</text>
+  <text x="154" y="240" class="mono" font-size="21" fill="#536174" text-anchor="middle">get(totalAtom)</text>
+  <path d="M267 216 q56 -4 111 0" fill="none" stroke="#8A95A4" stroke-width="2.5" stroke-dasharray="7 7" marker-end="url(#mute)"/>
+  <text x="323" y="197" class="hand" font-size="18" font-weight="700" fill="#536174" text-anchor="middle">发起读取</text>
+  <rect x="387" y="157" width="274" height="118" rx="12" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="524" y="193" class="mono" font-size="25" font-weight="700" fill="#52318F" text-anchor="middle">totalAtom</text>
+  <text x="524" y="228" class="hand" font-size="24" font-weight="700" fill="#1F2937" text-anchor="middle">2 × 3 = 6 元</text>
+  <text x="524" y="257" class="hand" font-size="19" fill="#52318F" text-anchor="middle">合计版本 0</text>
+  <path d="M670 193 Q732 193 746 166 Q757 150 805 150" fill="none" stroke="#2B6CB0" stroke-width="2.5" marker-end="url(#blue)"/>
+  <text x="734" y="147" class="hand" font-size="19" font-weight="700" fill="#1E4788" text-anchor="middle">读数量</text>
+  <path d="M670 239 Q732 239 746 266 Q757 282 805 282" fill="none" stroke="#2B6CB0" stroke-width="2.5" marker-end="url(#blue)"/>
+  <text x="729" y="296" class="hand" font-size="19" font-weight="700" fill="#1E4788" text-anchor="middle">读单价</text>
+  <rect x="815" y="119" width="215" height="76" rx="12" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="922" y="149" class="mono" font-size="22" font-weight="700" fill="#1E4788" text-anchor="middle">qtyAtom</text>
+  <text x="922" y="179" class="hand" font-size="20" fill="#1E4788" text-anchor="middle">2 支　版本 0</text>
+  <rect x="815" y="239" width="215" height="76" rx="12" fill="#EDF5FD" stroke="#2B6CB0" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="922" y="269" class="mono" font-size="22" font-weight="700" fill="#1E4788" text-anchor="middle">priceAtom</text>
+  <text x="922" y="299" class="hand" font-size="20" fill="#1E4788" text-anchor="middle">3 元　版本 0</text>
+  <path d="M44 342 h992" stroke="#DDD6CB" stroke-width="1.6"/>
+  <text x="46" y="384" class="hand" font-size="23" font-weight="700" fill="#215C43" text-anchor="start">②　订阅合计后再加一支，从右向左读</text>
+  <text x="1033" y="384" class="hand" font-size="20" fill="#536174" text-anchor="end">绿色箭头表示本次变化的影响</text>
+  <rect x="815" y="408" width="215" height="111" rx="12" fill="#FEF5E4" stroke="#C26A18" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="922" y="440" class="mono" font-size="22" font-weight="700" fill="#984513" text-anchor="middle">qtyAtom</text>
+  <text x="922" y="475" class="hand" font-size="24" font-weight="700" fill="#1F2937" text-anchor="middle">2 → 3 支</text>
+  <text x="922" y="502" class="hand" font-size="18" fill="#984513" text-anchor="middle">数量版本 0 → 1</text>
+  <path d="M806 467 Q737 472 670 467" fill="none" stroke="#2F855A" stroke-width="2.5" marker-end="url(#green)"/>
+  <text x="737" y="447" class="hand" font-size="19" font-weight="700" fill="#215C43" text-anchor="middle">核对版本</text>
+  <rect x="387" y="408" width="274" height="111" rx="12" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="524" y="440" class="mono" font-size="23" font-weight="700" fill="#52318F" text-anchor="middle">totalAtom</text>
+  <text x="524" y="475" class="hand" font-size="24" font-weight="700" fill="#1F2937" text-anchor="middle">3 × 3 = 9 元</text>
+  <text x="524" y="502" class="hand" font-size="18" fill="#52318F" text-anchor="middle">合计版本 0 → 1</text>
+  <path d="M378 467 Q320 472 268 467" fill="none" stroke="#2F855A" stroke-width="2.5" marker-end="url(#green)"/>
+  <text x="323" y="447" class="hand" font-size="19" font-weight="700" fill="#215C43" text-anchor="middle">通知一次</text>
+  <rect x="49" y="408" width="210" height="111" rx="12" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.9" filter="url(#sketch)"/>
+  <text x="154" y="441" class="hand" font-size="23" font-weight="700" fill="#215C43" text-anchor="middle">收银台</text>
+  <text x="154" y="475" class="hand" font-size="22" font-weight="700" fill="#1F2937" text-anchor="middle">回调读到 9 元</text>
+  <text x="154" y="502" class="hand" font-size="18" fill="#215C43" text-anchor="middle">复用刚算出的结果</text>
+  <text x="48" y="565" class="hand" font-size="21" font-weight="700" fill="#1F2937" text-anchor="start">没人订阅时，写完数量不急着做乘法。等下次有人读合计，才会算出 9 元。</text>
+  <text x="48" y="604" class="hand" font-size="20" fill="#536174" text-anchor="start">默认版逐个检查订阅项。到第 9 章，我们才为这条从右往左的查找路径建立索引。</text>
+</svg>

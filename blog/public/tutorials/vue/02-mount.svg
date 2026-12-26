@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 627" width="1080" height="627" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">v0.2 · 按钮点得动，为什么铅笔还显示 1 支？</title>
+  <desc id="desc">首屏挂载时，渲染器沿 VNode 树创建元素，填好子节点后再插入父容器。这里只展开铅笔这一行。</desc>
+  <defs>
+    <style>
+      .hand { font-family: "LXGW WenKai Screen", "LXGW WenKai", "KaiTi", "STKaiti", "Kaiti SC", "FZKai-Z03", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .mono { font-family: "Consolas", "Cascadia Mono", "JetBrains Mono", "Menlo", "KaiTi", "STKaiti", "Noto Sans Mono CJK SC", monospace; }
+    </style>
+    <marker id="arrow-blue" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#2B6CB0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-purple" markerUnits="userSpaceOnUse" viewBox="0 0 18 18" refX="15" refY="9" markerWidth="18" markerHeight="18" orient="auto">
+      <path d="M3 3 Q9 7.7 15 9 Q9 10 3.5 15" fill="none" stroke="#6B46C1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1080" height="627" rx="18" fill="#FAF8F5"/>
+  <rect x="15" y="15" width="1050" height="597" rx="14" fill="none" stroke="#EAE4DA" stroke-width="1.35"/>
+  <text x="44" y="59" class="mono" font-size="26" fill="#166345" font-weight="700">v0.2</text>
+  <text x="126" y="59" class="hand" font-size="28" fill="#1F2937" font-weight="700">按钮点得动，为什么铅笔还显示 1 支？</text>
+  <text x="45" y="91" class="hand" font-size="19" fill="#475569">首屏挂载时，渲染器沿 VNode 树创建元素，填好子节点后再插入父容器。这里只展开铅笔这一行。</text>
+
+  <!-- 内存中的树和真实节点一一对应 -->
+  <text x="46" y="139" class="hand" font-size="22" fill="#5B36A8" font-weight="700">内存中的 VNode</text>
+  <text x="462" y="139" class="hand" font-size="22" fill="#205590" font-weight="700">首次 patch</text>
+  <text x="715" y="139" class="hand" font-size="22" fill="#166345" font-weight="700">挂到页面的 DOM</text>
+  <path d="M73 199 L73 269 Q73 277 82 277 H110 M73 219 Q73 223 80 223 H110 M133 299 L133 323 Q133 330 143 330 H160 M190 350 V427 Q190 434 197 434 H211 M190 376 Q190 382 197 382 H211" fill="none" stroke="#6B46C1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M736 199 L736 269 Q736 277 743 277 H762 M736 219 Q736 223 742 223 H762 M785 299 L785 323 Q785 330 791 330 H813 M836 350 V427 Q836 434 841 434 H858 M836 376 Q836 382 841 382 H858" fill="none" stroke="#2F855A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M58 159 Q124 157.7 190 159 Q200.5 159 200 169 Q200.8 178 200 187 Q200 197 190 197 Q124 198 58 197 Q48 197 48 187 Q47 178 48 169 Q48 159.5 58 159 Z" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="124" y="184.12" class="mono" font-size="18" fill="#6B46C1" font-weight="700" text-anchor="middle">section</text>
+  <path d="M722 159 Q787.5 157.7 853 159 Q863.5 159 863 169 Q863.8 178 863 187 Q863 197 853 197 Q787.5 198 722 197 Q712 197 712 187 Q711 178 712 169 Q712 159.5 722 159 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="787.5" y="184.12" class="mono" font-size="18" fill="#166345" font-weight="700" text-anchor="middle">&lt;section&gt;</text>
+  <path d="M213 178 Q455 175 697 178" fill="none" stroke="#2B6CB0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#arrow-blue)"/>
+  <rect x="451.5" y="160" width="163" height="33" rx="0" fill="#FAF8F5"/>
+  <text x="533" y="184" class="mono" font-size="18" fill="#205590" text-anchor="middle">createElement</text>
+  <path d="M120 206 Q224.5 204.7 329 206 Q339.5 206 339 216 Q339.8 225 339 234 Q339 244 329 244 Q224.5 245 120 244 Q110 244 110 234 Q109 225 110 216 Q110 206.5 120 206 Z" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="224.5" y="231.12" class="mono" font-size="18" fill="#6B46C1" font-weight="700" text-anchor="middle" xml:space="preserve">p  "铅笔 × 1"</text>
+  <path d="M772 206 Q895.5 204.7 1019 206 Q1029.5 206 1029 216 Q1029.8 225 1029 234 Q1029 244 1019 244 Q895.5 245 772 244 Q762 244 762 234 Q761 225 762 216 Q762 206.5 772 206 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="895.5" y="231.12" class="mono" font-size="18" fill="#166345" font-weight="700" text-anchor="middle" xml:space="preserve">&lt;p&gt;  铅笔 × 1</text>
+  <path d="M352 225 Q525 222 697 225" fill="none" stroke="#2B6CB0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#arrow-blue)"/>
+  <rect x="460.5" y="207" width="145" height="33" rx="0" fill="#FAF8F5"/>
+  <text x="533" y="231" class="mono" font-size="18" fill="#205590" text-anchor="middle">textContent</text>
+  <path d="M120 258 Q165.5 256.7 211 258 Q221.5 258 221 268 Q221.8 277 221 286 Q221 296 211 296 Q165.5 297 120 296 Q110 296 110 286 Q109 277 110 268 Q110 258.5 120 258 Z" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="165.5" y="283.12" class="mono" font-size="18" fill="#6B46C1" font-weight="700" text-anchor="middle">ul</text>
+  <path d="M772 258 Q820 256.7 868 258 Q878.5 258 878 268 Q878.8 277 878 286 Q878 296 868 296 Q820 297 772 296 Q762 296 762 286 Q761 277 762 268 Q762 258.5 772 258 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="820" y="283.12" class="mono" font-size="18" fill="#166345" font-weight="700" text-anchor="middle">&lt;ul&gt;</text>
+  <path d="M234 277 Q466 274 697 277" fill="none" stroke="#2B6CB0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#arrow-blue)"/>
+  <rect x="460.5" y="259" width="145" height="33" rx="0" fill="#FAF8F5"/>
+  <text x="533" y="283" class="hand" font-size="18" fill="#205590" text-anchor="middle">递归挂载 4 行</text>
+  <path d="M170 311 Q252 309.7 334 311 Q344.5 311 344 321 Q344.8 330 344 339 Q344 349 334 349 Q252 350 170 349 Q160 349 160 339 Q159 330 160 321 Q160 311.5 170 311 Z" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="252" y="336.12" class="mono" font-size="18" fill="#6B46C1" font-weight="700" text-anchor="middle" xml:space="preserve">li  key="A"</text>
+  <path d="M823 311 Q921.5 309.7 1020 311 Q1030.5 311 1030 321 Q1030.8 330 1030 339 Q1030 349 1020 349 Q921.5 350 823 349 Q813 349 813 339 Q812 330 813 321 Q813 311.5 823 311 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="921.5" y="336.12" class="mono" font-size="18" fill="#166345" font-weight="700" text-anchor="middle">&lt;li data-id="A"&gt;</text>
+  <path d="M357 330 Q527 327 697 330" fill="none" stroke="#2B6CB0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#arrow-blue)"/>
+  <rect x="460.5" y="312" width="145" height="33" rx="0" fill="#FAF8F5"/>
+  <text x="533" y="336" class="hand" font-size="18" fill="#205590" text-anchor="middle">写入 data-id</text>
+  <path d="M221 363 Q297 361.7 373 363 Q383.5 363 383 373 Q383.8 382 383 391 Q383 401 373 401 Q297 402 221 401 Q211 401 211 391 Q210 382 211 373 Q211 363.5 221 363 Z" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="297" y="388.12" class="mono" font-size="18" fill="#6B46C1" font-weight="700" text-anchor="middle">span</text>
+  <path d="M868 363 Q944 361.7 1020 363 Q1030.5 363 1030 373 Q1030.8 382 1030 391 Q1030 401 1020 401 Q944 402 868 401 Q858 401 858 391 Q857 382 858 373 Q858 363.5 868 363 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="944" y="388.12" class="mono" font-size="18" fill="#166345" font-weight="700" text-anchor="middle" xml:space="preserve">A · 铅笔  ¥2</text>
+  <path d="M396 382 Q547 379 697 382" fill="none" stroke="#2B6CB0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#arrow-blue)"/>
+  <rect x="460.5" y="364" width="145" height="33" rx="0" fill="#FAF8F5"/>
+  <text x="533" y="388" class="mono" font-size="18" fill="#205590" text-anchor="middle">textContent</text>
+  <path d="M221 415 Q297 413.7 373 415 Q383.5 415 383 425 Q383.8 434 383 443 Q383 453 373 453 Q297 454 221 453 Q211 453 211 443 Q210 434 211 425 Q211 415.5 221 415 Z" fill="#F3EEFC" stroke="#6B46C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="297" y="440.12" class="mono" font-size="18" fill="#6B46C1" font-weight="700" text-anchor="middle">button</text>
+  <path d="M868 415 Q944 413.7 1020 415 Q1030.5 415 1030 425 Q1030.8 434 1030 443 Q1030 453 1020 453 Q944 454 868 453 Q858 453 858 443 Q857 434 858 425 Q858 415.5 868 415 Z" fill="#E3F6EC" stroke="#2F855A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="944" y="440.12" class="hand" font-size="18" fill="#166345" font-weight="700" text-anchor="middle">加一</text>
+  <path d="M396 434 Q547 431 697 434" fill="none" stroke="#2B6CB0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#arrow-blue)"/>
+  <rect x="460.5" y="416" width="145" height="33" rx="0" fill="#FAF8F5"/>
+  <text x="533" y="440" class="hand" font-size="18" fill="#205590" text-anchor="middle">监听 click</text>
+
+  <!-- 普通对象的写操作没有重新触发 draw -->
+  <g transform="translate(0,43)">
+  <path d="M57 438 Q540 436.7 1023 438 Q1036.5 438 1036 451 Q1036.8 492 1036 533 Q1036 546 1023 546 Q540 547 57 546 Q44 546 44 533 Q43 492 44 451 Q44 438.5 57 438 Z" fill="#FFFDF9" stroke="#D9D3C9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+  <text x="66" y="476" class="hand" font-size="21" fill="#1F2937" font-weight="700">点「加一」</text>
+  <text x="69" y="513" class="mono" font-size="18" fill="#5B36A8">onClick: add</text>
+  <path d="M232 493 Q271 485 311 493" fill="none" stroke="#6B46C1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-purple)"/>
+  <text x="334" y="478" class="mono" font-size="21" fill="#205590" font-weight="700">state.count++</text>
+  <text x="334" y="515" class="hand" font-size="19" fill="#1F2937">日志写出「数量写入 2」</text>
+  <path d="M580 492 L764 492" fill="none" stroke="#BE185D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+  <path d="M665 483 q10 7 18 18 M683 483 q-7 9 -18 18" fill="none" stroke="#BE185D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="674" y="470" class="hand" font-size="18" fill="#BE185D" font-weight="700" text-anchor="middle">没再调用 draw</text>
+  <text x="788" y="478" class="hand" font-size="19" fill="#475569">段落仍是原来的值</text>
+  <text x="792" y="519" class="hand" font-size="26" fill="#166345" font-weight="700">铅笔 × 1</text>
+  </g>
+</svg>
