@@ -78,7 +78,8 @@ BLOG_SITE_URL=https://blog.example.com
 
 ## 换成自己的站点
 
-- `BLOG_SITE_NAME`、`BLOG_SITE_DESCRIPTION` 控制昵称与首页一句话，`BLOG_GITHUB` 填用户名或留空隐藏。
+- `BLOG_SITE_NAME`、`BLOG_SITE_DESCRIPTION` 控制昵称与首页一句话。`BLOG_GITHUB` 填 GitHub 用户名，省略时默认显示 `dawNotPoi`。独立运行时在环境文件中写 `BLOG_GITHUB=` 即可隐藏链接。
+- 使用本仓库的 GitHub Actions 部署时，变量 `BLOG_GITHUB` 未设置或留空都会沿用默认用户名。设为单个 `-` 才会在 `blog/.env` 中写入 `BLOG_GITHUB=`，隐藏链接。
 - `BLOG_SITE_URL` 填生产站点的完整根地址，用于规范链接。`HOST` 默认限本机，`PORT` 默认 3002。
 - [public](./public) 下的 `dawn-avatar.jpg` 用于页头和站点图标。`sea.webp` 与 `sea-night.webp` 为明暗主题插画，更换时一并替换两个 `-small.webp` 小尺寸版本。
 - 在 [theme.css](./src/styles/theme.css) 调整全站颜色与宽度。阅读器专用颜色在 [colors.css](./src/views/Reader/colors.css)。
@@ -93,6 +94,17 @@ pnpm start
 ```
 
 生产启动前设置文章来源。运行需要 Node、`serve.mjs`、`package.json`、独立锁文件、生产依赖和整个 `dist/`。使用本地来源时还需要 `content/`。打包机完成构建后，可在独立目录用 `pnpm install --prod --frozen-lockfile` 验证成品。请勿把服务端目录直接作为静态站点公开。
+
+### 独立 Docker 运行
+
+在开发机的本目录准备仅供运行时读取的 `.env`，按上文填写 `NUBBI_API_URL`（容器可达的服务根地址）、`NUBBI_API_KEY` 与 `BLOG_SITE_URL`。在本目录执行以下命令。
+
+```sh
+docker build -t dawn-blog .
+docker run --rm --env-file .env -e HOST=0.0.0.0 -e PORT=3002 -e BLOG_SOURCE=nubbi -p 127.0.0.1:3002:3002 dawn-blog
+```
+
+镜像使用独立锁文件完成检查和构建，以非特权用户监听 `0.0.0.0:3002`，不包含环境文件或示例文章。`/robots.txt` 可检查进程存活，首页和 `/sitemap.xml` 可验证授权与公开地址。生产镜像由 GitHub Actions 构建，部署主机只导入校验后的镜像。
 
 ## 目录
 

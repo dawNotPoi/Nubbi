@@ -32,6 +32,34 @@ Caddy 系统服务 `nubbi-gateway` 按子域名分发请求。主配置 `/opt/nu
 | GitHub | `https://nubbi.dawnpoi.site/api/auth/callback/github` |
 | Google | `https://nubbi.dawnpoi.site/api/auth/callback/google` |
 
+## Dawn 博客
+
+将 `blog.dawnpoi.site` 指向上述网关。在 `sites/blog.caddy` 沿用站点的 HTTPS 和跳转规则，反向代理至 `127.0.0.1:3002`，保留应用的状态码与 `no-store`。如保留筹备页，只在网关连接失败产生 502 时返回 503。确认同一 Compose 项目中的 server 已提供公开笔记接口。博客不启动依赖，也不对公网开放 3002。
+
+在 GitHub 的 `production` 环境设置以下值。首次发布博客、手动全量发布或推送涉及公共部署脚本前，先配置好目录密钥。
+
+| 类型 | 名称 | 取值 |
+| --- | --- | --- |
+| Secret | `BLOG_NUBBI_API_KEY` | 必填，在 Nubbi「密钥管理」签发绑定目录的「公开笔记只读」密钥 |
+| Variable | `BLOG_SITE_URL` | 公开根地址，默认 `https://blog.dawnpoi.site` |
+| Variable | `BLOG_NUBBI_API_URL` | 默认 `http://server:4000`，不加接口路径 |
+| 可选 Variable | `BLOG_NUBBI_ROOT_NOTE_ID`、`BLOG_NUBBI_TAG` | 额外核对目录、限定必备标签 |
+| 可选 Variable | `BLOG_SITE_NAME`、`BLOG_SITE_DESCRIPTION` | 站点名与简介 |
+| 可选 Variable | `BLOG_GITHUB` | 填 GitHub 用户名。未设置或为空时部署文件省略此项，默认显示 `dawNotPoi`。设为单个 `-` 时写入 `BLOG_GITHUB=`，隐藏链接 |
+
+只有正式发布博客时才将配置单独传输到 `~/nubbi-deploy/blog/.env`（0600），其中 `BLOG_NUBBI_*` 去掉 `BLOG_` 前缀。密钥禁止写入根或 server 环境文件、`VITE_*`、构建参数、镜像和发布包。缺少密钥会在 SSH 前失败。其他服务发布时保留博客配置。
+
+手动运行 Deploy 选择包含新流程的分支。首次单独上线、轮换密钥或只更新博客时用 `service=blog`，沿用线上根与 server 环境文件，不更新端口或重启主站。工作流在注入部署凭据前确认只有博客被选中。旧提交缺少范围输出或额外选中其他服务时会终止发布。仅博客部署步骤只接收 SSH 凭据和 `BLOG_*` 配置。手动 `service=all`（默认）更新全部服务。推送按变更范围选择，单独修改 `blog/**`（包括 `blog/README.md`）只更新博客。
+
+```bash
+gh workflow run deploy.yml --ref deploy -f branch=deploy -f service=blog -f build_only=true
+gh workflow run deploy.yml --ref deploy -f branch=deploy -f service=blog
+```
+
+先确认仅构建通过，再执行第二条。CI 在断网容器中检查 `/robots.txt` 和静态资源返回 200，无密钥首页返回 503。发布后先查回环地址的 `/robots.txt` 确认进程存活，再要求 `/` 和 `/sitemap.xml` 均返回 200。另从公网核对 [首页](https://blog.dawnpoi.site/) 与 [站点地图](https://blog.dawnpoi.site/sitemap.xml) 的文章范围和域名。
+
+检查失败会停止后续更新，已切换的容器不会自动回滚。若密钥或授权根失效，先修复 production 配置，再单独重发博客。代码回滚时在当前可信的 Deploy 工作流中将 `branch` 指向已知可用且含本流程的提交 SHA，选择 `service=blog`，由 GitHub 重新构建和校验后发布。前一目录仅保留一轮，不能靠恢复目录还原镜像。
+
 ## RustFS 文件存储
 
 后端依赖 Compose 中的 RustFS。首次部署前按 [RustFS 部署说明](../rustfs/README.md) 在根 `.env` 配置管理员密钥、应用密钥、文件域名和允许的网页来源。后端使用内网 S3 地址处理元数据和完成分片，浏览器通过独立的文件域名直传和读取对象。RustFS 就绪并完成私有桶初始化后，后端才启动。
@@ -56,7 +84,7 @@ Caddy 系统服务 `nubbi-gateway` 按子域名分发请求。主配置 `/opt/nu
 
 将业务配置保存在 GitHub Actions 的 Secrets 和 Variables。工作流单独生成并传输 `server/.env` 与根配置，不把它们放入制品。已配置的存储、端口、TURN 和证书按上文保留。
 
-确保后端容器可以连接 MongoDB。以下示例假设 MongoDB 在同一网络内以 `mongo` 为服务名，且应用直接对外提供 HTTP 服务。使用 Caddy 的测试站请按[测试站 HTTPS](#测试站-https) 配置端口和 URL，避免与网关争用 TCP 80。
+确保后端容器可以连接 MongoDB。当前工作流未显式传入 `MONGO_DB_NAME`，服务端使用默认库名 `Nubbi`。以下示例假设 MongoDB 在同一网络内以 `mongo` 为服务名，且应用直接对外提供 HTTP 服务。使用 Caddy 的测试站请按[测试站 HTTPS](#测试站-https) 配置端口和 URL，避免与网关争用 TCP 80。
 
 ```env
 MONGO_URI=mongodb://mongo:27017/nubbi
@@ -75,7 +103,7 @@ EMAIL_PASS=
 EMAIL_FROM=
 ```
 
-Optional root `.env` values for Docker Compose:
+以下为根 `.env` 中可选的宿主机端口映射。
 
 ```env
 WEB_PORT=80
@@ -83,12 +111,7 @@ SERVER_PORT=4000
 SOCKET_PORT=4040
 ```
 
-`WEB_PORT` controls the host port mapped to the frontend container's port 80.
-`SERVER_PORT` maps the API container port 4000, and `SOCKET_PORT` maps the
-WebSocket container port 4040. Automatic deployments preserve existing
-`WEB_PORT`, `SERVER_PORT`, and `SOCKET_PORT` values when they are not set in
-GitHub Actions variables/secrets. Set a port explicitly when you want to change
-the public mapping.
+`WEB_PORT`、`SERVER_PORT` 和 `SOCKET_PORT` 分别映射到容器的 80、4000 和 4040 端口。GitHub Actions 未指定时保留已有映射。部署生成的 `server/.env` 固定写入 `SERVER_PORT=4000` 和 `SOCKET_PORT=4040`，即使宿主机使用其他端口，博客仍可通过 `http://server:4000` 访问 API。
 
 The frontend is built before it is uploaded to the server. The frontend Nginx
 container only serves the already-built `client/dist` files with `gzip`
@@ -124,7 +147,7 @@ Set these in GitHub repository settings:
 
 ## Deploy flow
 
-推送到 `deploy` 会自动执行。GitHub 对比该分支上一次成功推送的提交，包含中间取消、失败或跳过的改动。仅变更文档且没有未发布的运行改动时跳过部署。PR 只验证。首次或手动全量发布时，在 Actions 选择包含新流程的 `deploy` 分支并以 `deploy` 为目标。不要从旧版默认分支手动运行发布。
+推送到 `deploy` 会自动执行。工作流从上次成功的自动发布算起，检查最终文件差异及每次提交涉及的路径。即使失败后完整回退，受影响的服务也会重新发布，替换可能未通过健康检查的容器。仅变更仓库根目录下的 `docs/**` 且没有待恢复服务时跳过部署。PR 只验证。首次或手动全量发布时，在 Actions 选择包含新流程的 `deploy` 分支并以 `deploy` 为目标。不要从旧版默认分支手动运行发布。
 
 在开发分支复核整套制品时勾选 `build_only`，也可执行下列命令。
 
@@ -142,7 +165,7 @@ gh workflow run deploy.yml --ref deploy -f check_host_only=true
 
 项目名固定为 `nubbi-deploy`。部署阶段复用单条 OpenSSH `ControlMaster` 连接（优先使用 `DEPLOY_SSH_KEY`，密码认证使用 OpenSSH 原生 `SSH_ASKPASS`，不在 Runner 安装 `sshpass`）。当且仅当本次只更新前端、且线上 `docker-compose.yml`、`client/nginx.conf` 与 `WEB_PORT` 未变、`client` 容器已在运行且主机具备 `rsync` 时，走前端快速通道：先以硬链接备份当前 `client/dist` 至 `~/nubbi-deploy.prev/client/dist`，再通过 `rsync --checksum --delay-updates --delete-after` 增量同步静态文件到原挂载目录（保持挂载 inode 不变、无需重建 Nginx 容器），最后校验 `index.html` SHA-256 与 HTTP 健康检查。涉及后端/MCP、配置变更或条件不满足时，自动回退全量发布：上传已校验的 `nubbi-release.tgz` 并核对上传前后 SHA-256，在 `~/nubbi-deploy.next` 预检并顺序导入镜像，切换目录并重建受影响容器。缺少制品或校验失败时停止。应用镜像仅从发布包导入，RustFS、初始化工具与 Nginx 使用现成镜像。工作区自动加载的 `docker-compose.override.yml` 仅用于本地开发，不随包分发。
 
-后端和自托管 TURN 先就绪，再发布 MCP，最后更新前端。每次只重建选中的应用容器，健康检查失败会阻止后续步骤。已更新的服务不会自动回滚，前一次目录保存在 `~/nubbi-deploy.prev`。生产发布不会因新的推送自动中断正在执行的切换。
+后端和自托管 TURN 先就绪，再依次发布 MCP、博客和前端。每次只重建选中的应用容器，健康检查失败会阻止后续步骤。已更新的服务不会自动回滚，前一次目录保存在 `~/nubbi-deploy.prev`。生产发布不会因新的推送自动中断正在执行的切换。
 
 发布脚本会保留现有 Nginx 挂载的 `client/dist`、`client/nginx.conf` 和 TURN 挂载的 `turn/certs`。只更新后端或 MCP 时可以连续发布。若前置服务未通过检查，当前目录仍保留原前端，后续重启 Nginx 也不会提前启用未发布的网页。
 

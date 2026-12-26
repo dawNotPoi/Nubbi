@@ -47,9 +47,15 @@ outputs:
   server:
     description: Whether server changed
     value: ${{ steps.detect.outputs.server }}
+  turn:
+    description: TURN 镜像始终随服务端一起构建和打包
+    value: ${{ steps.detect.outputs.server }}
   mcp:
     description: Whether mcp changed
     value: ${{ steps.detect.outputs.mcp }}
+  blog:
+    description: Whether blog changed
+    value: ${{ steps.detect.outputs.blog }}
   any:
     description: Whether any deployable service changed
     value: ${{ steps.detect.outputs.any }}
@@ -72,13 +78,13 @@ runs:
       run: bash .github/scripts/detect-service-changes.sh
 
     - name: Setup pnpm
-      if: steps.detect.outputs.any == 'true'
+      if: steps.detect.outputs.workspace == 'true'
       uses: pnpm/action-setup@v6
       with:
         version: 10.12.4
 
     - name: Setup Node.js
-      if: steps.detect.outputs.any == 'true'
+      if: steps.detect.outputs.workspace == 'true'
       uses: actions/setup-node@v6
       with:
         node-version: 24
@@ -86,7 +92,7 @@ runs:
         cache-dependency-path: pnpm-lock.yaml
 
     - name: Install dependencies
-      if: steps.detect.outputs.any == 'true'
+      if: steps.detect.outputs.workspace == 'true'
       shell: bash
       run: pnpm install --frozen-lockfile
 
@@ -112,17 +118,17 @@ runs:
       run: bash .github/scripts/verify-client.sh
 
     - name: Setup Docker Buildx
-      if: steps.detect.outputs.server == 'true' || steps.detect.outputs.mcp == 'true'
+      if: steps.detect.outputs.server == 'true' || steps.detect.outputs.mcp == 'true' || steps.detect.outputs.blog == 'true'
       uses: docker/setup-buildx-action@v3
 
     - name: Cache Docker Buildx layers
-      if: steps.detect.outputs.server == 'true' || steps.detect.outputs.mcp == 'true'
+      if: steps.detect.outputs.server == 'true' || steps.detect.outputs.mcp == 'true' || steps.detect.outputs.blog == 'true'
       uses: actions/cache@v4
       with:
         path: ${{ runner.temp }}/buildx-cache
-        key: buildx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'server/Dockerfile', 'mcp/Dockerfile', 'turn/Dockerfile') }}-${{ github.sha }}
+        key: buildx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'server/Dockerfile', 'mcp/Dockerfile', 'turn/Dockerfile', 'blog/Dockerfile', 'blog/pnpm-lock.yaml', 'blog/pnpm-workspace.yaml') }}-${{ steps.detect.outputs.revision }}
         restore-keys: |
-          buildx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'server/Dockerfile', 'mcp/Dockerfile', 'turn/Dockerfile') }}-
+          buildx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'server/Dockerfile', 'mcp/Dockerfile', 'turn/Dockerfile', 'blog/Dockerfile', 'blog/pnpm-lock.yaml', 'blog/pnpm-workspace.yaml') }}-
           buildx-${{ runner.os }}-
 
     - name: Typecheck and build server runtime
@@ -143,6 +149,40 @@ runs:
         pnpm --filter nubbi-mcp-server test
         bash .github/scripts/build-runtime.sh mcp
 
+    - name: Build and smoke check isolated blog runtime
+      if: steps.detect.outputs.blog == 'true'
+      shell: bash
+      env:
+        BUILDX_CACHE_DIR: ${{ runner.temp }}/buildx-cache
+      run: |
+        bash .github/scripts/build-runtime.sh blog
+        container="$(docker run -d --rm --pull never --network none -e BLOG_SOURCE=nubbi nubbi-deploy-blog:latest)"
+        trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+        docker exec -i "$container" node --input-type=module <<'NODE'
+        import assert from 'node:assert/strict';
+        import { existsSync } from 'node:fs';
+        import { setTimeout as delay } from 'node:timers/promises';
+
+        assert.ok(!process.env.NUBBI_API_KEY && !existsSync('content'));
+        const get = path => fetch('http://127.0.0.1:3002' + path, {
+          redirect: 'error', signal: AbortSignal.timeout(5000),
+        });
+        for (let attempt = 1; ; attempt++) {
+          try {
+            assert.equal((await get('/robots.txt')).status, 200);
+            break;
+          } catch (error) {
+            if (attempt >= 20) throw error;
+            await delay(500);
+          }
+        }
+        const home = await get('/');
+        assert.equal(home.status, 503);
+        const asset = (await home.text()).match(/(?:src|href)="(\/assets\/[^"]+)"/);
+        assert.ok(asset);
+        assert.equal((await get(asset[1])).status, 200);
+        NODE
+
     - name: Package and verify selected services
       id: package
       if: inputs.run_package == 'true' && steps.detect.outputs.any == 'true'
@@ -151,5 +191,6 @@ runs:
         DEPLOY_REVISION: ${{ steps.detect.outputs.revision }}
         DEPLOY_WITH_SERVER: ${{ steps.detect.outputs.server }}
         DEPLOY_WITH_MCP: ${{ steps.detect.outputs.mcp }}
+        DEPLOY_WITH_BLOG: ${{ steps.detect.outputs.blog }}
         DEPLOY_WITH_CLIENT: ${{ steps.detect.outputs.client }}
       run: bash .github/scripts/package-release.sh

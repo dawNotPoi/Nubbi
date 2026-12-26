@@ -162,7 +162,25 @@ verify_turn_runtime() {
   log "后端与 TURN 的会议中继配置一致"
 }
 
+# 进程存活无法证明目录密钥有效。首页和地图分别校验文章列表及公开索引。
+verify_blog_readiness() {
+  local path status
+  for path in / /sitemap.xml; do
+    status="$(curl -sS --connect-timeout 3 --max-time 12 -o /dev/null -w '%{http_code}' "http://127.0.0.1:3002$path")" || return 1
+    if [ "$status" != 200 ]; then
+      log "博客 $path 返回 HTTP $status，请检查公开笔记授权、上游与站点地址"
+      return 1
+    fi
+    log "博客 $path 已就绪"
+  done
+}
+
 resolve_healthcheck_url() {
+  if has_service blog; then
+    printf 'http://127.0.0.1:3002/robots.txt\n'
+    return
+  fi
+
   if [ -n "$HEALTHCHECK_URL" ]; then
     printf '%s\n' "$HEALTHCHECK_URL"
     return

@@ -63,6 +63,27 @@ services:
       - "${WEB_PORT:-80}:80/tcp"
     restart: unless-stopped
 
+  blog:
+    image: nubbi-deploy-blog:latest
+    pull_policy: never
+    env_file:
+      - path: ./blog/.env
+        required: false
+    environment:
+      NODE_ENV: production
+      BLOG_SOURCE: nubbi
+      HOST: "0.0.0.0"
+      PORT: "3002"
+    ports:
+      - "127.0.0.1:3002:3002"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+    restart: unless-stopped
+
   server:
     image: nubbi-deploy-server:latest
     pull_policy: never

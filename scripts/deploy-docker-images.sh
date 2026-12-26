@@ -13,7 +13,7 @@ declare -A expectedIds
 # 先检查全部归档，再逐个导入。元数据只用来比对，不从制品中读取执行命令或文件路径。
 for service in "$@"; do
   case "$service" in
-    server|turn|mcp) ;;
+    server|turn|mcp|blog) ;;
     *) printf '未知镜像 %s\n' "$service" >&2; exit 1 ;;
   esac
   if ! grep -Eq "^nubbi-deploy-$service(:latest)?$" <<< "$images"; then
