@@ -10,35 +10,35 @@ if [ "$(sha256sum "$archive" | cut -d' ' -f1)" != "$DEPLOY_DIGEST" ]; then
   exit 1
 fi
 
-# 先更新 API 和依赖它的 MCP，客户端只在前置服务健康后切换。
+# 先更新 API，再依次更新 MCP 和博客，前置服务就绪后才切换客户端。
 services=()
 if [ "${DEPLOY_WITH_SERVER:-}" = true ]; then services+=(server); fi
 if [ "${DEPLOY_WITH_MCP:-}" = true ]; then services+=(mcp); fi
+if [ "${DEPLOY_WITH_BLOG:-}" = true ]; then services+=(blog); fi
 if [ "${DEPLOY_WITH_CLIENT:-}" = true ]; then services+=(client); fi
 test "${#services[@]}" -gt 0
 
-required_vars=(
-  DEPLOY_HOST
-  MONGO_URI
-  BETTER_AUTH_SECRET
-  BETTER_AUTH_URL
-  CLIENT_URL
-  AUTH_GITHUB_ID
-  AUTH_GITHUB_SECRET
-  AUTH_GOOGLE_ID
-  AUTH_GOOGLE_SECRET
-  EMAIL_USER
-  EMAIL_PASS
-)
+if [ "${DEPLOY_WITH_BLOG:-}" = true ]; then
+  # 在 SSH 预检前拒绝空白密钥，并避免后续子进程继承博客凭据。
+  node .github/scripts/render-deploy-env.cjs blog
+fi
+unset BLOG_NUBBI_API_KEY
 
-for name in "${required_vars[@]}"; do
-  if [ -z "${!name:-}" ]; then
-    printf '[deploy] missing required env: %s\n' "$name" >&2
-    exit 1
-  fi
-done
+if [ "${services[*]}" != blog ]; then
+  required_vars=(
+    MONGO_URI BETTER_AUTH_SECRET BETTER_AUTH_URL CLIENT_URL
+    AUTH_GITHUB_ID AUTH_GITHUB_SECRET AUTH_GOOGLE_ID AUTH_GOOGLE_SECRET
+    EMAIL_USER EMAIL_PASS
+  )
+  for name in "${required_vars[@]}"; do
+    if [ -z "${!name:-}" ]; then
+      printf '[deploy] missing required env: %s\n' "$name" >&2
+      exit 1
+    fi
+  done
+  node .github/scripts/render-deploy-env.cjs
+fi
 
-node .github/scripts/render-deploy-env.cjs
 export DEPLOY_KEEP_SSH_MASTER=1
 trap '"$RUNNER_TEMP/ssh-close" 2>/dev/null || true' EXIT
 bash .github/scripts/check-deploy-host.sh
@@ -132,19 +132,19 @@ VERIFY
 fi
 
 "$RUNNER_TEMP/ssh-run" \
-  "umask 077 && rm -rf ~/nubbi-deploy.next && mkdir -p ~/nubbi-deploy.next/server"
+  "umask 077 && rm -rf ~/nubbi-deploy.next && mkdir -p ~/nubbi-deploy.next/server ~/nubbi-deploy.next/blog"
 
 "$RUNNER_TEMP/scp-run" \
   "$archive" \
   "~/nubbi-release.tgz"
 
-"$RUNNER_TEMP/scp-run" \
-  "$RUNNER_TEMP/nubbi.root.env" \
-  "~/nubbi-deploy.next/.env.generated"
-
-"$RUNNER_TEMP/scp-run" \
-  "$RUNNER_TEMP/nubbi.server.env" \
-  "~/nubbi-deploy.next/server/.env"
+if [ "${services[*]}" != blog ]; then
+  "$RUNNER_TEMP/scp-run" "$RUNNER_TEMP/nubbi.root.env" "~/nubbi-deploy.next/.env.generated"
+  "$RUNNER_TEMP/scp-run" "$RUNNER_TEMP/nubbi.server.env" "~/nubbi-deploy.next/server/.env"
+fi
+if [ "${DEPLOY_WITH_BLOG:-}" = true ]; then
+  "$RUNNER_TEMP/scp-run" "$RUNNER_TEMP/nubbi.blog.env" "~/nubbi-deploy.next/blog/.env"
+fi
 
 "$RUNNER_TEMP/ssh-run" \
   "bash -s -- $DEPLOY_REVISION $DEPLOY_DIGEST ${services[*]}" <<'REMOTE'
@@ -164,8 +164,27 @@ tar -xzf ~/nubbi-release.tgz -C ~/nubbi-deploy.next
 rm -f ~/nubbi-release.tgz
 
 if [ -f ~/nubbi-deploy/.env ]; then
-  cp -f ~/nubbi-deploy/.env ~/nubbi-deploy.next/.env
+  cp -p ~/nubbi-deploy/.env ~/nubbi-deploy.next/.env
 fi
+if [ "$*" = blog ]; then
+  if [ -f ~/nubbi-deploy/server/.env ]; then
+    cp -p ~/nubbi-deploy/server/.env ~/nubbi-deploy.next/server/.env
+  else
+    # Compose 解析整份配置时要求此路径存在，即使只创建博客容器。
+    install -m 0600 /dev/null ~/nubbi-deploy.next/server/.env
+  fi
+fi
+case " $* " in
+  *" blog "*)
+    test -s ~/nubbi-deploy.next/blog/.env
+    chmod 0600 ~/nubbi-deploy.next/blog/.env
+    ;;
+  *)
+    if [ -f ~/nubbi-deploy/blog/.env ]; then
+      install -m 0600 ~/nubbi-deploy/blog/.env ~/nubbi-deploy.next/blog/.env
+    fi
+    ;;
+esac
 
 # TURN 配置与私钥不随发布包分发，目录切换时只保留服务器现有内容。
 mkdir -p ~/nubbi-deploy.next/turn/certs
@@ -196,13 +215,14 @@ preserve_env_value() {
   fi
 }
 
-for key in WEB_PORT SERVER_PORT SOCKET_PORT MCP_PORT MCP_BIND_ADDRESS MCP_ALLOWED_HOSTS MCP_ALLOWED_ORIGINS \
-  RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_PUBLIC_ENDPOINT \
-  S3_REGION S3_BUCKET S3_CORS_ORIGINS RUSTFS_BIND_ADDRESS RUSTFS_PORT RUSTFS_API_STALE_UPLOADS_EXPIRY; do
-  preserve_env_value "$key"
-done
-
-mv .env.generated .env
+if [ "$*" != blog ]; then
+  for key in WEB_PORT SERVER_PORT SOCKET_PORT MCP_PORT MCP_BIND_ADDRESS MCP_ALLOWED_HOSTS MCP_ALLOWED_ORIGINS \
+    RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_PUBLIC_ENDPOINT \
+    S3_REGION S3_BUCKET S3_CORS_ORIGINS RUSTFS_BIND_ADDRESS RUSTFS_PORT RUSTFS_API_STALE_UPLOADS_EXPIRY; do
+    preserve_env_value "$key"
+  done
+  mv .env.generated .env
+fi
 
 images=()
 for service in "$@"; do
@@ -212,7 +232,7 @@ for service in "$@"; do
       verify_server_prerequisites
       images+=(server turn)
       ;;
-    mcp) images+=(mcp) ;;
+    mcp|blog) images+=("$service") ;;
     client)
       test -s client/dist/index.html
       test -s client/nginx.conf

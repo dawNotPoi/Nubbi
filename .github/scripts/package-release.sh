@@ -18,6 +18,7 @@ files=(
 images=()
 if [ "${DEPLOY_WITH_SERVER:-}" = true ]; then images+=(server turn); fi
 if [ "${DEPLOY_WITH_MCP:-}" = true ]; then images+=(mcp); fi
+if [ "${DEPLOY_WITH_BLOG:-}" = true ]; then images+=(blog); fi
 if [ "${DEPLOY_WITH_CLIENT:-}" = true ]; then
   files+=(client/dist)
 elif [ "${#images[@]}" = 0 ]; then

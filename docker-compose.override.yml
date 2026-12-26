@@ -1,5 +1,12 @@
 # 仅供源码工作区自动加载。清除发布镜像名，沿用本地项目各自的镜像。
 services:
+  blog:
+    image: !reset null
+    pull_policy: !reset null
+    build:
+      context: ./blog
+      dockerfile: Dockerfile
+
   server:
     image: !reset null
     pull_policy: !reset null

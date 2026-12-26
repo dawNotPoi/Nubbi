@@ -15,8 +15,13 @@ on:
         description: Branch to deploy
         required: false
         default: deploy
+      service:
+        description: 手动发布或验证的服务范围
+        type: choice
+        options: ["all", "blog"]
+        default: "all"
       build_only:
-        description: 仅构建并在独立运行器验证制品，不连接部署服务器
+        description: 仅构建并在独立目录验证制品，不连接部署服务器
         type: boolean
         default: false
       check_host_only:
@@ -27,6 +32,9 @@ on:
 concurrency:
   group: ${{ (github.event_name == 'pull_request' || inputs.build_only) && format('verify-{0}', github.ref) || 'deploy-production' }}
   cancel-in-progress: false
+
+env:
+  DEPLOY_SERVICE_SCOPE: ${{ inputs.service || 'all' }}
 
 permissions:
   contents: read
@@ -73,9 +81,9 @@ jobs:
           head_sha: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           force_all: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
           run_package: ${{ github.event_name != 'pull_request' && 'true' || 'false' }}
-          vite_api_url: ${{ vars.VITE_API_URL || secrets.VITE_API_URL || '' }}
-          vite_auth_url: ${{ vars.VITE_AUTH_URL || secrets.VITE_AUTH_URL || '' }}
-          vite_socket_url: ${{ vars.VITE_SOCKET_URL || secrets.VITE_SOCKET_URL || '' }}
+          vite_api_url: ${{ inputs.service != 'blog' && (vars.VITE_API_URL || secrets.VITE_API_URL) || '' }}
+          vite_auth_url: ${{ inputs.service != 'blog' && (vars.VITE_AUTH_URL || secrets.VITE_AUTH_URL) || '' }}
+          vite_socket_url: ${{ inputs.service != 'blog' && (vars.VITE_SOCKET_URL || secrets.VITE_SOCKET_URL) || '' }}
           gh_token: ${{ github.token }}
 
       - name: Upload verified release
@@ -111,18 +119,67 @@ jobs:
           head_sha: ${{ github.sha }}
           force_all: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
           run_package: 'true'
-          vite_api_url: ${{ vars.VITE_API_URL || secrets.VITE_API_URL || '' }}
-          vite_auth_url: ${{ vars.VITE_AUTH_URL || secrets.VITE_AUTH_URL || '' }}
-          vite_socket_url: ${{ vars.VITE_SOCKET_URL || secrets.VITE_SOCKET_URL || '' }}
+          vite_api_url: ${{ inputs.service != 'blog' && (vars.VITE_API_URL || secrets.VITE_API_URL) || '' }}
+          vite_auth_url: ${{ inputs.service != 'blog' && (vars.VITE_AUTH_URL || secrets.VITE_AUTH_URL) || '' }}
+          vite_socket_url: ${{ inputs.service != 'blog' && (vars.VITE_SOCKET_URL || secrets.VITE_SOCKET_URL) || '' }}
           gh_token: ${{ github.token }}
 
+      # 手动指定的旧提交可能不认识 service=blog，必须在读取部署凭据前核对实际构建范围。
+      - name: Validate deployment scope before loading credentials
+        id: scope
+        env:
+          REQUESTED_SERVICE: ${{ inputs.service }}
+          BLOG_ONLY: >-
+            ${{ steps.build.outputs.blog == 'true' &&
+                steps.build.outputs.client == 'false' && steps.build.outputs.server == 'false' &&
+                steps.build.outputs.mcp == 'false' && steps.build.outputs.turn == 'false' }}
+          READY: ${{ steps.build.outputs.any == 'true' && steps.build.outputs.digest != '' }}
+        run: |
+          if [[ "$REQUESTED_SERVICE" == blog && ( "$BLOG_ONLY" != true || "$READY" != true ) ]]; then
+            echo "::error::仅博客发布要求构建范围明确且只包含博客，并提供已验证的发布包。"
+            exit 1
+          fi
+          if [[ "$READY" == true ]]; then
+            echo "blog_only=$BLOG_ONLY" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy blog only
+        if: steps.scope.outputs.blog_only == 'true'
+        env:
+          DEPLOY_REVISION: ${{ steps.build.outputs.revision }}
+          DEPLOY_DIGEST: ${{ steps.build.outputs.digest }}
+          DEPLOY_WITH_BLOG: 'true'
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PASSWORD: ${{ secrets.DEPLOY_PASSWORD || '' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || '' }}
+          BLOG_NUBBI_API_KEY: ${{ secrets.BLOG_NUBBI_API_KEY }}
+          BLOG_SITE_URL: ${{ vars.BLOG_SITE_URL || 'https://blog.dawnpoi.site' }}
+          BLOG_NUBBI_API_URL: ${{ vars.BLOG_NUBBI_API_URL }}
+          BLOG_NUBBI_ROOT_NOTE_ID: ${{ vars.BLOG_NUBBI_ROOT_NOTE_ID }}
+          BLOG_NUBBI_TAG: ${{ vars.BLOG_NUBBI_TAG }}
+          BLOG_SITE_NAME: ${{ vars.BLOG_SITE_NAME }}
+          BLOG_SITE_DESCRIPTION: ${{ vars.BLOG_SITE_DESCRIPTION }}
+          BLOG_GITHUB: ${{ vars.BLOG_GITHUB }}
+        run: bash .github/scripts/deploy-service.sh
+
       - name: Stage release and deploy services sequentially
-        if: steps.build.outputs.any == 'true' && steps.build.outputs.digest != ''
+        if: inputs.service != 'blog' && steps.scope.outputs.blog_only == 'false'
         env:
           DEPLOY_REVISION: ${{ steps.build.outputs.revision }}
           DEPLOY_DIGEST: ${{ steps.build.outputs.digest }}
           DEPLOY_WITH_SERVER: ${{ steps.build.outputs.server }}
           DEPLOY_WITH_MCP: ${{ steps.build.outputs.mcp }}
+          DEPLOY_WITH_BLOG: ${{ steps.build.outputs.blog }}
+          BLOG_NUBBI_API_KEY: ${{ steps.build.outputs.blog == 'true' && secrets.BLOG_NUBBI_API_KEY || '' }}
+          BLOG_SITE_URL: ${{ vars.BLOG_SITE_URL || 'https://blog.dawnpoi.site' }}
+          BLOG_NUBBI_API_URL: ${{ vars.BLOG_NUBBI_API_URL }}
+          BLOG_NUBBI_ROOT_NOTE_ID: ${{ vars.BLOG_NUBBI_ROOT_NOTE_ID }}
+          BLOG_NUBBI_TAG: ${{ vars.BLOG_NUBBI_TAG }}
+          BLOG_SITE_NAME: ${{ vars.BLOG_SITE_NAME }}
+          BLOG_SITE_DESCRIPTION: ${{ vars.BLOG_SITE_DESCRIPTION }}
+          BLOG_GITHUB: ${{ vars.BLOG_GITHUB }}
           DEPLOY_WITH_CLIENT: ${{ steps.build.outputs.client }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}

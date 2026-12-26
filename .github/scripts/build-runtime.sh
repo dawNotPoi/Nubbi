@@ -9,7 +9,7 @@ mkdir -p "$output"
 for service in "$@"; do
   case "$service" in
     server|mcp) context=. ;;
-    turn) context=turn ;;
+    turn|blog) context="$service" ;;
     *) printf '未知构建目标 %s\n' "$service" >&2; exit 1 ;;
   esac
   image="nubbi-deploy-$service:latest"

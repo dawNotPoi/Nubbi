@@ -31,27 +31,23 @@ export COMPOSE_FILE=docker-compose.yml
 # 发布入口只消费已校验的成品。拒绝旧版脚本传入分支名或一次更新多个应用。
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || { log "发布提交号无效"; exit 1; }
 case "$application" in
-  client|server|mcp) ;;
+  client|server|mcp|blog) ;;
   *) log "每次发布需要指定单个应用"; exit 1 ;;
 esac
 log "发布 $application，提交 $revision"
-
-if [ ! -f "server/.env" ]; then
-  printf '[docker-deploy] missing server/.env\n' >&2
-  exit 1
-fi
-
-if [ ! -f ".env" ]; then
-  printf '[docker-deploy] missing .env\n' >&2
-  exit 1
-fi
 
 if has_service client && { [ ! -s client/dist/index.html ] || [ ! -s client/nginx.conf ]; }; then
   log "缺少网页成品或配置，请在 GitHub 重新打包"
   exit 1
 fi
 
-preserve_ports
+if has_service blog; then
+  [ -s blog/.env ] || { log "缺少博客运行配置"; exit 1; }
+else
+  [ -f server/.env ] || { log "missing server/.env"; exit 1; }
+  [ -f .env ] || { log "missing .env"; exit 1; }
+  preserve_ports
+fi
 
 if [ -f turn/.env ]; then
   export COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}meeting"
@@ -63,7 +59,7 @@ if has_service server && [ -f turn/.env ]; then
 fi
 
 docker compose config --quiet
-for service in turn server mcp; do
+for service in turn server mcp blog; do
   if ! has_service "$service"; then continue; fi
   docker image inspect "nubbi-deploy-$service:latest" >/dev/null
 done
@@ -72,7 +68,7 @@ if has_service turn; then
   [ -f turn/.env ] || { log "missing turn/.env; initialize TURN first"; exit 1; }
   log "validating TURN configuration before replacing application containers"
   docker compose run --rm -T --no-deps --pull never turn check
-  docker compose up -d --no-build --no-deps --wait --wait-timeout 180 turn
+  docker compose up -d --no-build --no-deps --pull never --wait --wait-timeout 180 turn
 fi
 
 log "selected services: $DEPLOY_SERVICES"
@@ -84,12 +80,16 @@ if has_service server; then
 fi
 
 # 依赖已经单独检查。强制重新挂载发布目录，但不连带重启其他服务。
-docker compose up -d --no-build --no-deps --force-recreate "$application"
+up_args=()
+if ! has_service client; then up_args+=(--pull never); fi
+if has_service blog; then up_args+=(--wait --wait-timeout 90); fi
+docker compose up -d --no-build --no-deps "${up_args[@]}" --force-recreate "$application"
 HEALTHCHECK_URL="$(resolve_healthcheck_url)"
 log "health checking: $HEALTHCHECK_URL"
 
 for attempt in $(seq 1 20); do
-  if curl -fsS --connect-timeout 3 --max-time 6 "$HEALTHCHECK_URL" >/dev/null; then
+  if status="$(curl -fsS --connect-timeout 3 --max-time 6 -o /dev/null -w '%{http_code}' "$HEALTHCHECK_URL")" &&
+    { ! has_service blog || [ "$status" = 200 ]; }; then
     break
   fi
   if [ "$attempt" = "20" ]; then
@@ -102,6 +102,10 @@ done
 
 if has_service server && has_service turn; then
   verify_turn_runtime
+fi
+
+if has_service blog; then
+  verify_blog_readiness
 fi
 
 log "containers"
